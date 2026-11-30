@@ -87,3 +87,15 @@ P1a'nın üstüne yazıldı; yukarıdaki P1a maddelerinden değişenler burada.
 - **Testler:** 55 test (portföy, haftalık tahsilat, geç teslim, ayrılma, bordro sayısı değişimi, taşınma, kayıt göçü, 24 aylık politika simülasyonu, denge koruması).
 
 Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci çalışan veya masa paylaşımı, taşınma sahnesi animasyonu, 1000 tohumlu denge testi, GDD'nin güncellenmesi.
+
+## P1c: alt sekme gezintisi, ekip ve mobil ölçek (30 Kasım 2026)
+
+- **Gezinti:** Üst menü (☰) kalktı. Her zaman ekranın altında dört sekme: Ofis, Müşteriler, Finans, Profil. Sekmeler sayfada tam ekran açılır (sahne yalnızca Ofis'te). Kurulum ekranında sekme çubuğu gizlidir.
+- **Ofis:** Sahne + kısa plan paneli (doluluk, teslim takvimi, taşınma kartı), altta sabit ana eylem düğmesi. Geri bildirim, üst çubuğun altında 7 sn sonra kaybolan, dokununca kapanan tek satırlık bildirime taşındı.
+- **Müşteriler:** Mevcut müşteriler ve ekip aynı sayfada. "＋ Yeni müşteri" (teklifler) ve "＋ İşe al" (adaylar) alt sayfalara gider, geri okuyla dönülür. Teklifler sekmesi kalktı.
+- **Ekip:** Çalışanlar artık adaylardan alınır. 4 tip: Yeni mezun (ucuz, 2. ve 4. ayda +3 kapasite), Dengeli uzman, Deneyimli (yüksek kapasite ve maaş), Hızlı ama yorulur (doluluk %85'i aşınca kapasitesi %15 düşer). Her ay 3 aday, kapasite ±2 ve maaş ±%5 değişimle üretilir (deterministik). En fazla 2 çalışan; ikinci kişi masayı paylaşır (her ikisi ×0,95) ve sahnede sırayla görünür. İşten çıkarma bir aylık maaş tutarında tek seferlik gider; ayın raporunda "Tek seferlik gider" satırıdır.
+- **Finans:** Kasa, ay beklentisi (gelir, kira, kurucu gideri, maaşlar, beklenen net), %35'i aşan müşteri yoğunlaşma uyarısı, son aylar listesi.
+- **Profil:** Kurucu kartı, kayıt işlemleri (yedek indir/yükle, kurtarma noktası), iki adımlı onaylı "Yeni oyun".
+- **Kayıt:** `staff` (0/1) yerine `employees` ve `candidates`. Önceki sürümden kalan `staff` kayıtları doğrulamada otomatik göç eder (staff=1 ise "Operasyon uzmanı" adlı dengeli bir çalışan).
+- **Mobil ölçek:** Taban yazı 15 px, başlıklar 18 px, daha sıkı kart boşlukları, sahne genişliği `36dvh` ile sınırlı. Açıklama paragrafları kısaltıldı.
+- **Testler:** 60.

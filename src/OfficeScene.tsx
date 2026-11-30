@@ -9,7 +9,7 @@ type OfficeSceneProps = {
   look?: FounderLook
   companyName?: string
   level?: 1 | 2
-  hasEmployee?: boolean
+  employees?: string[] // names of the people on the team (level 2)
 }
 
 const assets = `${import.meta.env.BASE_URL}assets/`
@@ -17,27 +17,50 @@ const img = (name: string, className = '') => (
   <img className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} alt="" draggable={false} />
 )
 
-/** The employee looks different from the founder: the other style and the next skin tone. */
-export function employeeLook(founder: FounderLook): FounderLook {
-  return { style: founder.style === 'm' ? 'f' : 'm', skin: ((founder.skin % 3) + 1) as 1 | 2 | 3 }
+const FEMALE_FIRST_NAMES = new Set(['Ayşe', 'Elif', 'Zeynep', 'Selin', 'Ece', 'Gizem', 'Naz', 'Pınar'])
+
+/** A stable look for an employee, derived from the name (the first name picks the style). */
+export function employeeLookFor(name: string): FounderLook {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
+  const first = name.split(' ')[0]
+  const style = FEMALE_FIRST_NAMES.has(first) ? 'f' : 'm'
+  return { style, skin: ((hash % 3) + 1) as 1 | 2 | 3 }
 }
 
-/** Chair, breathing/blinking person, desk, typing hands and the paper stack for one workstation. */
-function Workstation({ p, look, occupied, papers }: { p: string; look: FounderLook; occupied: boolean; papers: number }) {
+type Person = { p: string; look: FounderLook; shift?: 'a' | 'b'; papers: number }
+
+/** The seated person (breathing, blinking) — drawn between the chair and the desk. */
+function Seated({ p, look, shift }: Person) {
+  return (
+    <div className={`office-scene__layer office-scene__breath${shift ? ` office-scene__shift-${shift}` : ''}`}>
+      {img(`${p}Torso_${look.style}`)}
+      {img(`${p}Head_${look.style}${look.skin}`)}
+      {img(`${p}Blink_${look.skin}`, 'office-scene__blink')}
+    </div>
+  )
+}
+
+/** Typing hands and the paper stack — drawn over the desk. */
+function AtDesk({ p, look, shift, papers }: Person) {
+  return (
+    <div className={`office-scene__layer${shift ? ` office-scene__shift-${shift}` : ''}`}>
+      {img(`${p}Hands_${look.skin}a`, 'office-scene__hands-a')}
+      {img(`${p}Hands_${look.skin}b`, 'office-scene__hands-b')}
+      {img(`${p}PaperStack_${papers}`)}
+    </div>
+  )
+}
+
+/** One desk with up to two people; two people alternate (hot-desk). */
+function Workstation({ p, looks, papers }: { p: string; looks: FounderLook[]; papers: number }) {
+  const people: Person[] = looks.map((look, i) => ({ p, look, papers, shift: looks.length > 1 ? (i === 0 ? 'a' : 'b') : undefined }))
   return (
     <>
       {img(`${p}Chair`)}
-      {occupied && (
-        <div className="office-scene__layer office-scene__breath">
-          {img(`${p}Torso_${look.style}`)}
-          {img(`${p}Head_${look.style}${look.skin}`)}
-          {img(`${p}Blink_${look.skin}`, 'office-scene__blink')}
-        </div>
-      )}
+      {people.map((person, i) => <Seated key={`s${i}`} {...person} />)}
       {img(`${p}Desk_Basic`)}
-      {occupied && img(`${p}Hands_${look.skin}a`, 'office-scene__hands-a')}
-      {occupied && img(`${p}Hands_${look.skin}b`, 'office-scene__hands-b')}
-      {occupied && img(`${p}PaperStack_${papers}`)}
+      {people.map((person, i) => <AtDesk key={`d${i}`} {...person} />)}
     </>
   )
 }
@@ -49,7 +72,7 @@ export default function OfficeScene({
   look = { style: 'm', skin: 1 },
   companyName,
   level = 1,
-  hasEmployee = false,
+  employees = [],
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -64,10 +87,10 @@ export default function OfficeScene({
         <div className={`office-scene__canvas level-${level}`}>
           {level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
-          <Workstation p={p} look={look} occupied papers={paperCount} />
+          <Workstation p={p} looks={[look]} papers={paperCount} />
           {level === 2 && (
             <div className="office-scene__layer office-scene__second">
-              <Workstation p={p} look={employeeLook(look)} occupied={hasEmployee} papers={Math.max(1, Math.min(5, paperCount - 1))} />
+              <Workstation p={p} looks={employees.map(employeeLookFor)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
             </div>
           )}
           {level === 2 && (

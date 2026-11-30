@@ -1,19 +1,17 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import OfficeScene from './OfficeScene'
 import PortfolioPanel from './PortfolioPanel'
-import { CLIENT_CATALOG } from './portfolio'
+import TutorialPanel from './TutorialPanel'
+import BottomNav, { type TabId } from './BottomNav'
+import ClientsScreen from './screens/ClientsScreen'
+import FinanceScreen from './screens/FinanceScreen'
+import ProfileScreen from './screens/ProfileScreen'
+import { tl } from './format'
 import {
-  CALCULATION_OPTIONS,
-  CLIENT,
-  DOCUMENT_ISSUES,
   COMPANY_NAME_MAX,
-  FOUNDER_MONTHLY_EXPENSE,
   FOUNDER_NAME_MAX,
-  MONTHLY_RENT,
-  PAYROLL_WORKSHEET,
   PHASES,
   createInitialState,
-  formatMoney,
   gameReducer,
   type FounderSkin,
   type FounderStyle,
@@ -79,19 +77,23 @@ function meaningfulKey(state: GameState): string {
   })
 }
 
+const FEEDBACK_VISIBLE_MS = 7000
+
 export default function App() {
   const [boot] = useState(bootGame)
   const [state, dispatch] = useReducer(appReducer, boot.state)
   const [restorePoints, setRestorePoints] = useState(boot.restorePoints)
   const [saveMessage, setSaveMessage] = useState(boot.issue ?? 'Oyun hazır.')
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
   const [movedIn, setMovedIn] = useState(false)
-  const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
+  const [toast, setToast] = useState<GameState['feedback']>(null)
   const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
+  const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const initialFeedback = useRef(boot.state.feedback)
 
   useEffect(() => {
     const key = meaningfulKey(state)
@@ -123,7 +125,16 @@ export default function App() {
     lastLevel.current = level
   }, [state.portfolio?.level])
 
-  const action = (value: Parameters<typeof gameReducer>[1]) => dispatch(value)
+  // Feedback shows as a short toast under the top bar and fades by itself.
+  useEffect(() => {
+    if (state.feedback === initialFeedback.current) return
+    setToast(state.feedback)
+    if (!state.feedback) return
+    const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [state.feedback])
+
+  const onboarding = !state.profile
   const phaseText: Record<GameState['phase'], string> = {
     offer: 'Sözleşme', documents: 'Evrak kontrolü', calculation: 'Hesap fişi',
     approval: 'Son kontrol', collection: 'Tahsilat', report: 'Ay raporu',
@@ -141,6 +152,9 @@ export default function App() {
       setImportMessage('')
       setSaveMessage('Yeni oyun başlatıldı.')
       lastSavedKey.current = meaningfulKey(fresh)
+      lastLevel.current = 1
+      setDraft({ company: '', founder: '', style: 'f', skin: 1 })
+      setTab('office')
       dispatch({ type: 'LOAD_STATE', state: fresh })
     } catch {
       setSaveMessage('Eski kayıt korunuyor. Yerel kayıt alanı değiştirilemedi.')
@@ -193,8 +207,9 @@ export default function App() {
       setSaveMessage('Yedek yüklendi ve kaydedildi.')
       setRecoveryRequired(false)
       lastSavedKey.current = meaningfulKey(result.state)
+      lastLevel.current = result.state.portfolio?.level ?? 1
+      setTab('office')
       dispatch({ type: 'LOAD_STATE', state: result.state })
-      setMenuOpen(false)
     } catch {
       setImportMessage('Yedek yüklenemedi. Mevcut kayıt korundu; dosyayı ve depolama alanını kontrol et.')
     }
@@ -207,173 +222,125 @@ export default function App() {
     setSaveMessage('Kurtarma noktası yüklendi.')
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
+    lastLevel.current = stateToRestore.portfolio?.level ?? 1
+    setTab('office')
     dispatch({ type: 'LOAD_STATE', state: stateToRestore })
-    setMenuOpen(false)
   }
 
-  const onboarding = !state.profile
   const look = state.profile ?? draft
   const primary: { label: string; run: () => void } | null =
-    onboarding ? { label: 'Ofisi aç', run: () => action({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin }) } :
+    onboarding ? { label: 'Ofisi aç', run: () => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin }) } :
     state.portfolio ? (state.phase === 'week'
-      ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => action({ type: 'WORK_WEEK' }) }
-      : { label: 'Sonraki aya geç', run: () => action({ type: 'NEXT_MONTH' }) }) :
-    state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => action({ type: 'ACCEPT_CLIENT' }) } :
-    state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => action({ type: 'APPROVE_PAYROLL' }) } :
-    state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => action({ type: 'COLLECT_PAYMENT' }) } :
-    state.phase === 'collection' ? { label: 'Ayı kapat', run: () => action({ type: 'CLOSE_MONTH' }) } :
-    state.phase === 'report' ? { label: 'Sonraki aya geç', run: () => action({ type: 'NEXT_MONTH' }) } : null
+      ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => dispatch({ type: 'WORK_WEEK' }) }
+      : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
+    state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => dispatch({ type: 'ACCEPT_CLIENT' }) } :
+    state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => dispatch({ type: 'APPROVE_PAYROLL' }) } :
+    state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => dispatch({ type: 'COLLECT_PAYMENT' }) } :
+    state.phase === 'collection' ? { label: 'Ayı kapat', run: () => dispatch({ type: 'CLOSE_MONTH' }) } :
+    state.phase === 'report' ? { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) } : null
   const step = (PHASES as readonly string[]).indexOf(state.phase) + 1
+  const pf = state.portfolio
+  const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
+  const progress = onboarding ? 0 : progressFor(state)
+  const topLabel = onboarding ? 'Kurulum' : pf ? `${state.month}. ay · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
+  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
+  const restoreOptions = restorePoints.map((point, index) => ({
+    value: index,
+    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}${point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}`,
+  }))
 
   return (
     <div className="game-frame">
       <header className="topbar">
         <h1 className="visually-hidden">Payroll Tycoon</h1>
-        <div className="stat"><small>KASA</small><strong>{shortMoney(state.cash)}</strong></div>
+        <div className="stat"><small>KASA</small><strong>{tl(state.cash)}</strong></div>
         <div className="stat progress-box">
-          <small>{onboarding ? 'Kurulum' : state.portfolio ? `${state.month}. ay · ${state.phase === 'week' ? `Hafta ${state.portfolio.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`}</small>
-          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={onboarding ? 0 : Math.round(progressFor(state) * 100)}><span style={{ width: `${onboarding ? 0 : progressFor(state) * 100}%` }} /></div>
+          <small>{topLabel}</small>
+          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${progress * 100}%` }} /></div>
         </div>
-        <button className="menu-button" aria-label="Menü" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><span aria-hidden="true">☰</span></button>
       </header>
+
+      {toast && !onboarding && (
+        <button type="button" className={`toast toast-${toast.kind}`} role="status" onClick={() => setToast(null)} aria-label="Bildirimi kapat">{toast.message}</button>
+      )}
 
       <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
 
-      <main className="game-main">
-        <section className="scene-column" aria-label="Ofis">
-          <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={state.portfolio?.level ?? 1} hasEmployee={state.portfolio?.staff === 1} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
-        </section>
+      {(tab === 'office' || onboarding) && (
+        <main className="game-main">
+          <section className="scene-column" aria-label="Ofis">
+            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+          </section>
 
-        <section className="task-panel" aria-label="Görev paneli">
-          <div className="task-content">
-            <span className="eyebrow">{onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : state.portfolio ? `${state.month}. AY · ${state.phase === 'week' ? `HAFTA ${state.portfolio.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`}</span>
-            {onboarding && <>
-              <h2>Ofisini kur</h2>
-              <p>Şirketine ad ver ve kurucunu seç. Yukarıda ofisin canlı görünür.</p>
-              <form className="setup-form" onSubmit={(event) => { event.preventDefault(); primary?.run() }}>
-                <label className="field"><span>Şirket adı</span><input value={draft.company} maxLength={COMPANY_NAME_MAX} autoComplete="off" placeholder="Örn. Aydın Bordro" onChange={(event) => setDraft({ ...draft, company: event.target.value })} /></label>
-                <label className="field"><span>Kurucu adı</span><input value={draft.founder} maxLength={FOUNDER_NAME_MAX} autoComplete="off" placeholder="Adın" onChange={(event) => setDraft({ ...draft, founder: event.target.value })} /></label>
-                <fieldset className="field"><legend>Kurucu</legend>
-                  <div className="segmented" role="radiogroup" aria-label="Kurucu">
-                    {([['f', 'Kadın'], ['m', 'Erkek']] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={draft.style === value} onClick={() => setDraft({ ...draft, style: value })}>{label}</button>)}
-                  </div>
-                </fieldset>
-                <fieldset className="field"><legend>Ten rengi</legend>
-                  <div className="swatches" role="radiogroup" aria-label="Ten rengi">
-                    {([[1, '#f0b890', 'Açık'], [2, '#d39a70', 'Orta'], [3, '#9a6847', 'Koyu']] as const).map(([value, color, label]) => <button key={value} type="button" role="radio" aria-checked={draft.skin === value} aria-label={`${label} ten`} onClick={() => setDraft({ ...draft, skin: value })}><span style={{ background: color }} /></button>)}
-                  </div>
-                </fieldset>
-              </form>
-            </>}
-            {!onboarding && state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
-            {!onboarding && state.portfolio && <PortfolioPanel state={state} dispatch={dispatch} />}
-            {!onboarding && state.phase === 'offer' && <>
-              <h2>Mavi Fırın ile çalışmaya başla</h2>
-              <p>Bu ay bir çalışanın bordrosu hazırlanacak. Teslim sonrası fatura tahsil edilir.</p>
-              <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{CLIENT.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
-            </>}
-            {!onboarding && state.phase === 'documents' && <>
-              <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>
-              <div className="document-sheet"><strong>TESLİM FORMU</strong><span>Çalışan: {state.payroll.employeeName}</span><span>Ücret dönemi: {state.month}. ay</span><span className="signature-line">Çalışan imzası: <b>________________</b></span></div>
-              <div className="choice-list">{DOCUMENT_ISSUES.map((issue) => <button key={issue.id} className="choice-button" onClick={() => action({ type: 'CHECK_DOCUMENTS', issueId: issue.id })}><span>{issue.label}</span><small>{issue.detail}</small></button>)}</div>
-            </>}
-            {!onboarding && state.phase === 'calculation' && <>
-              <h2>Net tutarı hesapla</h2><p>Fiş müşterinin çalışanına aittir; kasandan düşülmez.</p>
-              <div className="worksheet"><div><span>Temel ücret</span><b>{shortMoney(PAYROLL_WORKSHEET.basePay)}</b></div><div><span>Ek ödeme</span><b>+ {shortMoney(PAYROLL_WORKSHEET.bonus)}</b></div><div><span>Kesinti</span><b>− {shortMoney(PAYROLL_WORKSHEET.deductions)}</b></div><div className="worksheet-total"><span>Net ücret hangisi?</span></div></div>
-              <div className="amount-choices">{CALCULATION_OPTIONS.map((amount) => <button key={amount} className="choice-button amount-choice" onClick={() => action({ type: 'CALCULATE', net: amount })}>{shortMoney(amount)}</button>)}</div>
-            </>}
-            {!onboarding && state.phase === 'approval' && <>
-              <h2>Teslim öncesi son kontrol</h2><p>Hesap fişi doğrulandı, eksik imza tamamlandı.</p>
-              <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
-            </>}
-            {!onboarding && state.phase === 'collection' && !state.invoice.paid && <>
-              <h2>Teslim tamamlandı</h2><p>{CLIENT.name} bordroyu aldı. Faturayı tahsil et.</p>
-              <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
-            </>}
-            {!onboarding && state.phase === 'collection' && state.invoice.paid && <>
-              <h2>Ödeme tahsil edildi</h2><p>Şimdi bu ayın kira ve kurucu giderlerini kapat.</p>
-              <div className="invoice-card paid"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>✓ Tahsil edildi · Kasa {formatMoney(state.cash)}</small></div>
-            </>}
-            {!onboarding && state.phase === 'report' && <>
-              <h2>{state.month}. ay tamamlandı</h2><p>Ofis giderleri bir kez düşüldü.</p>
-              <ReportCard state={state} />
-            </>}
+          <section className="task-panel" aria-label="Görev paneli">
+            <div className="task-content">
+              <span className="eyebrow">{eyebrow}</span>
+              {onboarding && <>
+                <h2>Ofisini kur</h2>
+                <p>Şirketine ad ver ve kurucunu seç. Yukarıda ofisin canlı görünür.</p>
+                <form className="setup-form" onSubmit={(event) => { event.preventDefault(); primary?.run() }}>
+                  <label className="field"><span>Şirket adı</span><input value={draft.company} maxLength={COMPANY_NAME_MAX} autoComplete="off" placeholder="Örn. Aydın Bordro" onChange={(event) => setDraft({ ...draft, company: event.target.value })} /></label>
+                  <label className="field"><span>Kurucu adı</span><input value={draft.founder} maxLength={FOUNDER_NAME_MAX} autoComplete="off" placeholder="Adın" onChange={(event) => setDraft({ ...draft, founder: event.target.value })} /></label>
+                  <fieldset className="field"><legend>Kurucu</legend>
+                    <div className="segmented" role="radiogroup" aria-label="Kurucu">
+                      {([['f', 'Kadın'], ['m', 'Erkek']] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={draft.style === value} onClick={() => setDraft({ ...draft, style: value })}>{label}</button>)}
+                    </div>
+                  </fieldset>
+                  <fieldset className="field"><legend>Ten rengi</legend>
+                    <div className="swatches" role="radiogroup" aria-label="Ten rengi">
+                      {([[1, '#f0b890', 'Açık'], [2, '#d39a70', 'Orta'], [3, '#9a6847', 'Koyu']] as const).map(([value, color, label]) => <button key={value} type="button" role="radio" aria-checked={draft.skin === value} aria-label={`${label} ten`} onClick={() => setDraft({ ...draft, skin: value })}><span style={{ background: color }} /></button>)}
+                    </div>
+                  </fieldset>
+                </form>
+              </>}
+              {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} />}
+              {!onboarding && !pf && <TutorialPanel state={state} dispatch={dispatch} />}
+            </div>
+            {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
+          </section>
+        </main>
+      )}
+
+      {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}
+      {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
+      {!onboarding && tab === 'profile' && (
+        <ProfileScreen
+          state={state}
+          saveMessage={saveMessage}
+          importMessage={importMessage}
+          restoreOptions={restoreOptions}
+          onDownload={downloadBackup}
+          onUpload={() => fileInput.current?.click()}
+          onRestore={(index) => { const selected = restorePoints[index]; if (selected) restore(selected) }}
+          onFresh={startFreshGame}
+        />
+      )}
+
+      {!onboarding && <BottomNav tab={tab} onChange={setTab} badges={{ clients: offerBadge }} />}
+
+      {recoveryRequired && (
+        <div className="recovery-callout" role="alert">
+          <strong>Kayıt yüklenemedi</strong>
+          <p>Eski veriler korunuyor. Yedeğini yükleyebilir veya açıkça yeni oyun başlatabilirsin.</p>
+          {importMessage && <p className="import-error" role="status">{importMessage}</p>}
+          <button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button>
+          <button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button>
+        </div>
+      )}
+
+      {movedIn && (
+        <div className="sheet-backdrop" onClick={() => setMovedIn(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Yeni ofis" onClick={(event) => event.stopPropagation()}>
+            <div className="sheet-head"><h2>Yeni ofis</h2></div>
+            <div className="sheet-body">
+              <section className="sheet-section">
+                <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
+                <button type="button" onClick={() => { setMovedIn(false); setTab('office') }}>Tamam</button>
+              </section>
+            </div>
           </div>
-          {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
-          {recoveryRequired && <div className="recovery-callout" role="alert"><strong>Kayıt yüklenemedi</strong><p>Eski veriler korunuyor. Yedeğini yükleyebilir veya açıkça yeni oyun başlatabilirsin.</p>{importMessage && <p className="import-error" role="status">{importMessage}</p>}<button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button><button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button></div>}
-        </section>
-      </main>
-
-      {movedIn && <Sheet title="Yeni ofis" onClose={() => setMovedIn(false)}>
-        <section className="sheet-section">
-          <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Ekibe bir uzman alabilirsiniz.”</p>
-          <button type="button" onClick={() => setMovedIn(false)}>Tamam</button>
-        </section>
-      </Sheet>}
-
-      {menuOpen && <Sheet title="Menü" onClose={() => setMenuOpen(false)}>
-        <section className="sheet-section">
-          <h3>Dosyalar</h3>
-          {([{ id: 'musteri', title: 'Müşteri' }, { id: 'bordro', title: 'Bordro' }, { id: 'finans', title: 'Finans' }] as const).map((area) => <details key={area.id}><summary>{area.title}</summary><InactiveArea area={area.id} state={state} /></details>)}
-        </section>
-        <section className="sheet-section">
-          <h3>Kayıt</h3>
-          <p className="save-status" role="status">{saveMessage}</p>
-          <button onClick={downloadBackup}>JSON yedeği indir</button>
-          <button onClick={() => fileInput.current?.click()}>JSON yedeği yükle</button>
-          <label htmlFor="restore-point">Kurtarma noktası</label>
-          <select id="restore-point" defaultValue="" onChange={(event) => { const selected = restorePoints[Number(event.target.value)]; if (selected) restore(selected) }}>
-            <option value="">Bir kayıt seç…</option>
-            {restorePoints.map((point, index) => <option value={index} key={`${point.month}-${point.phase}-${index}`}>{point.month}. ay · {point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}{point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}</option>)}
-          </select>
-          {importMessage && <p role="status">{importMessage}</p>}
-        </section>
-        <p className="sheet-foot">{state.profile ? `${state.profile.companyName} · ${state.profile.founderName}` : 'Payroll Tycoon'}</p>
-      </Sheet>}
+        </div>
+      )}
     </div>
   )
-}
-
-const CLIENT_NAMES: Record<string, string> = Object.fromEntries(CLIENT_CATALOG.map((entry) => [entry.id, entry.name]))
-
-function shortMoney(minorUnits: number): string {
-  return formatMoney(minorUnits).replace(/,00 TL$/, ' TL')
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return <div className="sheet-backdrop" onClick={onClose}>
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
-      <div className="sheet-head"><h2>{title}</h2><button className="sheet-close" aria-label="Kapat" onClick={onClose}>✕</button></div>
-      <div className="sheet-body">{children}</div>
-    </div>
-  </div>
-}
-
-function InactiveArea({ area, state }: { area: 'musteri' | 'bordro' | 'finans'; state: GameState }) {
-  const pf = state.portfolio
-  if (pf) {
-    if (area === 'musteri') return <><h3>Müşteri dosyası</h3><p>{pf.clients.length === 0 ? 'Aktif müşteri yok.' : pf.clients.map((client) => CLIENT_NAMES[client.id] ?? client.id).join(', ')}</p><div className="mini-card"><span>Aktif müşteri</span><strong>{pf.clients.length}</strong><small>En fazla 6 müşteri yönetilebilir.</small></div></>
-    if (area === 'bordro') return <><h3>Bordro dosyası</h3><p>Aylık iş yükü portföy ekranında takip edilir.</p><div className="mini-card"><span>Ekip</span><strong>{pf.staff === 1 ? 'Kurucu + uzman' : 'Yalnızca kurucu'}</strong><small>Kapasite doluluğu portföy ekranındadır.</small></div></>
-    return <><h3>Finans özeti</h3><p>Şirket kasası ve tamamlanan dönemler.</p><div className="mini-card"><span>Güncel kasa</span><strong>{formatMoney(state.cash)}</strong><small>{pf.history.length} portföy dönemi raporu hazır</small></div></>
-  }
-  if (area === 'musteri') return <><h3>Müşteri dosyası</h3><p>{CLIENT.name} · Tek çalışan için aylık bordro hazırlığı.</p><div className="mini-card"><span>Bu ayın faturası</span><strong>{formatMoney(state.invoice.amount)}</strong><small>{state.invoice.paid ? 'Tahsil edildi' : 'Henüz tahsil edilmedi'}</small></div></>
-  if (area === 'bordro') return <><h3>Bordro dosyası</h3><p>{state.payroll.employeeName}</p><div className="mini-card"><span>İşlem durumu</span><strong>{state.payroll.approved ? 'Onaylandı' : state.payroll.calculatedNet ? 'Hesaplandı' : state.payroll.documentIssue ? 'Evrak kontrol edildi' : 'Henüz başlamadı'}</strong><small>Ücret fişi müşterinin çalışanı içindir.</small></div></>
-  return <><h3>Finans özeti</h3><p>Şirket kasası ve tamamlanan dönemler.</p><div className="mini-card"><span>Güncel kasa</span><strong>{formatMoney(state.cash)}</strong><small>{state.reports.length} dönem raporu hazır</small></div></>
-}
-
-function ReportCard({ state }: { state: GameState }) {
-  const report = state.reports.find((item) => item.month === state.month)
-  if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
-  return <div className="report-card">
-    <div><span>Hizmet geliri</span><strong>+ {formatMoney(report.income)}</strong></div>
-    <div><span>Kira gideri</span><strong>− {formatMoney(MONTHLY_RENT)}</strong></div>
-    <div><span>Kurucu gideri</span><strong>− {formatMoney(FOUNDER_MONTHLY_EXPENSE)}</strong></div>
-    <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
-    <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
-  </div>
 }

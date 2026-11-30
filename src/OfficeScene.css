@@ -124,6 +124,13 @@
 /* Level 2: the second workstation is the founder's set moved 2.5 tiles along u (50 px, 25 px of 280x190). */
 .office-scene__second { transform: translate(17.857%, 13.158%); }
 .office-scene__second .office-scene__breath { animation-delay: -1.4s; }
+/* Two people on the shared desk take turns (14 s). */
+.office-scene__shift-a { animation: scene-shift-a 14s step-end infinite; }
+.office-scene__shift-b { animation: scene-shift-b 14s step-end infinite; }
+.office-scene__breath.office-scene__shift-a { animation: scene-breathe 3.6s step-end infinite, scene-shift-a 14s step-end infinite; }
+.office-scene__breath.office-scene__shift-b { animation: scene-breathe 3.6s step-end infinite, scene-shift-b 14s step-end infinite; }
+@keyframes scene-shift-a { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes scene-shift-b { 0% { visibility: hidden; } 50% { visibility: visible; } }
 .office-scene__second .office-scene__blink { animation-delay: -3.1s; }
 .office-scene__second .office-scene__hands-a,
 .office-scene__second .office-scene__hands-b { animation-delay: -0.9s; }

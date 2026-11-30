@@ -15,8 +15,14 @@ import {
   MAX_CLIENTS,
   MOVE_COST,
   RENT,
-  SPECIALIST_CAPACITY,
-  SPECIALIST_SALARY,
+  ARCHETYPES,
+  CANDIDATE_NAMES,
+  MAX_EMPLOYEES,
+  candidatesFor,
+  capacityOf,
+  effectiveCapacity,
+  salaryTotal,
+  type Employee,
   UPGRADE_MIN_CASH,
   applyWeek,
   catalogEntry,
@@ -122,7 +128,9 @@ describe('offers, priority and limits', () => {
   })
 
   it('hiring needs level 2', () => {
-    expect(run(portfolioStart(), { type: 'HIRE_SPECIALIST' }).feedback).toMatchObject({ code: 'LEVEL_REQUIRED' })
+    const start = portfolioStart()
+    const id = start.portfolio!.candidates[0].id
+    expect(run(start, { type: 'HIRE_EMPLOYEE', candidateId: id }).feedback).toMatchObject({ code: 'LEVEL_REQUIRED' })
   })
 })
 
@@ -276,22 +284,121 @@ describe('office upgrade and hiring', () => {
     expect(validateGameState(moved).ok).toBe(true)
     expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'ALREADY_UPGRADED' })
 
-    const hired = run(moved, { type: 'HIRE_SPECIALIST' })
-    expect(hired.portfolio!.staff).toBe(1)
+    const candidate = moved.portfolio!.candidates[0]
+    const hired = run(moved, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })
+    expect(hired.portfolio!.employees.map((e) => e.name)).toEqual([candidate.name])
+    expect(hired.portfolio!.candidates.some((c) => c.id === candidate.id)).toBe(false)
     expect(validateGameState(hired).ok).toBe(true)
     const closed = weeks(hired, 4)
     const report = closed.portfolio!.history.at(-1)!
     expect(report.rent).toBe(RENT[2])
     expect(report.moveCost).toBe(MOVE_COST)
-    expect(report.salary).toBe(SPECIALIST_SALARY)
-    expect(report.capacity).toBe(FOUNDER_CAPACITY + SPECIALIST_CAPACITY)
-    expect(report.endingCash).toBe(ready.cash + report.income - (RENT[2] + 45_000 + SPECIALIST_SALARY + MOVE_COST))
+    expect(report.salary).toBe(candidate.salary)
+    expect(report.capacity).toBe(FOUNDER_CAPACITY + candidate.capacity)
+    expect(report.endingCash).toBe(ready.cash + report.income - (RENT[2] + 45_000 + candidate.salary + MOVE_COST))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
     expect(nextMonth.portfolio!.oneOff).toBe(0)
     expect(nextMonth.portfolio!.level).toBe(2)
     expect(validateGameState(nextMonth).ok).toBe(true)
+  })
+})
+
+describe('employees', () => {
+  const l2 = (): GameState => {
+    const base = portfolioStart()
+    const cash = UPGRADE_MIN_CASH + 100_000
+    const ready: GameState = {
+      ...base,
+      month: base.month + 1,
+      cash,
+      monthStartingCash: cash,
+      portfolio: {
+        ...withClients(base.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto']),
+        history: weeks(base, 4).portfolio!.history,
+      },
+    }
+    return run(ready, { type: 'UPGRADE_OFFICE' })
+  }
+
+  it('candidates differ in type, capacity and salary, deterministically', () => {
+    const a = candidatesFor(5, 3, [])
+    expect(candidatesFor(5, 3, [])).toEqual(a)
+    expect(a).toHaveLength(3)
+    expect(new Set(a.map((c) => c.name)).size).toBe(3)
+    const seen = new Set<string>()
+    for (let month = 2; month < 40; month += 1) {
+      for (const c of candidatesFor(9, month, [])) {
+        seen.add(c.archetype)
+        expect(CANDIDATE_NAMES).toContain(c.name)
+        expect(c.salary).toBeGreaterThan(0)
+      }
+    }
+    expect(seen.size).toBe(Object.keys(ARCHETYPES).length)
+  })
+
+  it('second hire shares the desk (x0.95 each), a third is refused', () => {
+    let state = l2()
+    const [a, b, c] = state.portfolio!.candidates
+    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id })
+    expect(capacityOf(state.portfolio!)).toBe(FOUNDER_CAPACITY + a.capacity)
+    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: b.id })
+    const shared = FOUNDER_CAPACITY + Math.floor(a.capacity * 0.95) + Math.floor(b.capacity * 0.95)
+    expect(capacityOf(state.portfolio!)).toBe(shared)
+    expect(salaryTotal(state.portfolio!)).toBe(a.salary + b.salary)
+    expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback).toMatchObject({ code: 'TEAM_FULL' })
+    expect(MAX_EMPLOYEES).toBe(2)
+    expect(validateGameState(state).ok).toBe(true)
+  })
+
+  it('firing costs a month of salary once and shows in the report', () => {
+    let state = l2()
+    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: state.portfolio!.candidates[0].id })
+    const person = state.portfolio!.employees[0]
+    const before = state.cash
+    state = run(state, { type: 'FIRE_EMPLOYEE', employeeId: person.id })
+    expect(state.portfolio!.employees).toEqual([])
+    expect(state.cash).toBe(before - person.salary)
+    expect(validateGameState(state).ok).toBe(true)
+    const closed = weeks(state, 4)
+    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(MOVE_COST + person.salary)
+    expect(validateGameState(closed).ok).toBe(true)
+    expect(run(state, { type: 'FIRE_EMPLOYEE', employeeId: 'zzz' }).feedback).toMatchObject({ code: 'UNKNOWN_EMPLOYEE' })
+  })
+
+  it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0 }
+    let pf: Portfolio = { ...withClients(createPortfolio(1, 2), ['mavi-firin']), level: 2, employees: [junior] }
+    const caps: number[] = []
+    for (let month = 3; month < 8; month += 1) {
+      pf = startMonth(pf, month).portfolio
+      caps.push(pf.employees[0].capacity)
+    }
+    expect(caps).toEqual([26, 29, 29, 32, 32])
+
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0 }
+    const light = { ...withClients(createPortfolio(1, 2), ['mavi-firin']), level: 2 as const, employees: [tired] }
+    const full = { ...withClients(createPortfolio(1, 2), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat']), level: 2 as const, employees: [tired] }
+    expect(effectiveCapacity(light)).toBe(capacityOf(light))
+    expect(effectiveCapacity(full)).toBeLessThan(capacityOf(full) * 0.95)
+  })
+
+  it('upgrades a second-release save that used the staff flag', () => {
+    const state = l2()
+    const old = JSON.parse(JSON.stringify(state)) as Record<string, any>
+    delete old.portfolio.employees
+    delete old.portfolio.candidates
+    old.portfolio.staff = 1
+    const result = validateGameState(old)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.portfolio!.employees).toHaveLength(1)
+      expect(result.state.portfolio!.candidates).toHaveLength(3)
+    }
+    old.portfolio.staff = 0
+    const none = validateGameState(old)
+    expect(none.ok && none.state.portfolio!.employees).toEqual([])
   })
 })
 
@@ -314,8 +421,10 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    expect(corrupt((s) => { s.portfolio!.level = 2; s.portfolio!.staff = 1 }, weeks(portfolioStart(), 1))).toBe(true)
-    expect(corrupt((s) => { s.portfolio!.staff = 1 }, weeks(portfolioStart(), 1))).toBe(false)
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0 }] }
+    expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
+    expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
+    expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.collected += 100 }, weeks(portfolioStart(), 1))).toBe(false)
   })
 
@@ -335,7 +444,7 @@ describe('portfolio saves', () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.state.portfolio!.level).toBe(1)
-      expect(result.state.portfolio!.staff).toBe(0)
+      expect(result.state.portfolio!.employees).toEqual([])
       expect(result.state.portfolio!.week).toBe(1)
       expect(result.state.portfolio!.clients[0].payrolls).toBe(6)
     }
@@ -354,15 +463,16 @@ describe('policy simulation', () => {
     idle: () => [],
     reckless: (s) => [
       { type: 'UPGRADE_OFFICE' },
-      { type: 'HIRE_SPECIALIST' },
+      ...s.portfolio!.candidates.slice(0, 1).map((c): GameAction => ({ type: 'HIRE_EMPLOYEE', candidateId: c.id })),
       ...s.portfolio!.offerIds.map((offerId): GameAction => ({ type: 'ACCEPT_OFFER', offerId })),
     ],
     careful: (s) => {
       const pf = s.portfolio!
       const load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
-      const cap = FOUNDER_CAPACITY + (pf.staff ? SPECIALIST_CAPACITY : 0)
+      const cap = capacityOf(pf)
       const pick = pf.offerIds.find((id) => load + workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls) <= cap * 0.95)
-      return [{ type: 'UPGRADE_OFFICE' }, { type: 'HIRE_SPECIALIST' }, ...(pick ? [{ type: 'ACCEPT_OFFER', offerId: pick } as GameAction] : [])]
+      const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
+      return [{ type: 'UPGRADE_OFFICE' }, ...(best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id } as GameAction] : []), ...(pick ? [{ type: 'ACCEPT_OFFER', offerId: pick } as GameAction] : [])]
     },
   }
 

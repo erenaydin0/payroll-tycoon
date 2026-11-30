@@ -7,6 +7,7 @@
 
 import {
   MAX_CLIENTS,
+  MAX_EMPLOYEES,
   MAX_HISTORY,
   MOVE_COST,
   WEEKS_PER_MONTH,
@@ -14,11 +15,13 @@ import {
   catalogEntry,
   closeMonth,
   createPortfolio,
+  hasStaffFlag,
   isLegacyPortfolio,
   newClient,
   seedFromText,
   startMonth,
   upgradeLegacyPortfolio,
+  upgradeStaffFlag,
   upgradeStatus,
   validatePortfolio,
   type Portfolio,
@@ -179,7 +182,8 @@ export type GameAction =
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
   | { type: 'SET_PRIORITY'; clientId: string | null }
-  | { type: 'HIRE_SPECIALIST' }
+  | { type: 'HIRE_EMPLOYEE'; candidateId: string }
+  | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'WORK_WEEK' }
   | { type: 'ACCEPT_CLIENT' }
@@ -348,7 +352,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'ACCEPT_OFFER':
     case 'DROP_CLIENT':
     case 'SET_PRIORITY':
-    case 'HIRE_SPECIALIST':
+    case 'HIRE_EMPLOYEE':
+    case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
     case 'WORK_WEEK':
       return portfolioReducer(state, action)
@@ -655,7 +660,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_SPECIALIST' | 'UPGRADE_OFFICE' | 'WORK_WEEK' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'WORK_WEEK' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -718,15 +723,41 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       )
     }
 
-    case 'HIRE_SPECIALIST': {
+    case 'HIRE_EMPLOYEE': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
       if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
-      if (pf.staff === 1) return rejected(state, 'ALREADY_HIRED', 'Operasyon uzmanı zaten ekipte.')
+      if (pf.employees.length >= MAX_EMPLOYEES) {
+        return rejected(state, 'TEAM_FULL', `Masa sayısı en fazla ${MAX_EMPLOYEES} çalışana yeter.`)
+      }
+      const candidate = pf.candidates.find((item) => item.id === action.candidateId)
+      if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
       return update(
-        { ...pf, staff: 1 },
+        {
+          ...pf,
+          employees: [...pf.employees, { ...candidate, tenure: 0 }],
+          candidates: pf.candidates.filter((item) => item.id !== candidate.id),
+        },
         'success',
-        'SPECIALIST_HIRED',
-        'Operasyon uzmanı işe alındı ve masasına oturdu. Kapasite arttı; maaş bu aydan itibaren her ay gider yazılır.',
+        'EMPLOYEE_HIRED',
+        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length === 1 ? 'İki kişi masayı sırayla paylaşır; kapasiteleri %5 azalır.' : 'Kapasite arttı.'}`,
+      )
+    }
+
+    case 'FIRE_EMPLOYEE': {
+      if (pf.week !== 1) return rejected(state, 'FIRE_CLOSED', 'İşten çıkarma yalnızca ayın ilk haftasında yapılır.')
+      const person = pf.employees.find((item) => item.id === action.employeeId)
+      if (!person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
+      const cash = safeSubtract(state.cash, person.salary)
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        {
+          ...state,
+          cash,
+          portfolio: { ...pf, employees: pf.employees.filter((item) => item.id !== person.id), oneOff: pf.oneOff + person.salary },
+        },
+        'warning',
+        'EMPLOYEE_LEFT',
+        `${person.name} ile yollar ayrıldı. Bir aylık maaş (${tl(person.salary)}) kıdem tazminatı olarak ödendi.`,
       )
     }
 
@@ -833,6 +864,9 @@ function invalid(reason: string): GameStateValidation {
  * game state, not a corrupt save.
  */
 function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> | null {
+  if (isSafeInteger(value.month) && hasStaffFlag(value.portfolio)) {
+    return { ...value, portfolio: upgradeStaffFlag(value.portfolio as Record<string, unknown>, value.month) }
+  }
   if (!isLegacyPortfolio(value.portfolio) || !isSafeInteger(value.month)) return null
   const legacy = value.portfolio as Record<string, unknown>
   if (value.phase === 'monthReport') {

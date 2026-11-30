@@ -1,0 +1,22 @@
+import type { ReactElement } from 'react'
+
+const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
+
+export const OfficeIcon = (): ReactElement => (
+  <svg {...base}><path d="M3 21V10l9-6 9 6v11" /><path d="M9 21v-6h6v6" /><path d="M9 10h.01M15 10h.01" /></svg>
+)
+export const ClientsIcon = (): ReactElement => (
+  <svg {...base}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><circle cx="17.5" cy="9" r="2.4" /><path d="M16.5 14.7c2.9.2 4.5 2 4.5 4.8" /></svg>
+)
+export const FinanceIcon = (): ReactElement => (
+  <svg {...base}><path d="M4 20V4" /><path d="M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></svg>
+)
+export const ProfileIcon = (): ReactElement => (
+  <svg {...base}><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.6-3.8 3.6-6 7.5-6s6.9 2.2 7.5 6" /></svg>
+)
+export const BackIcon = (): ReactElement => (
+  <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
+)
+export const PlusIcon = (): ReactElement => (
+  <svg {...base} strokeWidth={2.2}><path d="M12 5v14M5 12h14" /></svg>
+)

@@ -36,8 +36,11 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
 
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
-export const SPECIALIST_CAPACITY = 36
-export const SPECIALIST_SALARY = 110_000
+export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
+export const HOT_DESK_PERCENT = 95
+export const FATIGUE_LOAD_PERCENT = 85
+export const FATIGUE_LOSS_PERCENT = 15
+export const CANDIDATES_PER_MONTH = 3
 export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
 export const OFFERS_PER_MONTH = 3
@@ -48,6 +51,40 @@ export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9 }
 export const UPGRADE_MIN_CLIENTS = 5
 export const UPGRADE_MIN_CASH = 2_500_000
 export const MOVE_COST = 600_000
+
+export type ArchetypeId = 'junior' | 'steady' | 'expert' | 'tired'
+
+export interface Archetype {
+  id: ArchetypeId
+  label: string
+  capacity: number // points per month
+  salary: number // kuruş per month
+  blurb: string
+}
+
+export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
+  junior: { id: 'junior', label: 'Yeni mezun', capacity: 26, salary: 80_000, blurb: 'Ucuz. 2. ve 4. ayda +3 kapasite kazanır.' },
+  steady: { id: 'steady', label: 'Dengeli uzman', capacity: 34, salary: 120_000, blurb: 'Güvenilir, sürprizsiz.' },
+  expert: { id: 'expert', label: 'Deneyimli', capacity: 42, salary: 175_000, blurb: 'Yüksek kapasite, yüksek maaş.' },
+  tired: { id: 'tired', label: 'Hızlı ama yorulur', capacity: 40, salary: 135_000, blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },
+}
+
+export const CANDIDATE_NAMES = [
+  'Ayşe Kaya', 'Mehmet Demir', 'Elif Şahin', 'Can Yıldız', 'Zeynep Arslan', 'Burak Çelik', 'Deniz Aksoy', 'Selin Koç',
+  'Emre Aydın', 'Ece Polat', 'Murat Öztürk', 'Gizem Kurt', 'Kerem Aslan', 'Naz Erdem', 'Onur Güneş', 'Pınar Tan',
+]
+
+export interface Candidate {
+  id: string
+  name: string
+  archetype: ArchetypeId
+  capacity: number
+  salary: number
+}
+
+export interface Employee extends Candidate {
+  tenure: number // months on the team
+}
 
 export interface PortfolioClient {
   id: string
@@ -91,10 +128,11 @@ export interface Portfolio {
   priorityId: string | null
   clients: PortfolioClient[]
   offerIds: string[]
-  staff: 0 | 1
+  employees: Employee[]
+  candidates: Candidate[]
   seed: number
   collected: number // kuruş collected so far this month
-  oneOff: number // one-off costs paid this month (office move)
+  oneOff: number // one-off costs paid this month (office move, severance)
   history: PortfolioReport[]
 }
 
@@ -138,8 +176,18 @@ export function newClient(entry: CatalogClient): PortfolioClient {
 }
 
 // ---------------------------------------------------------- load and capacity
-export function capacityOf(portfolio: Pick<Portfolio, 'staff'>): number {
-  return FOUNDER_CAPACITY + (portfolio.staff === 1 ? SPECIALIST_CAPACITY : 0)
+/** Capacity of one employee: a second hire shares the desk and loses 5%. */
+export function employeeCapacity(portfolio: Pick<Portfolio, 'employees'>, employee: Employee): number {
+  return portfolio.employees.length >= 2 ? Math.floor((employee.capacity * HOT_DESK_PERCENT) / 100) : employee.capacity
+}
+
+/** Nominal monthly capacity: founder plus employees. */
+export function capacityOf(portfolio: Pick<Portfolio, 'employees'>): number {
+  return FOUNDER_CAPACITY + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+}
+
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
+  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
@@ -169,10 +217,18 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'staff' | 'clients'>): number {
-  const capacity = capacityOf(portfolio)
-  const eff = efficiencyPercent(utilizationPercent(workloadOf(portfolio.clients), capacity))
-  return Math.floor((capacity * eff) / 100)
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'clients'>): number {
+  const nominal = capacityOf(portfolio)
+  const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
+  // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
+  const lost = load > FATIGUE_LOAD_PERCENT
+    ? portfolio.employees
+        .filter((e) => e.archetype === 'tired')
+        .reduce((sum, e) => sum + Math.floor((employeeCapacity(portfolio, e) * FATIGUE_LOSS_PERCENT) / 100), 0)
+    : 0
+  const base = nominal - lost
+  const eff = efficiencyPercent(utilizationPercent(workloadOf(portfolio.clients), base))
+  return Math.floor((base * eff) / 100)
 }
 
 /** Capacity released in week `week` (1..4); the four weeks add up exactly. */
@@ -236,6 +292,33 @@ export function offersFor(seed: number, month: number, activeIds: readonly strin
   return pool.slice(0, OFFERS_PER_MONTH)
 }
 
+function roundTo(value: number, step: number): number {
+  return Math.round(value / step) * step
+}
+
+/** Deterministic candidate pool for a month; names already on the team are skipped. */
+export function candidatesFor(seed: number, month: number, takenNames: readonly string[]): Candidate[] {
+  const rand = mulberry32((seed * 104_729 + month * 15_485_863) >>> 0)
+  const names = CANDIDATE_NAMES.filter((name) => !takenNames.includes(name))
+  const ids = Object.keys(ARCHETYPES) as ArchetypeId[]
+  const out: Candidate[] = []
+  for (let i = 0; i < CANDIDATES_PER_MONTH; i += 1) {
+    const archetype = ARCHETYPES[ids[Math.floor(rand() * ids.length)]]
+    const name = names.splice(Math.floor(rand() * names.length), 1)[0]
+    const spread = archetype.id === 'junior' ? 1 : 2
+    const capacity = archetype.capacity + Math.floor(rand() * (spread * 2 + 1)) - spread
+    const salary = roundTo(archetype.salary * (0.95 + rand() * 0.1), 5_000)
+    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary })
+  }
+  return out
+}
+
+export function candidateRange(archetype: ArchetypeId): { capMin: number; capMax: number; salMin: number; salMax: number } {
+  const a = ARCHETYPES[archetype]
+  const spread = archetype === 'junior' ? 1 : 2
+  return { capMin: a.capacity - spread, capMax: a.capacity + spread, salMin: Math.floor(a.salary * 0.9), salMax: Math.ceil(a.salary * 1.1) }
+}
+
 export function createPortfolio(seed: number, month: number): Portfolio {
   const clients = [newClient(catalogEntry('mavi-firin')!)]
   return {
@@ -244,7 +327,8 @@ export function createPortfolio(seed: number, month: number): Portfolio {
     priorityId: null,
     clients,
     offerIds: offersFor(seed, month, clients.map((client) => client.id)),
-    staff: 0,
+    employees: [],
+    candidates: candidatesFor(seed, month, []),
     seed,
     collected: 0,
     oneOff: 0,
@@ -350,7 +434,7 @@ export function closeMonth(
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const rent = RENT[portfolio.level]
-  const salary = portfolio.staff === 1 ? SPECIALIST_SALARY : 0
+  const salary = salaryTotal(portfolio)
   const moveCost = portfolio.oneOff
   const expenses = rent + founderExpense + salary + moveCost
   const net = income - expenses
@@ -403,10 +487,17 @@ export function startMonth(portfolio: Portfolio, month: number): { portfolio: Po
       paid: 0,
     }
   })
+  const employees = portfolio.employees.map((employee) => {
+    const tenure = employee.tenure + 1
+    const grows = employee.archetype === 'junior' && (tenure === 2 || tenure === 4)
+    return { ...employee, tenure, capacity: grows ? employee.capacity + 3 : employee.capacity }
+  })
   return {
     changes,
     portfolio: {
       ...portfolio,
+      employees,
+      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
       week: 1,
       priorityId: null,
       clients,
@@ -454,15 +545,31 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'staff', 'seed', 'collected', 'oneOff', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
   if (value.level !== 1 && value.level !== 2) return bad('Ofis seviyesi geçersiz.')
   const level = value.level
   if (!isInt(value.week) || value.week < 1 || value.week > WEEKS_PER_MONTH) return bad('Hafta bilgisi geçersiz.')
-  if (value.staff !== 0 && value.staff !== 1) return bad('Personel bilgisi geçersiz.')
-  if (value.staff === 1 && level !== 2) return bad('Çalışan yalnızca 2. seviye ofiste çalışabilir.')
+  if (!Array.isArray(value.employees) || value.employees.length > MAX_EMPLOYEES) return bad('Ekip bilgisi geçersiz.')
+  if (value.employees.length > 0 && level !== 2) return bad('Çalışan yalnızca 2. seviye ofiste çalışabilir.')
+  const people = new Set<string>()
+  const personCheck = (raw: unknown, withTenure: boolean): boolean => {
+    if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'tenure'] : ['id', 'name', 'archetype', 'capacity', 'salary'])) return false
+    if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
+    people.add(`${withTenure}:${raw.id}`)
+    if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
+    if (typeof raw.archetype !== 'string' || !(raw.archetype in ARCHETYPES)) return false
+    const range = candidateRange(raw.archetype as ArchetypeId)
+    const growthAllowance = withTenure && raw.archetype === 'junior' ? 6 : 0
+    if (!isInt(raw.capacity) || raw.capacity < range.capMin || raw.capacity > range.capMax + growthAllowance) return false
+    if (!isInt(raw.salary) || raw.salary < range.salMin || raw.salary > range.salMax) return false
+    return !withTenure || (isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000)
+  }
+  for (const raw of value.employees as unknown[]) if (!personCheck(raw, true)) return bad('Çalışan kaydı geçersiz.')
+  if (!Array.isArray(value.candidates) || value.candidates.length > CANDIDATES_PER_MONTH) return bad('Aday listesi geçersiz.')
+  for (const raw of value.candidates as unknown[]) if (!personCheck(raw, false)) return bad('Aday kaydı geçersiz.')
   if (!isInt(value.seed) || value.seed < 0) return bad('Portföy tohumu geçersiz.')
   if (!isInt(value.collected) || value.collected < 0) return bad('Aylık tahsilat geçersiz.')
   if (!isInt(value.oneOff) || value.oneOff < 0 || (value.oneOff > 0 && level !== 2)) return bad('Tek seferlik gider geçersiz.')
@@ -563,11 +670,25 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     priorityId: null,
     clients: clients.slice(0, MAX_CLIENTS[1]),
     offerIds: [],
-    staff: 0,
+    employees: [],
+    candidates: candidatesFor(seed, month, []),
     seed,
     collected: 0,
     oneOff: 0,
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id)) }
+}
+
+/** Second-release portfolios (`staff` 0/1, no employee list) get a generic employee instead of the flag. */
+export function hasStaffFlag(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'staff') && !Object.prototype.hasOwnProperty.call(value, 'employees')
+}
+
+export function upgradeStaffFlag(value: Record<string, unknown>, month: number): Record<string, unknown> {
+  const { staff, ...rest } = value
+  const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
+  const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0 }
+  const employees = staff === 1 && value.level === 2 ? [legacyHire] : []
+  return { ...rest, employees, candidates: candidatesFor(seed, month, employees.map((e) => e.name)) }
 }
