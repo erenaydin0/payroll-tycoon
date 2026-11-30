@@ -219,3 +219,12 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Öneri:** teslim takvimi sıkışıkken Müşteriler sekmesi gecikebilecek müşteriye "Öncelik ver" önerir.
 - **Kayıt:** portföye `desks`, ekipmana `d3`/`d4`; eski kayıtlar göçle uyumlu (eski serbest masalar satın alınmış sayılır).
 - **Testler:** 137.
+
+## P12: yeni yerleşimler, isim etiketleri, ince kadın karakter (1 Aralık 2026)
+
+- **Kadın karakterler ince çizildi** (omuz ±10 px, bel; erkekler ±14).
+- **Yerleşim sistemi** (`src/layout.ts`): oturma yerleri artık tek sıra değil, (du, dv) karo kaymalarıyla tanımlı; sahne arkadan öne sıralanarak çizilir (her grup: sandalye, kişi, masa, eller). Çalışan koltukları ikişerli çiftlerdir (paylaşılan geniş masa için yan yana).
+- **3. seviye ofis kareye yakın** (9×7 karo, 346×220 tuval): arka sırada iki çalışan, ön sırada iki çalışan; toplantı köşesi ön solda, su sebili arka solda.
+- **Kurucu 3. seviyeden itibaren ayrı masada:** sağ arka köşede, koyu ahşap, deri tablalı, büyük ekranlı yönetici masası (`Desk_Exec`) ve lacivert halı.
+- **İsim etiketleri:** her karakterin ve Tekin Abi'nin başında yalnızca ilk ad, küçük, gri ve yarı saydam (`.name-tag`, konteyner birimiyle ölçeklenir). Tekin'in yürüyüş animasyonu etiketi ters çevirmeyecek şekilde ikiye bölündü.
+- **Testler:** 141.

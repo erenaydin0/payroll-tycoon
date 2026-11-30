@@ -3,6 +3,7 @@ import './OfficeScene.css'
 import { TintedLayer, type Tint } from './recolor'
 import { DEFAULT_LOOK, employeeLook, type Look } from './look'
 import { deskPieces } from './portfolio'
+import { LAYOUT, depthOf, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
 
@@ -12,6 +13,7 @@ type OfficeSceneProps = {
   month?: number
   look?: FounderLook
   companyName?: string
+  founderName?: string
   level?: 1 | 2 | 3
   employees?: string[] // names of the people on the team (levels 2 and 3)
   desks?: number // employee desks bought
@@ -27,22 +29,28 @@ const img = (name: string, className = '') => (
 )
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
-const HEAD_ORIGIN: Record<1 | 2 | 3, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 119, y: 45 } }
-const CANVAS: Record<1 | 2 | 3, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 350, h: 222 } }
+const HEAD_ORIGIN: Record<1 | 2 | 3, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 } }
+const CANVAS: Record<1 | 2 | 3, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 } }
+/** Where Tekin Abi's feet touch the floor (y), per level. */
+const TEKIN_FEET: Record<1 | 2 | 3, number> = { 1: 0, 2: 98, 3: 118 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; papers: number; mood?: 'low' | 'high' }
+type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; papers: number; name?: string; mood?: 'low' | 'high' }
 
-/** The seated person (breathing, blinking) — drawn between the chair and the desk. */
-function Seated({ p, level, look, mood }: Person) {
+const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
+
+/** The seated person (breathing, blinking) with a small grey name tag; drawn between the chair and the desk. */
+function Seated({ p, level, look, name, mood }: Person) {
   const skin = look.skin
   const head: Tint = { skin, hair: { style: look.style, index: look.hair }, ...(look.glasses ? { glasses: HEAD_ORIGIN[level] } : {}) }
+  const at = (dx: number, dy: number) => ({ left: `${((HEAD_ORIGIN[level].x + dx) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + dy) / CANVAS[level].h) * 100}%` })
   return (
     <div className="office-scene__layer office-scene__breath">
       <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit }} />
       <TintedLayer src={layerSrc(`${p}Head_${look.style}1`)} tint={head} />
       <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
-      {mood && <span className={`mood-bubble mood-${mood}`} style={{ left: `${((HEAD_ORIGIN[level].x + 8) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y - 9) / CANVAS[level].h) * 100}%` }} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
+      {name && <span className="name-tag" style={at(8, -3)}>{firstName(name)}</span>}
+      {mood && <span className={`mood-bubble mood-${mood}`} style={at(21, -8)} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
     </div>
   )
 }
@@ -59,10 +67,13 @@ function AtDesk({ p, look, papers }: Person) {
   )
 }
 
-/** A layer moved to work slot `k` (34 px, 17 px per slot along the desk row). */
-function Slot({ k, children }: { k: number; children: React.ReactNode }) {
-  return <div className="office-scene__layer office-scene__slot" style={{ '--k': k } as React.CSSProperties}>{children}</div>
+/** A layer moved to a work position (tile offsets turned into a percentage of the canvas). */
+function At({ pos, level, children }: { pos: Pos; level: 1 | 2 | 3; children: React.ReactNode }) {
+  const { x, y } = pixelOffset(pos)
+  return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
 }
+
+type Group = { pos: Pos; desk: string; people: { pos: Pos; person: Person }[] }
 
 export default function OfficeScene({
   progress,
@@ -70,6 +81,7 @@ export default function OfficeScene({
   month,
   look = DEFAULT_LOOK,
   companyName,
+  founderName,
   level = 1,
   employees = [],
   desks = 0,
@@ -82,21 +94,23 @@ export default function OfficeScene({
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
   const p = level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
   const employeePapers = Math.max(1, Math.min(5, paperCount - 1))
+  const layout = LAYOUT[level]
 
-  // Slot 0 is the founder. Shared desks come first, then single desks, then bought desks nobody uses yet.
-  const people: { slot: number; person: Person }[] = [{ slot: 0, person: { p, level, look, papers: paperCount } }]
-  const deskRows: { slot: number; span: 1 | 2 }[] = [{ slot: 0, span: 1 }]
+  // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
+  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, name: founderName } }] }]
   if (level >= 2) {
-    let slot = 1
+    let seat = 0
     for (const piece of deskPieces(employees.length, desks)) {
-      deskRows.push({ slot, span: piece.span })
+      const group: Group = { pos: layout.seats[seat], desk: piece.span === 2 ? 'Wide' : 'Basic', people: [] }
       for (const index of piece.people) {
         const name = employees[index]
-        people.push({ slot: slot + (index - piece.people[0]), person: { p, level, look: employeeLook(name), papers: employeePapers, mood: moods[name] } })
+        group.people.push({ pos: layout.seats[seat + (index - piece.people[0])], person: { p, level, look: employeeLook(name), papers: employeePapers, name, mood: moods[name] } })
       }
-      slot += piece.span
+      groups.push(group)
+      seat += piece.span
     }
   }
+  groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
 
   return (
     <section
@@ -108,14 +122,21 @@ export default function OfficeScene({
           {level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
           {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
-          {people.map(({ slot }) => <Slot key={`c${slot}`} k={slot}>{img(`${p}Chair`)}</Slot>)}
-          {people.map(({ slot, person }) => <Slot key={`s${slot}`} k={slot}><Seated {...person} /></Slot>)}
-          {deskRows.map(({ slot, span }) => <Slot key={`d${slot}`} k={slot}>{img(`${p}${span === 2 ? 'Desk_Wide' : 'Desk_Basic'}`)}</Slot>)}
-          {people.map(({ slot, person }) => <Slot key={`a${slot}`} k={slot}><AtDesk {...person} /></Slot>)}
+          {groups.map((group, g) => (
+            <div key={g} className="office-scene__layer">
+              {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair`)}</At>)}
+              {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} /></At>)}
+              <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
+              {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
+            </div>
+          ))}
           {level >= 2 && tekin && (
             <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
-              {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
-              {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
+              <div className="office-scene__layer office-scene__tekin-flip">
+                {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
+                {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
+              </div>
+              <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] - 48) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
             </div>
           )}
         </div>

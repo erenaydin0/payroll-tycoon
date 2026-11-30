@@ -81,6 +81,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           decor={pf?.decor ?? []}
           tekin={pf?.tekin ?? false}
           companyName={state.profile?.companyName}
+          founderName={state.profile?.founderName}
           caption={false}
         />
         {goals && (
