@@ -173,3 +173,12 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Masa başına ekipman** (`portfolio.gear`, `BUY_GEAR`): Ergonomik koltuk (10.000 TL, +3) ve Çift monitör (20.000 TL, +4) her masa için ayrı alınır (kurucu, 1. ve 2. çalışan masası; 2. seviyeden itibaren). Çalışan masasının ekipmanı yalnızca orada biri oturunca kapasiteye eklenir; yani yeni çalışan almak, masasını donatmak için ek harcama demektir. Eski kayıtlardaki koltuk/monitör satın alımları kurucu masasına taşınır.
 - **Denge** (200 tohum, yatırımcı politika): 24 ayda 2. seviyeye %82, 3. seviyeye %72 ulaşır; 12 ayda 3. seviye yok. Boş politika hâlâ eksiye düşmüyor.
 - **Testler:** 115.
+
+## P7: karakter oluşturucu, küçük karakterler, ekipman fiyatları ve memnuniyetli teklif sayısı (1 Aralık 2026)
+
+- **Ekipman fiyatları** düştü: koltuk 7.000 TL, monitör 14.000 TL. Yatırım ekranında her masa kartı iki satırlı (ad, durum, fiyat, "Satın al"); taşma giderildi.
+- **Teklif sayısı** artık müşteri memnuniyetinden de etkilenir (`offerCountFor`, ortalama memnuniyet ≥65 → +1, <35 → −1); itibar, satış köşesi, ofis seviyesi ve tohumlu salınımla birlikte çalışır.
+- **Karakter oluşturucu** (`CharacterCreator`): kurucu (kadın/erkek), 4 ten rengi, 5 saç rengi, 6 kıyafet rengi, gözlük, rastgele karakter, canlı önizleme; üstteki ofis sahnesi de anında değişir. Renkler hazır PNG katmanlarının çalışma zamanında yeniden boyanmasıyla elde edilir (`recolor.tsx`, canvas); yeni varlık dosyası gerekmedi. Profil kaydına `hair`, `outfit`, `glasses` eklendi (isteğe bağlı: eski kayıtlar çalışır, `lookOf` varsayılanları verir).
+- **Çalışan görünümleri** artık addan türetilen ten, saç, kıyafet ve gözlükle çeşitlenir (hem sahnede hem listede).
+- **Küçük karakterler** (`Avatar`): Ekip sayfasında kurucu, her çalışan, işe alım adayları ve Tekin Abi için, Profil'de kurucu için baş-omuz portresi.
+- **Testler:** 122.

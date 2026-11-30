@@ -271,6 +271,11 @@ export function raiseAccepted(seed: number, month: number, clientId: string, loy
   return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < raiseChance(loyalty, ask)
 }
 
+/** Mean client satisfaction (50 when there are no clients yet). */
+export function averageLoyalty(clients: readonly Pick<PortfolioClient, 'loyalty'>[]): number {
+  return clients.length === 0 ? 50 : Math.round(clients.reduce((sum, c) => sum + c.loyalty, 0) / clients.length)
+}
+
 export function loyaltyBand(loyalty: number): 'low' | 'mid' | 'high' {
   return loyalty < 30 ? 'low' : loyalty < 65 ? 'mid' : 'high'
 }
@@ -468,6 +473,7 @@ export function offersFor(
   reputation: number = REPUTATION_MAX,
   perks: readonly PerkId[] = [],
   level: OfficeLevel = 2,
+  satisfaction = 50,
 ): string[] {
   const rand = mulberry32((seed * 7919 + month * 104_729) >>> 0)
   const pool = CLIENT_CATALOG
@@ -477,7 +483,7 @@ export function offersFor(
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, offerCountFor(reputation, perks, level, rand()))
+  return pool.slice(0, offerCountFor(reputation, perks, level, rand(), satisfaction))
 }
 
 function roundTo(value: number, step: number): number {
@@ -746,7 +752,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       week: 1,
       priorityId: null,
       clients,
-      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level),
+      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients)),
       collected: 0,
       oneOff: 0,
       capBonus: 0,

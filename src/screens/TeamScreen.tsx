@@ -22,6 +22,8 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
+import Avatar from '../Avatar'
+import { employeeLook, lookOf } from '../look'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -46,7 +48,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
       </header>
       <div className="card-list">
-        <div className="client-card">
+        <div className="client-card member">
+          {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
           <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
         </div>
         {pf.employees.map((employee) => (
@@ -55,7 +58,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
         {pf.level >= 2 && (
           <div className="client-card">
+            <div className="member">
+            <Avatar tekin scale={2} label="Tekin Abi" />
             <div className="client-top"><div><strong>Tekin Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
+            </div>
             <div className="client-actions">
               <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
               {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
@@ -75,7 +81,10 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
   const a = ARCHETYPES[employee.archetype]
   return (
     <div className="client-card">
+      <div className="member">
+      <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} />
       <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
+      </div>
       <div className="client-actions">
         <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)} · {a.blurb}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
@@ -124,7 +133,10 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
           const after = utilizationPercent(workload, next)
           return (
             <div key={c.id} className="offer-card">
-              <div className="client-top"><div><strong>{c.name}</strong><small>{a.label}</small></div><span className="tag">{tl(c.salary)}/ay</span></div>
+              <div className="member">
+                <Avatar look={employeeLook(c.name)} scale={2} label={c.name} />
+                <div className="client-top"><div><strong>{c.name}</strong><small>{a.label}</small></div><span className="tag">{tl(c.salary)}/ay</span></div>
+              </div>
               <div className="stat-bars">
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>

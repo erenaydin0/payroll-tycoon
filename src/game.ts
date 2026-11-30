@@ -8,6 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
+import { isLookIndex, lookOf } from './look'
 import {
   DECOR,
   DECOR_REPUTATION_GAIN,
@@ -189,7 +190,7 @@ export interface MonthReport {
 
 export const FOUNDER_STYLES = ['m', 'f'] as const
 export type FounderStyle = (typeof FOUNDER_STYLES)[number]
-export const FOUNDER_SKINS = [1, 2, 3] as const
+export const FOUNDER_SKINS = [1, 2, 3, 4] as const
 export type FounderSkin = (typeof FOUNDER_SKINS)[number]
 export const COMPANY_NAME_MAX = 24
 export const FOUNDER_NAME_MAX = 18
@@ -202,6 +203,10 @@ export interface Profile {
   founderName: string
   style: FounderStyle
   skin: FounderSkin
+  // Added with the character creator; older saves lack them (see lookOf).
+  hair?: number
+  outfit?: number
+  glasses?: boolean
 }
 
 export interface GameState {
@@ -225,6 +230,9 @@ export type GameAction =
       founderName: string
       style: FounderStyle
       skin: FounderSkin
+      hair?: number
+      outfit?: number
+      glasses?: boolean
     }
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
@@ -267,6 +275,15 @@ const GAME_STATE_KEYS = [
 ] as const
 
 const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
+const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
+
+/** The four identity keys, plus either none or all of the creator's keys. */
+function hasProfileKeys(profile: Record<string, unknown>): boolean {
+  const keys = Object.keys(profile)
+  if (!PROFILE_KEYS.every((key) => keys.includes(key))) return false
+  const extra = keys.filter((key) => !(PROFILE_KEYS as readonly string[]).includes(key))
+  return extra.length === 0 || (extra.length === PROFILE_LOOK_KEYS.length && PROFILE_LOOK_KEYS.every((key) => extra.includes(key)))
+}
 const CLIENT_KEYS = ['id', 'name'] as const
 const INVOICE_KEYS = ['id', 'amount', 'paid'] as const
 const PAYROLL_KEYS = [
@@ -399,7 +416,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const founderName = sanitizeName(action.founderName, FOUNDER_NAME_MAX, DEFAULT_FOUNDER_NAME)
       const style: FounderStyle = FOUNDER_STYLES.includes(action.style) ? action.style : 'm'
       const skin: FounderSkin = FOUNDER_SKINS.includes(action.skin) ? action.skin : 1
-      const next: GameState = { ...state, profile: { companyName, founderName, style, skin } }
+      const look = lookOf({ style, skin, hair: action.hair, outfit: action.outfit, glasses: action.glasses })
+      const next: GameState = { ...state, profile: { companyName, founderName, style, skin, hair: look.hair, outfit: look.outfit, glasses: look.glasses } }
       return state.phase === 'offer' && state.month === 1
         ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
         : next
@@ -1155,7 +1173,7 @@ export function validateGameState(value: unknown): GameStateValidation {
     const profile = value.profile
     if (
       !isPlainObject(profile) ||
-      !hasExactKeys(profile, PROFILE_KEYS) ||
+      !hasProfileKeys(profile) ||
       typeof profile.companyName !== 'string' ||
       profile.companyName.length === 0 ||
       Array.from(profile.companyName).length > COMPANY_NAME_MAX ||
@@ -1163,7 +1181,10 @@ export function validateGameState(value: unknown): GameStateValidation {
       profile.founderName.length === 0 ||
       Array.from(profile.founderName).length > FOUNDER_NAME_MAX ||
       !FOUNDER_STYLES.includes(profile.style as FounderStyle) ||
-      !FOUNDER_SKINS.includes(profile.skin as FounderSkin)
+      !FOUNDER_SKINS.includes(profile.skin as FounderSkin) ||
+      (profile.hair !== undefined && !isLookIndex.hair(profile.hair)) ||
+      (profile.outfit !== undefined && !isLookIndex.outfit(profile.outfit)) ||
+      (profile.glasses !== undefined && typeof profile.glasses !== 'boolean')
     ) {
       return invalid('Şirket veya kurucu bilgisi geçersiz.')
     }

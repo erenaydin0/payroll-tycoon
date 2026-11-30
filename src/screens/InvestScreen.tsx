@@ -147,15 +147,18 @@ function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfo
   return (
     <div className={`invest-card${have === 2 ? ' is-owned' : ''}`}>
       <div className="client-top"><div><strong>{DESK_LABEL[desk]}</strong><small>{sits ? 'Oturan var; ekipman kapasiteye eklenir.' : 'Masa boş; biri oturunca ekipman devreye girer.'}</small></div><span className={`tag${have === 2 ? ' tag-ok' : ''}`} aria-label={`${have} / 2 ekipman`}>{'●'.repeat(have)}{'○'.repeat(2 - have)}</span></div>
-      <div className="client-actions">
+      <div className="gear-rows">
         {GEAR_ITEMS.map((item, index) => {
           const owned = have > index
           const poor = cash < GEAR_COST[item]
           const blocked = index > have
+          const note = owned ? 'Alındı' : locked ? `${GEAR_LEVEL}. seviye ofis` : blocked ? 'Önce koltuk' : poor ? 'Kasa yetmiyor' : `Kapasite +${GEAR_CAPACITY[item]}`
           return (
-            <button key={item} type="button" className="chip chip-solid" disabled={locked || owned || blocked || poor || !open} onClick={() => dispatch({ type: 'BUY_GEAR', desk, item })}>
-              {GEAR_LABEL[item]} · {owned ? '✓' : tl(GEAR_COST[item])}
-            </button>
+            <div key={item} className="gear-row">
+              <div><strong>{GEAR_LABEL[item]}</strong><small>{note}</small></div>
+              <span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(GEAR_COST[item])}</span>
+              {!owned && <button type="button" className="chip chip-solid" disabled={locked || blocked || poor || !open} onClick={() => dispatch({ type: 'BUY_GEAR', desk, item })}>Satın al</button>}
+            </div>
           )
         })}
       </div>

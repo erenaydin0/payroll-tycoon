@@ -3,6 +3,8 @@ import type { GameState } from '../game'
 import { ACHIEVEMENTS } from '../achievements'
 import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
+import Avatar from '../Avatar'
+import { lookOf } from '../look'
 
 type Props = {
   state: GameState
@@ -15,7 +17,6 @@ type Props = {
   onFresh: () => void
 }
 
-const SKIN_COLORS = { 1: '#f0b890', 2: '#d39a70', 3: '#9a6847' } as const
 
 export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onFresh }: Props) {
   const [confirming, setConfirming] = useState(false)
@@ -25,7 +26,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
     <div className="screen">
       <header className="screen-head"><h2>Profil</h2></header>
       <div className="profile-card">
-        <span className="avatar" style={{ background: profile ? SKIN_COLORS[profile.skin] : '#d7d0c4' }} aria-hidden="true">{initials}</span>
+        {profile ? <Avatar look={lookOf(profile)} scale={2} label={profile.founderName} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
         <div>
           <strong>{profile?.founderName ?? 'Kurucu'}</strong>
           <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>

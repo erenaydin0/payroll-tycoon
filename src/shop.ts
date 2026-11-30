@@ -32,7 +32,7 @@ export type GearItem = (typeof GEAR_ITEMS)[number]
 export type Gear = Record<DeskId, number>
 
 export const GEAR_LABEL: Record<GearItem, string> = { ergo: 'Ergonomik koltuk', monitor: 'Çift monitör' }
-export const GEAR_COST: Record<GearItem, number> = { ergo: 1_000_000, monitor: 2_000_000 }
+export const GEAR_COST: Record<GearItem, number> = { ergo: 700_000, monitor: 1_400_000 }
 export const GEAR_CAPACITY: Record<GearItem, number> = { ergo: 3, monitor: 4 }
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
 
@@ -71,9 +71,10 @@ export const REPUTATION_START = 12
 export const REPUTATION_MAX = 100
 export const MAX_OFFERS = 6
 
-/** How many proposals a month brings: reputation, the sales corner and the office size raise it; a seeded roll adds or removes one. */
-export function offerCountFor(reputation: number, perks: readonly PerkId[], level: 1 | 2 | 3, roll: number): number {
-  const base = 2 + (reputation >= 40 ? 1 : 0) + (reputation >= 70 ? 1 : 0) + (perks.includes('sales') ? 1 : 0) + (level >= 3 ? 1 : 0)
+/** How many proposals a month brings: reputation, client satisfaction (average loyalty), the sales corner and the office size raise it; a seeded roll adds or removes one. */
+export function offerCountFor(reputation: number, perks: readonly PerkId[], level: 1 | 2 | 3, roll: number, satisfaction = 50): number {
+  const mood = satisfaction >= 65 ? 1 : satisfaction < 35 ? -1 : 0 // happy clients recommend you, unhappy ones warn others
+  const base = 2 + (reputation >= 40 ? 1 : 0) + (reputation >= 70 ? 1 : 0) + (perks.includes('sales') ? 1 : 0) + (level >= 3 ? 1 : 0) + mood
   const swing = roll < 0.25 ? -1 : roll > 0.75 ? 1 : 0
   return Math.max(1, Math.min(MAX_OFFERS, base + swing))
 }

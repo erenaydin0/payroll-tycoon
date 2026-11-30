@@ -349,3 +349,25 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .fullscreen-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; background: var(--cream); overflow-y: auto; }
 .fullscreen-pick .starter-list { flex: 1; align-content: start; }
 .fullscreen-pick .task-footer { position: static; padding: 8px 0 0; background: transparent; border: 0; }
+
+.gear-rows { display: grid; gap: 6px; }
+.gear-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed #d9d2c7; }
+.gear-row div { display: grid; gap: 1px; min-width: 0; }
+.gear-row small { color: #516779; font-size: 13px; }
+
+/* Avatars and character creator (P7) */
+.avatar-box { position: relative; display: block; flex: none; overflow: hidden; border-radius: 10px; background: #dae8e7; }
+.creator { display: grid; gap: 10px; }
+.creator-preview { display: grid; place-items: center; padding: 10px; border-radius: 12px; background: #dae8e7; }
+.creator-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.creator-row > span { font-size: 14px; font-weight: 700; color: var(--slate); }
+.creator-swatches { display: flex; gap: 8px; }
+.creator-swatches button { width: 36px; height: 36px; padding: 0; border: 2px solid #c3ccd1; border-radius: 50%; background: white; }
+.creator-swatches button[aria-checked='true'] { border-color: var(--navy); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--navy); }
+.creator-swatches i { display: block; width: 22px; height: 22px; margin: auto; border-radius: 50%; border: 1px solid #1a283844; }
+.creator-segmented { min-width: 190px; }
+.creator-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); }
+.creator-check input { width: 20px; height: 20px; }
+.member { display: flex; align-items: center; gap: 10px; }
+.member > div { flex: 1; min-width: 0; }
+.creator-swatches button { min-height: 0; min-width: 0; flex: none; aspect-ratio: 1; }

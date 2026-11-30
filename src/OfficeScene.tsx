@@ -1,6 +1,9 @@
 import './OfficeScene.css'
 
-export type FounderLook = { style: 'm' | 'f'; skin: 1 | 2 | 3 }
+import { TintedLayer, type Tint } from './recolor'
+import { DEFAULT_LOOK, employeeLook, type Look } from './look'
+
+export type FounderLook = Look
 
 type OfficeSceneProps = {
   progress: number
@@ -19,44 +22,40 @@ const img = (name: string, className = '') => (
   <img className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} alt="" draggable={false} />
 )
 
-const FEMALE_FIRST_NAMES = new Set(['Ayşe', 'Elif', 'Zeynep', 'Selin', 'Ece', 'Gizem', 'Naz', 'Pınar'])
+/** Head sprite origin on each level's canvas (where the glasses are drawn). */
+const HEAD_ORIGIN: Record<1 | 2 | 3, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 137, y: 51 }, 3: { x: 127, y: 43 } }
+const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-/** A stable look for an employee, derived from the name (the first name picks the style). */
-export function employeeLookFor(name: string): FounderLook {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
-  const first = name.split(' ')[0]
-  const style = FEMALE_FIRST_NAMES.has(first) ? 'f' : 'm'
-  return { style, skin: ((hash % 3) + 1) as 1 | 2 | 3 }
-}
-
-type Person = { p: string; look: FounderLook; shift?: 'a' | 'b'; papers: number }
+type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; shift?: 'a' | 'b'; papers: number }
 
 /** The seated person (breathing, blinking) — drawn between the chair and the desk. */
-function Seated({ p, look, shift }: Person) {
+function Seated({ p, level, look, shift }: Person) {
+  const skin = look.skin
+  const head: Tint = { skin, hair: { style: look.style, index: look.hair }, ...(look.glasses ? { glasses: HEAD_ORIGIN[level] } : {}) }
   return (
     <div className={`office-scene__layer office-scene__breath${shift ? ` office-scene__shift-${shift}` : ''}`}>
-      {img(`${p}Torso_${look.style}`)}
-      {img(`${p}Head_${look.style}${look.skin}`)}
-      {img(`${p}Blink_${look.skin}`, 'office-scene__blink')}
+      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit }} />
+      <TintedLayer src={layerSrc(`${p}Head_${look.style}1`)} tint={head} />
+      <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
     </div>
   )
 }
 
 /** Typing hands and the paper stack — drawn over the desk. */
 function AtDesk({ p, look, shift, papers }: Person) {
+  const tint: Tint = { skin: look.skin, outfit: look.outfit }
   return (
     <div className={`office-scene__layer${shift ? ` office-scene__shift-${shift}` : ''}`}>
-      {img(`${p}Hands_${look.skin}a`, 'office-scene__hands-a')}
-      {img(`${p}Hands_${look.skin}b`, 'office-scene__hands-b')}
+      <TintedLayer src={layerSrc(`${p}Hands_1a`)} tint={tint} className="office-scene__hands-a" />
+      <TintedLayer src={layerSrc(`${p}Hands_1b`)} tint={tint} className="office-scene__hands-b" />
       {img(`${p}PaperStack_${papers}`)}
     </div>
   )
 }
 
 /** One desk with up to two people; two people alternate (hot-desk). */
-function Workstation({ p, looks, papers }: { p: string; looks: FounderLook[]; papers: number }) {
-  const people: Person[] = looks.map((look, i) => ({ p, look, papers, shift: looks.length > 1 ? (i === 0 ? 'a' : 'b') : undefined }))
+function Workstation({ p, level, looks, papers }: { p: string; level: 1 | 2 | 3; looks: FounderLook[]; papers: number }) {
+  const people: Person[] = looks.map((look, i) => ({ p, level, look, papers, shift: looks.length > 1 ? (i === 0 ? 'a' : 'b') : undefined }))
   return (
     <>
       {img(`${p}Chair`)}
@@ -71,7 +70,7 @@ export default function OfficeScene({
   progress,
   completed,
   month,
-  look = { style: 'm', skin: 1 },
+  look = DEFAULT_LOOK,
   companyName,
   level = 1,
   employees = [],
@@ -95,10 +94,10 @@ export default function OfficeScene({
           {level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
           {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
-          <Workstation p={p} looks={[look]} papers={paperCount} />
+          <Workstation p={p} level={level} looks={[look]} papers={paperCount} />
           {deskPeople.map((people, d) => (
             <div key={d} className={`office-scene__layer office-scene__desk-${d + 2}`}>
-              <Workstation p={p} looks={people.map(employeeLookFor)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
+              <Workstation p={p} level={level} looks={people.map(employeeLook)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
             </div>
           ))}
           {level >= 2 && tekin && (

@@ -395,7 +395,7 @@ describe('founder profile', () => {
   it('stores a cleaned profile without touching money or phase', () => {
     const base = createInitialState()
     const state = setup({ companyName: '  Aydın \n  Bordro  ' })
-    expect(state.profile).toEqual({ companyName: 'Aydın Bordro', founderName: 'Eren', style: 'f', skin: 2 })
+    expect(state.profile).toMatchObject({ companyName: 'Aydın Bordro', founderName: 'Eren', style: 'f', skin: 2 })
     expect(state.cash).toBe(base.cash)
     expect(state.phase).toBe('offer')
     expect(validateGameState(state)).toEqual({ ok: true, state })

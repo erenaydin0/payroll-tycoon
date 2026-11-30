@@ -7,6 +7,8 @@ import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
 import StarterPick from './StarterPick'
+import CharacterCreator from './CharacterCreator'
+import { DEFAULT_LOOK, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
@@ -20,8 +22,6 @@ import {
   PHASES,
   createInitialState,
   gameReducer,
-  type FounderSkin,
-  type FounderStyle,
   type GameState,
 } from './game'
 import {
@@ -97,7 +97,7 @@ export default function App() {
   const [picking, setPicking] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
-  const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
+  const [draft, setDraft] = useState<{ company: string; founder: string } & Look>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -161,7 +161,7 @@ export default function App() {
       setSaveMessage('Yeni oyun başlatıldı.')
       lastSavedKey.current = meaningfulKey(fresh)
       lastLevel.current = 1
-      setDraft({ company: '', founder: '', style: 'f', skin: 1 })
+      setDraft({ company: '', founder: '', ...DEFAULT_LOOK })
       setTab('office')
       dispatch({ type: 'LOAD_STATE', state: fresh })
     } catch {
@@ -235,9 +235,9 @@ export default function App() {
     dispatch({ type: 'LOAD_STATE', state: stateToRestore })
   }
 
-  const look = state.profile ?? draft
+  const look: Look = state.profile ? lookOf(state.profile) : draft
   const primary: { label: string; run: () => void } | null =
-    onboarding ? { label: 'Ofisi aç', run: () => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin }) } :
+    onboarding ? { label: 'Ofisi aç', run: () => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin, hair: draft.hair, outfit: draft.outfit, glasses: draft.glasses }) } :
     state.portfolio ? (state.phase === 'week'
       ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => dispatch({ type: 'WORK_WEEK' }) }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
@@ -281,7 +281,7 @@ export default function App() {
       {(tab === 'office' || onboarding) && (
         <main className="game-main">
           <section className="scene-column" aria-label="Ofis">
-            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={look} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
           </section>
 
           <section className="task-panel" aria-label="Görev paneli">
@@ -293,16 +293,7 @@ export default function App() {
                 <form className="setup-form" onSubmit={(event) => { event.preventDefault(); primary?.run() }}>
                   <label className="field"><span>Şirket adı</span><input value={draft.company} maxLength={COMPANY_NAME_MAX} autoComplete="off" placeholder="Örn. Aydın Bordro" onChange={(event) => setDraft({ ...draft, company: event.target.value })} /></label>
                   <label className="field"><span>Kurucu adı</span><input value={draft.founder} maxLength={FOUNDER_NAME_MAX} autoComplete="off" placeholder="Adın" onChange={(event) => setDraft({ ...draft, founder: event.target.value })} /></label>
-                  <fieldset className="field"><legend>Kurucu</legend>
-                    <div className="segmented" role="radiogroup" aria-label="Kurucu">
-                      {([['f', 'Kadın'], ['m', 'Erkek']] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={draft.style === value} onClick={() => setDraft({ ...draft, style: value })}>{label}</button>)}
-                    </div>
-                  </fieldset>
-                  <fieldset className="field"><legend>Ten rengi</legend>
-                    <div className="swatches" role="radiogroup" aria-label="Ten rengi">
-                      {([[1, '#f0b890', 'Açık'], [2, '#d39a70', 'Orta'], [3, '#9a6847', 'Koyu']] as const).map(([value, color, label]) => <button key={value} type="button" role="radio" aria-checked={draft.skin === value} aria-label={`${label} ten`} onClick={() => setDraft({ ...draft, skin: value })}><span style={{ background: color }} /></button>)}
-                    </div>
-                  </fieldset>
+                  <CharacterCreator look={draft} onChange={(next) => setDraft({ ...draft, ...next })} />
                 </form>
               </>}
               {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} goTeam={() => setTab('team')} />}
