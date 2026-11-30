@@ -57,3 +57,18 @@ Tarayıcıda 390×844, 360×640 ve 844×390 boyutlarında yatay taşma yoktu; 36
 ## Para birimi TL (30 Kasım 2026)
 
 Görünen para birimi kurgusal "oyun birimi" yerine TL oldu (`5.700,00 TL`). Tutarlar yine en küçük birimle (kuruş) tam sayı saklanır; kayıtlar etkilenmez. Önceki kayıtlardaki 30 Kasım tarihli "oyun birimi" ifadeleri o günkü tarayıcı kontrolünü anlatır. Hâlâ kurgusal bordro örneğidir, gerçek vergi/SGK hesabı değildir.
+
+## P1a: portföy, kapasite ve haftalık akış (30 Kasım 2026)
+
+İlk ay rehberli öğretici olarak aynen kalır. Ay raporundan sonra oyun portföy döngüsüne geçer (`GameState.portfolio`, `src/portfolio.ts`).
+
+- **Ay = 4 hafta.** Her hafta efektif kapasitenin dörtte biri harcanır. Öncelik verilen müşteri ilk sırada, kalanlar liste sırasıyla beslenir.
+- **Müşteriler:** 8 müşterilik sabit katalog (ücret ve iş yükü puanı). Kayıtta yalnızca kimlik ve ilerleme tutulur. Her ay 3 teklif, kayıtlı tohumla deterministik seçilir. En fazla 6 aktif müşteri.
+- **Kapasite:** kurucu 40 puan; operasyon uzmanı +32 (maaş 1.100 TL/ay, ayın 1. haftasında işe alınır).
+- **Doluluk ve verim:** %85'e kadar verim %100, %100'de %95, sonra yavaş yavaş %80 tabanına iner. Fazla yük dengeli oynamayı geçemez (testle korunur).
+- **Gecikme:** zamanında biten iş tam ücret; geciken işte yalnızca tamamlanan kısım, %25 indirimle ödenir. Üst üste iki ay geciken müşteri ayrılır.
+- **Ay sonu:** `WORK_WEEK` 4. haftada ayı tek adımda kapatır (fatura, kira, kurucu gideri, maaş); kapanış tekrarlanamaz.
+- **Kayıt:** `portfolio` isteğe bağlı alandır; sürüm 1 kalır, eski kayıtlar geçerlidir. Portföy dönemi doğrulaması ayrı (`validatePortfolio`).
+- **Testler:** 45 test; 24 aylık üç politika simülasyonu her ay durumu doğrular. Henüz 1000 tohumlu denge testi yok.
+
+Henüz yok: 2. seviye ofis ve Tekin Abi, sözleşme/fiyat seçimi, olay kartları ve şikâyetler, çalışan sprite'ı, sekmeli operasyon ekranı.

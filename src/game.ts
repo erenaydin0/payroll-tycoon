@@ -5,6 +5,21 @@
  * Every exported operation is pure and returns JSON-safe data.
  */
 
+import {
+  MAX_ACTIVE_CLIENTS,
+  MAX_HISTORY,
+  WEEKS_PER_MONTH,
+  applyWeek,
+  catalogEntry,
+  closeMonth,
+  createPortfolio,
+  seedFromText,
+  startMonth,
+  validatePortfolio,
+  type Portfolio,
+} from './portfolio'
+
+/** Guided first month. Later months run in the portfolio loop (see PORTFOLIO_PHASES). */
 export const PHASES = [
   'offer',
   'documents',
@@ -14,7 +29,10 @@ export const PHASES = [
   'report',
 ] as const
 
-export type Phase = (typeof PHASES)[number]
+export const PORTFOLIO_PHASES = ['week', 'monthReport'] as const
+
+type TutorialPhase = (typeof PHASES)[number]
+export type Phase = TutorialPhase | (typeof PORTFOLIO_PHASES)[number]
 
 export const CURRENCY = {
   code: 'TRY',
@@ -133,6 +151,7 @@ export interface Profile {
 
 export interface GameState {
   profile?: Profile
+  portfolio?: Portfolio
   month: number
   phase: Phase
   cash: number
@@ -152,6 +171,11 @@ export type GameAction =
       style: FounderStyle
       skin: FounderSkin
     }
+  | { type: 'ACCEPT_OFFER'; offerId: string }
+  | { type: 'DROP_CLIENT'; clientId: string }
+  | { type: 'SET_PRIORITY'; clientId: string | null }
+  | { type: 'HIRE_SPECIALIST' }
+  | { type: 'WORK_WEEK' }
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'CHECK_DOCUMENTS'; issueId: string }
   | { type: 'CALCULATE'; net: number }
@@ -314,6 +338,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
         : next
     }
+
+    case 'ACCEPT_OFFER':
+    case 'DROP_CLIENT':
+    case 'SET_PRIORITY':
+    case 'HIRE_SPECIALIST':
+    case 'WORK_WEEK':
+      return portfolioReducer(state, action)
 
     case 'ACCEPT_CLIENT': {
       if (state.phase !== 'offer') {
@@ -549,6 +580,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'NEXT_MONTH': {
+      if (state.portfolio) {
+        if (state.phase !== 'monthReport') {
+          return rejected(state, 'INVALID_PHASE', 'Sonraki aya yalnızca ay raporundan geçilir.')
+        }
+        const upcoming = safeAdd(state.month, 1)
+        if (upcoming === null) {
+          return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
+        }
+        return withFeedback(
+          {
+            ...state,
+            month: upcoming,
+            phase: 'week',
+            monthStartingCash: state.cash,
+            portfolio: startMonth(state.portfolio, upcoming),
+          },
+          'info',
+          'NEXT_MONTH_STARTED',
+          `${upcoming}. ay başladı. Teklifleri incele, sonra haftayı çalış.`,
+        )
+      }
       if (state.phase !== 'report') {
         return rejected(
           state,
@@ -575,33 +627,130 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         {
           ...state,
           month: nextMonth,
-          phase: 'offer',
-          cash: state.cash,
+          phase: 'week',
           monthStartingCash: state.cash,
-          client: { ...state.client },
-          invoice: {
-            id: invoiceIdForMonth(nextMonth),
-            amount: INVOICE_AMOUNT,
-            paid: false,
-          },
-          payroll: {
-            id: payrollIdForMonth(nextMonth),
-            employeeName: PAYROLL_EMPLOYEE_NAME,
-            worksheet: { ...PAYROLL_WORKSHEET },
-            documentIssue: null,
-            calculatedNet: null,
-            approved: false,
-          },
-          reports: [...state.reports],
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth),
         },
         'info',
-        'NEXT_MONTH_STARTED',
-        `Dönem ${nextMonth} başladı. Yeni Mavi Fırın dosyasını incele.`,
+        'PORTFOLIO_STARTED',
+        `${nextMonth}. ay başladı. Artık birden fazla müşteri alabilirsin; kapasiteni ve haftaları yönet.`,
       )
     }
 
     default:
       return state
+  }
+}
+
+type PortfolioAction = Extract<
+  GameAction,
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_SPECIALIST' | 'WORK_WEEK' }
+>
+
+function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
+  const pf = state.portfolio
+  if (!pf || state.phase !== 'week') {
+    return rejected(state, 'INVALID_PHASE', 'Bu işlem şu anda yapılamaz. Önce mevcut adımı tamamla.')
+  }
+  const update = (next: Portfolio, kind: FeedbackKind, code: string, message: string) =>
+    withFeedback({ ...state, portfolio: next }, kind, code, message)
+  const nameOf = (id: string) => catalogEntry(id)?.name ?? id
+
+  switch (action.type) {
+    case 'SET_PRIORITY': {
+      if (action.clientId !== null && !pf.clients.some((client) => client.id === action.clientId)) {
+        return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
+      }
+      return update(
+        { ...pf, priorityId: action.clientId },
+        'info',
+        'PRIORITY_SET',
+        action.clientId ? `${nameOf(action.clientId)} bu hafta öncelikli.` : 'Öncelik kaldırıldı; iş sırayla dağıtılır.',
+      )
+    }
+
+    case 'ACCEPT_OFFER': {
+      if (pf.week !== 1) return rejected(state, 'OFFERS_CLOSED', 'Teklifler yalnızca ayın ilk haftasında kabul edilir.')
+      const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
+      if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
+      if (pf.clients.length >= MAX_ACTIVE_CLIENTS) {
+        return rejected(state, 'CLIENT_LIMIT', `Aynı anda en fazla ${MAX_ACTIVE_CLIENTS} müşteri yönetebilirsin.`)
+      }
+      return update(
+        {
+          ...pf,
+          clients: [...pf.clients, { id: entry.id, remaining: entry.workload, lateStreak: 0 }],
+          offerIds: pf.offerIds.filter((id) => id !== entry.id),
+        },
+        'success',
+        'OFFER_ACCEPTED',
+        `${entry.name} portföye eklendi.`,
+      )
+    }
+
+    case 'DROP_CLIENT': {
+      if (pf.week !== 1) return rejected(state, 'DROP_CLOSED', 'Sözleşme yalnızca ayın ilk haftasında sonlandırılır.')
+      if (!pf.clients.some((client) => client.id === action.clientId)) {
+        return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
+      }
+      return update(
+        {
+          ...pf,
+          clients: pf.clients.filter((client) => client.id !== action.clientId),
+          priorityId: pf.priorityId === action.clientId ? null : pf.priorityId,
+        },
+        'warning',
+        'CLIENT_DROPPED',
+        `${nameOf(action.clientId)} ile sözleşme sonlandırıldı.`,
+      )
+    }
+
+    case 'HIRE_SPECIALIST': {
+      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
+      if (pf.staff === 1) return rejected(state, 'ALREADY_HIRED', 'Operasyon uzmanı zaten ekipte.')
+      return update(
+        { ...pf, staff: 1 },
+        'success',
+        'SPECIALIST_HIRED',
+        'Operasyon uzmanı işe alındı. Kapasite arttı; maaş bu aydan itibaren her ay gider yazılır.',
+      )
+    }
+
+    case 'WORK_WEEK': {
+      const result = applyWeek(pf)
+      const summary = result.done.map((row) => `${nameOf(row.id)} ${row.points}`).join(', ')
+      if (pf.week < WEEKS_PER_MONTH) {
+        return update(
+          { ...pf, week: pf.week + 1, clients: result.clients },
+          'info',
+          'WEEK_DONE',
+          `${pf.week}. hafta bitti: ${summary || 'yapılacak iş yoktu'}.`,
+        )
+      }
+      const closed = closeMonth({ ...pf, clients: result.clients }, state.month, state.monthStartingCash, MONTHLY_EXPENSES)
+      if (!Number.isSafeInteger(closed.report.endingCash)) {
+        return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
+      }
+      const departed = closed.report.departed
+      return withFeedback(
+        {
+          ...state,
+          phase: 'monthReport',
+          cash: closed.report.endingCash,
+          portfolio: {
+            ...pf,
+            clients: closed.survivors,
+            priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
+            history: [...pf.history, closed.report].slice(-MAX_HISTORY),
+          },
+        },
+        departed.length > 0 ? 'warning' : 'success',
+        'MONTH_CLOSED',
+        departed.length > 0
+          ? `Ay kapandı. ${departed.map(nameOf).join(', ')} üst üste iki ay geciktiği için ayrıldı.`
+          : 'Ay kapandı. Faturalar tahsil edildi, giderler düşüldü.',
+      )
+    }
   }
 }
 
@@ -620,6 +769,19 @@ function hasExactKeys(
   )
 }
 
+function isValidFeedback(feedback: unknown): boolean {
+  return (
+    isPlainObject(feedback) &&
+    hasExactKeys(feedback, FEEDBACK_KEYS) &&
+    typeof feedback.kind === 'string' &&
+    FEEDBACK_KINDS.includes(feedback.kind as FeedbackKind) &&
+    typeof feedback.code === 'string' &&
+    feedback.code.length > 0 &&
+    typeof feedback.message === 'string' &&
+    feedback.message.length > 0
+  )
+}
+
 function invalid(reason: string): GameStateValidation {
   return { ok: false, reason }
 }
@@ -635,9 +797,10 @@ export function validateGameState(value: unknown): GameStateValidation {
   }
   // `profile` is optional so saves from before the setup screen stay valid.
   const hasProfile = Object.prototype.hasOwnProperty.call(value, 'profile')
-  const core = hasProfile
-    ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'profile'))
-    : value
+  const hasPortfolio = Object.prototype.hasOwnProperty.call(value, 'portfolio')
+  const core = Object.fromEntries(
+    Object.entries(value).filter(([key]) => key !== 'profile' && key !== 'portfolio'),
+  )
   if (!hasExactKeys(core, GAME_STATE_KEYS)) {
     return invalid('Oyun durumu beklenen alanlara sahip değil.')
   }
@@ -663,7 +826,7 @@ export function validateGameState(value: unknown): GameStateValidation {
   }
   if (
     typeof value.phase !== 'string' ||
-    !PHASES.includes(value.phase as Phase)
+    !(hasPortfolio ? PORTFOLIO_PHASES : PHASES).includes(value.phase as never)
   ) {
     return invalid('Oyun aşaması geçersiz.')
   }
@@ -672,6 +835,40 @@ export function validateGameState(value: unknown): GameStateValidation {
   }
   if (!isSafeInteger(value.monthStartingCash)) {
     return invalid('Ay başı kasa tutarı güvenli bir tam sayı değil.')
+  }
+
+  if (hasPortfolio) {
+    if (
+      !isPlainObject(value.client) ||
+      !isPlainObject(value.invoice) ||
+      !isPlainObject(value.payroll) ||
+      !Array.isArray(value.reports)
+    ) {
+      return invalid('Portföy dönemindeki eski alanlar geçersiz.')
+    }
+    if (value.feedback !== null && !isValidFeedback(value.feedback)) {
+      return invalid('Oyun geri bildirimi geçersiz.')
+    }
+    const checked = validatePortfolio(value.portfolio)
+    if (!checked.ok) return invalid(checked.reason)
+    const pf = checked.portfolio
+    if (value.phase === 'week') {
+      if (value.cash !== value.monthStartingCash) {
+        return invalid('Kasa tutarı ay başı tutarıyla uyuşmuyor.')
+      }
+    } else {
+      const last = pf.history[pf.history.length - 1]
+      if (
+        !last ||
+        last.month !== value.month ||
+        pf.week !== WEEKS_PER_MONTH ||
+        value.cash !== last.endingCash ||
+        value.monthStartingCash !== last.startingCash
+      ) {
+        return invalid('Ay raporu kasa tutarlarıyla uyuşmuyor.')
+      }
+    }
+    return { ok: true, state: value as unknown as GameState }
   }
 
   if (
@@ -743,19 +940,8 @@ export function validateGameState(value: unknown): GameStateValidation {
     return invalid('Bordro net tutarı geçersiz.')
   }
 
-  if (value.feedback !== null) {
-    if (
-      !isPlainObject(value.feedback) ||
-      !hasExactKeys(value.feedback, FEEDBACK_KEYS) ||
-      typeof value.feedback.kind !== 'string' ||
-      !FEEDBACK_KINDS.includes(value.feedback.kind as FeedbackKind) ||
-      typeof value.feedback.code !== 'string' ||
-      value.feedback.code.length === 0 ||
-      typeof value.feedback.message !== 'string' ||
-      value.feedback.message.length === 0
-    ) {
-      return invalid('Oyun geri bildirimi geçersiz.')
-    }
+  if (value.feedback !== null && !isValidFeedback(value.feedback)) {
+    return invalid('Oyun geri bildirimi geçersiz.')
   }
 
   const documentDone =

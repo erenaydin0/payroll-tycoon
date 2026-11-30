@@ -260,7 +260,7 @@ describe('closed-month regression', () => {
 
     const next = gameReducer(loaded.state, { type: 'NEXT_MONTH' })
     expect(next.month).toBe(2)
-    expect(next.phase).toBe('offer')
+    expect(next.phase).toBe('week')
     expect(next.cash).toBe(570_000)
     expect(next.monthStartingCash).toBe(570_000)
     expect(validateGameState(next)).toEqual({ ok: true, state: next })

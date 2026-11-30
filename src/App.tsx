@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import OfficeScene from './OfficeScene'
+import PortfolioPanel from './PortfolioPanel'
+import { CLIENT_CATALOG } from './portfolio'
 import {
   CALCULATION_OPTIONS,
   CLIENT,
@@ -52,6 +54,7 @@ function appReducer(state: GameState, action: AppAction): GameState {
 }
 
 function progressFor(state: GameState): number {
+  if (state.portfolio) return state.phase === 'monthReport' ? 1 : 0.1 + ((state.portfolio.week - 1) / 4) * 0.8
   if (state.phase === 'offer') return 0.08
   if (state.phase === 'documents') return 0.22
   if (state.phase === 'calculation') return 0.42
@@ -72,6 +75,7 @@ function meaningfulKey(state: GameState): string {
     approved: state.payroll.approved,
     reports: state.reports,
     profile: state.profile,
+    portfolio: state.portfolio,
   })
 }
 
@@ -115,6 +119,7 @@ export default function App() {
   const phaseText: Record<GameState['phase'], string> = {
     offer: 'Sözleşme', documents: 'Evrak kontrolü', calculation: 'Hesap fişi',
     approval: 'Son kontrol', collection: 'Tahsilat', report: 'Ay raporu',
+    week: 'Hafta', monthReport: 'Ay raporu',
   }
 
   function startFreshGame() {
@@ -202,12 +207,15 @@ export default function App() {
   const look = state.profile ?? draft
   const primary: { label: string; run: () => void } | null =
     onboarding ? { label: 'Ofisi aç', run: () => action({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin }) } :
+    state.portfolio ? (state.phase === 'week'
+      ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => action({ type: 'WORK_WEEK' }) }
+      : { label: 'Sonraki aya geç', run: () => action({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => action({ type: 'ACCEPT_CLIENT' }) } :
     state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => action({ type: 'APPROVE_PAYROLL' }) } :
     state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => action({ type: 'COLLECT_PAYMENT' }) } :
     state.phase === 'collection' ? { label: 'Ayı kapat', run: () => action({ type: 'CLOSE_MONTH' }) } :
     state.phase === 'report' ? { label: 'Sonraki aya geç', run: () => action({ type: 'NEXT_MONTH' }) } : null
-  const step = PHASES.indexOf(state.phase) + 1
+  const step = (PHASES as readonly string[]).indexOf(state.phase) + 1
 
   return (
     <div className="game-frame">
@@ -215,7 +223,7 @@ export default function App() {
         <h1 className="visually-hidden">Payroll Tycoon</h1>
         <div className="stat"><small>KASA</small><strong>{shortMoney(state.cash)}</strong></div>
         <div className="stat progress-box">
-          <small>{onboarding ? 'Kurulum' : `${state.month}. ay · ${phaseText[state.phase]}`}</small>
+          <small>{onboarding ? 'Kurulum' : state.portfolio ? `${state.month}. ay · ${state.phase === 'week' ? `Hafta ${state.portfolio.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`}</small>
           <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={onboarding ? 0 : Math.round(progressFor(state) * 100)}><span style={{ width: `${onboarding ? 0 : progressFor(state) * 100}%` }} /></div>
         </div>
         <button className="menu-button" aria-label="Menü" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><span aria-hidden="true">☰</span></button>
@@ -225,12 +233,12 @@ export default function App() {
 
       <main className="game-main">
         <section className="scene-column" aria-label="Ofis">
-          <OfficeScene progress={progressFor(state)} completed={!onboarding && state.phase === 'report'} month={state.month} look={{ style: look.style, skin: look.skin }} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+          <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
         </section>
 
         <section className="task-panel" aria-label="Görev paneli">
           <div className="task-content">
-            <span className="eyebrow">{onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`}</span>
+            <span className="eyebrow">{onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : state.portfolio ? `${state.month}. AY · ${state.phase === 'week' ? `HAFTA ${state.portfolio.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`}</span>
             {onboarding && <>
               <h2>Ofisini kur</h2>
               <p>Şirketine ad ver ve kurucunu seç. Yukarıda ofisin canlı görünür.</p>
@@ -250,6 +258,7 @@ export default function App() {
               </form>
             </>}
             {!onboarding && state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
+            {!onboarding && state.portfolio && <PortfolioPanel state={state} dispatch={dispatch} />}
             {!onboarding && state.phase === 'offer' && <>
               <h2>Mavi Fırın ile çalışmaya başla</h2>
               <p>Bu ay bir çalışanın bordrosu hazırlanacak. Teslim sonrası fatura tahsil edilir.</p>
@@ -300,7 +309,7 @@ export default function App() {
           <label htmlFor="restore-point">Kurtarma noktası</label>
           <select id="restore-point" defaultValue="" onChange={(event) => { const selected = restorePoints[Number(event.target.value)]; if (selected) restore(selected) }}>
             <option value="">Bir kayıt seç…</option>
-            {restorePoints.map((point, index) => <option value={index} key={`${point.month}-${point.phase}-${index}`}>{point.month}. ay · {phaseText[point.phase]}{point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}</option>)}
+            {restorePoints.map((point, index) => <option value={index} key={`${point.month}-${point.phase}-${index}`}>{point.month}. ay · {point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}{point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}</option>)}
           </select>
           {importMessage && <p role="status">{importMessage}</p>}
         </section>
@@ -309,6 +318,8 @@ export default function App() {
     </div>
   )
 }
+
+const CLIENT_NAMES: Record<string, string> = Object.fromEntries(CLIENT_CATALOG.map((entry) => [entry.id, entry.name]))
 
 function shortMoney(minorUnits: number): string {
   return formatMoney(minorUnits).replace(/,00 TL$/, ' TL')
@@ -329,6 +340,12 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 function InactiveArea({ area, state }: { area: 'musteri' | 'bordro' | 'finans'; state: GameState }) {
+  const pf = state.portfolio
+  if (pf) {
+    if (area === 'musteri') return <><h3>Müşteri dosyası</h3><p>{pf.clients.length === 0 ? 'Aktif müşteri yok.' : pf.clients.map((client) => CLIENT_NAMES[client.id] ?? client.id).join(', ')}</p><div className="mini-card"><span>Aktif müşteri</span><strong>{pf.clients.length}</strong><small>En fazla 6 müşteri yönetilebilir.</small></div></>
+    if (area === 'bordro') return <><h3>Bordro dosyası</h3><p>Aylık iş yükü portföy ekranında takip edilir.</p><div className="mini-card"><span>Ekip</span><strong>{pf.staff === 1 ? 'Kurucu + uzman' : 'Yalnızca kurucu'}</strong><small>Kapasite doluluğu portföy ekranındadır.</small></div></>
+    return <><h3>Finans özeti</h3><p>Şirket kasası ve tamamlanan dönemler.</p><div className="mini-card"><span>Güncel kasa</span><strong>{formatMoney(state.cash)}</strong><small>{pf.history.length} portföy dönemi raporu hazır</small></div></>
+  }
   if (area === 'musteri') return <><h3>Müşteri dosyası</h3><p>{CLIENT.name} · Tek çalışan için aylık bordro hazırlığı.</p><div className="mini-card"><span>Bu ayın faturası</span><strong>{formatMoney(state.invoice.amount)}</strong><small>{state.invoice.paid ? 'Tahsil edildi' : 'Henüz tahsil edilmedi'}</small></div></>
   if (area === 'bordro') return <><h3>Bordro dosyası</h3><p>{state.payroll.employeeName}</p><div className="mini-card"><span>İşlem durumu</span><strong>{state.payroll.approved ? 'Onaylandı' : state.payroll.calculatedNet ? 'Hesaplandı' : state.payroll.documentIssue ? 'Evrak kontrol edildi' : 'Henüz başlamadı'}</strong><small>Ücret fişi müşterinin çalışanı içindir.</small></div></>
   return <><h3>Finans özeti</h3><p>Şirket kasası ve tamamlanan dönemler.</p><div className="mini-card"><span>Güncel kasa</span><strong>{formatMoney(state.cash)}</strong><small>{state.reports.length} dönem raporu hazır</small></div></>
