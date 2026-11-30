@@ -12,15 +12,31 @@ import {
 import {
   CLIENT_CATALOG,
   FOUNDER_CAPACITY,
-  LATE_DISCOUNT_PERCENT,
-  MAX_ACTIVE_CLIENTS,
+  MAX_CLIENTS,
+  MOVE_COST,
+  RENT,
   SPECIALIST_CAPACITY,
   SPECIALIST_SALARY,
+  UPGRADE_MIN_CASH,
+  applyWeek,
   catalogEntry,
+  clientFee,
+  clientWorkload,
+  closeMonth,
+  createPortfolio,
+  feeFor,
   latePay,
   loadBand,
+  newClient,
   offersFor,
+  payrollRange,
+  startMonth,
+  upgradeStatus,
   utilizationPercent,
+  weekBudget,
+  weekPlan,
+  workloadFor,
+  type Portfolio,
 } from './portfolio'
 import { loadGame, saveGame, type SaveStorage } from './save'
 
@@ -44,123 +60,243 @@ function portfolioStart(): GameState {
 const weeks = (state: GameState, count: number) =>
   run(state, ...Array.from({ length: count }, (): GameAction => ({ type: 'WORK_WEEK' })))
 
+const withClients = (pf: Portfolio, ids: string[]): Portfolio => ({
+  ...pf,
+  clients: ids.map((id) => newClient(catalogEntry(id)!)),
+  offerIds: [],
+})
+
+describe('client terms', () => {
+  it('fee and workload follow payroll count and complexity', () => {
+    const mavi = catalogEntry('mavi-firin')!
+    expect(feeFor(mavi, 6)).toBe(150_000)
+    expect(workloadFor(mavi, 6)).toBe(10)
+    expect(feeFor(mavi, 7)).toBeGreaterThan(feeFor(mavi, 6))
+    expect(workloadFor(mavi, 7)).toBeGreaterThanOrEqual(workloadFor(mavi, 6))
+    for (const entry of CLIENT_CATALOG) {
+      expect([2, 3, 4]).toContain(entry.deadline)
+      const { min, max } = payrollRange(entry)
+      expect(min).toBeLessThanOrEqual(entry.payrolls)
+      expect(max).toBeGreaterThanOrEqual(entry.payrolls)
+    }
+  })
+
+  it('weekly budgets add up to the monthly total', () => {
+    for (const total of [38, 45, 48, 84]) {
+      expect([1, 2, 3, 4].reduce((sum, week) => sum + weekBudget(total, week), 0)).toBe(total)
+    }
+  })
+})
+
 describe('portfolio start', () => {
-  it('enters week 1 with Mavi Fırın and three deterministic offers', () => {
+  it('enters week 1 at level 1 with Mavi Fırın and three deterministic offers', () => {
     const state = portfolioStart()
     const pf = state.portfolio!
     expect(state.phase).toBe('week')
-    expect(pf.clients).toEqual([{ id: 'mavi-firin', remaining: 12, lateStreak: 0 }])
+    expect(pf.level).toBe(1)
+    expect(pf.clients.map((c) => [c.id, c.payrolls])).toEqual([['mavi-firin', 6]])
     expect(pf.offerIds).toHaveLength(3)
-    expect(pf.offerIds).not.toContain('mavi-firin')
     expect(portfolioStart().portfolio).toEqual(pf)
     expect(offersFor(pf.seed, 2, ['mavi-firin'])).toEqual(pf.offerIds)
   })
 })
 
-describe('offers, hiring and priority', () => {
+describe('offers, priority and limits', () => {
   it('accepts an offer once and only in week 1', () => {
     let state = portfolioStart()
     const id = state.portfolio!.offerIds[0]
     state = run(state, { type: 'ACCEPT_OFFER', offerId: id })
     expect(state.portfolio!.clients.map((c) => c.id)).toContain(id)
-    expect(state.portfolio!.offerIds).not.toContain(id)
-    const again = run(state, { type: 'ACCEPT_OFFER', offerId: id })
-    expect(again.feedback).toMatchObject({ code: 'UNKNOWN_OFFER' })
-    const late = weeks(state, 1)
-    const other = late.portfolio!.offerIds[0]
-    expect(run(late, { type: 'ACCEPT_OFFER', offerId: other }).feedback).toMatchObject({ code: 'OFFERS_CLOSED' })
+    expect(run(state, { type: 'ACCEPT_OFFER', offerId: id }).feedback).toMatchObject({ code: 'UNKNOWN_OFFER' })
+    const later = weeks(state, 1)
+    expect(run(later, { type: 'ACCEPT_OFFER', offerId: later.portfolio!.offerIds[0] }).feedback).toMatchObject({ code: 'OFFERS_CLOSED' })
   })
 
-  it('caps the number of active clients', () => {
-    let state = portfolioStart()
-    for (let i = 0; i < 12; i += 1) {
-      const id = state.portfolio!.offerIds[0]
-      if (!id) break
-      state = run(state, { type: 'ACCEPT_OFFER', offerId: id })
-    }
-    expect(state.portfolio!.clients.length).toBeLessThanOrEqual(MAX_ACTIVE_CLIENTS)
-    expect(validateGameState(state).ok).toBe(true)
-  })
-
-  it('hires one specialist: more capacity, salary in the month report', () => {
+  it('caps active clients by office level', () => {
     const base = portfolioStart()
-    const hired = run(base, { type: 'HIRE_SPECIALIST' })
-    expect(hired.portfolio!.staff).toBe(1)
-    expect(run(hired, { type: 'HIRE_SPECIALIST' }).feedback).toMatchObject({ code: 'ALREADY_HIRED' })
-    const closed = weeks(hired, 4)
-    const report = closed.portfolio!.history[0]
-    expect(report.capacity).toBe(FOUNDER_CAPACITY + SPECIALIST_CAPACITY)
-    expect(report.expenses).toBe(MONTHLY_EXPENSES + SPECIALIST_SALARY)
+    const ids = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'ege-kirtasiye', 'yesil-oto', 'mert-nalbur']
+    const full: GameState = { ...base, portfolio: { ...withClients(base.portfolio!, ids), offerIds: ['deniz-kafe'] } }
+    expect(full.portfolio!.clients).toHaveLength(MAX_CLIENTS[1])
+    expect(validateGameState(full).ok).toBe(true)
+    expect(run(full, { type: 'ACCEPT_OFFER', offerId: 'deniz-kafe' }).feedback).toMatchObject({ code: 'CLIENT_LIMIT' })
   })
 
-  it('priority decides who finishes when capacity is short', () => {
-    let state = portfolioStart()
-    for (const id of ['kuzey-market', 'lale-eczanesi']) {
-      state = { ...state, portfolio: { ...state.portfolio!, offerIds: [id, ...state.portfolio!.offerIds.filter((o) => o !== id)] } }
-      state = run(state, { type: 'ACCEPT_OFFER', offerId: id })
-    }
-    // workload 12 + 30 + 24 = 66 > 40
-    state = run(state, { type: 'SET_PRIORITY', clientId: 'lale-eczanesi' })
-    const closed = weeks(state, 4)
-    const lines = closed.portfolio!.history[0].lines
-    expect(lines.find((l) => l.clientId === 'lale-eczanesi')!.late).toBe(false)
-    expect(lines.filter((l) => l.late).length).toBeGreaterThan(0)
-    expect(run(state, { type: 'SET_PRIORITY', clientId: 'nope' }).feedback).toMatchObject({ code: 'UNKNOWN_CLIENT' })
+  it('hiring needs level 2', () => {
+    expect(run(portfolioStart(), { type: 'HIRE_SPECIALIST' }).feedback).toMatchObject({ code: 'LEVEL_REQUIRED' })
   })
 })
 
-describe('month close', () => {
+describe('weekly work and collection', () => {
+  it('collects a finished invoice in the week it is delivered', () => {
+    const start = portfolioStart()
+    const after = weeks(start, 1) // Mavi: 10 points, 12 a week
+    const mavi = after.portfolio!.clients[0]
+    expect(mavi.settled).toBe(true)
+    expect(mavi.paid).toBe(150_000)
+    expect(after.cash).toBe(start.cash + 150_000)
+    expect(validateGameState(after).ok).toBe(true)
+    const closed = weeks(after, 3)
+    expect(closed.cash).toBe(start.cash + 150_000 - MONTHLY_EXPENSES)
+    expect(closed.portfolio!.history[0].income).toBe(150_000)
+    expect(validateGameState(closed).ok).toBe(true)
+  })
+
+  it('works the nearest pay day first and flags a missed deadline', () => {
+    const base = createPortfolio(1, 2)
+    // Çiçek (d2, 8) + Ege (d2, 11) + Mavi (d3, 10) + Kuaför (d4, 7): 36 points
+    let pf = withClients(base, ['kuzey-market', 'cicek-atolyesi', 'ege-kirtasiye'])
+    // Kuzey Market (d4) is listed first but Çiçek/Ege fall due earlier.
+    let result = applyWeek(pf)
+    expect(result.done[0].id).not.toBe('kuzey-market')
+    pf = result.portfolio
+    pf = { ...pf, week: 2 }
+    result = applyWeek(pf)
+    const late = result.portfolio.clients.filter((c) => c.late).map((c) => c.id)
+    for (const id of late) expect(catalogEntry(id)!.deadline).toBeLessThanOrEqual(2)
+  })
+
+  it('late delivery pays the discounted fee once it is finished', () => {
+    const pf = withClients(createPortfolio(1, 2), ['cicek-atolyesi']) // pay day: week 2
+    const miss = applyWeek({ ...pf, week: 2, clients: [{ ...pf.clients[0], remaining: 5 }] })
+    // 5 points left and 12 available: it is finished in the deadline week, so on time
+    expect(miss.portfolio.clients[0]).toMatchObject({ settled: true, late: false, paid: 120_000 })
+
+    const crowded = withClients(createPortfolio(1, 2), ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto'])
+    const week2 = applyWeek({ ...crowded, week: 2, clients: crowded.clients.map((c) => ({ ...c, remaining: 9 })) })
+    expect(week2.newlyLate.length).toBeGreaterThan(0)
+    const lateOne = week2.portfolio.clients.find((c) => c.late)!
+    const week3 = applyWeek({ ...week2.portfolio, week: 3, clients: week2.portfolio.clients.map((c) => (c.late ? { ...c, remaining: 2 } : c)) })
+    const done = week3.portfolio.clients.find((c) => c.id === lateOne.id)!
+    expect(done.settled).toBe(true)
+    expect(done.paid).toBe(latePay(feeFor(catalogEntry(done.id)!, done.payrolls)))
+  })
+
+  it('pays only the finished share when the month ends unfinished', () => {
+    const base = createPortfolio(1, 2)
+    const pf = withClients(base, ['kuzey-market'])
+    const half = { ...pf.clients[0], remaining: Math.floor(clientWorkload(pf.clients[0]) / 2), late: true }
+    const result = closeMonth({ ...pf, clients: [half] }, 2, 0, 45_000)
+    const line = result.report.lines[0]
+    expect(line.late).toBe(true)
+    expect(line.paid).toBeLessThan(latePay(clientFee(half)))
+    expect(line.paid).toBeGreaterThan(0)
+    expect(result.report.endingCash).toBe(line.paid - result.report.expenses)
+  })
+
+  it('a second late month ends the contract', () => {
+    let pf = withClients(createPortfolio(1, 2), ['kuzey-market'])
+    pf = { ...pf, clients: pf.clients.map((c) => ({ ...c, remaining: c.remaining, late: true })) }
+    const first = closeMonth(pf, 2, 0, 45_000)
+    expect(first.report.departed).toEqual([])
+    const next = startMonth({ ...pf, clients: first.survivors }, 3).portfolio
+    const lateAgain = { ...next, clients: next.clients.map((c) => ({ ...c, late: true })) }
+    expect(closeMonth(lateAgain, 3, 0, 45_000).report.departed).toEqual(['kuzey-market'])
+  })
+
   it('closes exactly once and cannot be worked again', () => {
     const closed = weeks(portfolioStart(), 4)
     expect(closed.phase).toBe('monthReport')
-    const cash = closed.cash
     const again = run(closed, { type: 'WORK_WEEK' })
-    expect(again.cash).toBe(cash)
+    expect(again.cash).toBe(closed.cash)
     expect(again.portfolio!.history).toHaveLength(1)
     expect(again.feedback).toMatchObject({ code: 'INVALID_PHASE' })
   })
 
-  it('on-time month pays the full fee; late month pays 75% and a second late month ends the contract', () => {
-    expect(latePay(240_000)).toBe(240_000 - (240_000 * LATE_DISCOUNT_PERCENT) / 100)
-    let state = portfolioStart()
-    for (const id of ['kuzey-market', 'lale-eczanesi']) {
-      state = { ...state, portfolio: { ...state.portfolio!, offerIds: [id] } }
-      state = run(state, { type: 'ACCEPT_OFFER', offerId: id })
-    }
-    state = weeks(state, 4)
-    const first = state.portfolio!.history[0]
-    expect(first.lines.some((l) => l.late)).toBe(true)
-    const lateIds = first.lines.filter((l) => l.late).map((l) => l.clientId)
-    expect(first.departed).toEqual([])
-    state = run(state, { type: 'NEXT_MONTH' })
-    state = weeks(state, 4)
-    const second = state.portfolio!.history[1]
-    expect(second.departed.length).toBeGreaterThan(0)
-    for (const id of second.departed) {
-      expect(lateIds).toContain(id)
-      expect(state.portfolio!.clients.some((c) => c.id === id)).toBe(false)
-    }
-    expect(validateGameState(state).ok).toBe(true)
-  })
-
-  it('drops a client in week 1 and the load follows', () => {
-    const state = run(portfolioStart(), { type: 'DROP_CLIENT', clientId: 'mavi-firin' })
-    expect(state.portfolio!.clients).toEqual([])
-    const closed = weeks(state, 4)
-    expect(closed.portfolio!.history[0].income).toBe(0)
-    expect(closed.cash).toBe(state.cash - MONTHLY_EXPENSES)
+  it('weekPlan flags a pay day that cannot be reached', () => {
+    const pf = withClients(createPortfolio(1, 2), ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto']) // d2: 11 + 8 + 8 = 27 > 24
+    const plan = weekPlan(pf)
+    expect(plan.find((row) => row.week === 2)!.risk).toBe(true)
+    expect(plan.find((row) => row.week === 3)!.risk).toBe(false)
+    expect(weekPlan(withClients(createPortfolio(1, 2), ['mavi-firin'])).every((row) => !row.risk)).toBe(true)
   })
 
   it('load bands follow the 85 / 100 thresholds', () => {
-    expect(loadBand(utilizationPercent(30, 40))).toBe('ok')
-    expect(loadBand(utilizationPercent(34, 40))).toBe('tight')
-    expect(loadBand(utilizationPercent(40, 40))).toBe('tight')
-    expect(loadBand(utilizationPercent(41, 40))).toBe('over')
+    expect(loadBand(utilizationPercent(30, 48))).toBe('ok')
+    expect(loadBand(utilizationPercent(42, 48))).toBe('tight')
+    expect(loadBand(utilizationPercent(49, 48))).toBe('over')
+  })
+})
+
+describe('payroll count drift', () => {
+  it('is deterministic, bounded and reported', () => {
+    const base = withClients(createPortfolio(77, 2), CLIENT_CATALOG.slice(0, 6).map((c) => c.id))
+    let pf = base
+    let sawChange = false
+    for (let month = 3; month < 40; month += 1) {
+      const a = startMonth(pf, month)
+      expect(startMonth(pf, month)).toEqual(a)
+      for (const change of a.changes) {
+        sawChange = true
+        expect(Math.abs(change.to - change.from)).toBe(1)
+      }
+      for (const client of a.portfolio.clients) {
+        const { min, max } = payrollRange(catalogEntry(client.id)!)
+        expect(client.payrolls).toBeGreaterThanOrEqual(min)
+        expect(client.payrolls).toBeLessThanOrEqual(max)
+        expect(client.remaining).toBe(clientWorkload(client))
+      }
+      pf = a.portfolio
+    }
+    expect(sawChange).toBe(true)
+  })
+})
+
+describe('office upgrade and hiring', () => {
+  /** Month 3, week 1 with five clients, plenty of cash and a punctual previous month. */
+  function readyToMove(): GameState {
+    const closed = weeks(portfolioStart(), 4)
+    const next = run(closed, { type: 'NEXT_MONTH' })
+    const cash = UPGRADE_MIN_CASH + 100_000
+    return {
+      ...next,
+      cash,
+      monthStartingCash: cash,
+      portfolio: withClients(next.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto']),
+    }
+  }
+
+  it('needs five clients, 25.000 TL and an on-time month', () => {
+    const ready = readyToMove()
+    expect(validateGameState(ready).ok).toBe(true)
+    expect(upgradeStatus(ready.portfolio!, ready.cash).ready).toBe(true)
+    expect(upgradeStatus({ ...ready.portfolio!, clients: ready.portfolio!.clients.slice(0, 4) }, ready.cash).clientsOk).toBe(false)
+    expect(upgradeStatus(ready.portfolio!, UPGRADE_MIN_CASH - 1).cashOk).toBe(false)
+    const lateHistory = ready.portfolio!.history.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l, late: true })) }))
+    expect(upgradeStatus({ ...ready.portfolio!, history: lateHistory }, ready.cash).onTimeOk).toBe(false)
+    const refused = run({ ...ready, cash: 10, monthStartingCash: 10 }, { type: 'UPGRADE_OFFICE' })
+    expect(refused.feedback).toMatchObject({ code: 'UPGRADE_NOT_READY' })
+    expect(refused.portfolio!.level).toBe(1)
+  })
+
+  it('moving costs money once, raises rent, unlocks hiring and shows in the report', () => {
+    const ready = readyToMove()
+    const moved = run(ready, { type: 'UPGRADE_OFFICE' })
+    expect(moved.portfolio!.level).toBe(2)
+    expect(moved.cash).toBe(ready.cash - MOVE_COST)
+    expect(validateGameState(moved).ok).toBe(true)
+    expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'ALREADY_UPGRADED' })
+
+    const hired = run(moved, { type: 'HIRE_SPECIALIST' })
+    expect(hired.portfolio!.staff).toBe(1)
+    expect(validateGameState(hired).ok).toBe(true)
+    const closed = weeks(hired, 4)
+    const report = closed.portfolio!.history.at(-1)!
+    expect(report.rent).toBe(RENT[2])
+    expect(report.moveCost).toBe(MOVE_COST)
+    expect(report.salary).toBe(SPECIALIST_SALARY)
+    expect(report.capacity).toBe(FOUNDER_CAPACITY + SPECIALIST_CAPACITY)
+    expect(report.endingCash).toBe(ready.cash + report.income - (RENT[2] + 45_000 + SPECIALIST_SALARY + MOVE_COST))
+    expect(validateGameState(closed).ok).toBe(true)
+
+    const nextMonth = run(closed, { type: 'NEXT_MONTH' })
+    expect(nextMonth.portfolio!.oneOff).toBe(0)
+    expect(nextMonth.portfolio!.level).toBe(2)
+    expect(validateGameState(nextMonth).ok).toBe(true)
   })
 })
 
 describe('portfolio saves', () => {
-  it('round-trips through the save module and rejects corrupt portfolios', () => {
+  it('round-trips and rejects corrupt portfolios', () => {
     const store: Record<string, string> = {}
     const storage: SaveStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v } }
     const state = weeks(portfolioStart(), 4)
@@ -168,8 +304,8 @@ describe('portfolio saves', () => {
     const loaded = loadGame(storage)
     expect(loaded.ok && loaded.state).toEqual(state)
 
-    const corrupt = (mutate: (s: GameState) => void) => {
-      const copy = JSON.parse(JSON.stringify(state)) as GameState
+    const corrupt = (mutate: (s: GameState) => void, from: GameState = state) => {
+      const copy = JSON.parse(JSON.stringify(from)) as GameState
       mutate(copy)
       return validateGameState(copy).ok
     }
@@ -178,61 +314,81 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
+    expect(corrupt((s) => { s.portfolio!.level = 2; s.portfolio!.staff = 1 }, weeks(portfolioStart(), 1))).toBe(true)
+    expect(corrupt((s) => { s.portfolio!.staff = 1 }, weeks(portfolioStart(), 1))).toBe(false)
+    expect(corrupt((s) => { s.portfolio!.collected += 100 }, weeks(portfolioStart(), 1))).toBe(false)
+  })
+
+  it('upgrades a save from the first portfolio release', () => {
+    const modern = portfolioStart()
+    const legacy = JSON.parse(JSON.stringify(modern)) as Record<string, unknown>
+    legacy.portfolio = {
+      week: 2,
+      priorityId: null,
+      clients: [{ id: 'mavi-firin', remaining: 6, lateStreak: 0 }],
+      offerIds: [],
+      staff: 1,
+      seed: 42,
+      history: [],
+    }
+    const result = validateGameState(legacy)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.state.portfolio!.level).toBe(1)
+      expect(result.state.portfolio!.staff).toBe(0)
+      expect(result.state.portfolio!.week).toBe(1)
+      expect(result.state.portfolio!.clients[0].payrolls).toBe(6)
+    }
+    const legacyReport = { ...legacy, phase: 'monthReport' } as Record<string, unknown>
+    const reportResult = validateGameState(legacyReport)
+    expect(reportResult.ok).toBe(true)
+    if (reportResult.ok) {
+      expect(reportResult.state.phase).toBe('week')
+      expect(reportResult.state.month).toBe(modern.month + 1)
+    }
   })
 })
 
-describe('24-month policy simulation', () => {
-  it('never produces an invalid state and keeps money arithmetic exact', () => {
-    const policies: Record<string, (s: GameState) => GameAction[]> = {
-      idle: () => [],
-      greedy: (s) => [
-        ...s.portfolio!.offerIds.map((offerId): GameAction => ({ type: 'ACCEPT_OFFER', offerId })),
-        { type: 'HIRE_SPECIALIST' },
-      ],
-      careful: (s) => {
-        const pf = s.portfolio!
-        const load = pf.clients.reduce((n, c) => n + catalogEntry(c.id)!.workload, 0)
-        const cap = FOUNDER_CAPACITY + (pf.staff ? SPECIALIST_CAPACITY : 0)
-        const pick = pf.offerIds.find((id) => load + catalogEntry(id)!.workload <= cap * 0.9)
-        return pick ? [{ type: 'ACCEPT_OFFER', offerId: pick }] : []
-      },
-    }
-    for (const [name, policy] of Object.entries(policies)) {
-      let state = portfolioStart()
-      for (let month = 0; month < 24; month += 1) {
-        state = run(state, ...policy(state))
-        state = weeks(state, 4)
-        expect(validateGameState(state).ok, `${name} month ${month}`).toBe(true)
-        const report = state.portfolio!.history.at(-1)!
-        expect(report.endingCash).toBe(report.startingCash + report.income - report.expenses)
-        state = run(state, { type: 'NEXT_MONTH' })
-      }
-      expect(state.portfolio!.history.length).toBeLessThanOrEqual(12)
-      expect(CLIENT_CATALOG.length).toBeGreaterThan(0)
-    }
-  })
-})
+describe('policy simulation', () => {
+  const policies: Record<string, (s: GameState) => GameAction[]> = {
+    idle: () => [],
+    reckless: (s) => [
+      { type: 'UPGRADE_OFFICE' },
+      { type: 'HIRE_SPECIALIST' },
+      ...s.portfolio!.offerIds.map((offerId): GameAction => ({ type: 'ACCEPT_OFFER', offerId })),
+    ],
+    careful: (s) => {
+      const pf = s.portfolio!
+      const load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
+      const cap = FOUNDER_CAPACITY + (pf.staff ? SPECIALIST_CAPACITY : 0)
+      const pick = pf.offerIds.find((id) => load + workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls) <= cap * 0.95)
+      return [{ type: 'UPGRADE_OFFICE' }, { type: 'HIRE_SPECIALIST' }, ...(pick ? [{ type: 'ACCEPT_OFFER', offerId: pick } as GameAction] : [])]
+    },
+  }
 
-describe('balance guard', () => {
   const play = (policy: (s: GameState) => GameAction[], months: number) => {
     let state = portfolioStart()
     for (let m = 0; m < months; m += 1) {
       state = weeks(run(state, ...policy(state)), 4)
+      const report = state.portfolio!.history.at(-1)!
+      expect(validateGameState(state).ok).toBe(true)
+      expect(report.endingCash).toBe(report.startingCash + report.income - report.expenses)
       state = run(state, { type: 'NEXT_MONTH' })
     }
-    return state.cash
+    return state
   }
-  const careful = (s: GameState): GameAction[] => {
-    const pf = s.portfolio!
-    const load = pf.clients.reduce((n, c) => n + catalogEntry(c.id)!.workload, 0)
-    const cap = FOUNDER_CAPACITY + (pf.staff ? SPECIALIST_CAPACITY : 0)
-    const pick = pf.offerIds.find((id) => load + catalogEntry(id)!.workload <= cap * 0.95)
-    return pick ? [{ type: 'ACCEPT_OFFER', offerId: pick }] : []
-  }
-  const reckless = (s: GameState): GameAction[] =>
-    s.portfolio!.offerIds.map((offerId): GameAction => ({ type: 'ACCEPT_OFFER', offerId }))
+
+  it('never produces an invalid state over 24 months', () => {
+    for (const policy of Object.values(policies)) {
+      expect(play(policy, 24).portfolio!.history.length).toBeLessThanOrEqual(12)
+    }
+  })
 
   it('chronic overload does not beat filling the team to about 95%', () => {
-    expect(play(careful, 12)).toBeGreaterThan(play(reckless, 12))
+    expect(play(policies.careful, 12).cash).toBeGreaterThan(play(policies.reckless, 12).cash)
+  })
+
+  it('careful play reaches the second office', () => {
+    expect(play(policies.careful, 12).portfolio!.level).toBe(2)
   })
 })

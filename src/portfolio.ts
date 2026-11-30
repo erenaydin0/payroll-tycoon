@@ -1,50 +1,69 @@
 /**
- * Payroll Tycoon - P1 portfolio rules: several clients, workload vs capacity,
- * a four-week month and a month-end report.
+ * Payroll Tycoon - P1 portfolio rules: clients with payroll counts and pay
+ * days, workload vs capacity, a four-week month with weekly collection, the
+ * month-end report and the office level.
  *
- * Pure functions only. Money is integer kuruş (100 = 1 TL). Client terms live
- * in a fixed catalog; saves keep only ids and progress, so balance can be
- * tuned without migrating saves.
+ * Pure functions only. Money is integer kuruş (100 = 1 TL). Client terms come
+ * from a fixed catalog plus the client's current payroll count; saves keep ids
+ * and progress, so balance can be tuned without migrating saves.
  */
+
+export type OfficeLevel = 1 | 2
 
 export interface CatalogClient {
   id: string
   name: string
   sector: string
-  fee: number // monthly fee, kuruş
-  workload: number // workload points per month
+  payrolls: number // starting payroll count
+  complexity: number // tenths: 10 = 1.0
+  deadline: number // pay-day week (2..4): payrolls must be delivered by the end of it
 }
 
 export const CLIENT_CATALOG: readonly CatalogClient[] = [
-  { id: 'mavi-firin', name: 'Mavi Fırın', sector: 'Fırın', fee: 150_000, workload: 12 },
-  { id: 'cicek-atolyesi', name: 'Çiçek Atölyesi', sector: 'Çiçekçi', fee: 120_000, workload: 10 },
-  { id: 'yildiz-kuafor', name: 'Yıldız Kuaför', sector: 'Kuaför', fee: 110_000, workload: 8 },
-  { id: 'ege-kirtasiye', name: 'Ege Kırtasiye', sector: 'Kırtasiye', fee: 180_000, workload: 14 },
-  { id: 'mert-nalbur', name: 'Mert Nalbur', sector: 'Nalbur', fee: 210_000, workload: 17 },
-  { id: 'deniz-kafe', name: 'Deniz Kafe', sector: 'Kafe', fee: 240_000, workload: 20 },
-  { id: 'lale-eczanesi', name: 'Lale Eczanesi', sector: 'Eczane', fee: 300_000, workload: 24 },
-  { id: 'kuzey-market', name: 'Kuzey Market', sector: 'Market', fee: 340_000, workload: 30 },
+  { id: 'mavi-firin', name: 'Mavi Fırın', sector: 'Fırın', payrolls: 6, complexity: 10, deadline: 3 },
+  { id: 'cicek-atolyesi', name: 'Çiçek Atölyesi', sector: 'Çiçekçi', payrolls: 4, complexity: 12, deadline: 2 },
+  { id: 'yildiz-kuafor', name: 'Yıldız Kuaför', sector: 'Kuaför', payrolls: 3, complexity: 13, deadline: 4 },
+  { id: 'ege-kirtasiye', name: 'Ege Kırtasiye', sector: 'Kırtasiye', payrolls: 7, complexity: 10, deadline: 2 },
+  { id: 'yesil-oto', name: 'Yeşil Oto Yıkama', sector: 'Oto yıkama', payrolls: 5, complexity: 10, deadline: 2 },
+  { id: 'mert-nalbur', name: 'Mert Nalbur', sector: 'Nalbur', payrolls: 9, complexity: 10, deadline: 4 },
+  { id: 'deniz-kafe', name: 'Deniz Kafe', sector: 'Kafe', payrolls: 10, complexity: 10, deadline: 3 },
+  { id: 'sahil-pansiyon', name: 'Sahil Pansiyon', sector: 'Pansiyon', payrolls: 8, complexity: 11, deadline: 3 },
+  { id: 'anka-nakliyat', name: 'Anka Nakliyat', sector: 'Nakliyat', payrolls: 11, complexity: 12, deadline: 4 },
+  { id: 'lale-eczanesi', name: 'Lale Eczanesi', sector: 'Eczane', payrolls: 12, complexity: 12, deadline: 4 },
+  { id: 'mor-dershane', name: 'Mor Dershane', sector: 'Dershane', payrolls: 14, complexity: 11, deadline: 3 },
+  { id: 'kuzey-market', name: 'Kuzey Market', sector: 'Market', payrolls: 18, complexity: 10, deadline: 4 },
 ]
 
-export const FOUNDER_CAPACITY = 40 // points per month
-export const SPECIALIST_CAPACITY = 32
+export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
+export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
+export const SPECIALIST_CAPACITY = 36
 export const SPECIALIST_SALARY = 110_000
 export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
-export const MAX_ACTIVE_CLIENTS = 6
 export const OFFERS_PER_MONTH = 3
 export const MAX_HISTORY = 12
 
+export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000 }
+export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9 }
+export const UPGRADE_MIN_CLIENTS = 5
+export const UPGRADE_MIN_CASH = 2_500_000
+export const MOVE_COST = 600_000
+
 export interface PortfolioClient {
   id: string
+  payrolls: number // current payroll count (drifts over time)
   remaining: number // workload points still to do this month
   lateStreak: number // consecutive late months (a second one ends the contract)
+  late: boolean // missed this month's pay-day deadline
+  settled: boolean // invoice collected this month
+  paid: number // kuruş collected this month
 }
 
 export interface ReportLine {
   clientId: string
+  payrolls: number
   fee: number
-  done: number // workload points completed this month
+  done: number // workload points completed
   paid: number
   late: boolean
 }
@@ -52,9 +71,13 @@ export interface ReportLine {
 export interface PortfolioReport {
   month: number
   lines: ReportLine[]
-  departed: string[] // client ids that left after this month
+  departed: string[]
   income: number
-  expenses: number
+  rent: number
+  founder: number
+  salary: number
+  moveCost: number
+  expenses: number // rent + founder + salary + moveCost
   net: number
   startingCash: number
   endingCash: number
@@ -63,12 +86,15 @@ export interface PortfolioReport {
 }
 
 export interface Portfolio {
+  level: OfficeLevel
   week: number // 1..4
   priorityId: string | null
   clients: PortfolioClient[]
   offerIds: string[]
   staff: 0 | 1
   seed: number
+  collected: number // kuruş collected so far this month
+  oneOff: number // one-off costs paid this month (office move)
   history: PortfolioReport[]
 }
 
@@ -76,16 +102,48 @@ export function catalogEntry(id: string): CatalogClient | undefined {
   return CLIENT_CATALOG.find((entry) => entry.id === id)
 }
 
+// ------------------------------------------------------------ client terms
+const x10 = (payrolls: number, complexity: number) => payrolls * complexity
+
+export function feeFor(entry: CatalogClient, payrolls: number): number {
+  return Math.round((x10(payrolls, entry.complexity) * FEE_PER_PAYROLL) / 10 / 5_000) * 5_000
+}
+
+export function workloadFor(entry: CatalogClient, payrolls: number): number {
+  return 1 + Math.ceil((x10(payrolls, entry.complexity) * 14) / 100)
+}
+
+export function payrollRange(entry: CatalogClient): { min: number; max: number } {
+  return { min: Math.max(2, Math.ceil(entry.payrolls * 0.7)), max: Math.floor(entry.payrolls * 1.4) + 1 }
+}
+
+export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'>): number {
+  return feeFor(catalogEntry(client.id)!, client.payrolls)
+}
+
+export function clientWorkload(client: Pick<PortfolioClient, 'id' | 'payrolls'>): number {
+  return workloadFor(catalogEntry(client.id)!, client.payrolls)
+}
+
+export function newClient(entry: CatalogClient): PortfolioClient {
+  return {
+    id: entry.id,
+    payrolls: entry.payrolls,
+    remaining: workloadFor(entry, entry.payrolls),
+    lateStreak: 0,
+    late: false,
+    settled: false,
+    paid: 0,
+  }
+}
+
+// ---------------------------------------------------------- load and capacity
 export function capacityOf(portfolio: Pick<Portfolio, 'staff'>): number {
   return FOUNDER_CAPACITY + (portfolio.staff === 1 ? SPECIALIST_CAPACITY : 0)
 }
 
-export function weeklyCapacity(portfolio: Pick<Portfolio, 'staff'>): number {
-  return capacityOf(portfolio) / WEEKS_PER_MONTH
-}
-
-export function workloadOf(clients: readonly Pick<PortfolioClient, 'id'>[]): number {
-  return clients.reduce((sum, client) => sum + (catalogEntry(client.id)?.workload ?? 0), 0)
+export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
+  return clients.reduce((sum, client) => sum + clientWorkload(client), 0)
 }
 
 /** Whole-percent utilisation of a month's workload against capacity. */
@@ -117,8 +175,34 @@ export function effectiveCapacity(portfolio: Pick<Portfolio, 'staff' | 'clients'
   return Math.floor((capacity * eff) / 100)
 }
 
-export function monthlyExpenses(portfolio: Pick<Portfolio, 'staff'>, fixedExpenses: number): number {
-  return fixedExpenses + (portfolio.staff === 1 ? SPECIALIST_SALARY : 0)
+/** Capacity released in week `week` (1..4); the four weeks add up exactly. */
+export function weekBudget(total: number, week: number): number {
+  return Math.floor((total * week) / WEEKS_PER_MONTH) - Math.floor((total * (week - 1)) / WEEKS_PER_MONTH)
+}
+
+export interface WeekPlanRow {
+  week: number
+  budget: number // capacity this week
+  due: number // points that must be finished by the end of this week
+  risk: boolean // cumulative due exceeds cumulative capacity up to this week
+}
+
+/** Remaining weeks of the month: what falls due when, against what capacity. */
+export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
+  const total = effectiveCapacity(portfolio)
+  const rows: WeekPlanRow[] = []
+  let cumDue = 0
+  let cumBudget = 0
+  for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
+    const budget = weekBudget(total, week)
+    const due = portfolio.clients
+      .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
+      .reduce((sum, client) => sum + client.remaining, 0)
+    cumDue += due
+    cumBudget += budget
+    rows.push({ week, budget, due, risk: cumDue > cumBudget })
+  }
+  return rows
 }
 
 // ---------------------------------------------------------------- offers
@@ -153,47 +237,87 @@ export function offersFor(seed: number, month: number, activeIds: readonly strin
 }
 
 export function createPortfolio(seed: number, month: number): Portfolio {
-  const first = catalogEntry('mavi-firin')!
-  const clients: PortfolioClient[] = [{ id: first.id, remaining: first.workload, lateStreak: 0 }]
+  const clients = [newClient(catalogEntry('mavi-firin')!)]
   return {
+    level: 1,
     week: 1,
     priorityId: null,
     clients,
     offerIds: offersFor(seed, month, clients.map((client) => client.id)),
     staff: 0,
     seed,
+    collected: 0,
+    oneOff: 0,
     history: [],
   }
 }
 
 // ---------------------------------------------------------------- week
 export interface WeekResult {
-  clients: PortfolioClient[]
+  portfolio: Portfolio
   done: { id: string; points: number }[]
-  idle: number
+  collectedNow: { id: string; paid: number; late: boolean }[]
+  newlyLate: string[]
 }
 
-/** Spend one week of capacity: the priority client first, then the others in list order. */
+export function latePay(fee: number): number {
+  return fee - Math.floor((fee * LATE_DISCOUNT_PERCENT) / 100)
+}
+
+/** Fee actually earned: full when delivered on time, otherwise the discounted share of the finished work. */
+export function payFor(fee: number, workload: number, done: number, late: boolean): number {
+  if (!late) return fee
+  return done >= workload ? latePay(fee) : Math.floor((latePay(fee) * done) / workload)
+}
+
+/**
+ * Spend one week of capacity (priority client first, then earliest pay day,
+ * then list order), collect finished invoices and flag missed deadlines.
+ */
 export function applyWeek(portfolio: Portfolio): WeekResult {
-  const total = effectiveCapacity(portfolio)
-  let budget =
-    Math.floor((total * portfolio.week) / WEEKS_PER_MONTH) -
-    Math.floor((total * (portfolio.week - 1)) / WEEKS_PER_MONTH)
-  const order = [...portfolio.clients].sort((a, b) => {
-    const pa = a.id === portfolio.priorityId ? 0 : 1
-    const pb = b.id === portfolio.priorityId ? 0 : 1
-    return pa - pb
-  })
+  const week = portfolio.week
+  let budget = weekBudget(effectiveCapacity(portfolio), week)
+  const order = portfolio.clients
+    .map((client, index) => ({ client, index }))
+    .sort((a, b) => {
+      const pa = a.client.id === portfolio.priorityId ? 0 : 1
+      const pb = b.client.id === portfolio.priorityId ? 0 : 1
+      if (pa !== pb) return pa - pb
+      const da = catalogEntry(a.client.id)!.deadline
+      const db = catalogEntry(b.client.id)!.deadline
+      return da !== db ? da - db : a.index - b.index
+    })
   const taken = new Map<string, number>()
-  for (const client of order) {
-    const take = Math.min(client.remaining, budget)
+  for (const { client } of order) {
+    const take = client.settled ? 0 : Math.min(client.remaining, budget)
     taken.set(client.id, take)
     budget -= take
   }
+
+  const collectedNow: WeekResult['collectedNow'] = []
+  const newlyLate: string[] = []
+  let collected = portfolio.collected
+  const clients = portfolio.clients.map((client) => {
+    const next = { ...client, remaining: client.remaining - (taken.get(client.id) ?? 0) }
+    if (next.settled) return next
+    const deadline = catalogEntry(next.id)!.deadline
+    if (next.remaining === 0) {
+      const fee = clientFee(next)
+      next.settled = true
+      next.paid = next.late ? latePay(fee) : fee
+      collected += next.paid
+      collectedNow.push({ id: next.id, paid: next.paid, late: next.late })
+    } else if (week >= deadline && !next.late) {
+      next.late = true
+      newlyLate.push(next.id)
+    }
+    return next
+  })
   return {
-    clients: portfolio.clients.map((client) => ({ ...client, remaining: client.remaining - (taken.get(client.id) ?? 0) })),
+    portfolio: { ...portfolio, clients, collected },
     done: portfolio.clients.map((client) => ({ id: client.id, points: taken.get(client.id) ?? 0 })).filter((row) => row.points > 0),
-    idle: budget,
+    collectedNow,
+    newlyLate,
   }
 }
 
@@ -203,35 +327,32 @@ export interface CloseResult {
   survivors: PortfolioClient[]
 }
 
-export function latePay(fee: number): number {
-  return fee - Math.floor((fee * LATE_DISCOUNT_PERCENT) / 100)
-}
-
-/** On time: the full fee. Late: the discounted fee, scaled by the share of work actually done. */
-export function payFor(fee: number, workload: number, done: number): number {
-  return done >= workload ? fee : Math.floor((latePay(fee) * done) / workload)
-}
-
 export function closeMonth(
   portfolio: Portfolio,
   month: number,
   startingCash: number,
-  fixedExpenses: number,
+  founderExpense: number,
 ): CloseResult {
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
   const departed: string[] = []
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
-    const late = client.remaining > 0
-    const done = entry.workload - client.remaining
-    lines.push({ clientId: client.id, fee: entry.fee, done, paid: payFor(entry.fee, entry.workload, done), late })
+    const fee = feeFor(entry, client.payrolls)
+    const workload = workloadFor(entry, client.payrolls)
+    const done = workload - client.remaining
+    const late = client.late || client.remaining > 0
+    const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late })
     const streak = late ? client.lateStreak + 1 : 0
     if (streak >= 2) departed.push(client.id)
-    else survivors.push({ ...client, lateStreak: streak })
+    else survivors.push({ ...client, lateStreak: streak, late, settled: true, paid })
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
-  const expenses = monthlyExpenses(portfolio, fixedExpenses)
+  const rent = RENT[portfolio.level]
+  const salary = portfolio.staff === 1 ? SPECIALIST_SALARY : 0
+  const moveCost = portfolio.oneOff
+  const expenses = rent + founderExpense + salary + moveCost
   const net = income - expenses
   return {
     survivors,
@@ -240,6 +361,10 @@ export function closeMonth(
       lines,
       departed,
       income,
+      rent,
+      founder: founderExpense,
+      salary,
+      moveCost,
       expenses,
       net,
       startingCash,
@@ -250,19 +375,62 @@ export function closeMonth(
   }
 }
 
-/** Fresh month: full workloads, new offers, no priority. */
-export function startMonth(portfolio: Portfolio, month: number): Portfolio {
-  const clients = portfolio.clients.map((client) => ({
-    ...client,
-    remaining: catalogEntry(client.id)!.workload,
-  }))
+export interface PayrollChange {
+  id: string
+  from: number
+  to: number
+}
+
+/** Fresh month: payroll counts drift a little, full workloads, new offers, no priority. */
+export function startMonth(portfolio: Portfolio, month: number): { portfolio: Portfolio; changes: PayrollChange[] } {
+  const rand = mulberry32((portfolio.seed * 31 + month * 7_654_321) >>> 0)
+  const changes: PayrollChange[] = []
+  const clients = portfolio.clients.map((client) => {
+    const entry = catalogEntry(client.id)!
+    const { min, max } = payrollRange(entry)
+    let payrolls = client.payrolls
+    if (rand() < 0.25) {
+      const step = rand() < 0.5 ? -1 : 1
+      payrolls = Math.min(max, Math.max(min, payrolls + step))
+    }
+    if (payrolls !== client.payrolls) changes.push({ id: client.id, from: client.payrolls, to: payrolls })
+    return {
+      ...client,
+      payrolls,
+      remaining: workloadFor(entry, payrolls),
+      late: false,
+      settled: false,
+      paid: 0,
+    }
+  })
   return {
-    ...portfolio,
-    week: 1,
-    priorityId: null,
-    clients,
-    offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id)),
+    changes,
+    portfolio: {
+      ...portfolio,
+      week: 1,
+      priorityId: null,
+      clients,
+      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id)),
+      collected: 0,
+      oneOff: 0,
+    },
   }
+}
+
+// ---------------------------------------------------------------- level up
+export interface UpgradeStatus {
+  clientsOk: boolean
+  cashOk: boolean
+  onTimeOk: boolean
+  ready: boolean
+}
+
+export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
+  const last = portfolio.history[portfolio.history.length - 1]
+  const clientsOk = portfolio.clients.length >= UPGRADE_MIN_CLIENTS
+  const cashOk = cash >= UPGRADE_MIN_CASH
+  const onTimeOk = last !== undefined && last.lines.every((line) => !line.late)
+  return { clientsOk, cashOk, onTimeOk, ready: portfolio.level === 1 && clientsOk && cashOk && onTimeOk }
 }
 
 // ---------------------------------------------------------------- validation
@@ -284,23 +452,41 @@ export type PortfolioValidation = { ok: true; portfolio: Portfolio } | { ok: fal
 const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 
 export function validatePortfolio(value: unknown): PortfolioValidation {
-  if (!isObj(value) || !exactKeys(value, ['week', 'priorityId', 'clients', 'offerIds', 'staff', 'seed', 'history'])) {
+  if (
+    !isObj(value) ||
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'staff', 'seed', 'collected', 'oneOff', 'history'])
+  ) {
     return bad('Portföy bilgisi geçersiz.')
   }
+  if (value.level !== 1 && value.level !== 2) return bad('Ofis seviyesi geçersiz.')
+  const level = value.level
   if (!isInt(value.week) || value.week < 1 || value.week > WEEKS_PER_MONTH) return bad('Hafta bilgisi geçersiz.')
   if (value.staff !== 0 && value.staff !== 1) return bad('Personel bilgisi geçersiz.')
+  if (value.staff === 1 && level !== 2) return bad('Çalışan yalnızca 2. seviye ofiste çalışabilir.')
   if (!isInt(value.seed) || value.seed < 0) return bad('Portföy tohumu geçersiz.')
+  if (!isInt(value.collected) || value.collected < 0) return bad('Aylık tahsilat geçersiz.')
+  if (!isInt(value.oneOff) || value.oneOff < 0 || (value.oneOff > 0 && level !== 2)) return bad('Tek seferlik gider geçersiz.')
 
-  if (!Array.isArray(value.clients) || value.clients.length > MAX_ACTIVE_CLIENTS) return bad('Müşteri listesi geçersiz.')
+  if (!Array.isArray(value.clients) || value.clients.length > MAX_CLIENTS[level]) return bad('Müşteri listesi geçersiz.')
   const ids = new Set<string>()
+  let paidSum = 0
   for (const raw of value.clients as unknown[]) {
-    if (!isObj(raw) || !exactKeys(raw, ['id', 'remaining', 'lateStreak'])) return bad('Müşteri kaydı geçersiz.')
+    if (!isObj(raw) || !exactKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid'])) {
+      return bad('Müşteri kaydı geçersiz.')
+    }
     const entry = typeof raw.id === 'string' ? catalogEntry(raw.id) : undefined
     if (!entry || ids.has(entry.id)) return bad('Müşteri kimliği geçersiz veya tekrarlı.')
     ids.add(entry.id)
-    if (!isInt(raw.remaining) || raw.remaining < 0 || raw.remaining > entry.workload) return bad('Kalan iş yükü geçersiz.')
+    const { min, max } = payrollRange(entry)
+    if (!isInt(raw.payrolls) || raw.payrolls < min || raw.payrolls > max) return bad('Bordro sayısı geçersiz.')
+    if (!isInt(raw.remaining) || raw.remaining < 0 || raw.remaining > workloadFor(entry, raw.payrolls)) return bad('Kalan iş yükü geçersiz.')
     if (raw.lateStreak !== 0 && raw.lateStreak !== 1) return bad('Gecikme sayacı geçersiz.')
+    if (typeof raw.late !== 'boolean' || typeof raw.settled !== 'boolean') return bad('Müşteri durumu geçersiz.')
+    if (!isInt(raw.paid) || raw.paid < 0 || raw.paid > feeFor(entry, raw.payrolls)) return bad('Tahsilat tutarı geçersiz.')
+    if (!raw.settled && raw.paid !== 0) return bad('Tahsilat durumu tutarsız.')
+    paidSum += raw.paid
   }
+  if (paidSum > value.collected) return bad('Tahsilat toplamı tutarsız.')
   if (value.priorityId !== null && (typeof value.priorityId !== 'string' || !ids.has(value.priorityId))) {
     return bad('Öncelik seçimi geçersiz.')
   }
@@ -314,7 +500,10 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!Array.isArray(value.history) || value.history.length > MAX_HISTORY) return bad('Dönem geçmişi geçersiz.')
   let previousMonth = 0
   for (const raw of value.history as unknown[]) {
-    if (!isObj(raw) || !exactKeys(raw, ['month', 'lines', 'departed', 'income', 'expenses', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'])) {
+    if (
+      !isObj(raw) ||
+      !exactKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'moveCost', 'expenses', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'])
+    ) {
       return bad('Dönem raporu geçersiz.')
     }
     if (!isInt(raw.month) || raw.month <= previousMonth) return bad('Dönem sırası geçersiz.')
@@ -322,25 +511,63 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     if (!Array.isArray(raw.lines) || !Array.isArray(raw.departed)) return bad('Dönem raporu satırları geçersiz.')
     let income = 0
     for (const line of raw.lines as unknown[]) {
-      if (!isObj(line) || !exactKeys(line, ['clientId', 'fee', 'done', 'paid', 'late'])) return bad('Rapor satırı geçersiz.')
+      if (!isObj(line) || !exactKeys(line, ['clientId', 'payrolls', 'fee', 'done', 'paid', 'late'])) return bad('Rapor satırı geçersiz.')
       const entry = typeof line.clientId === 'string' ? catalogEntry(line.clientId) : undefined
-      if (!entry || line.fee !== entry.fee || typeof line.late !== 'boolean') return bad('Rapor satırı geçersiz.')
-      if (!isInt(line.done) || line.done < 0 || line.done > entry.workload || line.late !== (line.done < entry.workload)) {
-        return bad('Rapor satırı ilerlemesi geçersiz.')
-      }
-      if (line.paid !== payFor(entry.fee, entry.workload, line.done)) return bad('Rapor satırı tutarı geçersiz.')
+      if (!entry || !isInt(line.payrolls) || typeof line.late !== 'boolean') return bad('Rapor satırı geçersiz.')
+      const fee = feeFor(entry, line.payrolls)
+      const workload = workloadFor(entry, line.payrolls)
+      if (line.fee !== fee || !isInt(line.done) || line.done < 0 || line.done > workload) return bad('Rapor satırı ilerlemesi geçersiz.')
+      if (!line.late && line.done !== workload) return bad('Zamanında satır tamamlanmış olmalı.')
+      if (line.paid !== payFor(fee, workload, line.done, line.late)) return bad('Rapor satırı tutarı geçersiz.')
       income += line.paid as number
     }
     for (const id of raw.departed as unknown[]) {
       if (typeof id !== 'string' || !catalogEntry(id)) return bad('Ayrılan müşteri geçersiz.')
     }
     if (
-      !isInt(raw.income) || !isInt(raw.expenses) || !isInt(raw.net) || !isInt(raw.startingCash) ||
-      !isInt(raw.endingCash) || !isInt(raw.capacity) || !isInt(raw.workload)
+      !isInt(raw.income) || !isInt(raw.rent) || !isInt(raw.founder) || !isInt(raw.salary) || !isInt(raw.moveCost) ||
+      !isInt(raw.expenses) || !isInt(raw.net) || !isInt(raw.startingCash) || !isInt(raw.endingCash) ||
+      !isInt(raw.capacity) || !isInt(raw.workload)
     ) return bad('Dönem raporu tutarları geçersiz.')
-    if (raw.income !== income || raw.net !== income - raw.expenses || raw.endingCash !== raw.startingCash + raw.net) {
+    if (
+      raw.income !== income ||
+      raw.expenses !== raw.rent + raw.founder + raw.salary + raw.moveCost ||
+      raw.net !== income - raw.expenses ||
+      raw.endingCash !== raw.startingCash + raw.net
+    ) {
       return bad('Dönem raporu aritmetiği tutarsız.')
     }
   }
   return { ok: true, portfolio: value as unknown as Portfolio }
+}
+
+/**
+ * Saves written by the first portfolio release (no `level`) become a fresh
+ * level-1 portfolio. Progress inside that month and old reports are not kept.
+ */
+export function isLegacyPortfolio(value: unknown): boolean {
+  return isObj(value) && !Object.prototype.hasOwnProperty.call(value, 'level')
+}
+
+export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: number): Portfolio | null {
+  const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
+  const oldClients = Array.isArray(value.clients) ? (value.clients as unknown[]) : []
+  const clients: PortfolioClient[] = []
+  for (const raw of oldClients) {
+    const entry = isObj(raw) && typeof raw.id === 'string' ? catalogEntry(raw.id) : undefined
+    if (entry && !clients.some((client) => client.id === entry.id)) clients.push(newClient(entry))
+  }
+  const base: Portfolio = {
+    level: 1,
+    week: 1,
+    priorityId: null,
+    clients: clients.slice(0, MAX_CLIENTS[1]),
+    offerIds: [],
+    staff: 0,
+    seed,
+    collected: 0,
+    oneOff: 0,
+    history: [],
+  }
+  return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id)) }
 }

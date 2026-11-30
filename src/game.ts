@@ -6,15 +6,20 @@
  */
 
 import {
-  MAX_ACTIVE_CLIENTS,
+  MAX_CLIENTS,
   MAX_HISTORY,
+  MOVE_COST,
   WEEKS_PER_MONTH,
   applyWeek,
   catalogEntry,
   closeMonth,
   createPortfolio,
+  isLegacyPortfolio,
+  newClient,
   seedFromText,
   startMonth,
+  upgradeLegacyPortfolio,
+  upgradeStatus,
   validatePortfolio,
   type Portfolio,
 } from './portfolio'
@@ -175,6 +180,7 @@ export type GameAction =
   | { type: 'DROP_CLIENT'; clientId: string }
   | { type: 'SET_PRIORITY'; clientId: string | null }
   | { type: 'HIRE_SPECIALIST' }
+  | { type: 'UPGRADE_OFFICE' }
   | { type: 'WORK_WEEK' }
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'CHECK_DOCUMENTS'; issueId: string }
@@ -343,6 +349,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'DROP_CLIENT':
     case 'SET_PRIORITY':
     case 'HIRE_SPECIALIST':
+    case 'UPGRADE_OFFICE':
     case 'WORK_WEEK':
       return portfolioReducer(state, action)
 
@@ -588,17 +595,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         if (upcoming === null) {
           return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
         }
+        const started = startMonth(state.portfolio, upcoming)
+        const changeText = started.changes
+          .map((change) => `${catalogEntry(change.id)?.name} ${change.from} → ${change.to}`)
+          .join(', ')
         return withFeedback(
           {
             ...state,
             month: upcoming,
             phase: 'week',
             monthStartingCash: state.cash,
-            portfolio: startMonth(state.portfolio, upcoming),
+            portfolio: started.portfolio,
           },
           'info',
           'NEXT_MONTH_STARTED',
-          `${upcoming}. ay başladı. Teklifleri incele, sonra haftayı çalış.`,
+          `${upcoming}. ay başladı.${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''} Teklifleri incele, sonra haftayı çalış.`,
         )
       }
       if (state.phase !== 'report') {
@@ -644,8 +655,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_SPECIALIST' | 'WORK_WEEK' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_SPECIALIST' | 'UPGRADE_OFFICE' | 'WORK_WEEK' }
 >
+
+const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
 
 function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -665,7 +678,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         { ...pf, priorityId: action.clientId },
         'info',
         'PRIORITY_SET',
-        action.clientId ? `${nameOf(action.clientId)} bu hafta öncelikli.` : 'Öncelik kaldırıldı; iş sırayla dağıtılır.',
+        action.clientId ? `${nameOf(action.clientId)} bu hafta öncelikli.` : 'Öncelik kaldırıldı; iş ödeme gününe göre sıralanır.',
       )
     }
 
@@ -673,18 +686,18 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       if (pf.week !== 1) return rejected(state, 'OFFERS_CLOSED', 'Teklifler yalnızca ayın ilk haftasında kabul edilir.')
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
       if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
-      if (pf.clients.length >= MAX_ACTIVE_CLIENTS) {
-        return rejected(state, 'CLIENT_LIMIT', `Aynı anda en fazla ${MAX_ACTIVE_CLIENTS} müşteri yönetebilirsin.`)
+      if (pf.clients.length >= MAX_CLIENTS[pf.level]) {
+        return rejected(state, 'CLIENT_LIMIT', `Bu ofiste aynı anda en fazla ${MAX_CLIENTS[pf.level]} müşteri yönetebilirsin.`)
       }
       return update(
         {
           ...pf,
-          clients: [...pf.clients, { id: entry.id, remaining: entry.workload, lateStreak: 0 }],
+          clients: [...pf.clients, newClient(entry)],
           offerIds: pf.offerIds.filter((id) => id !== entry.id),
         },
         'success',
         'OFFER_ACCEPTED',
-        `${entry.name} portföye eklendi.`,
+        `${entry.name} portföye eklendi. Ödeme günü ${entry.deadline}. hafta.`,
       )
     }
 
@@ -706,28 +719,55 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'HIRE_SPECIALIST': {
+      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
       if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
       if (pf.staff === 1) return rejected(state, 'ALREADY_HIRED', 'Operasyon uzmanı zaten ekipte.')
       return update(
         { ...pf, staff: 1 },
         'success',
         'SPECIALIST_HIRED',
-        'Operasyon uzmanı işe alındı. Kapasite arttı; maaş bu aydan itibaren her ay gider yazılır.',
+        'Operasyon uzmanı işe alındı ve masasına oturdu. Kapasite arttı; maaş bu aydan itibaren her ay gider yazılır.',
+      )
+    }
+
+    case 'UPGRADE_OFFICE': {
+      if (pf.week !== 1) return rejected(state, 'MOVE_CLOSED', 'Taşınma yalnızca ayın ilk haftasında yapılır.')
+      if (pf.level >= 2) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
+      const status = upgradeStatus(pf, state.cash)
+      if (!status.ready) {
+        return rejected(state, 'UPGRADE_NOT_READY', 'Taşınma şartları henüz tamamlanmadı: 5 müşteri, 25.000 TL kasa ve gecikmesiz bir ay gerekir.')
+      }
+      const cash = safeSubtract(state.cash, MOVE_COST)
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash, portfolio: { ...pf, level: 2, oneOff: MOVE_COST } },
+        'success',
+        'OFFICE_UPGRADED',
+        `Yeni ofise taşındınız! Taşınma bedeli ${tl(MOVE_COST)}. Tekin Abi ilk çayı getirdi.`,
       )
     }
 
     case 'WORK_WEEK': {
       const result = applyWeek(pf)
-      const summary = result.done.map((row) => `${nameOf(row.id)} ${row.points}`).join(', ')
+      const gained = result.portfolio.collected - pf.collected
+      const events: string[] = [
+        ...result.collectedNow.map((row) => `${nameOf(row.id)} teslim edildi (+${tl(row.paid)}${row.late ? ', gecikmeli' : ''})`),
+        ...result.newlyLate.map((id) => `${nameOf(id)} ödeme gününü kaçırdı`),
+      ]
+      const worked = result.done.map((row) => `${nameOf(row.id)} ${row.points}`).join(', ')
+      const cashNow = safeAdd(state.cash, gained)
+      if (cashNow === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; hafta işlenemedi.')
+      const summary = `${pf.week}. hafta bitti: ${worked || 'yapılacak iş yoktu'}.${events.length ? ` ${events.join('; ')}.` : ''}`
+      const kind: FeedbackKind = result.newlyLate.length > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
       if (pf.week < WEEKS_PER_MONTH) {
-        return update(
-          { ...pf, week: pf.week + 1, clients: result.clients },
-          'info',
+        return withFeedback(
+          { ...state, cash: cashNow, portfolio: { ...result.portfolio, week: pf.week + 1 } },
+          kind,
           'WEEK_DONE',
-          `${pf.week}. hafta bitti: ${summary || 'yapılacak iş yoktu'}.`,
+          summary,
         )
       }
-      const closed = closeMonth({ ...pf, clients: result.clients }, state.month, state.monthStartingCash, MONTHLY_EXPENSES)
+      const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash, FOUNDER_MONTHLY_EXPENSE)
       if (!Number.isSafeInteger(closed.report.endingCash)) {
         return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
       }
@@ -738,17 +778,18 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           phase: 'monthReport',
           cash: closed.report.endingCash,
           portfolio: {
-            ...pf,
+            ...result.portfolio,
             clients: closed.survivors,
             priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
+            collected: closed.report.income,
             history: [...pf.history, closed.report].slice(-MAX_HISTORY),
           },
         },
-        departed.length > 0 ? 'warning' : 'success',
+        departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
         'MONTH_CLOSED',
         departed.length > 0
           ? `Ay kapandı. ${departed.map(nameOf).join(', ')} üst üste iki ay geciktiği için ayrıldı.`
-          : 'Ay kapandı. Faturalar tahsil edildi, giderler düşüldü.',
+          : `Ay kapandı. ${events.length ? events.join('; ') + '. ' : ''}Giderler düşüldü.`,
       )
     }
   }
@@ -791,7 +832,27 @@ function invalid(reason: string): GameStateValidation {
  * negative cash when the report arithmetic is coherent: a loss is a valid
  * game state, not a corrupt save.
  */
+function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> | null {
+  if (!isLegacyPortfolio(value.portfolio) || !isSafeInteger(value.month)) return null
+  const legacy = value.portfolio as Record<string, unknown>
+  if (value.phase === 'monthReport') {
+    const upcoming = value.month + 1
+    return {
+      ...value,
+      month: upcoming,
+      phase: 'week',
+      monthStartingCash: value.cash,
+      portfolio: upgradeLegacyPortfolio(legacy, upcoming),
+    }
+  }
+  return { ...value, portfolio: upgradeLegacyPortfolio(legacy, value.month) }
+}
+
 export function validateGameState(value: unknown): GameStateValidation {
+  if (isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, 'portfolio')) {
+    const migrated = migrateLegacy(value)
+    if (migrated) return validateGameState(migrated)
+  }
   if (!isPlainObject(value)) {
     return invalid('Oyun durumu beklenen alanlara sahip değil.')
   }
@@ -853,8 +914,12 @@ export function validateGameState(value: unknown): GameStateValidation {
     if (!checked.ok) return invalid(checked.reason)
     const pf = checked.portfolio
     if (value.phase === 'week') {
-      if (value.cash !== value.monthStartingCash) {
-        return invalid('Kasa tutarı ay başı tutarıyla uyuşmuyor.')
+      const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
+      if (
+        paidSum !== pf.collected ||
+        value.cash !== (value.monthStartingCash as number) + pf.collected - pf.oneOff
+      ) {
+        return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }
     } else {
       const last = pf.history[pf.history.length - 1]
@@ -862,6 +927,7 @@ export function validateGameState(value: unknown): GameStateValidation {
         !last ||
         last.month !== value.month ||
         pf.week !== WEEKS_PER_MONTH ||
+        pf.collected !== last.income ||
         value.cash !== last.endingCash ||
         value.monthStartingCash !== last.startingCash
       ) {

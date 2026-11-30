@@ -4,7 +4,7 @@
   color: #23364d;
 }
 
-/* 4:3 stage that crops the 240x160 sprite canvas to x 20..220, y 12..162. */
+/* 4:3 stage. Level 1 crops the 240x160 canvas to x 20..220, y 12..162; level 2 crops 280x190 to x 20..260, y 0..180. */
 .office-scene__stage {
   position: relative;
   width: 100%;
@@ -15,13 +15,9 @@
   background: #cfe0e3;
 }
 
-.office-scene__canvas {
-  position: absolute;
-  left: -10%;
-  top: -8%;
-  width: 120%;
-  height: 106.667%;
-}
+.office-scene__canvas { position: absolute; }
+.office-scene__canvas.level-1 { left: -10%; top: -8%; width: 120%; height: 106.667%; --breath: -0.625%; }
+.office-scene__canvas.level-2 { left: -8.3333%; top: 0; width: 116.667%; height: 105.556%; --breath: -0.526%; }
 
 .office-scene__layer {
   position: absolute;
@@ -50,7 +46,7 @@
 
 @keyframes scene-breathe {
   0%, 100% { transform: none; }
-  50% { transform: translateY(-0.625%); }
+  50% { transform: translateY(var(--breath, -0.625%)); }
 }
 @keyframes scene-blink {
   0%, 100% { opacity: 0; }
@@ -123,4 +119,35 @@
   margin: .55rem 0 0;
   font-size: .9rem;
   color: #52647a;
+}
+
+/* Level 2: the second workstation is the founder's set moved 2.5 tiles along u (50 px, 25 px of 280x190). */
+.office-scene__second { transform: translate(17.857%, 13.158%); }
+.office-scene__second .office-scene__breath { animation-delay: -1.4s; }
+.office-scene__second .office-scene__blink { animation-delay: -3.1s; }
+.office-scene__second .office-scene__hands-a,
+.office-scene__second .office-scene__hands-b { animation-delay: -0.9s; }
+.office-scene__second .office-scene__layer { z-index: 1; }
+
+/* Tekin Abi walks from the door along the front of the desks and back with a tea tray (80 px, 40 px). */
+.office-scene__tekin {
+  z-index: 3;
+  transform-origin: 18.93% 55.26%;
+  animation: scene-tekin 26s linear infinite;
+}
+.office-scene__tekin-a { animation: scene-step-a .5s step-end infinite; }
+.office-scene__tekin-b { opacity: 0; animation: scene-step-b .5s step-end infinite; }
+@keyframes scene-step-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes scene-step-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes scene-tekin {
+  0%, 8% { transform: translate(0, 0) scaleX(1); }
+  38%, 46% { transform: translate(28.571%, 21.053%) scaleX(1); }
+  46.01% { transform: translate(28.571%, 21.053%) scaleX(-1); }
+  76%, 84% { transform: translate(0, 0) scaleX(-1); }
+  84.01%, 100% { transform: translate(0, 0) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-scene__tekin, .office-scene__tekin-a, .office-scene__tekin-b { animation: none !important; }
+  .office-scene__tekin-a { opacity: 1; }
+  .office-scene__tekin-b { opacity: 0; }
 }

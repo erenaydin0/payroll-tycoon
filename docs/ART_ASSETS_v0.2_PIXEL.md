@@ -26,3 +26,10 @@ python3 tools/pixel/generate_assets.py public/assets
 - Kurucu katmanlara ayrıldı: sandalye, gövde (`m`/`f`), kafa (`m`/`f` × 3 ten), göz kırpma, eller (3 ten × a/b kare). Pencere sadeleştirildi (tek ara çıta, sarılı perde, bulut).
 - Animasyonlar yalnızca CSS: nefes (3,6 sn, 1 piksel), göz kırpma (5,2 sn), yazma (eller a/b, 1,7 sn). Ay raporu ekranında eller durur. `prefers-reduced-motion` ile hepsi kapanır.
 - Kurulum ekranı: şirket adı, kurucu adı, kadın/erkek, ten rengi. `GameState.profile` isteğe bağlıdır; eski kayıtlar geçerli kalır ve ilk açılışta kurulumu görür.
+
+## 2. seviye ofis (30 Kasım 2026)
+
+- `use_scene(2)`: tuval 280×190, oda 6×5 karo; oyun 4:3 kırpar (x 20..260, y 0..180). 1. seviye dosyaları aynen kaldı.
+- Yeni dosyalar `PT_PIX_S2_*`: oda (kitaplık, saat, geniş halı), dolap, sandalye, masa, kurucu katmanları, evrak yığınları ve `Tekin_a/b`.
+- İkinci masa ve çalışan ayrı dosya değildir: kurucu setinin (50, 25) piksel kaydırılmış kopyasıdır. Çalışan görünümü `employeeLook()` ile kurucudan farklı seçilir.
+- Tekin Abi yürüyüşü yalnızca CSS (26 sn döngü, kapıdan masaların önüne gidip döner). Hareketi azalt açıkken kapıda durur.

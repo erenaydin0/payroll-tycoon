@@ -87,6 +87,8 @@ export default function App() {
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importMessage, setImportMessage] = useState('')
+  const [movedIn, setMovedIn] = useState(false)
+  const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -114,6 +116,12 @@ export default function App() {
       setSaveMessage('Kayıt yapılamadı. İlerlemen bu oturumda devam ediyor.')
     }
   }, [state, boot.fresh])
+
+  useEffect(() => {
+    const level = state.portfolio?.level ?? 1
+    if (level === 2 && lastLevel.current === 1) setMovedIn(true)
+    lastLevel.current = level
+  }, [state.portfolio?.level])
 
   const action = (value: Parameters<typeof gameReducer>[1]) => dispatch(value)
   const phaseText: Record<GameState['phase'], string> = {
@@ -233,7 +241,7 @@ export default function App() {
 
       <main className="game-main">
         <section className="scene-column" aria-label="Ofis">
-          <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+          <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={state.portfolio?.level ?? 1} hasEmployee={state.portfolio?.staff === 1} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
         </section>
 
         <section className="task-panel" aria-label="Görev paneli">
@@ -295,6 +303,13 @@ export default function App() {
           {recoveryRequired && <div className="recovery-callout" role="alert"><strong>Kayıt yüklenemedi</strong><p>Eski veriler korunuyor. Yedeğini yükleyebilir veya açıkça yeni oyun başlatabilirsin.</p>{importMessage && <p className="import-error" role="status">{importMessage}</p>}<button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button><button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button></div>}
         </section>
       </main>
+
+      {movedIn && <Sheet title="Yeni ofis" onClose={() => setMovedIn(false)}>
+        <section className="sheet-section">
+          <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Ekibe bir uzman alabilirsiniz.”</p>
+          <button type="button" onClick={() => setMovedIn(false)}>Tamam</button>
+        </section>
+      </Sheet>}
 
       {menuOpen && <Sheet title="Menü" onClose={() => setMenuOpen(false)}>
         <section className="sheet-section">

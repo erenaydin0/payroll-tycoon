@@ -71,4 +71,19 @@ Görünen para birimi kurgusal "oyun birimi" yerine TL oldu (`5.700,00 TL`). Tut
 - **Kayıt:** `portfolio` isteğe bağlı alandır; sürüm 1 kalır, eski kayıtlar geçerlidir. Portföy dönemi doğrulaması ayrı (`validatePortfolio`).
 - **Testler:** 45 test; 24 aylık üç politika simülasyonu her ay durumu doğrular. Henüz 1000 tohumlu denge testi yok.
 
-Henüz yok: 2. seviye ofis ve Tekin Abi, sözleşme/fiyat seçimi, olay kartları ve şikâyetler, çalışan sprite'ı, sekmeli operasyon ekranı.
+## P1b: bordro sayısı, ödeme günü, haftalık nakit ve 2. seviye ofis (30 Kasım 2026)
+
+P1a'nın üstüne yazıldı; yukarıdaki P1a maddelerinden değişenler burada.
+
+- **Müşteri modeli:** 12 müşterilik katalog. Ücret ve iş yükü, müşterinin güncel **bordro sayısından** (`payrolls`) ve karmaşıklığından hesaplanır. Her müşterinin **ödeme günü** haftası vardır (2–4); bordro o haftanın sonuna kadar teslim edilmelidir.
+- **Bordro sayısı oynar:** her ay başında her müşteri %25 olasılıkla ±1 değişir (katalog bandı içinde, kayıtlı tohumla deterministik). Değişiklik ay başı mesajında yazılır.
+- **Haftalık nakit akışı:** iş biter bitmez fatura o hafta tahsil edilir (kasa hafta içinde değişir). Kira, kurucu gideri ve maaş ay sonunda düşer. Zamanında teslim tam ücret; ödeme gününü kaçıran müşteri `late` olur, biterse %25 indirimle, ay sonunda bitmemişse tamamlanan oranda ödenir.
+- **Sıra:** öncelik verilen müşteri, sonra en yakın ödeme günü, sonra liste sırası.
+- **Arayüz:** Plan / Müşteriler / Teklifler sekmeleri. Plan'da doluluk kartı ve haftalık yük grafiği (hafta başına teslim edilecek puan, kapasite çizgisi, sıkışık hafta kırmızı). Teklif kartı kabul edilince hangi haftanın sıkışacağını önceden söyler.
+- **Kapasite:** kurucu 48 puan (haftada 12), uzman +36. İş yükü formülü `1 + ceil(bordro × karmaşıklık × 1,4)`.
+- **2. seviye ofis:** şart 5 müşteri, 25.000 TL kasa ve gecikmesiz geçen ay (ayın 1. haftasında). Taşınma bedeli 6.000 TL (aynı ayın raporunda ayrı satır), kira 350 → 1.000 TL, en fazla 9 müşteri. Çalışan yalnızca 2. seviyede alınabilir ve masası hazırdır. Tekin Abi bu seviyede çay tepsisiyle ofiste yürür (ekonomiye etkisi yok). Taşındığında Tekin Abi karşılama kutusu gösterilir.
+- **Çizim:** `tools/pixel/generate_assets.py` iki sahne üretir. 1. seviye dosyaları değişmedi; 2. seviye 280×190 tuvalde (`PT_PIX_S2_*`): geniş oda, kitaplık ve saat, ikinci masa, Tekin Abi (iki yürüyüş karesi). Çalışan, kurucu katmanlarının 2,5 karo kaydırılmış kopyasıdır; görünümü kurucudan farklıdır (diğer cinsiyet, sonraki ten).
+- **Kayıt:** `portfolio` şekli değişti. İlk P1a sürümünden kalan kayıtlar doğrulamada otomatik olarak yeni 1. seviye portföye çevrilir (o ayın ilerlemesi ve eski raporlar korunmaz).
+- **Testler:** 55 test (portföy, haftalık tahsilat, geç teslim, ayrılma, bordro sayısı değişimi, taşınma, kayıt göçü, 24 aylık politika simülasyonu, denge koruması).
+
+Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci çalışan veya masa paylaşımı, taşınma sahnesi animasyonu, 1000 tohumlu denge testi, GDD'nin güncellenmesi.

@@ -17,6 +17,23 @@ BX, BY = 110, 62         # screen position of the back corner on the floor
 U, V = 5.0, 4.0          # room size in tiles (u: right wall length, v: left wall length)
 WALL = 42                # wall height in px
 THICK = 4                # floor slab thickness
+LEVEL = 1                # 1: single-person office (240x160), 2: small payroll office (280x190)
+EMP_DU = 2.5             # level 2: employee desk sits this many tiles further along u (pixel shift 50, 25)
+
+
+def use_scene(level):
+    """Switch the module-level scene geometry. Level 1 matches the original assets exactly."""
+    global W, H, BX, BY, U, V, LEVEL, FOUNDER_X, FOUNDER_Y, HEAD_X, HEAD_Y, SHOULDER_L, SHOULDER_R
+    LEVEL = level
+    if level == 1:
+        W, H, BX, BY, U, V = 240, 160, 110, 62, 5.0, 4.0
+    else:
+        W, H, BX, BY, U, V = 280, 190, 130, 54, 6.0, 5.0
+    FOUNDER_X, FOUNDER_Y = 125 + (BX - 110), 52 + (BY - 62)
+    HEAD_X, HEAD_Y = FOUNDER_X - 8, FOUNDER_Y + 7
+    SHOULDER_L = (FOUNDER_X - 11, FOUNDER_Y + 27)
+    SHOULDER_R = (FOUNDER_X + 11, FOUNDER_Y + 27)
+
 
 
 def P(u, v, z=0.0):
@@ -98,12 +115,19 @@ def room():
     # window light on the floor
     lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14)
     # rug
-    quad(cv, [(0.75, 0.55, 0), (3.75, 0.55, 0), (3.75, 3.25, 0), (0.75, 3.25, 0)], C['teal'], C['teal_d'])
-    quad(cv, [(0.95, 0.75, 0), (3.55, 0.75, 0), (3.55, 3.05, 0), (0.95, 3.05, 0)], None, C['teal_l'])
+    ru1, rv1 = (3.75, 3.25) if LEVEL == 1 else (6.0 - 0.3, 3.55)
+    quad(cv, [(0.75, 0.55, 0), (ru1, 0.55, 0), (ru1, rv1, 0), (0.75, rv1, 0)], C['teal'], C['teal_d'])
+    quad(cv, [(0.95, 0.75, 0), (ru1 - .2, 0.75, 0), (ru1 - .2, rv1 - .2, 0), (0.95, rv1 - .2, 0)], None, C['teal_l'])
     # soft shadows (light from top-left, falls to lower right)
     darken_poly(cv, [(1.1, 1.75, 0), (3.6, 1.75, 0), (3.6, 3.15, 0), (1.1, 3.15, 0)], 0.80)    # desk
     darken_poly(cv, [(1.7, 0.8, 0), (2.7, 0.8, 0), (2.7, 1.7, 0), (1.7, 1.7, 0)], 0.84)        # chair
-    darken_poly(cv, [(3.45, 0.05, 0), (4.8, 0.05, 0), (4.8, 1.25, 0), (3.45, 1.25, 0)], 0.82)  # cabinet
+    if LEVEL == 1:
+        darken_poly(cv, [(3.45, 0.05, 0), (4.8, 0.05, 0), (4.8, 1.25, 0), (3.45, 1.25, 0)], 0.82)  # cabinet
+    else:
+        darken_poly(cv, [(4.95, 0.05, 0), (6.0, 0.05, 0), (6.0, 1.25, 0), (4.95, 1.25, 0)], 0.82)  # cabinet
+        d = EMP_DU
+        darken_poly(cv, [(1.1 + d, 1.75, 0), (3.6 + d, 1.75, 0), (3.6 + d, 3.15, 0), (1.1 + d, 3.15, 0)], 0.80)  # employee desk
+        darken_poly(cv, [(1.7 + d, 0.8, 0), (2.7 + d, 0.8, 0), (2.7 + d, 1.7, 0), (1.7 + d, 1.7, 0)], 0.84)      # employee chair
 
     # ---- left wall (plane u = 0), faces +u
     quad(cv, [(0, 0, 0), (0, V, 0), (0, V, WALL), (0, 0, WALL)], C['frost'])
@@ -135,7 +159,7 @@ def room():
     box(cv, -0.2, 0.05, v0 - .2, v1 + .2, z0 - 5, z0 - 2, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])  # sill
 
     # door on left wall
-    dv0, dv1, dz = 3.05, 3.85, 32
+    dv0, dv1, dz = V - 0.95, V - 0.15, 32
     quad(cv, [(0, dv0 - .1, 0), (0, dv1 + .1, 0), (0, dv1 + .1, dz + 3), (0, dv0 - .1, dz + 3)], C['navy'], C['ink'])
     quad(cv, [(0, dv0, 0), (0, dv1, 0), (0, dv1, dz), (0, dv0, dz)], C['slate'], C['slate_d'])
     quad(cv, [(0, dv0 + .1, dz - 15), (0, dv1 - .1, dz - 15), (0, dv1 - .1, dz - 3), (0, dv0 + .1, dz - 3)], C['glass'], C['slate_d'])
@@ -151,6 +175,18 @@ def room():
     quad(cv, [(u0 + .6, 0, z0 + 2), (u1 - .1, 0, z0 + 2), (u1 - .1, 0, z0 + 6), (u0 + .6, 0, z0 + 6)], C['coral'])
     quad(cv, [(u0 + .1, 0, z0 + 9), (u1 - .1, 0, z0 + 9), (u1 - .1, 0, z0 + 11), (u0 + .1, 0, z0 + 11)], C['slate'])
 
+    if LEVEL == 2:
+        # a shelf with books and a wall clock on the right wall
+        box(cv, 3.45, 4.8, 0.0, 0.32, 24, 26, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
+        for k, (ua, ub, hh, col) in enumerate(((3.55, 3.77, 8, 'coral'), (3.81, 4.01, 10, 'teal'), (4.05, 4.27, 7, 'sage'),
+                                               (4.31, 4.53, 9, 'slate'), (4.57, 4.75, 6, 'coral_d'))):
+            quad(cv, [(ua, 0.0, 26), (ub, 0.0, 26), (ub, 0.0, 26 + hh), (ua, 0.0, 26 + hh)], C[col], C['ink'])
+        cx_, cy_ = P(2.8, 0.0, 34)
+        cv.rect(cx_ - 4, cy_ - 4, 9, 9, C['ink'])
+        cv.rect(cx_ - 3, cy_ - 3, 7, 7, C['cream'])
+        cv.line((cx_, cy_), (cx_, cy_ - 2), C['ink'])
+        cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
+
     # wall rims and ends (drawn last so they sit on top)
     t = 0.28
     quad(cv, [(-t, V, 0), (0, V, 0), (0, V, WALL), (-t, V, WALL)], C['slate'], C['ink'])
@@ -164,15 +200,16 @@ def room():
 # --------------------------------------------------------------------------- cabinet + plant
 def cabinet():
     cv = Canvas(W, H)
-    u0, u1, v0, v1, h = 3.5, 4.6, 0.06, 0.92, 30
+    shift = 0.0 if LEVEL == 1 else 1.45
+    u0, u1, v0, v1, h = 3.5 + shift, 4.6 + shift, 0.06, 0.92, 30
     box(cv, u0, u1, v0, v1, 0, h, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
     for k in range(3):
         z0, z1 = 2 + k * 9, 9 + k * 9
         quad(cv, [(u0 + .08, v1, z0), (u1 - .08, v1, z0), (u1 - .08, v1, z1), (u0 + .08, v1, z1)], None, C['slate_d'])
         mid = (u0 + u1) / 2
         quad(cv, [(mid - .12, v1, z1 - 4), (mid + .12, v1, z1 - 4), (mid + .12, v1, z1 - 3), (mid - .12, v1, z1 - 3)], C['cream'])
-    box(cv, 3.9, 4.22, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
-    cx, cy = P(4.06, 0.48, h + 5)
+    box(cv, 3.9 + shift, 4.22 + shift, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
+    cx, cy = P(4.06 + shift, 0.48, h + 5)
     leaf = [
         ".....L..g...L.....",
         "..L..gL.gG..gL..L.",
@@ -361,45 +398,121 @@ def papers(count):
     return cv
 
 
+# --------------------------------------------------------------------------- Tekin Abi (level 2 only)
+def tekin_origin():
+    """Feet position where he enters (near the door); the game walks him along +u."""
+    return P(0.6, V - 0.55, 0)
+
+
+def tekin(frame):
+    """Office boy with a tea tray. frame 'a' / 'b' differ by the legs."""
+    cv = Canvas(W, H)
+    x, y = tekin_origin()          # feet centre
+    top = y - 31
+    grey, grey_l = hexc('#aeb2b9'), hexc('#d2d5da')
+    mous = hexc('#5b4636')
+    # legs
+    lx = {'a': (-4, 1), 'b': (-3, 0)}[frame]
+    for off in lx:
+        cv.rect(x + off, y - 9, 3, 7, C['navy'])
+        cv.rect(x + off - (1 if frame == 'a' and off == lx[0] else 0), y - 2, 4, 2, C['ink'])
+    # body: shirt + vest
+    cv.poly([(x - 6, top + 11), (x + 6, top + 11), (x + 6, top + 22), (x - 6, top + 22)], C['white'], C['ink'])
+    cv.rect(x - 4, top + 12, 8, 10, C['slate'])
+    cv.line((x, top + 12), (x, top + 21), C['slate_d'])
+    cv.rect(x - 1, top + 11, 3, 2, C['coral'])          # tie knot
+    cv.rect(x - 7, top + 13, 2, 8, C['white'])           # left sleeve
+    # right arm holds the tray out front
+    cv.rect(x + 5, top + 13, 3, 4, C['white'])
+    cv.rect(x + 5, top + 16, 3, 2, C['skin'])
+    cv.rect(x + 4, top + 17, 12, 2, C['wood_d'])
+    cv.rect(x + 4, top + 19, 12, 1, C['wood_dd'])
+    for gx in (x + 6, x + 10, x + 13):
+        cv.rect(gx, top + 12, 2, 5, C['coral_d'])        # tea glasses
+        cv.rect(gx, top + 12, 2, 1, C['sky_l'])
+    # head
+    cv.poly([(x - 4, top), (x + 4, top), (x + 4, top + 9), (x - 4, top + 9)], C['skin'], C['ink'])
+    cv.rect(x - 4, top, 9, 3, grey)
+    cv.rect(x - 3, top, 3, 1, grey_l)
+    cv.rect(x - 4, top + 3, 1, 3, grey)
+    cv.rect(x + 4, top + 3, 1, 3, grey)
+    cv.set(x - 2, top + 4, C['ink'])
+    cv.set(x + 1, top + 4, C['ink'])
+    cv.rect(x - 2, top + 6, 5, 1, mous)
+    return cv
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'assets')
     scale = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     os.makedirs(out, exist_ok=True)
-    layers = {
-        'PT_PIX_Room_S1_v001.png': room(),
-        'PT_PIX_Cabinet_Plant_v001.png': cabinet(),
-        'PT_PIX_Chair_v001.png': chair(),
-        'PT_PIX_Desk_Basic_v001.png': desk(),
-    }
-    for style in ('m', 'f'):
-        layers[f'PT_PIX_Torso_{style}_v001.png'] = torso(style)
+
+    def build(prefix):
+        layers = {
+            f'PT_PIX_{prefix}Room_v001.png': room(),
+            f'PT_PIX_{prefix}Cabinet_Plant_v001.png': cabinet(),
+            f'PT_PIX_{prefix}Chair_v001.png': chair(),
+            f'PT_PIX_{prefix}Desk_Basic_v001.png': desk(),
+        }
+        for style in ('m', 'f'):
+            layers[f'PT_PIX_{prefix}Torso_{style}_v001.png'] = torso(style)
+            for skin in SKINS:
+                layers[f'PT_PIX_{prefix}Head_{style}{skin}_v001.png'] = head(style, skin)
         for skin in SKINS:
-            layers[f'PT_PIX_Head_{style}{skin}_v001.png'] = head(style, skin)
-    for skin in SKINS:
-        layers[f'PT_PIX_Blink_{skin}_v001.png'] = blink(skin)
-        for frame in ('a', 'b'):
-            layers[f'PT_PIX_Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
-    for i in range(1, 6):
-        layers[f'PT_PIX_PaperStack_{i}_v001.png'] = papers(i)
-    for name, cv in layers.items():
+            layers[f'PT_PIX_{prefix}Blink_{skin}_v001.png'] = blink(skin)
+            for frame in ('a', 'b'):
+                layers[f'PT_PIX_{prefix}Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
+        for i in range(1, 6):
+            layers[f'PT_PIX_{prefix}PaperStack_{i}_v001.png'] = papers(i)
+        return layers
+
+    use_scene(1)
+    l1 = build('')
+    l1['PT_PIX_Room_S1_v001.png'] = l1.pop('PT_PIX_Room_v001.png')   # keep the original file name
+    use_scene(2)
+    l2 = build('S2_')
+    l2['PT_PIX_S2_Tekin_a_v001.png'] = tekin('a')
+    l2['PT_PIX_S2_Tekin_b_v001.png'] = tekin('b')
+    for name, cv in {**l1, **l2}.items():
         cv.save(os.path.join(out, name), scale)
 
-    def composite(style, skin, frame='a'):
-        comp = Canvas(W, H)
-        for key in ('PT_PIX_Room_S1_v001.png', 'PT_PIX_Cabinet_Plant_v001.png', 'PT_PIX_Chair_v001.png',
-                    f'PT_PIX_Torso_{style}_v001.png', f'PT_PIX_Head_{style}{skin}_v001.png',
-                    'PT_PIX_Desk_Basic_v001.png', f'PT_PIX_Hands_{skin}{frame}_v001.png', 'PT_PIX_PaperStack_3_v001.png'):
-            src = layers[key]
-            for y in range(H):
-                for x in range(W):
-                    if src.px[y][x][3]:
-                        comp.px[y][x] = src.px[y][x]
+    def composite(layers, keys, shifted=()):
+        comp = Canvas(layers[keys[0]].px and len(layers[keys[0]].px[0]), len(layers[keys[0]].px))
+        for key in keys:
+            dx, dy = (50, 25) if key in shifted else (0, 0)
+            src = layers[key.replace('@', '')]
+            for y in range(len(src.px)):
+                for x in range(len(src.px[0])):
+                    if src.px[y][x][3] and 0 <= x + dx < len(comp.px[0]) and 0 <= y + dy < len(comp.px):
+                        comp.px[y + dy][x + dx] = src.px[y][x]
         return comp
 
     prev = os.environ.get('PREVIEW')
     if prev:
-        composite('m', 1).save(prev, 4)
-        composite('f', 2, 'b').save(prev.replace('.png', '_f.png'), 4)
+        s1 = ['PT_PIX_Room_S1_v001.png', 'PT_PIX_Cabinet_Plant_v001.png', 'PT_PIX_Chair_v001.png',
+              'PT_PIX_Torso_m_v001.png', 'PT_PIX_Head_m1_v001.png', 'PT_PIX_Desk_Basic_v001.png',
+              'PT_PIX_Hands_1a_v001.png', 'PT_PIX_PaperStack_3_v001.png']
+        composite(l1, s1).save(prev, 4)
+        base = ['PT_PIX_S2_Room_v001.png', 'PT_PIX_S2_Cabinet_Plant_v001.png',
+                'PT_PIX_S2_Chair_v001.png', 'PT_PIX_S2_Torso_f_v001.png', 'PT_PIX_S2_Head_f2_v001.png',
+                'PT_PIX_S2_Desk_Basic_v001.png', 'PT_PIX_S2_Hands_2b_v001.png', 'PT_PIX_S2_PaperStack_3_v001.png']
+        emp = ['PT_PIX_S2_Chair_v001.png', 'PT_PIX_S2_Torso_m_v001.png', 'PT_PIX_S2_Head_m3_v001.png',
+               'PT_PIX_S2_Desk_Basic_v001.png', 'PT_PIX_S2_Hands_3a_v001.png', 'PT_PIX_S2_PaperStack_2_v001.png']
+        keys = base + [k for k in emp] + ['PT_PIX_S2_Tekin_a_v001.png']
+        comp = composite(l2, base)
+        # employee layers (shifted copy of the founder set)
+        for key in emp:
+            src = l2[key]
+            for y in range(len(src.px)):
+                for x in range(len(src.px[0])):
+                    if src.px[y][x][3] and x + 50 < len(comp.px[0]) and y + 25 < len(comp.px):
+                        comp.px[y + 25][x + 50] = src.px[y][x]
+        src = l2['PT_PIX_S2_Tekin_a_v001.png']
+        for y in range(len(src.px)):
+            for x in range(len(src.px[0])):
+                if src.px[y][x][3]:
+                    comp.px[y][x] = src.px[y][x]
+        comp.save(prev.replace('.png', '_s2.png'), 4)
 
 
 if __name__ == '__main__':
