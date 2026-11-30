@@ -262,12 +262,16 @@ export function loadGame(storage: SaveStorage): LoadResult {
 
 type ExistingSave =
   | { kind: 'none' }
-  | { kind: 'unsupported'; version: number }
+  | { kind: 'blocked'; error: SaveError }
   | {
       kind: 'usable'
       current: GameState | null
       restorePoints: GameState[]
     }
+
+function blockedSave(code: SaveErrorCode, message: string): ExistingSave {
+  return { kind: 'blocked', error: { code, message } }
+}
 
 function inspectExistingSave(raw: string | null): ExistingSave {
   if (raw === null) {
@@ -277,20 +281,37 @@ function inspectExistingSave(raw: string | null): ExistingSave {
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return { kind: 'usable', current: null, restorePoints: [] }
+    return blockedSave(
+      'INVALID_JSON',
+      'Mevcut kayıt geçersiz JSON içeriyor; üzerine yazılmadı.',
+    )
   }
   if (!isPlainObject(parsed)) {
-    return { kind: 'usable', current: null, restorePoints: [] }
+    return blockedSave(
+      'INVALID_SAVE',
+      'Mevcut kayıt yapısı geçersiz; üzerine yazılmadı.',
+    )
+  }
+  if (!Object.prototype.hasOwnProperty.call(parsed, 'version')) {
+    return blockedSave(
+      'INVALID_SAVE',
+      'Mevcut kaydın sürümü eksik; üzerine yazılmadı.',
+    )
   }
   if (
-    typeof parsed.version === 'number' &&
-    Number.isSafeInteger(parsed.version) &&
-    parsed.version !== SAVE_VERSION
+    typeof parsed.version !== 'number' ||
+    !Number.isSafeInteger(parsed.version)
   ) {
-    return { kind: 'unsupported', version: parsed.version }
+    return blockedSave(
+      'INVALID_SAVE',
+      'Mevcut kaydın sürümü geçersiz; üzerine yazılmadı.',
+    )
   }
   if (parsed.version !== SAVE_VERSION) {
-    return { kind: 'usable', current: null, restorePoints: [] }
+    return blockedSave(
+      'UNSUPPORTED_VERSION',
+      `Mevcut kayıt desteklenmeyen bir sürümde (${parsed.version}); üzerine yazılmadı.`,
+    )
   }
 
   const currentResult = validateGameState(parsed.current)
@@ -338,14 +359,8 @@ export function saveGame(
   }
 
   const existing = inspectExistingSave(raw)
-  if (existing.kind === 'unsupported') {
-    return {
-      ok: false,
-      error: {
-        code: 'UNSUPPORTED_VERSION',
-        message: `Mevcut kayıt desteklenmeyen bir sürümde (${existing.version}); üzerine yazılmadı.`,
-      },
-    }
+  if (existing.kind === 'blocked') {
+    return { ok: false, error: existing.error }
   }
 
   const candidates: GameState[] =

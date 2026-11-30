@@ -472,4 +472,68 @@ describe('storage failures', () => {
     })
     expect(storage.raw()).toBe(rawBefore)
   })
+
+  it('does not overwrite a malformed or missing save version', () => {
+    const state = createInitialState()
+    const malformedVersions = [
+      { label: 'string version', raw: payload(state, [], '2') },
+      {
+        label: 'missing version',
+        raw: JSON.stringify({ current: state, restorePoints: [] }),
+      },
+      { label: 'non-integer version', raw: payload(state, [], 1.5) },
+      { label: 'null version', raw: payload(state, [], null) },
+    ]
+
+    for (const { label, raw } of malformedVersions) {
+      const storage = createTestStorage(raw)
+
+      const loadFailure = expectLoadFailure(loadGame(storage))
+      expect(loadFailure.error.code, label).toBe('INVALID_SAVE')
+
+      const result = saveGame(storage, accepted())
+      expect(result.ok, label).toBe(false)
+      if (result.ok) {
+        throw new Error(`${label} unexpectedly saved`)
+      }
+      expect(result.error.code, label).toBe('INVALID_SAVE')
+      expect(storage.raw(), label).toBe(raw)
+    }
+  })
+
+  it('does not overwrite unreadable existing storage', () => {
+    const raw = '{broken'
+    const storage = createTestStorage(raw)
+
+    expect(expectLoadFailure(loadGame(storage)).error.code).toBe(
+      'INVALID_JSON',
+    )
+
+    const result = saveGame(storage, createInitialState())
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_JSON' },
+    })
+    expect(storage.raw()).toBe(raw)
+  })
+
+  it('still saves after recovering usable history from a valid v1 payload', () => {
+    const goodHistory = closedMonth()
+    const badCurrent = cloneState(calculated())
+    badCurrent.cash = '650000' as unknown as number
+    const originalRaw = payload(badCurrent, [goodHistory])
+
+    const storage = createTestStorage(originalRaw)
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.recovered).toBe(true)
+    expect(loaded.state).toEqual(goodHistory)
+
+    const next = gameReducer(loaded.state, { type: 'NEXT_MONTH' })
+    expect(saveGame(storage, next)).toMatchObject({ ok: true })
+    expect(storage.raw()).not.toBe(originalRaw)
+
+    const reloaded = expectLoaded(loadGame(storage))
+    expect(reloaded.state).toEqual(next)
+    expect(reloaded.restorePoints).toEqual([goodHistory])
+  })
 })
