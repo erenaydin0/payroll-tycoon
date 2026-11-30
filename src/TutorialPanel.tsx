@@ -1,6 +1,5 @@
 import {
   CALCULATION_OPTIONS,
-  STARTER_IDS,
   DOCUMENT_ISSUES,
   FOUNDER_MONTHLY_EXPENSE,
   MONTHLY_RENT,
@@ -10,7 +9,6 @@ import {
   type GameState,
 } from './game'
 import { tl } from './format'
-import { catalogEntry, feeFor } from './portfolio'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -19,20 +17,9 @@ export default function TutorialPanel({ state, dispatch }: Props) {
   return (
     <>
       {state.phase === 'offer' && <>
-        <h2>İlk müşterini seç</h2>
-        <p>Bu ay bir çalışanın bordrosu hazırlanacak. İlk ay herkesle aynı deneme ücreti geçerli; sonraki aylarda müşterinin gerçek şartları işler.</p>
-        <div className="starter-list" role="radiogroup" aria-label="İlk müşteri">
-          {STARTER_IDS.map((id) => {
-            const entry = catalogEntry(id)!
-            return (
-              <button key={id} type="button" role="radio" className="starter" aria-checked={state.client.name === entry.name} onClick={() => dispatch({ type: 'SET_STARTER', catalogId: id })}>
-                <strong>{entry.name} <small>· {entry.sector}</small></strong>
-                <small>Sonraki aylar: {entry.payrolls} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small>
-              </button>
-            )
-          })}
-        </div>
-        <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{state.client.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
+        <h2>Ofisin hazır</h2>
+        <p>Bu ay ilk müşterinle bir çalışanın bordrosunu hazırlayacaksın. Önce kimle çalışacağını seç; ardından evrakı kontrol edip bordroyu hesaplarsın.</p>
+        <div className="contract-card"><div><span>SEÇİLİ MÜŞTERİ</span><strong>{state.client.name}</strong></div><div><span>İLK AY ÜCRETİ</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
       </>}
       {state.phase === 'documents' && <>
         <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>

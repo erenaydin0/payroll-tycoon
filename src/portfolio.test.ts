@@ -102,13 +102,14 @@ describe('client terms', () => {
 })
 
 describe('portfolio start', () => {
-  it('enters week 1 at level 1 with Mavi Fırın and three deterministic offers', () => {
+  it('enters week 1 at level 1 with Mavi Fırın and a few deterministic offers', () => {
     const state = portfolioStart()
     const pf = state.portfolio!
     expect(state.phase).toBe('week')
     expect(pf.level).toBe(1)
     expect(pf.clients.map((c) => [c.id, c.payrolls])).toEqual([['mavi-firin', 6]])
-    expect(pf.offerIds).toHaveLength(3)
+    expect(pf.offerIds.length).toBeGreaterThanOrEqual(1)
+    expect(pf.offerIds.length).toBeLessThanOrEqual(3)
     expect(portfolioStart().portfolio).toEqual(pf)
     expect(offersFor(pf.seed, 2, ['mavi-firin'], 12)).toEqual(pf.offerIds)
   })

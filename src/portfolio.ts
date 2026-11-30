@@ -28,7 +28,12 @@ import {
 
 import {
   HAPPY_HOUR_POINTS,
-  MAX_OFFERS_WITH_SALES,
+  MAX_OFFERS,
+  offerCountFor,
+  gearCapacity,
+  isValidGear,
+  NO_GEAR,
+  type Gear,
   MAX_TRAININGS,
   REPUTATION_MAX,
   REPUTATION_START,
@@ -87,7 +92,6 @@ export const FATIGUE_LOSS_PERCENT = 15
 export const CANDIDATES_PER_MONTH = 3
 export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
-export const OFFERS_PER_MONTH = 3
 export const MAX_HISTORY = 12
 
 export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000 }
@@ -222,6 +226,7 @@ export interface Portfolio {
   goals: PortfolioGoal[]
   reputation: number // 0..100: unlocks bigger clients
   perks: PerkId[] // permanent office upgrades, in purchase order
+  gear: Gear // chair and monitor level per desk
   capBonus: number // Happy Hour capacity points this month
   founderTrainings: number // courses the founder took (0..3)
   monthMod: number // capacity points the calendar takes this month (0 or negative)
@@ -296,8 +301,8 @@ export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'level
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + portfolio.capBonus + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length) + portfolio.capBonus + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
@@ -347,7 +352,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -360,7 +365,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -391,7 +396,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -472,11 +477,7 @@ export function offersFor(
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, offerCount(perks))
-}
-
-export function offerCount(perks: readonly PerkId[]): number {
-  return perks.includes('sales') ? MAX_OFFERS_WITH_SALES : OFFERS_PER_MONTH
+  return pool.slice(0, offerCountFor(reputation, perks, level, rand()))
 }
 
 function roundTo(value: number, step: number): number {
@@ -544,6 +545,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     goals: goalsFor(seed, month, clients.length, 1, cash),
     reputation: REPUTATION_START,
     perks: [],
+    gear: { ...NO_GEAR },
     capBonus: 0,
     founderTrainings: 0,
     monthMod: calendarMod(month),
@@ -802,7 +804,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -831,6 +833,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.oneOff) || value.oneOff < 0) return bad('Tek seferlik gider geçersiz.')
   if (!isInt(value.reputation) || value.reputation < 0 || value.reputation > REPUTATION_MAX) return bad('İtibar değeri geçersiz.')
   if (!isValidPerkList(value.perks)) return bad('Ofis yatırımları geçersiz.')
+  if (!isValidGear(value.gear, level)) return bad('Masa ekipmanı geçersiz.')
   if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_POINTS)) return bad('Happy Hour değeri geçersiz.')
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
@@ -875,7 +878,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (value.priorityId !== null && (typeof value.priorityId !== 'string' || !ids.has(value.priorityId))) {
     return bad('Öncelik seçimi geçersiz.')
   }
-  if (!Array.isArray(value.offerIds) || value.offerIds.length > MAX_OFFERS_WITH_SALES) return bad('Teklif listesi geçersiz.')
+  if (!Array.isArray(value.offerIds) || value.offerIds.length > MAX_OFFERS) return bad('Teklif listesi geçersiz.')
   const offerSeen = new Set<string>()
   for (const id of value.offerIds as unknown[]) {
     if (typeof id !== 'string' || !catalogEntry(id) || ids.has(id) || offerSeen.has(id)) return bad('Teklif kimliği geçersiz.')
@@ -976,6 +979,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     goals: goalsFor(seed, month, clients.length, 1, cash),
     reputation: 30,
     perks: [],
+    gear: { ...NO_GEAR },
     capBonus: 0,
     founderTrainings: 0,
     monthMod: calendarMod(month),
@@ -1064,4 +1068,15 @@ export function upgradeLoyaltyFields(value: Record<string, unknown>): Record<str
     ? (value.clients as Record<string, unknown>[]).map((client) => ({ ...client, raise: 0, loyalty: LOYALTY_START, asked: false }))
     : value.clients
   return { ...value, clients, tekin: value.level === 2 || value.level === 3 }
+}
+
+/** Portfolios from before per-desk gear: the old chair and monitor perks move to the founder's desk. */
+export function lacksGearField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'tekin') && !Object.prototype.hasOwnProperty.call(value, 'gear')
+}
+
+export function upgradeGearField(value: Record<string, unknown>): Record<string, unknown> {
+  const perks = Array.isArray(value.perks) ? (value.perks as string[]) : []
+  const founder = perks.includes('monitor') ? 2 : perks.includes('ergo') ? 1 : 0
+  return { ...value, perks: perks.filter((id) => id !== 'ergo' && id !== 'monitor'), gear: { founder, d1: 0, d2: 0 } }
 }

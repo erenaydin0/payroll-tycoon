@@ -9,7 +9,7 @@ import {
   type GameState,
 } from './game'
 import { capacityOf, createPortfolio, employeeErrorRate, FOUNDER_CAPACITY, offersFor, startMonth, type Employee } from './portfolio'
-import { HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, PERKS, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
+import { GEAR_CAPACITY, GEAR_COST, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_OFFERS, PERKS, gearCapacity, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -31,47 +31,64 @@ function start(cash = 0, level: 1 | 2 = 1): GameState {
 const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0 }
 const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: [worker] } })
 
-describe('perks', () => {
-  it('buying costs cash, counts as a one-off expense and adds capacity', () => {
+describe('desk gear', () => {
+  it('buying costs cash, counts as a one-off expense and adds capacity for that desk', () => {
     const s = start(5_000_000, 2)
-    const bought = run(s, { type: 'BUY_PERK', perkId: 'ergo' })
-    expect(bought.cash).toBe(s.cash - PERKS.ergo.cost)
-    expect(bought.portfolio!.oneOff).toBe(PERKS.ergo.cost)
-    expect(capacityOf(bought.portfolio!)).toBe(FOUNDER_CAPACITY + PERKS.ergo.capacity)
+    const bought = run(s, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' })
+    expect(bought.cash).toBe(s.cash - GEAR_COST.ergo)
+    expect(bought.portfolio!.oneOff).toBe(GEAR_COST.ergo)
+    expect(capacityOf(bought.portfolio!)).toBe(FOUNDER_CAPACITY + GEAR_CAPACITY.ergo)
     expect(validateGameState(bought).ok).toBe(true)
     const closed = run(bought, ...Array(4).fill({ type: 'WORK_WEEK' }) as GameAction[])
-    const report = closed.portfolio!.history.at(-1)!
-    expect(report.moveCost).toBe(PERKS.ergo.cost)
+    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(GEAR_COST.ergo)
     expect(validateGameState(closed).ok).toBe(true)
   })
 
-  it('refuses when poor, out of order, repeated, wrong level or after week one', () => {
-    const poor = start(0, 2)
-    expect(run(poor, { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('INSUFFICIENT_CASH')
-    expect(run(start(20_000_000), { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('LEVEL_REQUIRED')
+  it('an employee desk only adds capacity once someone sits at it, so every new hire is extra spending', () => {
+    const s = start(50_000_000, 2)
+    const equipped = run(s, { type: 'BUY_GEAR', desk: 'd1', item: 'ergo' }, { type: 'BUY_GEAR', desk: 'd1', item: 'monitor' })
+    expect(capacityOf(equipped.portfolio!)).toBe(FOUNDER_CAPACITY)
+    const seated = withTeam(equipped)
+    expect(capacityOf(seated.portfolio!)).toBe(FOUNDER_CAPACITY + worker.capacity + GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor)
+    expect(gearCapacity({ founder: 2, d1: 2, d2: 2 }, 1)).toBe(2 * (GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor))
+  })
+
+  it('refuses when poor, out of order, repeated, wrong level, missing desk or after week one', () => {
+    expect(run(start(0, 2), { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('INSUFFICIENT_CASH')
+    expect(run(start(20_000_000), { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('LEVEL_REQUIRED')
     const rich = start(20_000_000, 2)
-    expect(run(rich, { type: 'BUY_PERK', perkId: 'monitor' }).feedback?.code).toBe('PERK_ORDER')
-    expect(run(rich, { type: 'BUY_PERK', perkId: 'software' }).feedback?.code).toBe('LEVEL_REQUIRED')
-    const owned = run(rich, { type: 'BUY_PERK', perkId: 'ergo' })
-    expect(run(owned, { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('PERK_OWNED')
+    expect(run(rich, { type: 'BUY_GEAR', desk: 'founder', item: 'monitor' }).feedback?.code).toBe('GEAR_ORDER')
+    expect(run(rich, { type: 'BUY_GEAR', desk: 'd2', item: 'ergo' }).feedback?.code).toBe('NO_SUCH_DESK')
+    const owned = run(rich, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' })
+    expect(run(owned, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('GEAR_OWNED')
     const later = run(rich, { type: 'WORK_WEEK' })
-    expect(run(later, { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('SHOP_CLOSED')
+    expect(run(later, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('SHOP_CLOSED')
   })
+})
 
-  it('a purchase made before moving offices keeps the books balanced', () => {
-    const ready = run(start(50_000_000, 2), { type: 'BUY_PERK', perkId: 'ergo' })
-    const withHistory = { ...ready, portfolio: { ...ready.portfolio!, clients: ready.portfolio!.clients } }
-    expect(validateGameState(withHistory).ok).toBe(true)
-    const moved = run({ ...withHistory, portfolio: { ...withHistory.portfolio!, history: [] } }, { type: 'UPGRADE_OFFICE' })
-    // moving needs five clients and a clean month, so it is refused here; the books stay valid either way
-    expect(validateGameState(moved).ok).toBe(true)
-  })
-
-  it('the sales corner adds a fourth offer', () => {
+describe('perks', () => {
+  it('software and the sales corner need the modern office', () => {
     const level2 = start(20_000_000, 2)
-    const bought = run(level2, { type: 'BUY_PERK', perkId: 'sales' })
-    const pf = startMonth({ ...bought.portfolio!, reputation: 100 }, 6, bought.cash).portfolio
-    expect(pf.offerIds).toHaveLength(4)
+    expect(run(level2, { type: 'BUY_PERK', perkId: 'software' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(level2, { type: 'BUY_PERK', perkId: 'sales' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(PERKS.sales.level).toBe(3)
+  })
+
+  it('the sales corner adds an offer', () => {
+    const pf = { ...start(20_000_000, 2).portfolio!, level: 3 as const, reputation: 100 }
+    const without = Array.from({ length: 12 }, (_, i) => startMonth(pf, 20 + i, 0).portfolio.offerIds.length)
+    const withSales = Array.from({ length: 12 }, (_, i) => startMonth({ ...pf, perks: ['sales'] }, 20 + i, 0).portfolio.offerIds.length)
+    expect(withSales.reduce((a, b) => a + b, 0)).toBeGreaterThan(without.reduce((a, b) => a + b, 0))
+  })
+
+  it('offers per month follow reputation and a seeded roll instead of a fixed three', () => {
+    const roll = (rep: number, r: number) => offerCountFor(rep, [], 2, r)
+    expect(roll(10, 0.5)).toBeLessThan(roll(80, 0.5))
+    expect(roll(50, 0.1)).toBeLessThan(roll(50, 0.9))
+    expect(roll(0, 0)).toBeGreaterThanOrEqual(1)
+    expect(roll(100, 1)).toBeLessThanOrEqual(MAX_OFFERS)
+    const counts = new Set(Array.from({ length: 40 }, (_, m) => offersFor(1, m + 2, [], 45, [], 2).length))
+    expect(counts.size).toBeGreaterThan(1)
   })
 })
 
@@ -155,7 +172,9 @@ describe('older saves', () => {
   it('rejects impossible investment data', () => {
     const base = JSON.parse(JSON.stringify(start(0, 1))) as { portfolio: Record<string, unknown> }
     const bad = (mutate: (p: Record<string, unknown>) => void) => { const c = JSON.parse(JSON.stringify(base)); mutate(c.portfolio); return validateGameState(c).ok }
-    expect(bad((p) => { p.perks = ['monitor'] })).toBe(false) // missing prerequisite
+    expect(bad((p) => { p.perks = ['nope'] })).toBe(false)
+    expect(bad((p) => { p.gear = { founder: 3, d1: 0, d2: 0 } })).toBe(false)
+    expect(bad((p) => { p.gear = { founder: 0, d1: 1, d2: 0 } })).toBe(false) // level 1 has no employee desk
         expect(bad((p) => { p.reputation = 101 })).toBe(false)
     expect(bad((p) => { p.capBonus = 9 })).toBe(false)
     expect(bad((p) => { p.founderTrainings = 4 })).toBe(false)

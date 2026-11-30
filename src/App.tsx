@@ -6,6 +6,7 @@ import TutorialPanel from './TutorialPanel'
 import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
+import StarterPick from './StarterPick'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
@@ -93,6 +94,7 @@ export default function App() {
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
   const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
+  const [picking, setPicking] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
@@ -239,7 +241,7 @@ export default function App() {
     state.portfolio ? (state.phase === 'week'
       ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => dispatch({ type: 'WORK_WEEK' }) }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
-    state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => dispatch({ type: 'ACCEPT_CLIENT' }) } :
+    state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } :
     state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => dispatch({ type: 'APPROVE_PAYROLL' }) } :
     state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => dispatch({ type: 'COLLECT_PAYMENT' }) } :
     state.phase === 'collection' ? { label: 'Ayı kapat', run: () => dispatch({ type: 'CLOSE_MONTH' }) } :
@@ -329,6 +331,8 @@ export default function App() {
       )}
 
       {!onboarding && <BottomNav tab={tab} onChange={setTab} badges={{ clients: offerBadge }} />}
+
+      {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 
       {!onboarding && pf?.event && <EventModal state={state} dispatch={dispatch} />}
 

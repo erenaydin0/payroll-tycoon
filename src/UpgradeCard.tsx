@@ -3,8 +3,8 @@ import { tl } from './format'
 import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3, string> = {
-  2: '2 çalışan koltuğu, ek yatırımlar (koltuk, monitör, satış köşesi), Tekin Abi.',
-  3: '4 çalışan koltuğu, 12 müşteri, büyük müşteriler ve Basit Bordro Programı.',
+  2: '2 çalışan koltuğu, masa ekipmanları, dekor, Tekin Abi.',
+  3: '4 çalışan koltuğu, 12 müşteri, büyük müşteriler, satış köşesi ve Basit Bordro Programı.',
 }
 
 /** What the next office needs, with a move button. Hidden in the biggest office. */

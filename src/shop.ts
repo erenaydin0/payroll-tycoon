@@ -4,7 +4,7 @@
  * integer kuruş (100 = 1 TL).
  */
 
-export const PERK_IDS = ['ergo', 'monitor', 'software', 'sales'] as const
+export const PERK_IDS = ['software', 'sales'] as const
 export type PerkId = (typeof PERK_IDS)[number]
 
 export interface Perk {
@@ -18,10 +18,45 @@ export interface Perk {
 }
 
 export const PERKS: Record<PerkId, Perk> = {
-  ergo: { id: 'ergo', label: 'Ergonomik koltuk', cost: 1_000_000, level: 2, requires: null, capacity: 3, blurb: 'Bel ağrısı biter, günde bir fincan çay fazla çalışırsın. Kapasite +3.' },
-  monitor: { id: 'monitor', label: 'Çift monitör', cost: 2_000_000, level: 2, requires: 'ergo', capacity: 4, blurb: 'Tablo bir ekranda, bordro öbüründe. Kapasite +4.' },
-  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: 'monitor', capacity: 3, blurb: 'Tablo yerine hazır bir program. Küçük bir destek: kapasite +3.' },
-  sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 2, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
+  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: null, capacity: 3, blurb: 'Tablo yerine hazır bir program. Küçük bir destek: kapasite +3.' },
+  sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
+}
+
+// ---------------------------------------------------------------- per-desk gear
+export const DESK_IDS = ['founder', 'd1', 'd2'] as const
+export type DeskId = (typeof DESK_IDS)[number]
+export const GEAR_ITEMS = ['ergo', 'monitor'] as const
+export type GearItem = (typeof GEAR_ITEMS)[number]
+
+/** Gear owned per desk: 0 nothing, 1 ergonomic chair, 2 chair and double monitor (bought in that order). */
+export type Gear = Record<DeskId, number>
+
+export const GEAR_LABEL: Record<GearItem, string> = { ergo: 'Ergonomik koltuk', monitor: 'Çift monitör' }
+export const GEAR_COST: Record<GearItem, number> = { ergo: 1_000_000, monitor: 2_000_000 }
+export const GEAR_CAPACITY: Record<GearItem, number> = { ergo: 3, monitor: 4 }
+export const GEAR_LEVEL = 2 // office level that opens equipment shopping
+
+export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası' }
+export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0 }
+
+/** Desks that exist in an office level (founder's plus the employee desks). */
+export function desksOf(level: 1 | 2 | 3): DeskId[] {
+  return level === 1 ? ['founder'] : level === 2 ? ['founder', 'd1'] : ['founder', 'd1', 'd2']
+}
+
+/** Capacity from equipment: the founder's desk always counts; an employee desk counts once someone sits at it. */
+export function gearCapacity(gear: Gear, employeeCount: number): number {
+  const at = (n: number) => (n >= 1 ? GEAR_CAPACITY.ergo : 0) + (n >= 2 ? GEAR_CAPACITY.monitor : 0)
+  return at(gear.founder) + (employeeCount >= 1 ? at(gear.d1) : 0) + (employeeCount >= 2 ? at(gear.d2) : 0)
+}
+
+export function isValidGear(value: unknown, level: 1 | 2 | 3): value is Gear {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const keys = Object.keys(value)
+  if (keys.length !== DESK_IDS.length || !DESK_IDS.every((id) => keys.includes(id))) return false
+  const gear = value as Record<string, unknown>
+  const open = desksOf(level)
+  return DESK_IDS.every((id) => Number.isInteger(gear[id]) && (gear[id] as number) >= 0 && (gear[id] as number) <= 2 && ((gear[id] as number) === 0 || open.includes(id)))
 }
 
 export const HAPPY_HOUR_COST = 100_000
@@ -34,7 +69,14 @@ export const FOUNDER_COURSE_WEEK_LOSS = 12 // the founder is away for a week: al
 
 export const REPUTATION_START = 12
 export const REPUTATION_MAX = 100
-export const MAX_OFFERS_WITH_SALES = 4
+export const MAX_OFFERS = 6
+
+/** How many proposals a month brings: reputation, the sales corner and the office size raise it; a seeded roll adds or removes one. */
+export function offerCountFor(reputation: number, perks: readonly PerkId[], level: 1 | 2 | 3, roll: number): number {
+  const base = 2 + (reputation >= 40 ? 1 : 0) + (reputation >= 70 ? 1 : 0) + (perks.includes('sales') ? 1 : 0) + (level >= 3 ? 1 : 0)
+  const swing = roll < 0.25 ? -1 : roll > 0.75 ? 1 : 0
+  return Math.max(1, Math.min(MAX_OFFERS, base + swing))
+}
 
 /** Reputation a client demands before they will even send a proposal. */
 export function minReputationFor(payrolls: number): number {

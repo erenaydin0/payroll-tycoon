@@ -15,8 +15,16 @@ import {
   HAPPY_HOUR_COST,
   HAPPY_HOUR_POINTS,
   MAX_TRAININGS,
+  DESK_LABEL,
+  GEAR_CAPACITY,
+  GEAR_COST,
+  GEAR_ITEMS,
+  GEAR_LABEL,
+  GEAR_LEVEL,
   PERKS,
   PERK_IDS,
+  desksOf,
+  type DeskId,
   REPUTATION_MAX,
   TRAINING_CAPACITY,
   TRAINING_ERROR_STEP,
@@ -64,6 +72,14 @@ export default function InvestScreen({ state, dispatch }: Props) {
         <div className="rep-head"><span>İTİBAR</span><strong>{pf.reputation}</strong></div>
         <div className="bar" role="meter" aria-label="İtibar" aria-valuemin={0} aria-valuemax={REPUTATION_MAX} aria-valuenow={pf.reputation}><span style={{ width: `${pf.reputation}%` }} /></div>
         <small>{tier ? `${tier.at} itibarda ${tier.label} teklif gönderir.` : 'Tüm müşteri büyüklükleri sana açık.'} Zamanında ve hatasız teslim itibarı artırır; gecikme ve hata düşürür.</small>
+      </div>
+
+      <h3 className="section-label section-with-help">MASA EKİPMANI
+        <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
+      </h3>
+      <div className="card-list">
+        {desksOf(pf.level).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
+        {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}
       </div>
 
       <h3 className="section-label">KALICI YATIRIMLAR</h3>
@@ -120,6 +136,29 @@ export default function InvestScreen({ state, dispatch }: Props) {
         </div>
       </div>
       <p className="screen-note">Ekip kapasitesi şu an {capacityOf(pf)}.</p>
+    </div>
+  )
+}
+
+function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfolio; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
+  const have = pf.gear[desk]
+  const sits = desk === 'founder' || pf.employees.length >= (desk === 'd1' ? 1 : 2)
+  const locked = pf.level < GEAR_LEVEL
+  return (
+    <div className={`invest-card${have === 2 ? ' is-owned' : ''}`}>
+      <div className="client-top"><div><strong>{DESK_LABEL[desk]}</strong><small>{sits ? 'Oturan var; ekipman kapasiteye eklenir.' : 'Masa boş; biri oturunca ekipman devreye girer.'}</small></div><span className={`tag${have === 2 ? ' tag-ok' : ''}`} aria-label={`${have} / 2 ekipman`}>{'●'.repeat(have)}{'○'.repeat(2 - have)}</span></div>
+      <div className="client-actions">
+        {GEAR_ITEMS.map((item, index) => {
+          const owned = have > index
+          const poor = cash < GEAR_COST[item]
+          const blocked = index > have
+          return (
+            <button key={item} type="button" className="chip chip-solid" disabled={locked || owned || blocked || poor || !open} onClick={() => dispatch({ type: 'BUY_GEAR', desk, item })}>
+              {GEAR_LABEL[item]} · {owned ? '✓' : tl(GEAR_COST[item])}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

@@ -164,3 +164,12 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **İlk müşteri seçimi:** ilk ayda 5 müşteriden biri seçilir (Mavi Fırın, Çiçek Atölyesi, Yıldız Kuaför, Yeşil Oto Yıkama, Ege Kırtasiye). Deneme ayı ücreti hepsinde aynıdır; seçilen müşteri sonraki aylarda gerçek şartlarıyla portföye girer. Eğitici adımlardaki metinler ve çalışan adı seçilen müşteriden gelir.
 - **Kayıt:** müşteriye `raise`, `loyalty`, `asked`; portföye `tekin`; eski kayıtlar göçle uyumlu.
 - **Testler:** 113.
+
+## P6: tam ekran müşteri seçimi, değişken teklif sayısı, masa başına ekipman (1 Aralık 2026)
+
+- **İlk müşteri seçimi:** kurulum formundan sonra Ofis ekranı "Ofisin hazır" der; "İlk müşteriyi seç" tam ekran bir sayfa açar (Kurulum 3/3). 5 başlangıç müşterisi tek ekrana sığar; seçim sonrası "… ile başla" sözleşmeyi kabul eder.
+- **Satış köşesi** 3. seviyede açılır (Basit Bordro Programı ile birlikte).
+- **Teklif sayısı artık sabit 3 değil** (`offerCountFor`): taban 2; itibar ≥40 için +1, ≥70 için +1; satış köşesi +1; modern ofis +1; ayrıca tohumlu salınım (%25 −1, %25 +1). En az 1, en çok 6. Teklif havuzu itibar ve ofis seviyesine göre zaten süzülüyor.
+- **Masa başına ekipman** (`portfolio.gear`, `BUY_GEAR`): Ergonomik koltuk (10.000 TL, +3) ve Çift monitör (20.000 TL, +4) her masa için ayrı alınır (kurucu, 1. ve 2. çalışan masası; 2. seviyeden itibaren). Çalışan masasının ekipmanı yalnızca orada biri oturunca kapasiteye eklenir; yani yeni çalışan almak, masasını donatmak için ek harcama demektir. Eski kayıtlardaki koltuk/monitör satın alımları kurucu masasına taşınır.
+- **Denge** (200 tohum, yatırımcı politika): 24 ayda 2. seviyeye %82, 3. seviyeye %72 ulaşır; 12 ayda 3. seviye yok. Boş politika hâlâ eksiye düşmüyor.
+- **Testler:** 115.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { CORRECT_DOCUMENT_ISSUE_ID, CORRECT_NET } from './game'
 import { SEATS, MAX_CLIENTS, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
-import { PERKS, PERK_IDS, founderCourseCost } from './shop'
+import { GEAR_COST, PERKS, PERK_IDS, desksOf, founderCourseCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -44,11 +44,17 @@ const shop = (s: GameState, buffer: number): GameAction[] => {
   const pf = s.portfolio!
   const out: GameAction[] = []
   let cash = s.cash
+  const buy = (action: GameAction, cost: number) => { if (cash >= cost + buffer) { out.push(action); cash -= cost } }
+  if (pf.level >= 2) {
+    for (const desk of desksOf(pf.level)) {
+      if (desk !== 'founder' && pf.employees.length < (desk === 'd1' ? 1 : 2)) continue
+      if (pf.gear[desk] < 1) buy({ type: 'BUY_GEAR', desk, item: 'ergo' }, GEAR_COST.ergo)
+      else if (pf.gear[desk] < 2) buy({ type: 'BUY_GEAR', desk, item: 'monitor' }, GEAR_COST.monitor)
+    }
+  }
   for (const id of PERK_IDS) {
     const perk = PERKS[id]
-    if (!pf.perks.includes(id) && pf.level >= perk.level && (!perk.requires || pf.perks.includes(perk.requires)) && cash >= perk.cost + buffer) {
-      out.push({ type: 'BUY_PERK', perkId: id }); cash -= perk.cost
-    }
+    if (!pf.perks.includes(id) && pf.level >= perk.level) buy({ type: 'BUY_PERK', perkId: id }, perk.cost)
   }
   if (pf.founderTrainings < 3 && cash >= founderCourseCost(pf.founderTrainings) + buffer) out.push({ type: 'TRAIN', target: 'founder' })
   return out

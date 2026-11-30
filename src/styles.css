@@ -345,3 +345,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .raise-card { display: grid; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid #c9d8cf; border-left: 4px solid var(--teal); border-radius: 9px; background: #f3f8f4; }
 .raise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .raise-row > div { display: flex; gap: 6px; }
+
+.fullscreen-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; background: var(--cream); overflow-y: auto; }
+.fullscreen-pick .starter-list { flex: 1; align-content: start; }
+.fullscreen-pick .task-footer { position: static; padding: 8px 0 0; background: transparent; border: 0; }

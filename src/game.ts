@@ -13,6 +13,14 @@ import {
   DECOR_REPUTATION_GAIN,
   clampReputation,
   type DecorId,
+  type DeskId,
+  type GearItem,
+  DESK_LABEL,
+  GEAR_COST,
+  GEAR_ITEMS,
+  GEAR_LABEL,
+  GEAR_LEVEL,
+  desksOf,
   FOUNDER_COURSE_WEEK_LOSS,
   HAPPY_HOUR_COST,
   HAPPY_HOUR_POINTS,
@@ -44,6 +52,8 @@ import {
   lacksShopFields,
   lacksCalendarFields,
   lacksLoyaltyFields,
+  lacksGearField,
+  upgradeGearField,
   upgradeLoyaltyFields,
   upgradeCalendarFields,
   upgradeShopFields,
@@ -223,6 +233,7 @@ export type GameAction =
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'BUY_PERK'; perkId: PerkId }
+  | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
   | { type: 'TRAIN'; target: string } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
@@ -401,6 +412,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
     case 'BUY_PERK':
+    case 'BUY_GEAR':
     case 'TRAIN':
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
@@ -724,7 +736,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -865,6 +877,26 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         'success',
         'PERK_BOUGHT',
         `${perk.label} alındı (${tl(perk.cost)}).`,
+      )
+    }
+
+    case 'BUY_GEAR': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Ekipman yalnızca ayın ilk haftasında alınır.')
+      if (!(GEAR_ITEMS as readonly string[]).includes(action.item)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
+      if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
+      if (!desksOf(pf.level).includes(action.desk)) return rejected(state, 'NO_SUCH_DESK', 'Bu ofiste böyle bir masa yok.')
+      const have = pf.gear[action.desk]
+      const want = action.item === 'ergo' ? 1 : 2
+      if (have >= want) return rejected(state, 'GEAR_OWNED', `${DESK_LABEL[action.desk]} için ${GEAR_LABEL[action.item]} zaten alındı.`)
+      if (have < want - 1) return rejected(state, 'GEAR_ORDER', `Önce ${GEAR_LABEL.ergo} almalısın.`)
+      const cost = GEAR_COST[action.item]
+      const spent = spend(state, cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, gear: { ...pf.gear, [action.desk]: want }, oneOff: pf.oneOff + cost } },
+        'success',
+        'GEAR_BOUGHT',
+        `${DESK_LABEL[action.desk]}: ${GEAR_LABEL[action.item]} alındı (${tl(cost)}).`,
       )
     }
 
@@ -1074,6 +1106,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksGearField(value.portfolio)) {
+    return { ...value, portfolio: upgradeGearField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksLoyaltyFields(value.portfolio)) {
     return { ...value, portfolio: upgradeLoyaltyFields(value.portfolio as Record<string, unknown>) }
