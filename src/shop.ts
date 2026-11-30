@@ -11,16 +11,16 @@ export interface Perk {
   id: PerkId
   label: string
   cost: number
-  level: 1 | 2 // office level needed
+  level: 2 | 3 // office level needed
   requires: PerkId | null
   capacity: number // permanent capacity points (all weeks)
   blurb: string
 }
 
 export const PERKS: Record<PerkId, Perk> = {
-  ergo: { id: 'ergo', label: 'Ergonomik koltuk', cost: 1_000_000, level: 1, requires: null, capacity: 3, blurb: 'Bel ağrısı biter, günde bir fincan çay fazla çalışırsın. Kapasite +3.' },
-  monitor: { id: 'monitor', label: 'Çift monitör', cost: 2_000_000, level: 1, requires: 'ergo', capacity: 4, blurb: 'Tablo bir ekranda, bordro öbüründe. Kapasite +4.' },
-  software: { id: 'software', label: 'Bordro yazılımı', cost: 4_500_000, level: 2, requires: 'monitor', capacity: 6, blurb: 'Hesapları kendisi yapar, sen kontrol edersin. Kapasite +6.' },
+  ergo: { id: 'ergo', label: 'Ergonomik koltuk', cost: 1_000_000, level: 2, requires: null, capacity: 3, blurb: 'Bel ağrısı biter, günde bir fincan çay fazla çalışırsın. Kapasite +3.' },
+  monitor: { id: 'monitor', label: 'Çift monitör', cost: 2_000_000, level: 2, requires: 'ergo', capacity: 4, blurb: 'Tablo bir ekranda, bordro öbüründe. Kapasite +4.' },
+  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: 'monitor', capacity: 3, blurb: 'Tablo yerine hazır bir program. Küçük bir destek: kapasite +3.' },
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 2, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 

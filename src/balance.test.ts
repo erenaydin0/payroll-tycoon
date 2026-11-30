@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { CORRECT_DOCUMENT_ISSUE_ID, CORRECT_NET } from './game'
 import { catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
-import { PERKS, PERK_IDS } from './shop'
+import { PERKS, PERK_IDS, founderCourseCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -50,6 +50,7 @@ const shop = (s: GameState, buffer: number): GameAction[] => {
       out.push({ type: 'BUY_PERK', perkId: id }); cash -= perk.cost
     }
   }
+  if (pf.founderTrainings < 3 && cash >= founderCourseCost(pf.founderTrainings) + buffer) out.push({ type: 'TRAIN', target: 'founder' })
   return out
 }
 

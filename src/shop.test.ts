@@ -33,7 +33,7 @@ const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfol
 
 describe('perks', () => {
   it('buying costs cash, counts as a one-off expense and adds capacity', () => {
-    const s = start(5_000_000)
+    const s = start(5_000_000, 2)
     const bought = run(s, { type: 'BUY_PERK', perkId: 'ergo' })
     expect(bought.cash).toBe(s.cash - PERKS.ergo.cost)
     expect(bought.portfolio!.oneOff).toBe(PERKS.ergo.cost)
@@ -46,11 +46,12 @@ describe('perks', () => {
   })
 
   it('refuses when poor, out of order, repeated, wrong level or after week one', () => {
-    const poor = start(0)
+    const poor = start(0, 2)
     expect(run(poor, { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('INSUFFICIENT_CASH')
-    const rich = start(20_000_000)
+    expect(run(start(20_000_000), { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    const rich = start(20_000_000, 2)
     expect(run(rich, { type: 'BUY_PERK', perkId: 'monitor' }).feedback?.code).toBe('PERK_ORDER')
-    expect(run(rich, { type: 'BUY_PERK', perkId: 'sales' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(rich, { type: 'BUY_PERK', perkId: 'software' }).feedback?.code).toBe('LEVEL_REQUIRED')
     const owned = run(rich, { type: 'BUY_PERK', perkId: 'ergo' })
     expect(run(owned, { type: 'BUY_PERK', perkId: 'ergo' }).feedback?.code).toBe('PERK_OWNED')
     const later = run(rich, { type: 'WORK_WEEK' })
@@ -58,7 +59,7 @@ describe('perks', () => {
   })
 
   it('a purchase made before moving offices keeps the books balanced', () => {
-    const ready = run(start(50_000_000), { type: 'BUY_PERK', perkId: 'ergo' })
+    const ready = run(start(50_000_000, 2), { type: 'BUY_PERK', perkId: 'ergo' })
     const withHistory = { ...ready, portfolio: { ...ready.portfolio!, clients: ready.portfolio!.clients } }
     expect(validateGameState(withHistory).ok).toBe(true)
     const moved = run({ ...withHistory, portfolio: { ...withHistory.portfolio!, history: [] } }, { type: 'UPGRADE_OFFICE' })
@@ -153,8 +154,7 @@ describe('older saves', () => {
     const base = JSON.parse(JSON.stringify(start(0, 1))) as { portfolio: Record<string, unknown> }
     const bad = (mutate: (p: Record<string, unknown>) => void) => { const c = JSON.parse(JSON.stringify(base)); mutate(c.portfolio); return validateGameState(c).ok }
     expect(bad((p) => { p.perks = ['monitor'] })).toBe(false) // missing prerequisite
-    expect(bad((p) => { p.perks = ['software'] })).toBe(false) // level 2 only
-    expect(bad((p) => { p.reputation = 101 })).toBe(false)
+        expect(bad((p) => { p.reputation = 101 })).toBe(false)
     expect(bad((p) => { p.capBonus = 9 })).toBe(false)
     expect(bad((p) => { p.founderTrainings = 4 })).toBe(false)
   })

@@ -7,6 +7,7 @@ import {
   FOUNDER_CAPACITY,
   MAX_CLIENTS,
   MAX_EMPLOYEES,
+  SEATS,
   MOVE_COST,
   RENT,
   UPGRADE_MIN_CASH,
@@ -31,6 +32,8 @@ import {
   type Employee,
   type Portfolio,
 } from '../portfolio'
+import { TRAINING_CAPACITY } from '../shop'
+import HelpButton from '../HelpButton'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 type View = 'main' | 'offers' | 'hire'
@@ -66,6 +69,9 @@ export default function ClientsScreen({ state, dispatch }: Props) {
         </button>
       </header>
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ayın ilk haftasında yapılır.</p>}
+      {pf.clients.length > 0 && state.phase === 'week' && (
+        <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu hafta işin ilk payı ona gider.'} <HelpButton title="Öncelik"><p>Haftalık kapasite önce öncelikli müşteriye, sonra ödeme günü en yakın olana dağıtılır. Ödeme günü kaçacak bir müşteriyi öne almak gecikmeyi (ve itibar kaybını) önler.</p><p>Öncelik her ay başında sıfırlanır.</p></HelpButton></p>
+      )}
       {pf.clients.length === 0 && <p className="empty-note">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</p>}
       <div className="card-list">
         {pf.clients.map((client) => {
@@ -83,7 +89,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
               <div className="client-actions">
                 <small>{client.settled ? `Tahsil edildi ${tl(client.paid)}` : `Kalan ${client.remaining}/${workload} puan`}</small>
                 <div>
-                  {!client.settled && state.phase === 'week' && <button type="button" className="chip" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik'}</button>}
+                  {!client.settled && state.phase === 'week' && <button type="button" className="chip" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik ata'}</button>}
                   {firstWeek && <button type="button" className="chip chip-quiet" onClick={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })}>Bitir</button>}
                 </div>
               </div>
@@ -98,15 +104,15 @@ export default function ClientsScreen({ state, dispatch }: Props) {
       </header>
       <div className="card-list">
         <div className="client-card">
-          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY} · hata payı %{founderErrorRate(pf.history.length)}</small></div><span className="tag">Sen</span></div>
+          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
         </div>
         {pf.employees.map((employee) => (
           <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
         ))}
-        {pf.level === 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
+        {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
       </div>
       <p className="screen-note">
-        {pf.level === 1 ? 'Çalışan alabilmek için 2. seviye ofis gerekir.' : `Ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length >= 2 ? ' · iki kişi bir masayı paylaşıyor (×0,95)' : ''}`}
+        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length >= 2 ? ' · iki kişi bir masayı paylaşıyor (×0,95)' : ''}`}
       </p>
     </div>
   )
@@ -203,7 +209,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
         ))}
       </div>
       {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
-      {full && <p className="screen-note">Masa dolu: en fazla {MAX_EMPLOYEES} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
+      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {MAX_EMPLOYEES} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]

@@ -103,7 +103,7 @@ function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfoli
   const lockedLevel = pf.level < perk.level
   const lockedOrder = perk.requires !== null && !pf.perks.includes(perk.requires)
   const poor = cash < perk.cost
-  const note = owned ? 'Alındı' : lockedLevel ? '2. seviye ofis gerekir' : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
+  const note = owned ? 'Alındı' : lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
   return (
     <div className={`invest-card${owned ? ' is-owned' : ''}`}>
       <div className="client-top"><div><strong>{perk.label}</strong><small>{perk.blurb}</small></div><span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(perk.cost)}</span></div>

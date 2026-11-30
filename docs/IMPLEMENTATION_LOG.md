@@ -125,3 +125,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 
 - Kurucu yaşam gideri 700 → 1.100 TL (portföy aylarında; kira ve yaşam gideri her üç ayda %5 artar). Nedeni: ölçümde pasif oyun ayda ortalama ≈ 4.100 TL gelir (tavsiye müşterileri) ve ≈ 1.200 TL gider yazıyordu.
 - Yeni ölçüm (200 tohum, medyan, 24. ay): boş politika ≈ 73.000 TL (6 tohumda eksi kasa), yatırım yapmayan dikkatli ≈ 124.000 TL, yatırımcı ≈ 98.000 TL (yatırımlar harcandıktan sonra). 2. seviyeye geçiş: yatırımcı 12 ayda %47, 24 ayda %80. Boş oyun artık aktif oyunun belirgin biçimde gerisinde ama hâlâ iflas etmiyor; tavsiye müşterisi olayı pasif geliri besleyen ana kaynak.
+
+### P2 düzenleme (1 Aralık 2026)
+
+- "Bordro yazılımı" → **Basit Bordro Programı**: 3. seviye ofiste açılır, desteği +3 kapasiteye indi (ileride kendi bordro programımız için yer bırakıldı). Ergonomik koltuk, çift monitör ve satış köşesi artık 2. seviyede açılır; eğitim ve Happy Hour 1. seviyede de açık (kurucu kursları 1. seviyeden 5 müşteriye giden yol). Satın alınmış yatırımlar ofis seviyesi nedeniyle kayıtta reddedilmez.
+- Ofislerin koltuk sayısı (`SEATS`): 1. seviye 0, 2. seviye 2. Ekip bölümünde "Koltuk n/N" yazar.
+- Müşteriler sekmesi: "☆ Öncelik ata" düğmesi, öncelik özeti ve "?" açıklaması eklendi; kurucu kapasitesi kurslarla birlikte gösterilir.
+- Denge: yatırımcı politika kurucu kursları da alır; 12 ayda %58, 24 ayda %78 oranında 2. seviyeye geçer.

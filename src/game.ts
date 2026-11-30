@@ -815,7 +815,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const perk = PERKS[action.perkId]
       if (!perk) return rejected(state, 'UNKNOWN_PERK', 'Böyle bir yatırım yok.')
       if (pf.perks.includes(perk.id)) return rejected(state, 'PERK_OWNED', `${perk.label} zaten alındı.`)
-      if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için 2. seviye ofis gerekir.`)
+      if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için ${perk.level}. seviye ofis gerekir.`)
       if (perk.requires && !pf.perks.includes(perk.requires)) return rejected(state, 'PERK_ORDER', `Önce ${PERKS[perk.requires].label} almalısın.`)
       const spent = spend(state, perk.cost)
       if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(perk.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')

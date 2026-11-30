@@ -36,7 +36,6 @@ import {
   minReputationFor,
   perkCapacity,
   reputationDelta,
-  PERKS,
   TRAINING_CAPACITY,
   type PerkId,
 } from './shop'
@@ -70,6 +69,7 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
+export const SEATS: Record<1 | 2, number> = { 1: 0, 2: 2 } // employees each office can seat
 export const HOT_DESK_PERCENT = 95
 export const FATIGUE_LOAD_PERCENT = 85
 export const FATIGUE_LOSS_PERCENT = 15
@@ -764,7 +764,6 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.oneOff) || value.oneOff < 0) return bad('Tek seferlik gider geçersiz.')
   if (!isInt(value.reputation) || value.reputation < 0 || value.reputation > REPUTATION_MAX) return bad('İtibar değeri geçersiz.')
   if (!isValidPerkList(value.perks)) return bad('Ofis yatırımları geçersiz.')
-  if ((value.perks as PerkId[]).some((id) => PERKS[id].level > level)) return bad('Yatırım ofis seviyesine uymuyor.')
   if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_POINTS)) return bad('Happy Hour değeri geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
