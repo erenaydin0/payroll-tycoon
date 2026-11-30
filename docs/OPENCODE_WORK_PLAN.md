@@ -1,9 +1,11 @@
 # Payroll Tycoon OpenCode çalışma planı
 
 Tarih: 30 Kasım 2026  
-Durum: Görev planı hazır; DeepSeek ve MiMo ile küçük CLI denemesi tamamlandı
+Durum: İlk oynanabilir P0 hazır; son kabul ayrıntıları IMPLEMENTATION_LOG.md içinde
 
 Yönetici bu sohbetteki Codex'tir. Kapsamı, mimari sınırları ve kabul koşullarını belirler; OpenCode üzerinden küçük görevler verir; çıkan değişiklikleri inceler ve doğrulamayı kendisi yürütür. İlk P0 için iki model yeterlidir: bir uygulayıcı ve farklı bir modelle ikinci inceleme. Model sayısını artırmak başlangıç hedefi değildir.
+
+Kullanıcının ek talimatı: Yönetici uygulama kodu yazmaz veya düzeltmez. Kaynak kodu, testler ve uygulama yapılandırması uygulayıcı modellerce üretilir; bulunan hata yine uygulayıcıya görev olarak döner. Yönetici görev dokümanlarını, doğrulama kayıtlarını ve görsel üretimini yönetebilir, komutları çalıştırabilir ve yerel sürüm kayıtlarını oluşturabilir. MiMo/DeepSeek sorunlarında kullanıcı Luna'yı yedek uygulayıcı olarak yetkilendirdi.
 
 ## 1. İlk model tercihi
 
@@ -13,7 +15,7 @@ Kimlik: `opencode/deepseek-v4.1-flash-free`.
 
 İlk tercihim bordro durum geçişleri, para hesabı, çift tahsilat koruması, ay kapanışı, kayıt ve bunların deterministik testleri için DeepSeek'tir. MiMo'nun arayüz ve entegrasyon değişikliklerine ikinci inceleme de yapabilir.
 
-OpenCode'un gerçek `run` oturumundan alınan küçük aylık kapanış fonksiyonu yöneticinin 13 kontrolünün tamamını geçti. Bu örnekte yanıtın sunucuda tamamlanması yaklaşık 235 saniye sürdü. Özellikle zararla kapanan ayın tekrar işlenmemesi koşulunu doğru ele aldı. Bu tek örnek tam proje başarısını veya genel model üstünlüğünü kanıtlamaz; dosya düzenleme ve araç kullanımı henüz bu projede sınanmadı.
+OpenCode'un gerçek `run` oturumundan alınan küçük aylık kapanış fonksiyonu yöneticinin 13 kontrolünün tamamını geçti. Bu örnekte yanıtın sunucuda tamamlanması yaklaşık 235 saniye sürdü. Özellikle zararla kapanan ayın tekrar işlenmemesi koşulunu doğru ele aldı. Bu tek örnek tam proje başarısını veya genel model üstünlüğünü kanıtlamaz; ardından gerçek proje görevinde oyun/kayıt modülleri, iki inceleme düzeltmesi ve 29 test tamamlandı.
 
 ### MiMo V2.6 Flash Arayüz ve küçük uygulama işleri
 
@@ -25,7 +27,11 @@ Aynı küçük örnekte yanıt yaklaşık 73 saniyede tamamlandı ve 13 kontrold
 
 Yerel katalog ve Xiaomi model kartı görüntü girdisi desteği bildiriyor. Ekran görüntüsü incelemesinde de kullanılabilir; ancak gerçek görsel girdi ve CSS kalitesi henüz test edilmedi. Kaynak PNG üretimini bu modele atamayacağız.
 
-### Beam Free Yedek uygulayıcı adayı
+### Luna Kullanıcının onayladığı yedek uygulayıcı
+
+MiMo veya DeepSeek bir görevi sonuçlandıramazsa, araç/servis sorunu yaşarsa veya iki düzeltme turunda ilerleyemezse sınırları belirli iş Luna'ya aktarılabilir. Aynı dosyaların iki modelce eşzamanlı değiştirilmesine izin verilmez. Yönetici işi durdurup mevcut değişiklikleri inceler ve kalan kabul koşullarıyla devreder. Luna, MiMo'nun görsel bileşen görevinde kapsam dışı raster araç hazırlığına yönelmesinden sonra PT-P0-03A'yı devralıp tamamladı; ayrıca oyun/kayıt modüllerine yalnızca okuyarak ikinci inceleme yaptı.
+
+### Beam Free Araştırılmış alternatif
 
 Kimlik: `opencode/beam-free`.
 
@@ -55,7 +61,7 @@ Gözlenen sonuçlar:
 - Oturumlar `/private/tmp/payroll-opencode-probe` yolunda bulundu. macOS'ta `/tmp` aynı yere işaret etse de OpenCode'un tam yol filtresi iki yazımı eşleştirmiyor. Yalnızca `/tmp` ile yapılan boş arama sonucu, oturum yok diye yorumlanmamalı.
 - İki sonuç da geçerli JSON ve çalıştırılabilir JavaScript içeriyordu; üçer arayüz kararı verdiler ve araç çağrısı yapmadılar. Yönetici kodu ayrı Node VM bağlamında kontrol etti: DeepSeek 13/13, MiMo 12/13. İki oturum için durdurma kontrolü çalışan ajan olmadığını bildirdi. Geçici klasörde dosya oluşmadı.
 
-Sonuç: Gerçek CLI oturumlarıyla metin/kod yanıtı alma doğrulandı. Tek seferlik üretim API'sinin hataları, aynı modelin normal OpenCode oturumunda çalışmadığını göstermiyor. Tam repo düzenleme ve uçtan uca uygulama henüz yapılmadı. Kontrol sonuçları `evidence/opencode_check_2026-11-30.json`, yalnızca nihai yanıtlar `evidence/model_probe_answers.json` içindedir. Gizli düşünce metinleri kaydedilmedi. Kontroller `node docs/evidence/check_model_probe.mjs` ile tekrar çalıştırılabilir; bu bir oyun testi değildir.
+Sonuç: Gerçek CLI oturumlarıyla metin/kod yanıtı alma doğrulandı. Tek seferlik üretim API'sinin hataları, aynı modelin normal OpenCode oturumunda çalışmadığını göstermiyor. Bu ilk değerlendirmeden sonra MiMo proje iskeletini, DeepSeek oyun/kayıt modüllerini yazdı; Luna sahne ve oynanabilir ekranı tamamladı. Yönetici tarayıcıda bir ayı ve sonraki aya geçişi kontrol etti. Kontrol sonuçları `evidence/opencode_check_2026-11-30.json`, yalnızca nihai yanıtlar `evidence/model_probe_answers.json` içindedir. Gizli düşünce metinleri kaydedilmedi. Kontroller `node docs/evidence/check_model_probe.mjs` ile tekrar çalıştırılabilir; bu bir oyun testi değildir.
 
 İlk küçük uygulama görevi DeepSeek/MiMo'nun gerçek CLI oturumuyla başlatılabilir. Tek seferlik API yerine oturum takibi kullanılır. Gizli anahtarlar dokümanlara yazılmaz. Bu çalışma sırasında yeni abonelik, ücretli model çağrısı veya varsayılan model değişikliği yapılmadı. Model erişimi ve ücretsiz fiyatlar görev başlangıcında yeniden kontrol edilir.
 
@@ -110,7 +116,7 @@ Her görev yalnızca gerekli brief bölümlerini ve ilgili dosyaları taşır:
 
 OpenCode görevinin oturum kimliği kaydedilir. Terminalden yanıt hemen gelmezse aynı görev yeniden başlatılmaz; mevcut oturumun durumu ve mesajları izlenir. Klasör filtreleri gerçek mutlak yoluyla kullanılır. Vazgeçilen görev açıkça durdurulur; yalnızca terminal istemcisini kapatmanın ajanı durdurduğu varsayılmaz.
 
-Model bir işi bitirdiğinde yönetici değişiklik kapsamını kontrol eder, gereksiz bağımlılıkları ve yeni özellikleri ayıklar, gerçek kontrolleri çalıştırır. Başarısız kontrolü gizlemek için test silmek veya beklentiyi gevşetmek kabul edilmez. İki düzeltme turunda ilerleme olmazsa görev küçültülür veya diğer adaya devredilir.
+Model bir işi bitirdiğinde yönetici değişiklik kapsamını kontrol eder, gereksiz bağımlılıkları ve yeni özellikleri uygulayıcıya ayıklatır, gerçek kontrolleri çalıştırır. Başarısız kontrolü gizlemek için test silmek veya beklentiyi gevşetmek kabul edilmez. İki düzeltme turunda ilerleme olmazsa görev küçültülür veya kullanıcı tarafından yetkilendirilen Luna'ya devredilir. Yönetici bu sırada uygulama kodunu kendisi yamamaz.
 
 Model çıktısındaki komutlar körlemesine yürütülmez. Genel otomatik izin açılmaz. Kaynak belgeler görev sırasında yeniden yazılmaz. Gereksiz bütün depo bağlamı yerine küçük görev bağlamı aktarılır. Yayınlama, ücretli hizmet etkinleştirme ve kullanıcı hesaplarına giriş ayrı, somut işlemlerdir.
 
@@ -125,4 +131,4 @@ Model çıktısındaki komutlar körlemesine yürütülmez. Genel otomatik izin 
 - [OpenCode model yapılandırması](https://opencode.ai/docs/models/): sağlayıcı/model seçimi ve yetenekler.
 - [OpenCode API](https://opencode.ai/docs/api): model listesi ve tek seferlik metin üretimi.
 
-Nihai rol kararı ilk depo düzenleme görevinden sonra gözden geçirilir. Şimdiki öneri: DeepSeek oyun mantığı, kayıt, testler ve teknik inceleme; MiMo proje iskeleti, React/CSS arayüzü ve görsel entegrasyon; yönetici planlama, görsel üretim, bağımsız doğrulama ve kabul. Beam yedek adaydır.
+Gerçekleşen dağılım: DeepSeek oyun mantığı, kayıt ve 29 test; MiMo proje iskeleti; Luna sahne, React/CSS entegrasyonu ve kayıt modüllerine ikinci inceleme; yönetici planlama, görsel üretim, bağımsız doğrulama ve kabul. MiMo sonraki iki görsel/entegrasyon görevinde yeterli ilerleme göstermediği için oturumlar açıkça durdurulup Luna'ya devredildi. Sonraki küçük UI görevlerinde Luna öncelikli, DeepSeek saf mantık/kayıt işlerinde kullanılabilir. Beam yalnızca araştırılmış bir alternatiftir. Ayrıntılı doğrulama ve açık kalan cihaz/dosya aktarımı kontrolleri IMPLEMENTATION_LOG.md içindedir.
