@@ -17,6 +17,7 @@ import {
   newClient,
   type Portfolio,
 } from './portfolio'
+import { minReputationFor } from './shop'
 import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -53,7 +54,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
   const activeIds = pf.clients.map((c) => c.id)
-  const referrals = CLIENT_CATALOG.filter((e) => !activeIds.includes(e.id) && e.deadline > week)
+  const referrals = CLIENT_CATALOG.filter((e) => !activeIds.includes(e.id) && e.deadline > week && (e.minLevel ?? 1) <= pf.level && minReputationFor(e.payrolls) <= pf.reputation)
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]
 
   const options: (() => PendingEvent)[] = []
@@ -90,7 +91,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     })
   }
   // Tekin Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
-  if (pf.level === 2 && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
+  if (pf.level >= 2 && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
   if (referrals.length > 0 && pf.clients.length < MAX_CLIENTS[pf.level]) {
     options.push(() => {
       const e = pick(referrals)

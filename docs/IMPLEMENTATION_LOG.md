@@ -132,3 +132,13 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Ofislerin koltuk sayısı (`SEATS`): 1. seviye 0, 2. seviye 2. Ekip bölümünde "Koltuk n/N" yazar.
 - Müşteriler sekmesi: "☆ Öncelik ata" düğmesi, öncelik özeti ve "?" açıklaması eklendi; kurucu kapasitesi kurslarla birlikte gösterilir.
 - Denge: yatırımcı politika kurucu kursları da alır; 12 ayda %58, 24 ayda %78 oranında 2. seviyeye geçer.
+
+## P3: 3. seviye ofis ve farklı ofis tasarımları (1 Aralık 2026)
+
+- **Üç ofis, üç karakter** (`tools/pixel/generate_assets.py`, Game Dev Tycoon'daki "garajdan ofise" çizgisi): **Garaj ofis** (1. seviye): çıplak beton zemin, çatlaklar, sararmış duvarlar, açılır kepenk giriş, parmaklıklı küçük pencere, sigorta kutusu, tek ampul, çizik tahta masa, eski tüplü monitör, karton kolilerle dolu köşe, kurumuş bitki. **Küçük bordro ofisi** (2. seviye): parke, halı, kitaplık ve saat, iki masa, Tekin Abi (değişmedi). **Modern ofis** (3. seviye, 320×200 tuval): halı kaplı zemin, şehir silüetli cam duvar, marka panosu, grafikli beyaz tahta, açık plan masa sırası, toplantı köşesi ve su sebili, büyük bitki, Tekin Abi daha uzun bir turla.
+- **3. seviye kuralları** (`UPGRADES` tablosu): 8 müşteri, 80.000 TL kasa, 50 itibar ve gecikmesiz ay; taşınma 25.000 TL; kira 3.000 TL; en fazla 12 müşteri; 4 çalışan koltuğu. Koltuk sayıları `SEATS` (0 / 2 / 4), çalışan masaları `DESKS` (0 / 1 / 2); çalışan sayısı masa sayısını aşarsa herkes masa paylaşır (×0,95). Ofis adları `OFFICE_NAMES`.
+- **Büyük müşteriler:** Atlas Tekstil, Yıldırım Lojistik, Boğaz Otel, Demir Çelik Sanayi (22–30 bordro) yalnızca 3. seviye ofise teklif edilir (`minLevel`); tavsiye olayı da bu kurala ve itibar şartına uyar.
+- **Ek yatırımlar 2. seviyede**, Basit Bordro Programı 3. seviyede (bkz. P2 düzenleme).
+- **Arayüz:** tek bir `UpgradeCard` bileşeni (Ofis ve işe alım ekranlarında) bir sonraki ofisin şartlarını ve kirayı gösterir. Taşınma sonrası Tekin Abi karşılama kutusu seviyeye göre değişir. Kaydın `level` alanı 1–3 olabilir; eski kayıtlar değişmeden geçerlidir.
+- **Denge** (yatırımcı politika, 200 tohum): 24 ayda %60 oranında 3. seviyeye ulaşır, 12 ayda neredeyse hiç. Koruyucu test: 12 ayda %5'ten azı.
+- **Testler:** 95 (yeni `offices.test.ts`).

@@ -6,12 +6,8 @@ import {
   ARCHETYPES,
   FOUNDER_CAPACITY,
   MAX_CLIENTS,
-  MAX_EMPLOYEES,
   SEATS,
-  MOVE_COST,
-  RENT,
-  UPGRADE_MIN_CASH,
-  UPGRADE_MIN_CLIENTS,
+  DESKS,
   capacityOf,
   catalogEntry,
   clientFee,
@@ -23,7 +19,6 @@ import {
   loadBand,
   newClient,
   salaryTotal,
-  upgradeStatus,
   utilizationPercent,
   weekPlan,
   workloadFor,
@@ -34,6 +29,7 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import HelpButton from '../HelpButton'
+import UpgradeCard from '../UpgradeCard'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 type View = 'main' | 'offers' | 'hire'
@@ -112,7 +108,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
         {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
       </div>
       <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length >= 2 ? ' · iki kişi bir masayı paylaşıyor (×0,95)' : ''}`}
+        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length > DESKS[pf.level] ? ` · ${DESKS[pf.level]} masayı paylaşıyorlar (×0,95)` : ''}`}
       </p>
     </div>
   )
@@ -177,8 +173,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const [sort, setSort] = useState<Sort>('value')
   const capacity = capacityOf(pf)
   const workload = workloadOf(pf.clients)
-  const full = pf.employees.length >= MAX_EMPLOYEES
-  const status = upgradeStatus(pf, state.cash)
+  const full = pf.employees.length >= SEATS[pf.level]
   const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
     sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
 
@@ -186,16 +181,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
     return (
       <div className="screen">
         <SubHead title="İşe al" back={back} />
-        <div className="upgrade-card">
-          <strong>Önce 2. seviye ofis</strong>
-          <ul className="checklist">
-            <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{UPGRADE_MIN_CLIENTS} müşteri</li>
-            <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash))} / {tl(UPGRADE_MIN_CASH)} kasa</li>
-            <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
-          </ul>
-          <button type="button" className="chip chip-solid" disabled={!status.ready || pf.week !== 1} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın · {tl(MOVE_COST)}</button>
-          <small>Kira {tl(RENT[1])} → {tl(RENT[2])}. Yeni ofiste çalışan masası hazırdır, Tekin Abi gelir.</small>
-        </div>
+        <UpgradeCard state={state} dispatch={dispatch} open={pf.week === 1} />
       </div>
     )
   }
@@ -209,7 +195,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
         ))}
       </div>
       {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
-      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {MAX_EMPLOYEES} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
+      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]

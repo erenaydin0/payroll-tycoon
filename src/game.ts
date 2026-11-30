@@ -19,9 +19,10 @@ import {
 } from './shop'
 import {
   MAX_CLIENTS,
-  MAX_EMPLOYEES,
+  SEATS,
+  DESKS,
+  OFFICE_NAMES,
   MAX_HISTORY,
-  MOVE_COST,
   WEEKS_PER_MONTH,
   applyWeek,
   catalogEntry,
@@ -758,8 +759,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     case 'HIRE_EMPLOYEE': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
       if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
-      if (pf.employees.length >= MAX_EMPLOYEES) {
-        return rejected(state, 'TEAM_FULL', `Masa sayısı en fazla ${MAX_EMPLOYEES} çalışana yeter.`)
+      if (pf.employees.length >= SEATS[pf.level]) {
+        return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan oturabilir.`)
       }
       const candidate = pf.candidates.find((item) => item.id === action.candidateId)
       if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
@@ -771,7 +772,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         },
         'success',
         'EMPLOYEE_HIRED',
-        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length === 1 ? 'İki kişi masayı sırayla paylaşır; kapasiteleri %5 azalır.' : 'Kapasite arttı.'}`,
+        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length + 1 > DESKS[pf.level] ? 'Masalar yetmiyor: kişiler sırayla paylaşır, kapasiteleri %5 azalır.' : 'Kapasite arttı.'}`,
       )
     }
 
@@ -795,18 +796,20 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'UPGRADE_OFFICE': {
       if (pf.week !== 1) return rejected(state, 'MOVE_CLOSED', 'Taşınma yalnızca ayın ilk haftasında yapılır.')
-      if (pf.level >= 2) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
+      if (pf.level >= 3) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
       const status = upgradeStatus(pf, state.cash)
+      const spec = status.spec!
       if (!status.ready) {
-        return rejected(state, 'UPGRADE_NOT_READY', 'Taşınma şartları henüz tamamlanmadı: 5 müşteri, 25.000 TL kasa ve gecikmesiz bir ay gerekir.')
+        return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${spec.clients} müşteri, ${tl(spec.cash)} kasa${spec.reputation > 0 ? `, ${spec.reputation} itibar` : ''} ve gecikmesiz bir ay gerekir.`)
       }
-      const cash = safeSubtract(state.cash, MOVE_COST)
+      const cash = safeSubtract(state.cash, spec.cost)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      const level = status.target!
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level: 2, oneOff: pf.oneOff + MOVE_COST } },
+        { ...state, cash, portfolio: { ...pf, level, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `Yeni ofise taşındınız! Taşınma bedeli ${tl(MOVE_COST)}. Tekin Abi ilk çayı getirdi.`,
+        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.'}`,
       )
     }
 

@@ -40,7 +40,7 @@ import {
   type PerkId,
 } from './shop'
 
-export type OfficeLevel = 1 | 2
+export type OfficeLevel = 1 | 2 | 3
 
 export interface CatalogClient {
   id: string
@@ -49,6 +49,7 @@ export interface CatalogClient {
   payrolls: number // starting payroll count
   complexity: number // tenths: 10 = 1.0
   deadline: number // pay-day week (2..4): payrolls must be delivered by the end of it
+  minLevel?: OfficeLevel // only offered to offices of this level or bigger (default 1)
 }
 
 export const CLIENT_CATALOG: readonly CatalogClient[] = [
@@ -64,12 +65,18 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'lale-eczanesi', name: 'Lale Eczanesi', sector: 'Eczane', payrolls: 12, complexity: 12, deadline: 4 },
   { id: 'mor-dershane', name: 'Mor Dershane', sector: 'Dershane', payrolls: 14, complexity: 11, deadline: 3 },
   { id: 'kuzey-market', name: 'Kuzey Market', sector: 'Market', payrolls: 18, complexity: 10, deadline: 4 },
+  { id: 'atlas-tekstil', name: 'Atlas Tekstil', sector: 'Tekstil atölyesi', payrolls: 22, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'yildirim-lojistik', name: 'Yıldırım Lojistik', sector: 'Lojistik', payrolls: 24, complexity: 12, deadline: 4, minLevel: 3 },
+  { id: 'bogaz-otel', name: 'Boğaz Otel', sector: 'Otel', payrolls: 26, complexity: 11, deadline: 3, minLevel: 3 },
+  { id: 'demir-celik', name: 'Demir Çelik Sanayi', sector: 'Fabrika', payrolls: 30, complexity: 10, deadline: 4, minLevel: 3 },
 ]
 
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
-export const SEATS: Record<1 | 2, number> = { 1: 0, 2: 2 } // employees each office can seat
+export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4 } // employees each office can seat
+export const DESKS: Record<OfficeLevel, number> = { 1: 0, 2: 1, 3: 2 } // employee desks; more people than desks share (x0.95 each)
+export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis' }
 export const HOT_DESK_PERCENT = 95
 export const FATIGUE_LOAD_PERCENT = 85
 export const FATIGUE_LOSS_PERCENT = 15
@@ -79,11 +86,23 @@ export const LATE_DISCOUNT_PERCENT = 25
 export const OFFERS_PER_MONTH = 3
 export const MAX_HISTORY = 12
 
-export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000 }
-export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9 }
-export const UPGRADE_MIN_CLIENTS = 5
-export const UPGRADE_MIN_CASH = 2_500_000
-export const MOVE_COST = 600_000
+export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000 }
+export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9, 3: 12 }
+
+export interface UpgradeSpec {
+  clients: number // minimum client count
+  cash: number // minimum cash
+  cost: number // one-off moving cost
+  reputation: number // minimum reputation
+}
+/** What it takes to move into office level N. */
+export const UPGRADES: Record<2 | 3, UpgradeSpec> = {
+  2: { clients: 5, cash: 2_500_000, cost: 600_000, reputation: 0 },
+  3: { clients: 8, cash: 8_000_000, cost: 2_500_000, reputation: 50 },
+}
+export const UPGRADE_MIN_CLIENTS = UPGRADES[2].clients
+export const UPGRADE_MIN_CASH = UPGRADES[2].cash
+export const MOVE_COST = UPGRADES[2].cost
 export const ERROR_PENALTY_PERCENT = 25
 export const FOUNDER_LIVING = 110_000 // kuruş per month in the portfolio loop (the guided month uses 450 TL)
 
@@ -237,12 +256,12 @@ export function newClient(entry: CatalogClient): PortfolioClient {
 
 // ---------------------------------------------------------- load and capacity
 /** Capacity of one employee: a second hire shares the desk and loses 5%. */
-export function employeeCapacity(portfolio: Pick<Portfolio, 'employees'>, employee: Employee): number {
-  return portfolio.employees.length >= 2 ? Math.floor((employee.capacity * HOT_DESK_PERCENT) / 100) : employee.capacity
+export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'level'>, employee: Employee): number {
+  return portfolio.employees.length > DESKS[portfolio.level] ? Math.floor((employee.capacity * HOT_DESK_PERCENT) / 100) : employee.capacity
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
   return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + portfolio.capBonus + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
@@ -293,7 +312,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'clients' | 'history' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -306,7 +325,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'clients'
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -337,7 +356,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'clients' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -408,10 +427,11 @@ export function offersFor(
   activeIds: readonly string[],
   reputation: number = REPUTATION_MAX,
   perks: readonly PerkId[] = [],
+  level: OfficeLevel = 2,
 ): string[] {
   const rand = mulberry32((seed * 7919 + month * 104_729) >>> 0)
   const pool = CLIENT_CATALOG
-    .filter((entry) => !activeIds.includes(entry.id) && minReputationFor(entry.payrolls) <= reputation)
+    .filter((entry) => !activeIds.includes(entry.id) && minReputationFor(entry.payrolls) <= reputation && (entry.minLevel ?? 1) <= level)
     .map((entry) => entry.id)
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1))
@@ -683,7 +703,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       week: 1,
       priorityId: null,
       clients,
-      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks),
+      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level),
       collected: 0,
       oneOff: 0,
       capBonus: 0,
@@ -699,18 +719,24 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
 
 // ---------------------------------------------------------------- level up
 export interface UpgradeStatus {
+  target: 2 | 3 | null // the office this one can grow into
+  spec: UpgradeSpec | null
   clientsOk: boolean
   cashOk: boolean
   onTimeOk: boolean
+  reputationOk: boolean
   ready: boolean
 }
 
 export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
+  const target = portfolio.level >= 3 ? null : ((portfolio.level + 1) as 2 | 3)
+  const spec = target ? UPGRADES[target] : null
   const last = portfolio.history[portfolio.history.length - 1]
-  const clientsOk = portfolio.clients.length >= UPGRADE_MIN_CLIENTS
-  const cashOk = cash >= UPGRADE_MIN_CASH
+  const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
+  const cashOk = spec !== null && cash >= spec.cash
   const onTimeOk = last !== undefined && last.lines.every((line) => !line.late)
-  return { clientsOk, cashOk, onTimeOk, ready: portfolio.level === 1 && clientsOk && cashOk && onTimeOk }
+  const reputationOk = spec !== null && portfolio.reputation >= spec.reputation
+  return { target, spec, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
 }
 
 // ---------------------------------------------------------------- validation
@@ -738,12 +764,11 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
-  if (value.level !== 1 && value.level !== 2) return bad('Ofis seviyesi geçersiz.')
+  if (value.level !== 1 && value.level !== 2 && value.level !== 3) return bad('Ofis seviyesi geçersiz.')
   const level = value.level
   if (!isInt(value.week) || value.week < 1 || value.week > WEEKS_PER_MONTH) return bad('Hafta bilgisi geçersiz.')
-  if (!Array.isArray(value.employees) || value.employees.length > MAX_EMPLOYEES) return bad('Ekip bilgisi geçersiz.')
-  if (value.employees.length > 0 && level !== 2) return bad('Çalışan yalnızca 2. seviye ofiste çalışabilir.')
-  const people = new Set<string>()
+  if (!Array.isArray(value.employees) || value.employees.length > SEATS[value.level]) return bad('Ekip bilgisi geçersiz.')
+    const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
     if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'tenure', 'trainings'] : ['id', 'name', 'archetype', 'capacity', 'salary'])) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
@@ -928,7 +953,7 @@ export function lacksEventFields(value: unknown): boolean {
 
 export function upgradeEventFields(value: Record<string, unknown>, month: number, cash: number): Record<string, unknown> {
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
-  const level = value.level === 2 ? 2 : 1
+  const level = value.level === 2 || value.level === 3 ? value.level : 1
   const clientCount = Array.isArray(value.clients) ? value.clients.length : 0
   const history = Array.isArray(value.history)
     ? (value.history as Record<string, unknown>[]).map((report) => ({

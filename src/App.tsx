@@ -9,6 +9,7 @@ import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
+import { OFFICE_NAMES } from './portfolio'
 import {
   COMPANY_NAME_MAX,
   FOUNDER_NAME_MAX,
@@ -89,7 +90,7 @@ export default function App() {
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
   const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
-  const [movedIn, setMovedIn] = useState(false)
+  const [movedIn, setMovedIn] = useState<0 | 2 | 3>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
@@ -123,7 +124,7 @@ export default function App() {
 
   useEffect(() => {
     const level = state.portfolio?.level ?? 1
-    if (level === 2 && lastLevel.current === 1) setMovedIn(true)
+    if (level > lastLevel.current && (level === 2 || level === 3)) setMovedIn(level)
     lastLevel.current = level
   }, [state.portfolio?.level])
 
@@ -337,13 +338,15 @@ export default function App() {
       )}
 
       {movedIn && (
-        <div className="sheet-backdrop" onClick={() => setMovedIn(false)}>
+        <div className="sheet-backdrop" onClick={() => setMovedIn(0)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Yeni ofis" onClick={(event) => event.stopPropagation()}>
-            <div className="sheet-head"><h2>Yeni ofis</h2></div>
+            <div className="sheet-head"><h2>{OFFICE_NAMES[movedIn]}</h2></div>
             <div className="sheet-body">
               <section className="sheet-section">
-                <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
-                <button type="button" onClick={() => { setMovedIn(false); setTab('office') }}>Tamam</button>
+                {movedIn === 2
+                  ? <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
+                  : <p><strong>Tekin Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>}
+                <button type="button" onClick={() => { setMovedIn(0); setTab('office') }}>Tamam</button>
               </section>
             </div>
           </div>

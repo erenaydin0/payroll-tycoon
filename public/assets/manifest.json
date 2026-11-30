@@ -1,8 +1,8 @@
 {
   "source": {
     "method": "Procedurally drawn pixel art (tools/pixel/generate_assets.py), original work, no external assets",
-    "date": "2026-11-30",
-    "style": "2:1 isometric pixel art; level 1: 240x160 canvas, level 2 (PT_PIX_S2_*): 280x190 canvas; the game crops both to 4:3"
+    "date": "2026-12-01",
+    "style": "2:1 isometric pixel art; level 1 (garage): 240x160, level 2 (PT_PIX_S2_*): 280x190, level 3 (PT_PIX_S3_*): 320x200; the game crops each to 4:3"
   },
   "assets": [
     {
@@ -418,6 +418,230 @@
       "dimensions": {
         "width": 280,
         "height": 190
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Blink_1_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Blink_2_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Blink_3_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Cabinet_Plant_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Chair_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Desk_Basic_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_1a_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_1b_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_2a_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_2b_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_3a_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Hands_3b_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_f1_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_f2_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_f3_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_m1_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_m2_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Head_m3_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_PaperStack_1_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_PaperStack_2_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_PaperStack_3_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_PaperStack_4_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_PaperStack_5_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Room_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Tekin_a_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Tekin_b_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Torso_f_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Torso_m_v001.png",
+      "dimensions": {
+        "width": 320,
+        "height": 200
       },
       "version": "v001"
     },

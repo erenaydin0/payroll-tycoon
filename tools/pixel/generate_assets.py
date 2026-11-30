@@ -6,6 +6,7 @@ Set PREVIEW=/path/preview.png to also write a 4x composite preview.
 All layers share one canvas size so the game stacks them with inset:0.
 """
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -27,8 +28,10 @@ def use_scene(level):
     LEVEL = level
     if level == 1:
         W, H, BX, BY, U, V = 240, 160, 110, 62, 5.0, 4.0
-    else:
+    elif level == 2:
         W, H, BX, BY, U, V = 280, 190, 130, 54, 6.0, 5.0
+    else:
+        W, H, BX, BY, U, V = 320, 200, 120, 46, 9.0, 5.0
     FOUNDER_X, FOUNDER_Y = 125 + (BX - 110), 52 + (BY - 62)
     HEAD_X, HEAD_Y = FOUNDER_X - 8, FOUNDER_Y + 7
     SHOULDER_L = (FOUNDER_X - 11, FOUNDER_Y + 27)
@@ -94,12 +97,26 @@ def lighten_poly(cv, pts3, amount):
 
 
 # --------------------------------------------------------------------------- room
-def room():
-    cv = Canvas(W, H)
-    # floor slab sides
-    quad(cv, [(0, V, 0), (U, V, 0), (U, V, -THICK), (0, V, -THICK)], C['wood_d'], C['wood_dd'])
-    quad(cv, [(U, 0, 0), (U, V, 0), (U, V, -THICK), (U, 0, -THICK)], C['wood_dd'], C['wood_dd'])
-    # planks (run along u)
+EXTRA = {k: hexc(v) for k, v in {
+    'conc': '#a9afb3', 'conc_d': '#8c9296', 'conc_dd': '#6f757a', 'conc_l': '#c0c5c8',
+    'dingy_l': '#a9b4ba', 'dingy_ld': '#8e9aa1', 'dingy_r': '#c9c2b2', 'dingy_rd': '#aaa292',
+    'crate': '#c19a6b', 'crate_d': '#a37c4f', 'crate_dd': '#85623b', 'rust': '#a5593f',
+    'dry': '#b9a35a', 'dry_d': '#8c7a3c', 'bar': '#59636b',
+    'carpet': '#6a7b90', 'carpet_d': '#5a6b80', 'carpet_l': '#7c8da2', 'glass_b': '#b9dde6', 'glass_l': '#d9eef2',
+    'mint': '#9ccfc2', 'steel': '#aab7c1', 'steel_d': '#8997a3', 'paper': '#f7f4ec',
+}.items()}
+C.update(EXTRA)
+
+
+def speckle(cv, pts3, color, density, rnd):
+    m = mask_of(pts3)
+    for y in range(H):
+        for x in range(W):
+            if m.px[y][x][3] and cv.px[y][x][3] and rnd.random() < density:
+                cv.px[y][x] = color
+
+
+def floor_wood(cv):
     n = int(V * 2)
     for k in range(n):
         tone = C['wood'] if k % 2 == 0 else shade(C['wood'], 0.96)
@@ -112,53 +129,55 @@ def room():
             cv.line(P(u, k / 2), P(u, (k + 1) / 2), C['wood_m'])
             u += 1.5
     quad(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], None, C['wood_dd'])
-    # window light on the floor
-    lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14)
-    # rug
-    ru1, rv1 = (3.75, 3.25) if LEVEL == 1 else (6.0 - 0.3, 3.55)
-    quad(cv, [(0.75, 0.55, 0), (ru1, 0.55, 0), (ru1, rv1, 0), (0.75, rv1, 0)], C['teal'], C['teal_d'])
-    quad(cv, [(0.95, 0.75, 0), (ru1 - .2, 0.75, 0), (ru1 - .2, rv1 - .2, 0), (0.95, rv1 - .2, 0)], None, C['teal_l'])
-    # soft shadows (light from top-left, falls to lower right)
-    darken_poly(cv, [(1.1, 1.75, 0), (3.6, 1.75, 0), (3.6, 3.15, 0), (1.1, 3.15, 0)], 0.80)    # desk
-    darken_poly(cv, [(1.7, 0.8, 0), (2.7, 0.8, 0), (2.7, 1.7, 0), (1.7, 1.7, 0)], 0.84)        # chair
-    if LEVEL == 1:
-        darken_poly(cv, [(3.45, 0.05, 0), (4.8, 0.05, 0), (4.8, 1.25, 0), (3.45, 1.25, 0)], 0.82)  # cabinet
-    else:
-        darken_poly(cv, [(4.95, 0.05, 0), (6.0, 0.05, 0), (6.0, 1.25, 0), (4.95, 1.25, 0)], 0.82)  # cabinet
-        d = EMP_DU
-        darken_poly(cv, [(1.1 + d, 1.75, 0), (3.6 + d, 1.75, 0), (3.6 + d, 3.15, 0), (1.1 + d, 3.15, 0)], 0.80)  # employee desk
-        darken_poly(cv, [(1.7 + d, 0.8, 0), (2.7 + d, 0.8, 0), (2.7 + d, 1.7, 0), (1.7 + d, 1.7, 0)], 0.84)      # employee chair
 
-    # ---- left wall (plane u = 0), faces +u
-    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, WALL), (0, 0, WALL)], C['frost'])
-    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, 4), (0, 0, 4)], C['frost_d'])
-    cv.line(P(0, 0, 4), P(0, V, 4), C['frost_dd'])
-    for v in (1.0, 2.0, 3.0):
-        cv.line(P(0, v, 5), P(0, v, WALL - 3), shade(C['frost'], 0.975))
-    # ---- right wall (plane v = 0), faces +v
-    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, WALL), (0, 0, WALL)], C['cream'])
-    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, 4), (0, 0, 4)], C['cream_d'])
-    cv.line(P(0, 0, 4), P(U, 0, 4), C['cream_dd'])
-    for u in (1.0, 2.0, 3.0, 4.0):
-        cv.line(P(u, 0, 5), P(u, 0, WALL - 3), shade(C['cream'], 0.985))
 
-    # window on left wall
+def floor_concrete(cv, rnd):
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], C['conc'], C['conc_dd'])
+    for k in range(1, int(U)):
+        cv.line(P(k, 0), P(k, V), C['conc_d'])
+    for k in range(1, int(V)):
+        cv.line(P(0, k), P(U, k), C['conc_d'])
+    speckle(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], C['conc_d'], 0.05, rnd)
+    speckle(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], C['conc_l'], 0.03, rnd)
+    # oil stain and a crack
+    quad(cv, [(3.0, 2.6, 0), (3.8, 2.4, 0), (4.2, 3.0, 0), (3.5, 3.4, 0)], C['conc_dd'])
+    cv.line(P(0.6, 3.6), P(1.2, 3.2), C['conc_dd'])
+    cv.line(P(1.2, 3.2), P(1.1, 2.7), C['conc_dd'])
+    cv.line(P(1.1, 2.7), P(1.7, 2.4), C['conc_dd'])
+    # a worn doormat in front of the shutter
+    quad(cv, [(1.0, 3.35, 0), (2.1, 3.35, 0), (2.1, 3.85, 0), (1.0, 3.85, 0)], C['rust'], C['crate_dd'])
+
+
+def floor_carpet(cv, rnd):
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], C['carpet'])
+    for iu in range(int(U)):
+        for iv in range(int(V)):
+            if (iu + iv) % 2:
+                quad(cv, [(iu, iv, 0), (iu + 1, iv, 0), (iu + 1, iv + 1, 0), (iu, iv + 1, 0)], C['carpet_d'])
+    speckle(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], C['carpet_l'], 0.04, rnd)
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], None, C['navy'])
+    # meeting-area rug
+    quad(cv, [(1.0, 3.1, 0), (4.0, 3.1, 0), (4.0, 4.7, 0), (1.0, 4.7, 0)], C['teal'], C['teal_d'])
+    quad(cv, [(1.15, 3.25, 0), (3.85, 3.25, 0), (3.85, 4.55, 0), (1.15, 4.55, 0)], None, C['teal_l'])
+
+
+def left_window_l2(cv):
     v0, v1, z0, z1 = 0.9, 2.6, 17, 37
     quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['cream'], C['cream_dd'])
     quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
     quad(cv, [(0, v0, z1 - 6), (0, v1, z1 - 6), (0, v1, z1), (0, v0, z1)], C['sky_l'])
     for (a, b, h) in ((0.95, 1.25, 11), (1.3, 1.7, 15), (1.75, 2.05, 9), (2.1, 2.55, 13)):
         quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
-    # a cloud and a sun glint keep the sky from looking empty
     for (cu, cz, cw) in ((1.0, z1 - 9, 3), (1.12, z1 - 10, 5), (1.2, z1 - 11, 2)):
         x, y = P(0, cu, cz)
         cv.rect(x, y, cw, 1, C['white'])
-    cv.line(P(0, (v0 + v1) / 2, z0), P(0, (v0 + v1) / 2, z1), C['cream'])  # single mullion
-    quad(cv, [(0, v0 + .04, z1 - 4), (0, v1 - .04, z1 - 4), (0, v1 - .04, z1), (0, v0 + .04, z1)], C['cream_d'])  # rolled blind
+    cv.line(P(0, (v0 + v1) / 2, z0), P(0, (v0 + v1) / 2, z1), C['cream'])
+    quad(cv, [(0, v0 + .04, z1 - 4), (0, v1 - .04, z1 - 4), (0, v1 - .04, z1), (0, v0 + .04, z1)], C['cream_d'])
     cv.line(P(0, v0 + .04, z1 - 4), P(0, v1 - .04, z1 - 4), C['cream_dd'])
-    box(cv, -0.2, 0.05, v0 - .2, v1 + .2, z0 - 5, z0 - 2, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])  # sill
+    box(cv, -0.2, 0.05, v0 - .2, v1 + .2, z0 - 5, z0 - 2, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
 
-    # door on left wall
+
+def door_left(cv, tone=None):
     dv0, dv1, dz = V - 0.95, V - 0.15, 32
     quad(cv, [(0, dv0 - .1, 0), (0, dv1 + .1, 0), (0, dv1 + .1, dz + 3), (0, dv0 - .1, dz + 3)], C['navy'], C['ink'])
     quad(cv, [(0, dv0, 0), (0, dv1, 0), (0, dv1, dz), (0, dv0, dz)], C['slate'], C['slate_d'])
@@ -167,25 +186,150 @@ def room():
     cv.set(*P(0, dv0 + .18, 14), C['cream'])
     cv.set(*P(0, dv0 + .18, 13), C['cream_dd'])
 
-    # poster on right wall
-    u0, u1, z0, z1 = 1.0, 2.1, 20, 33
-    quad(cv, [(u0 - .08, 0, z0 - 1), (u1 + .08, 0, z0 - 1), (u1 + .08, 0, z1 + 1), (u0 - .08, 0, z1 + 1)], C['navy'], C['ink'])
-    quad(cv, [(u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1)], C['cream'])
-    quad(cv, [(u0 + .1, 0, z0 + 2), (u0 + .55, 0, z0 + 2), (u0 + .55, 0, z0 + 8), (u0 + .1, 0, z0 + 8)], C['teal'])
-    quad(cv, [(u0 + .6, 0, z0 + 2), (u1 - .1, 0, z0 + 2), (u1 - .1, 0, z0 + 6), (u0 + .6, 0, z0 + 6)], C['coral'])
-    quad(cv, [(u0 + .1, 0, z0 + 9), (u1 - .1, 0, z0 + 9), (u1 - .1, 0, z0 + 11), (u0 + .1, 0, z0 + 11)], C['slate'])
 
+def room():
+    cv = Canvas(W, H)
+    rnd = random.Random(LEVEL * 101)
+    # floor slab sides
+    side_l, side_r, side_o = (C['conc_d'], C['conc_dd'], C['conc_dd']) if LEVEL == 1 else \
+        (C['navy'], C['ink'], C['ink']) if LEVEL == 3 else (C['wood_d'], C['wood_dd'], C['wood_dd'])
+    quad(cv, [(0, V, 0), (U, V, 0), (U, V, -THICK), (0, V, -THICK)], side_l, side_o)
+    quad(cv, [(U, 0, 0), (U, V, 0), (U, V, -THICK), (U, 0, -THICK)], side_r, side_o)
+    if LEVEL == 1:
+        floor_concrete(cv, rnd)
+    elif LEVEL == 2:
+        floor_wood(cv)
+    else:
+        floor_carpet(cv, rnd)
+    # window light on the floor
+    lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14 if LEVEL != 3 else 10)
     if LEVEL == 2:
-        # a shelf with books and a wall clock on the right wall
+        quad(cv, [(0.75, 0.55, 0), (5.7, 0.55, 0), (5.7, 3.55, 0), (0.75, 3.55, 0)], C['teal'], C['teal_d'])
+        quad(cv, [(0.95, 0.75, 0), (5.5, 0.75, 0), (5.5, 3.35, 0), (0.95, 3.35, 0)], None, C['teal_l'])
+    # soft shadows (light from top-left, falls to lower right)
+    def work_shadows(d):
+        darken_poly(cv, [(1.1 + d, 1.75, 0), (3.6 + d, 1.75, 0), (3.6 + d, 3.15, 0), (1.1 + d, 3.15, 0)], 0.80)
+        darken_poly(cv, [(1.7 + d, 0.8, 0), (2.7 + d, 0.8, 0), (2.7 + d, 1.7, 0), (1.7 + d, 1.7, 0)], 0.84)
+    work_shadows(0)
+    if LEVEL == 1:
+        darken_poly(cv, [(3.45, 0.05, 0), (4.8, 0.05, 0), (4.8, 1.25, 0), (3.45, 1.25, 0)], 0.82)
+    elif LEVEL == 2:
+        darken_poly(cv, [(4.95, 0.05, 0), (6.0, 0.05, 0), (6.0, 1.25, 0), (4.95, 1.25, 0)], 0.82)
+        work_shadows(EMP_DU)
+    else:
+        work_shadows(EMP_DU)
+        work_shadows(2 * EMP_DU)
+        darken_poly(cv, [(7.8, 0.05, 0), (9.0, 0.05, 0), (9.0, 1.25, 0), (7.8, 1.25, 0)], 0.82)
+
+    # ---- walls
+    wl, wl_d, wl_dd = (C['dingy_l'], C['dingy_ld'], C['conc_dd']) if LEVEL == 1 else (C['frost'], C['frost_d'], C['frost_dd'])
+    wr, wr_d, wr_dd = (C['dingy_r'], C['dingy_rd'], C['conc_dd']) if LEVEL == 1 else (C['cream'], C['cream_d'], C['cream_dd'])
+    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, WALL), (0, 0, WALL)], wl)
+    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, 4), (0, 0, 4)], wl_d)
+    cv.line(P(0, 0, 4), P(0, V, 4), wl_dd)
+    for v in range(1, int(V)):
+        cv.line(P(0, v, 5), P(0, v, WALL - 3), shade(wl, 0.975))
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, WALL), (0, 0, WALL)], wr)
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, 4), (0, 0, 4)], wr_d)
+    cv.line(P(0, 0, 4), P(U, 0, 4), wr_dd)
+    for u in range(1, int(U)):
+        cv.line(P(u, 0, 5), P(u, 0, WALL - 3), shade(wr, 0.985))
+
+    if LEVEL == 1:
+        # damp stains and peeling paint
+        for (u0, u1, z0, z1, f) in ((0.2, 1.0, 22, 40, 0.93), (2.6, 3.4, 30, 42, 0.92), (4.1, 4.9, 10, 22, 0.94)):
+            darken_poly(cv, [(u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1)], f)
+        for (v0, v1, z0, z1, f) in ((0.3, 1.0, 26, 42, 0.93), (3.2, 4.0, 6, 18, 0.94)):
+            darken_poly(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], f)
+        # small barred window on the left wall
+        v0, v1, z0, z1 = 1.3, 2.3, 20, 33
+        quad(cv, [(0, v0 - .1, z0 - 2), (0, v1 + .1, z0 - 2), (0, v1 + .1, z1 + 2), (0, v0 - .1, z1 + 2)], C['conc_dd'], C['ink'])
+        quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], hexc('#b9c6c9'), C['bar'])
+        for vv in (1.55, 1.8, 2.05):
+            cv.line(P(0, vv, z0), P(0, vv, z1), C['bar'])
+        cv.line(P(0, v0, z0 + 4), P(0, v1, z0 + 8), C['conc_l'])   # crack
+        # fuse box and a taped notice
+        quad(cv, [(0, 3.1, 14), (0, 3.7, 14), (0, 3.7, 26), (0, 3.1, 26)], C['steel_d'], C['ink'])
+        quad(cv, [(0, 3.2, 21), (0, 3.6, 21), (0, 3.6, 24), (0, 3.2, 24)], C['coral'])
+        quad(cv, [(0, 3.2, 16), (0, 3.6, 16), (0, 3.6, 19), (0, 3.2, 19)], C['conc_l'])
+        quad(cv, [(0, 2.55, 22), (0, 3.0, 22), (0, 3.0, 31), (0, 2.55, 31)], C['paper'], C['conc_dd'])
+        for zz in (24, 26, 28):
+            cv.line(P(0, 2.6, zz), P(0, 2.95, zz), C['conc_d'])
+        # roll-up shutter is the entrance (right wall)
+        quad(cv, [(2.35, 0, 0), (4.95, 0, 0), (4.95, 0, 32), (2.35, 0, 32)], C['steel'], C['ink'])
+        for zz in range(2, 31, 3):
+            cv.line(P(2.4, 0, zz), P(4.9, 0, zz), C['steel_d'])
+        quad(cv, [(2.35, 0, 32), (4.95, 0, 32), (4.95, 0, 36), (2.35, 0, 36)], C['conc_dd'], C['ink'])
+        quad(cv, [(3.4, 0, 0), (3.6, 0, 0), (3.6, 0, 3), (3.4, 0, 3)], C['rust'])
+        # right wall: a faded calendar, a single hanging bulb and tangled cable
+        quad(cv, [(0.7, 0, 22), (1.35, 0, 22), (1.35, 0, 32), (0.7, 0, 32)], C['paper'], C['conc_dd'])
+        quad(cv, [(0.7, 0, 28), (1.35, 0, 28), (1.35, 0, 32), (0.7, 0, 32)], C['rust'])
+        cv.line(P(1.7, 0, 38), P(1.7, 0, 30), C['ink'])
+        bx, by = P(1.7, 0, 29)
+        cv.rect(bx - 1, by - 1, 3, 3, hexc('#ffe9a0'))
+        cv.line(P(0.2, 0, 4), P(0.5, 0, 9), C['ink'])
+        cv.line(P(0.5, 0, 9), P(0.9, 0, 6), C['ink'])
+    elif LEVEL == 2:
+        left_window_l2(cv)
+        door_left(cv)
+        u0, u1, z0, z1 = 1.0, 2.1, 20, 33
+        quad(cv, [(u0 - .08, 0, z0 - 1), (u1 + .08, 0, z0 - 1), (u1 + .08, 0, z1 + 1), (u0 - .08, 0, z1 + 1)], C['navy'], C['ink'])
+        quad(cv, [(u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1)], C['cream'])
+        quad(cv, [(u0 + .1, 0, z0 + 2), (u0 + .55, 0, z0 + 2), (u0 + .55, 0, z0 + 8), (u0 + .1, 0, z0 + 8)], C['teal'])
+        quad(cv, [(u0 + .6, 0, z0 + 2), (u1 - .1, 0, z0 + 2), (u1 - .1, 0, z0 + 6), (u0 + .6, 0, z0 + 6)], C['coral'])
+        quad(cv, [(u0 + .1, 0, z0 + 9), (u1 - .1, 0, z0 + 9), (u1 - .1, 0, z0 + 11), (u0 + .1, 0, z0 + 11)], C['slate'])
         box(cv, 3.45, 4.8, 0.0, 0.32, 24, 26, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
-        for k, (ua, ub, hh, col) in enumerate(((3.55, 3.77, 8, 'coral'), (3.81, 4.01, 10, 'teal'), (4.05, 4.27, 7, 'sage'),
-                                               (4.31, 4.53, 9, 'slate'), (4.57, 4.75, 6, 'coral_d'))):
+        for (ua, ub, hh, col) in ((3.55, 3.77, 8, 'coral'), (3.81, 4.01, 10, 'teal'), (4.05, 4.27, 7, 'sage'),
+                                  (4.31, 4.53, 9, 'slate'), (4.57, 4.75, 6, 'coral_d')):
             quad(cv, [(ua, 0.0, 26), (ub, 0.0, 26), (ub, 0.0, 26 + hh), (ua, 0.0, 26 + hh)], C[col], C['ink'])
         cx_, cy_ = P(2.8, 0.0, 34)
         cv.rect(cx_ - 4, cy_ - 4, 9, 9, C['ink'])
         cv.rect(cx_ - 3, cy_ - 3, 7, 7, C['cream'])
         cv.line((cx_, cy_), (cx_, cy_ - 2), C['ink'])
         cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
+    else:
+        # glass curtain wall with a skyline (left wall)
+        v0, v1, z0, z1 = 0.35, 3.75, 9, 39
+        quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['steel'], C['navy'])
+        quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
+        quad(cv, [(0, v0, z1 - 10), (0, v1, z1 - 10), (0, v1, z1), (0, v0, z1)], C['sky_l'])
+        towers = ((0.4, 0.8, 17), (0.85, 1.35, 24), (1.4, 1.75, 13), (1.8, 2.4, 21), (2.45, 2.75, 15), (2.8, 3.3, 26), (3.35, 3.7, 17))
+        for (a, b, h) in towers:
+            quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
+            for zz in range(z0 + 3, z0 + h - 1, 4):
+                cv.set(*P(0, (a + b) / 2, zz), C['glass'])
+        for mv in (1.5, 2.65):
+            cv.line(P(0, mv, z0), P(0, mv, z1), C['steel'])
+        cv.line(P(0, v0, 24), P(0, v1, 24), C['steel'])
+        # glass door at the far end of the left wall
+        door_left(cv)
+        # right wall: brand panel, whiteboard chart, clock, framed certificates
+        quad(cv, [(0.9, 0, 21), (3.0, 0, 21), (3.0, 0, 36), (0.9, 0, 36)], C['navy'], C['ink'])
+        quad(cv, [(1.1, 0, 24), (2.8, 0, 24), (2.8, 0, 28), (1.1, 0, 28)], C['teal'])
+        quad(cv, [(1.1, 0, 29), (2.2, 0, 29), (2.2, 0, 31), (1.1, 0, 31)], C['coral'])
+        quad(cv, [(1.1, 0, 32), (2.5, 0, 32), (2.5, 0, 33), (1.1, 0, 33)], C['cream'])
+        quad(cv, [(3.6, 0, 20), (5.7, 0, 20), (5.7, 0, 35), (3.6, 0, 35)], C['white'], C['steel_d'])
+        pts = [(3.8, 0, 24), (4.3, 0, 27), (4.7, 0, 26), (5.1, 0, 31), (5.5, 0, 30)]
+        for i in range(len(pts) - 1):
+            cv.line(P(*pts[i]), P(*pts[i + 1]), C['coral_d'])
+        for uu in (3.85, 4.35, 4.85, 5.35):
+            quad(cv, [(uu, 0, 21), (uu + .2, 0, 21), (uu + .2, 0, 22 + int(uu * 2) % 6), (uu, 0, 22 + int(uu * 2) % 6)], C['teal'])
+        cx_, cy_ = P(6.4, 0.0, 33)
+        cv.rect(cx_ - 4, cy_ - 4, 9, 9, C['ink'])
+        cv.rect(cx_ - 3, cy_ - 3, 7, 7, C['cream'])
+        cv.line((cx_, cy_), (cx_, cy_ - 2), C['ink'])
+        cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
+        for uu in (6.9, 7.4):
+            quad(cv, [(uu, 0, 22), (uu + .4, 0, 22), (uu + .4, 0, 30), (uu, 0, 30)], C['paper'], C['navy'])
+            quad(cv, [(uu + .08, 0, 25), (uu + .32, 0, 25), (uu + .32, 0, 28), (uu + .08, 0, 28)], C['coral'] if uu < 7 else C['teal'])
+        # meeting table with four chairs, drawn into the room so it stays behind the people
+        box(cv, 1.5, 3.4, 3.35, 4.35, 0, 9, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
+        for (cu, cv_) in ((1.6, 2.85), (2.45, 2.85), (1.6, 4.45), (2.45, 4.45)):
+            box(cv, cu, cu + .5, cv_, cv_ + .45, 0, 7, C['coral'], C['coral'], C['coral_d'], C['ink'])
+        # water cooler / coffee corner by the right wall
+        box(cv, 5.6, 6.3, 0.05, 0.6, 0, 14, C['steel'], C['steel'], C['steel_d'], C['ink'])
+        quad(cv, [(5.7, 0.62, 8), (6.2, 0.62, 8), (6.2, 0.62, 12), (5.7, 0.62, 12)], C['ink'])
+        box(cv, 5.8, 6.1, 0.15, 0.45, 14, 24, C['glass_b'], C['glass_l'], C['glass_b'], C['steel_d'])
 
     # wall rims and ends (drawn last so they sit on top)
     t = 0.28
@@ -193,14 +337,43 @@ def room():
     quad(cv, [(U, -t, 0), (U, 0, 0), (U, 0, WALL), (U, -t, WALL)], C['slate_d'], C['ink'])
     quad(cv, [(0, 0, WALL), (0, V, WALL), (-t, V, WALL), (-t, -t, WALL)], C['slate_l'], C['ink'])
     quad(cv, [(0, 0, WALL), (U, 0, WALL), (U, -t, WALL), (-t, -t, WALL)], C['slate_l'], C['ink'])
-    cv.line(P(0, 0, 0), P(0, 0, WALL), C['frost_dd'])
+    cv.line(P(0, 0, 0), P(0, 0, WALL), wl_dd)
     return cv
 
 
 # --------------------------------------------------------------------------- cabinet + plant
+LEAF = [
+    ".....L..g...L.....",
+    "..L..gL.gG..gL..L.",
+    ".gL.gggggGg.ggG.g.",
+    "gggGgggLgggGgggGgg",
+    ".GgggGggggggGgggG.",
+    "..GggggGgggggGggG.",
+    "...GGgggggGgggGG..",
+    ".....GGggGGGgGG...",
+]
+
+
 def cabinet():
     cv = Canvas(W, H)
-    shift = 0.0 if LEVEL == 1 else 1.45
+    if LEVEL == 1:
+        # cardboard boxes, a dried-out plant in a cracked pot
+        box(cv, 3.45, 4.55, 0.06, 1.0, 0, 15, C['crate'], C['crate'], C['crate_d'], C['ink'])
+        quad(cv, [(3.45, 1.0, 6), (4.55, 1.0, 6), (4.55, 1.0, 7), (3.45, 1.0, 7)], C['crate_dd'])
+        box(cv, 3.6, 4.35, 0.15, 0.85, 15, 22, C['crate'], C['crate'], C['crate_d'], C['ink'])
+        box(cv, 4.6, 5.0, 0.2, 0.9, 0, 9, C['crate_d'], C['crate_d'], C['crate_dd'], C['ink'])
+        pot_x, pot_y = P(4.82, 0.55, 9)
+        cv.rect(pot_x - 3, pot_y - 3, 7, 4, C['pot_d'])
+        dry = [
+            "..d..d..",
+            ".dD.dD.d",
+            "d.dDdD.d",
+            ".dDdDdD.",
+            "..dDdD..",
+        ]
+        cv.sprite(pot_x - 4, pot_y - 8, dry, {'d': C['dry'], 'D': C['dry_d']})
+        return cv
+    shift = 1.45 if LEVEL == 2 else 4.3
     u0, u1, v0, v1, h = 3.5 + shift, 4.6 + shift, 0.06, 0.92, 30
     box(cv, u0, u1, v0, v1, 0, h, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
     for k in range(3):
@@ -208,20 +381,15 @@ def cabinet():
         quad(cv, [(u0 + .08, v1, z0), (u1 - .08, v1, z0), (u1 - .08, v1, z1), (u0 + .08, v1, z1)], None, C['slate_d'])
         mid = (u0 + u1) / 2
         quad(cv, [(mid - .12, v1, z1 - 4), (mid + .12, v1, z1 - 4), (mid + .12, v1, z1 - 3), (mid - .12, v1, z1 - 3)], C['cream'])
-    box(cv, 3.9 + shift, 4.22 + shift, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
-    cx, cy = P(4.06 + shift, 0.48, h + 5)
-    leaf = [
-        ".....L..g...L.....",
-        "..L..gL.gG..gL..L.",
-        ".gL.gggggGg.ggG.g.",
-        "gggGgggLgggGgggGgg",
-        ".GgggGggggggGgggG.",
-        "..GggggGgggggGggG.",
-        "...GGgggggGgggGG..",
-        ".....GGggGGGgGG...",
-    ]
-    assert all(len(r) == 18 for r in leaf)
-    cv.sprite(cx - 9, cy - 10, leaf, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
+    box(cv, u0 + .4, u0 + .72, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
+    cx, cy = P(u0 + .56, 0.48, h + 5)
+    cv.sprite(cx - 9, cy - 10, LEAF, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
+    if LEVEL == 3:
+        # a big floor plant in the back corner
+        box(cv, 0.35, 0.85, 0.3, 0.8, 0, 9, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
+        px, py = P(0.6, 0.55, 9)
+        cv.sprite(px - 9, py - 11, LEAF, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
+        cv.sprite(px - 9, py - 17, LEAF, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
     return cv
 
 
@@ -246,8 +414,9 @@ EYE_ROW, EYE_COLS = 6, (5, 6, 9, 10)
 def chair():
     cv = Canvas(W, H)
     cx, top = FOUNDER_X, FOUNDER_Y
-    cv.poly([(cx - 15, top + 13), (cx + 15, top + 13), (cx + 15, top + 36), (cx - 15, top + 36)], C['slate'], C['ink'])
-    cv.rect(cx - 14, top + 14, 28, 2, C['slate_l'])
+    body, rim = {1: (C['conc_dd'], C['conc_d']), 2: (C['slate'], C['slate_l']), 3: (C['coral_d'], C['coral'])}[LEVEL]
+    cv.poly([(cx - 15, top + 13), (cx + 15, top + 13), (cx + 15, top + 36), (cx - 15, top + 36)], body, C['ink'])
+    cv.rect(cx - 14, top + 14, 28, 2, rim)
     return cv
 
 
@@ -342,6 +511,32 @@ def blink(skin):
 def desk():
     cv = Canvas(W, H)
     u0, u1, v0, v1, h = 1.0, 3.25, 1.75, 2.75, 16
+    if LEVEL == 1:
+        # a scarred wooden table with a cardboard drawer and an old CRT screen
+        box(cv, u0, u1, v0, v1, 0, h - 3, C['wood_d'], C['wood_d'], C['wood_dd'], C['ink'])
+        box(cv, u0 - .06, u1 + .06, v0 - .06, v1 + .06, h - 3, h, C['wood_m'], C['wood_m'], C['wood_d'], C['wood_dd'])
+        quad(cv, [(u0 + .3, v1, 2), (u1 - .9, v1, 2), (u1 - .9, v1, h - 6), (u0 + .3, v1, h - 6)], C['crate'], C['ink'])
+        quad(cv, [(u1, v0 + .12, 2), (u1, v1 - .12, 2), (u1, v1 - .12, h - 5), (u1, v0 + .12, h - 5)], None, C['ink'])
+        cv.line(P(u0 + .5, v1, 6), P(u0 + 1.0, v1, 9), C['wood_dd'])
+        box(cv, 1.3, 1.9, 2.0, 2.5, h, h + 7, C['conc_l'], C['conc'], C['conc_dd'], C['ink'])
+        quad(cv, [(1.38, 2.5, h + 2), (1.82, 2.5, h + 2), (1.82, 2.5, h + 6), (1.38, 2.5, h + 6)], C['mint'])
+        box(cv, 2.9, 3.1, 1.95, 2.15, h, h + 4, C['paper'], C['cream_d'], C['cream_dd'], C['cream_dd'])
+        return cv
+    if LEVEL == 3:
+        # clean white desk, slate pedestal, two flat monitors
+        box(cv, u0, u1, v0, v1, 0, h - 3, C['slate_d'], C['slate_d'], C['navy'], C['ink'])
+        box(cv, u0 - .06, u1 + .06, v0 - .06, v1 + .06, h - 3, h, C['white'], C['cream'], C['cream_d'], C['cream_dd'])
+        for k in range(3):
+            z0, z1 = 1 + k * 4, 4 + k * 4
+            quad(cv, [(u1, v0 + .12, z0), (u1, v1 - .12, z0), (u1, v1 - .12, z1), (u1, v0 + .12, z1)], None, C['ink'])
+            mid = (v0 + v1) / 2
+            quad(cv, [(u1, mid - .1, z1 - 2), (u1, mid + .1, z1 - 2), (u1, mid + .1, z1 - 1), (u1, mid - .1, z1 - 1)], C['teal_l'])
+        quad(cv, [(u0 + .45, v1, 1), (u1 - .6, v1, 1), (u1 - .6, v1, h - 5), (u0 + .45, v1, h - 5)], C['navy'], C['ink'])
+        for (a0, a1) in ((1.2, 1.55), (1.62, 1.97)):
+            box(cv, a0, a1, 2.1, 2.45, h, h + 4, C['ink'], C['navy'], C['ink'], C['ink'])
+            quad(cv, [(a0 + .04, 2.1, h + 1), (a1 - .04, 2.1, h + 1), (a1 - .04, 2.1, h + 3), (a0 + .04, 2.1, h + 3)], C['teal_l'])
+        box(cv, 2.9, 3.1, 1.95, 2.15, h, h + 4, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
+        return cv
     box(cv, u0, u1, v0, v1, 0, h - 3, C['slate'], C['slate'], C['slate_d'], C['ink'])
     box(cv, u0 - .06, u1 + .06, v0 - .06, v1 + .06, h - 3, h, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
     for k in range(3):
@@ -473,7 +668,11 @@ def main():
     l2 = build('S2_')
     l2['PT_PIX_S2_Tekin_a_v001.png'] = tekin('a')
     l2['PT_PIX_S2_Tekin_b_v001.png'] = tekin('b')
-    for name, cv in {**l1, **l2}.items():
+    use_scene(3)
+    l3 = build('S3_')
+    l3['PT_PIX_S3_Tekin_a_v001.png'] = tekin('a')
+    l3['PT_PIX_S3_Tekin_b_v001.png'] = tekin('b')
+    for name, cv in {**l1, **l2, **l3}.items():
         cv.save(os.path.join(out, name), scale)
 
     def composite(layers, keys, shifted=()):
@@ -513,6 +712,19 @@ def main():
                 if src.px[y][x][3]:
                     comp.px[y][x] = src.px[y][x]
         comp.save(prev.replace('.png', '_s2.png'), 4)
+        b3 = ['PT_PIX_S3_Room_v001.png', 'PT_PIX_S3_Cabinet_Plant_v001.png', 'PT_PIX_S3_Chair_v001.png',
+              'PT_PIX_S3_Torso_f_v001.png', 'PT_PIX_S3_Head_f2_v001.png', 'PT_PIX_S3_Desk_Basic_v001.png',
+              'PT_PIX_S3_Hands_2b_v001.png', 'PT_PIX_S3_PaperStack_3_v001.png']
+        comp3 = composite(l3, b3)
+        for shift in (50, 100):
+            for key in ['PT_PIX_S3_Chair_v001.png', 'PT_PIX_S3_Torso_m_v001.png', 'PT_PIX_S3_Head_m3_v001.png',
+                        'PT_PIX_S3_Desk_Basic_v001.png', 'PT_PIX_S3_Hands_3a_v001.png', 'PT_PIX_S3_PaperStack_2_v001.png']:
+                src = l3[key]
+                for y in range(len(src.px)):
+                    for x in range(len(src.px[0])):
+                        if src.px[y][x][3] and x + shift < len(comp3.px[0]) and y + shift // 2 < len(comp3.px):
+                            comp3.px[y + shift // 2][x + shift] = src.px[y][x]
+        comp3.save(prev.replace('.png', '_s3.png'), 3)
 
 
 if __name__ == '__main__':

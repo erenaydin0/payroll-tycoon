@@ -8,7 +8,7 @@ type OfficeSceneProps = {
   month?: number
   look?: FounderLook
   companyName?: string
-  level?: 1 | 2
+  level?: 1 | 2 | 3
   employees?: string[] // names of the people on the team (level 2)
 }
 
@@ -76,7 +76,10 @@ export default function OfficeScene({
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
-  const p = level === 2 ? 'S2_' : ''
+  const p = level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
+  // Employees fill the desks first; once there are more people than desks the rest share.
+  const desks = level === 3 ? 2 : level === 2 ? 1 : 0
+  const deskPeople = Array.from({ length: desks }, (_, d) => employees.filter((_, i) => i % desks === d))
 
   return (
     <section
@@ -85,15 +88,15 @@ export default function OfficeScene({
     >
       <div className={`office-scene__stage${completed ? ' is-done' : ''}`}>
         <div className={`office-scene__canvas level-${level}`}>
-          {level === 2 ? img('S2_Room') : img('Room_S1')}
+          {level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
           <Workstation p={p} looks={[look]} papers={paperCount} />
-          {level === 2 && (
-            <div className="office-scene__layer office-scene__second">
-              <Workstation p={p} looks={employees.map(employeeLookFor)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
+          {deskPeople.map((people, d) => (
+            <div key={d} className={`office-scene__layer office-scene__desk-${d + 2}`}>
+              <Workstation p={p} looks={people.map(employeeLookFor)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
             </div>
-          )}
-          {level === 2 && (
+          ))}
+          {level >= 2 && (
             <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
               {img('S2_Tekin_a', 'office-scene__tekin-a')}
               {img('S2_Tekin_b', 'office-scene__tekin-b')}

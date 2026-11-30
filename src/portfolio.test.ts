@@ -291,7 +291,7 @@ describe('office upgrade and hiring', () => {
     expect(moved.portfolio!.level).toBe(2)
     expect(moved.cash).toBe(ready.cash - MOVE_COST)
     expect(validateGameState(moved).ok).toBe(true)
-    expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'ALREADY_UPGRADED' })
+    expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'UPGRADE_NOT_READY' }) // level 3 needs more
 
     const candidate = moved.portfolio!.candidates[0]
     const hired = run(moved, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })

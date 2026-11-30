@@ -4,20 +4,17 @@ import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import Tips from './Tips'
+import UpgradeCard from './UpgradeCard'
 import {
   LATE_DISCOUNT_PERCENT,
-  MOVE_COST,
-  RENT,
-  UPGRADE_MIN_CASH,
-  UPGRADE_MIN_CLIENTS,
   capacityOf,
   catalogEntry,
   efficiencyPercent,
   errorRisk,
   riskBand,
   ERROR_PENALTY_PERCENT,
+  SEATS,
   loadBand,
-  upgradeStatus,
   utilizationPercent,
   weekPlan,
   workloadOf,
@@ -51,12 +48,11 @@ function Plan({ state, dispatch, goClients }: Props) {
   const percent = utilizationPercent(workload, capacity)
   const band = loadBand(percent)
   const firstWeek = pf.week === 1
-  const status = upgradeStatus(pf, state.cash)
   const plan = weekPlan(pf)
   const scale = Math.max(1, ...plan.map((row) => Math.max(row.due, row.budget)))
   const news = firstWeek ? pf.offerIds.length : 0
   const risk = errorRisk(pf)
-  const canHire = firstWeek && pf.level === 2 && pf.employees.length < 2 && pf.candidates.length > 0
+  const canHire = firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
 
   return (
     <>
@@ -111,18 +107,7 @@ function Plan({ state, dispatch, goClients }: Props) {
         })}
       </ul>
 
-      {firstWeek && pf.level === 1 && (
-        <div className="upgrade-card">
-          <strong>2. seviye ofis</strong>
-          <ul className="checklist">
-            <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{UPGRADE_MIN_CLIENTS} müşteri</li>
-            <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash))} / {tl(UPGRADE_MIN_CASH)} kasa</li>
-            <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
-          </ul>
-          <button type="button" className="chip chip-solid" disabled={!status.ready} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın · {tl(MOVE_COST)}</button>
-          <small>Kira {tl(RENT[1])} → {tl(RENT[2])}. Çalışan alabilir, Tekin Abi gelir.</small>
-        </div>
-      )}
+      {firstWeek && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
     </>
   )
 }

@@ -18,6 +18,8 @@
 .office-scene__canvas { position: absolute; }
 .office-scene__canvas.level-1 { left: -10%; top: -8%; width: 120%; height: 106.667%; --breath: -0.625%; }
 .office-scene__canvas.level-2 { left: -8.3333%; top: 0; width: 116.667%; height: 105.556%; --breath: -0.526%; }
+/* Level 3 shows the whole 320x200 canvas content (x 14..302) in a 288x216 window, padded top and bottom with the stage colour. */
+.office-scene__canvas.level-3 { left: -4.8611%; top: 5.0926%; width: 111.111%; height: 92.5926%; --breath: -0.5%; }
 
 .office-scene__layer {
   position: absolute;
@@ -121,9 +123,11 @@
   color: #52647a;
 }
 
-/* Level 2: the second workstation is the founder's set moved 2.5 tiles along u (50 px, 25 px of 280x190). */
-.office-scene__second { transform: translate(17.857%, 13.158%); }
-.office-scene__second .office-scene__breath { animation-delay: -1.4s; }
+/* Extra desks are the founder's set moved 2.5 tiles along u (50 px, 25 px per desk). Level 2: 280x190, level 3: 320x200. */
+.level-2 .office-scene__desk-2 { transform: translate(17.857%, 13.158%); }
+.level-3 .office-scene__desk-2 { transform: translate(15.625%, 12.5%); }
+.level-3 .office-scene__desk-3 { transform: translate(31.25%, 25%); }
+.office-scene__desk-2 .office-scene__breath, .office-scene__desk-3 .office-scene__breath { animation-delay: -1.4s; }
 /* Two people on the shared desk take turns (14 s). */
 .office-scene__shift-a { animation: scene-shift-a 14s step-end infinite; }
 .office-scene__shift-b { animation: scene-shift-b 14s step-end infinite; }
@@ -131,10 +135,10 @@
 .office-scene__breath.office-scene__shift-b { animation: scene-breathe 3.6s step-end infinite, scene-shift-b 14s step-end infinite; }
 @keyframes scene-shift-a { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes scene-shift-b { 0% { visibility: hidden; } 50% { visibility: visible; } }
-.office-scene__second .office-scene__blink { animation-delay: -3.1s; }
-.office-scene__second .office-scene__hands-a,
-.office-scene__second .office-scene__hands-b { animation-delay: -0.9s; }
-.office-scene__second .office-scene__layer { z-index: 1; }
+.office-scene__desk-2 .office-scene__blink, .office-scene__desk-3 .office-scene__blink { animation-delay: -3.1s; }
+.office-scene__desk-2 .office-scene__hands-a, .office-scene__desk-3 .office-scene__hands-a,
+.office-scene__desk-2 .office-scene__hands-b, .office-scene__desk-3 .office-scene__hands-b { animation-delay: -0.9s; }
+.office-scene__desk-2 .office-scene__layer, .office-scene__desk-3 .office-scene__layer { z-index: 1; }
 
 /* Tekin Abi walks from the door along the front of the desks and back with a tea tray (80 px, 40 px). */
 .office-scene__tekin {
@@ -150,6 +154,15 @@
   0%, 8% { transform: translate(0, 0) scaleX(1); }
   38%, 46% { transform: translate(28.571%, 21.053%) scaleX(1); }
   46.01% { transform: translate(28.571%, 21.053%) scaleX(-1); }
+  76%, 84% { transform: translate(0, 0) scaleX(-1); }
+  84.01%, 100% { transform: translate(0, 0) scaleX(1); }
+}
+/* Level 3: a longer round (120 px, 60 px of 320x200), origin at his door position. */
+.level-3 .office-scene__tekin { transform-origin: 13.44% 48.25%; animation-name: scene-tekin-3; }
+@keyframes scene-tekin-3 {
+  0%, 8% { transform: translate(0, 0) scaleX(1); }
+  38%, 46% { transform: translate(37.5%, 30%) scaleX(1); }
+  46.01% { transform: translate(37.5%, 30%) scaleX(-1); }
   76%, 84% { transform: translate(0, 0) scaleX(-1); }
   84.01%, 100% { transform: translate(0, 0) scaleX(1); }
 }
