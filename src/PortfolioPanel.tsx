@@ -1,5 +1,7 @@
 import { formatMoney, type GameAction, type GameState } from './game'
 import { tl } from './format'
+import HelpButton from './HelpButton'
+import { GOAL_REWARD, type PortfolioGoal } from './events'
 import {
   LATE_DISCOUNT_PERCENT,
   MOVE_COST,
@@ -9,12 +11,17 @@ import {
   capacityOf,
   catalogEntry,
   efficiencyPercent,
+  errorRisk,
+  riskBand,
+  ERROR_PENALTY_PERCENT,
   loadBand,
   upgradeStatus,
   utilizationPercent,
   weekPlan,
   workloadOf,
 } from './portfolio'
+
+const riskText = { low: 'düşük', mid: 'orta', high: 'yüksek' } as const
 
 const bandText = {
   ok: 'Rahat',
@@ -40,6 +47,7 @@ function Plan({ state, dispatch, goClients }: Props) {
   const plan = weekPlan(pf)
   const scale = Math.max(1, ...plan.map((row) => Math.max(row.due, row.budget)))
   const news = firstWeek ? pf.offerIds.length : 0
+  const risk = errorRisk(pf)
   const canHire = firstWeek && pf.level === 2 && pf.employees.length < 2 && pf.candidates.length > 0
 
   return (
@@ -48,6 +56,13 @@ function Plan({ state, dispatch, goClients }: Props) {
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
         <small>İş {workload} · Kapasite {capacity}{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
+        <div className={`risk-row risk-${riskBand(risk)}`}>
+          <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){pf.riskBoost > 0 ? ` · bu ay +${pf.riskBoost} olay etkisi` : ''}</span>
+          <HelpButton title="Hata riski">
+            <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin %{ERROR_PENALTY_PERCENT}'i telafi olarak ödenir.</p>
+            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Bazı olay seçimleri de bu ay riski yükseltir.</p>
+          </HelpButton>
+        </div>
       </div>
 
       <h3 className="section-label">TESLİM TAKVİMİ</h3>
@@ -70,6 +85,22 @@ function Plan({ state, dispatch, goClients }: Props) {
           <b>Müşteriler ›</b>
         </button>
       )}
+
+      <h3 className="section-label section-with-help">AYLIK HEDEFLER
+        <HelpButton title="Aylık hedefler"><p>Her ay üç hedef gelir. Ay sonunda tutan her hedef için bonus kasaya eklenir. Hedefler deterministiktir; kayıt yükleyince değişmez.</p></HelpButton>
+      </h3>
+      <ul className="goal-list">
+        {pf.goals.map((goal) => {
+          const live = goalLive(goal, pf, state.cash, percent)
+          return (
+            <li key={goal.id} className={`goal goal-${live}`}>
+              <span className="goal-mark" aria-hidden="true">{live === 'ok' ? '✓' : live === 'fail' ? '✗' : '○'}</span>
+              <span className="goal-text">{goalText(goal)}</span>
+              <b className="goal-reward">+{tl(GOAL_REWARD[goal.id])}</b>
+            </li>
+          )
+        })}
+      </ul>
 
       {firstWeek && pf.level === 1 && (
         <div className="upgrade-card">
@@ -102,6 +133,11 @@ function MonthReport({ state }: { state: GameState }) {
         {report.lines.map((line) => (
           <div key={line.clientId}><span>{name(line.clientId)} <small className="muted">{line.payrolls} bordro</small>{line.late && <em className="late-flag"> geç</em>}</span><strong>+ {formatMoney(line.paid)}</strong></div>
         ))}
+        {report.lines.filter((line) => line.penalty > 0).map((line) => (
+          <div key={`e-${line.clientId}`}><span>Hata telafisi <small className="muted">{name(line.clientId)}</small></span><strong>− {formatMoney(line.penalty)}</strong></div>
+        ))}
+        {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
+        {report.goalBonus > 0 && <div><span>Hedef bonusu <small className="muted">{report.goals.filter((g) => g.met).length}/{report.goals.length}</small></span><strong>+ {formatMoney(report.goalBonus)}</strong></div>}
         <div><span>Kira</span><strong>− {formatMoney(report.rent)}</strong></div>
         <div><span>Kurucu gideri</span><strong>− {formatMoney(report.founder)}</strong></div>
         {report.salary > 0 && <div><span>Çalışan maaşları</span><strong>− {formatMoney(report.salary)}</strong></div>}
@@ -109,7 +145,39 @@ function MonthReport({ state }: { state: GameState }) {
         <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
         <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
       </div>
+      {report.goals.length > 0 && (
+        <ul className="goal-list">
+          {report.goals.map((goal) => (
+            <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
+              <span className="goal-mark" aria-hidden="true">{goal.met ? '✓' : '✗'}</span>
+              <span className="goal-text">{goalText(goal)}</span>
+              <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
+            </li>
+          ))}
+        </ul>
+      )}
       {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} üst üste iki ay gecikme yüzünden sözleşmeyi bitirdi.</p>}
     </>
   )
+}
+
+function goalText(goal: PortfolioGoal): string {
+  switch (goal.id) {
+    case 'ontime': return 'Tüm teslimler ödeme gününe yetişsin'
+    case 'load': return 'Doluluk %85–100 arasında olsun'
+    case 'cash': return `Ay sonu kasan ${tl(goal.target)} olsun`
+    case 'clients': return `Ay sonunda en az ${goal.target} müşterin olsun`
+    case 'noerror': return 'Hata telafisi ödemeden bitir'
+  }
+}
+
+/** Live status: ok = already holding, fail = already lost, wait = decided at month close. */
+function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, cash: number, load: number): 'ok' | 'fail' | 'wait' {
+  switch (goal.id) {
+    case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
+    case 'load': return load >= 85 && load <= 100 ? 'ok' : 'fail'
+    case 'cash': return cash >= goal.target ? 'ok' : 'wait'
+    case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
+    case 'noerror': return 'wait'
+  }
 }

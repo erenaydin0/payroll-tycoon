@@ -5,6 +5,7 @@
  * Every exported operation is pure and returns JSON-safe data.
  */
 
+import { resolveEvent, rollEvent } from './eventRules'
 import {
   MAX_CLIENTS,
   MAX_EMPLOYEES,
@@ -17,6 +18,8 @@ import {
   createPortfolio,
   hasStaffFlag,
   isLegacyPortfolio,
+  lacksEventFields,
+  upgradeEventFields,
   newClient,
   seedFromText,
   startMonth,
@@ -186,6 +189,7 @@ export type GameAction =
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'WORK_WEEK' }
+  | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'CHECK_DOCUMENTS'; issueId: string }
   | { type: 'CALCULATE'; net: number }
@@ -356,6 +360,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
     case 'WORK_WEEK':
+    case 'RESOLVE_EVENT':
       return portfolioReducer(state, action)
 
     case 'ACCEPT_CLIENT': {
@@ -600,7 +605,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         if (upcoming === null) {
           return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
         }
-        const started = startMonth(state.portfolio, upcoming)
+        const started = startMonth(state.portfolio, upcoming, state.cash)
         const changeText = started.changes
           .map((change) => `${catalogEntry(change.id)?.name} ${change.from} → ${change.to}`)
           .join(', ')
@@ -645,7 +650,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           month: nextMonth,
           phase: 'week',
           monthStartingCash: state.cash,
-          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth),
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth, state.cash),
         },
         'info',
         'PORTFOLIO_STARTED',
@@ -660,7 +665,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'WORK_WEEK' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -778,7 +783,16 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       )
     }
 
+    case 'RESOLVE_EVENT': {
+      const outcome = resolveEvent(pf, action.choice, state.month)
+      if (!outcome) return rejected(state, 'NO_EVENT', 'Yanıtlanacak bir olay kartı yok.')
+      const cash = safeAdd(state.cash, outcome.money)
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback({ ...state, cash, portfolio: outcome.portfolio }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
+    }
+
     case 'WORK_WEEK': {
+      if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
       const result = applyWeek(pf)
       const gained = result.portfolio.collected - pf.collected
       const events: string[] = [
@@ -791,11 +805,14 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const summary = `${pf.week}. hafta bitti: ${worked || 'yapılacak iş yoktu'}.${events.length ? ` ${events.join('; ')}.` : ''}`
       const kind: FeedbackKind = result.newlyLate.length > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
       if (pf.week < WEEKS_PER_MONTH) {
+        const nextWeek = pf.week + 1
+        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0 }
+        const event = rollEvent(advanced, state.month, nextWeek)
         return withFeedback(
-          { ...state, cash: cashNow, portfolio: { ...result.portfolio, week: pf.week + 1 } },
+          { ...state, cash: cashNow, portfolio: { ...advanced, event } },
           kind,
           'WEEK_DONE',
-          summary,
+          event ? `${summary} Bir olay kartı seni bekliyor.` : summary,
         )
       }
       const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash, FOUNDER_MONTHLY_EXPENSE)
@@ -867,6 +884,10 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && hasStaffFlag(value.portfolio)) {
     return { ...value, portfolio: upgradeStaffFlag(value.portfolio as Record<string, unknown>, value.month) }
   }
+  if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
+    const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
+    return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
   if (!isLegacyPortfolio(value.portfolio) || !isSafeInteger(value.month)) return null
   const legacy = value.portfolio as Record<string, unknown>
   if (value.phase === 'monthReport') {
@@ -876,10 +897,10 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
       month: upcoming,
       phase: 'week',
       monthStartingCash: value.cash,
-      portfolio: upgradeLegacyPortfolio(legacy, upcoming),
+      portfolio: upgradeLegacyPortfolio(legacy, upcoming, isSafeInteger(value.cash) ? value.cash : 0),
     }
   }
-  return { ...value, portfolio: upgradeLegacyPortfolio(legacy, value.month) }
+  return { ...value, portfolio: upgradeLegacyPortfolio(legacy, value.month, isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0) }
 }
 
 export function validateGameState(value: unknown): GameStateValidation {
@@ -951,7 +972,7 @@ export function validateGameState(value: unknown): GameStateValidation {
       const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
       if (
         paidSum !== pf.collected ||
-        value.cash !== (value.monthStartingCash as number) + pf.collected - pf.oneOff
+        value.cash !== (value.monthStartingCash as number) + pf.collected + pf.eventNet - pf.oneOff
       ) {
         return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }
@@ -962,6 +983,7 @@ export function validateGameState(value: unknown): GameStateValidation {
         last.month !== value.month ||
         pf.week !== WEEKS_PER_MONTH ||
         pf.collected !== last.income ||
+        pf.event !== null ||
         value.cash !== last.endingCash ||
         value.monthStartingCash !== last.startingCash
       ) {

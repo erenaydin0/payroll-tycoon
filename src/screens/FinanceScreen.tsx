@@ -30,10 +30,11 @@ export default function FinanceScreen({ state }: { state: GameState }) {
           <div className="report-card">
             <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
             <div><span>Şimdiye dek tahsil edilen</span><strong>{signedTl(pf.collected)}</strong></div>
+            {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
             <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
             <div><span>Kurucu gideri</span><strong>{signedTl(-FOUNDER_MONTHLY_EXPENSE)}</strong></div>
             {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
-            <div className="report-total"><span>Beklenen net</span><strong>{signedTl(expected - fixed)}</strong></div>
+            <div className="report-total"><span>Beklenen net</span><strong>{signedTl(expected + pf.eventNet - fixed)}</strong></div>
           </div>
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
             <p className="feedback feedback-warning">Gelirinin %{share}'i tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>

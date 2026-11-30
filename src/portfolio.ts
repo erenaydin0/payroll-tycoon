@@ -8,6 +8,22 @@
  * and progress, so balance can be tuned without migrating saves.
  */
 
+import {
+  GOAL_CASH_STEP,
+  GOAL_REWARD,
+  GOALS_PER_MONTH,
+  MAX_EVENTS_PER_MONTH,
+  RISK_BOOST_MAX,
+  WEEK_MOD_MAX,
+  WEEK_MOD_MIN,
+  isGoalResult,
+  isPendingEvent,
+  isPortfolioGoal,
+  type GoalResult,
+  type PendingEvent,
+  type PortfolioGoal,
+} from './events'
+
 export type OfficeLevel = 1 | 2
 
 export interface CatalogClient {
@@ -51,6 +67,7 @@ export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9 }
 export const UPGRADE_MIN_CLIENTS = 5
 export const UPGRADE_MIN_CASH = 2_500_000
 export const MOVE_COST = 600_000
+export const ERROR_PENALTY_PERCENT = 25
 
 export type ArchetypeId = 'junior' | 'steady' | 'expert' | 'tired'
 
@@ -103,6 +120,7 @@ export interface ReportLine {
   done: number // workload points completed
   paid: number
   late: boolean
+  penalty: number // error compensation for this client (0 = no error)
 }
 
 export interface PortfolioReport {
@@ -115,7 +133,11 @@ export interface PortfolioReport {
   salary: number
   moveCost: number
   expenses: number // rent + founder + salary + moveCost
-  net: number
+  eventNet: number // money from event cards (signed)
+  goalBonus: number
+  goals: GoalResult[]
+  penalty: number // total error compensation
+  net: number // income + eventNet + goalBonus - penalty - expenses
   startingCash: number
   endingCash: number
   capacity: number
@@ -133,6 +155,12 @@ export interface Portfolio {
   seed: number
   collected: number // kuruş collected so far this month
   oneOff: number // one-off costs paid this month (office move, severance)
+  event: PendingEvent | null // card waiting for an answer
+  weekMod: number // capacity points gained (+) or lost (-) this week
+  riskBoost: number // extra error risk this month, percentage points
+  eventNet: number // money from event cards this month (signed)
+  eventsThisMonth: number
+  goals: PortfolioGoal[]
   history: PortfolioReport[]
 }
 
@@ -205,6 +233,62 @@ export function loadBand(percent: number): LoadBand {
   return percent > 100 ? 'over' : percent >= 85 ? 'tight' : 'ok'
 }
 
+// ---------------------------------------------------------------- errors
+export const FOUNDER_ERROR_START = 12
+export const FOUNDER_ERROR_MIN = 4
+
+/** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
+export function employeeErrorRate(employee: Employee, fatigued: boolean): number {
+  const { tenure } = employee
+  switch (employee.archetype) {
+    case 'junior':
+      return Math.max(6, 14 - tenure)
+    case 'steady':
+      return Math.max(4, 8 - Math.floor(tenure / 2))
+    case 'expert':
+      return Math.max(2, 4 - Math.floor(tenure / 3))
+    case 'tired':
+      return Math.max(4, 8 - Math.floor(tenure / 2)) + (fatigued ? 4 : 0)
+  }
+}
+
+export function founderErrorRate(monthsPlayed: number): number {
+  return Math.max(FOUNDER_ERROR_MIN, FOUNDER_ERROR_START - monthsPlayed)
+}
+
+/** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'clients' | 'history'>): number {
+  const nominal = capacityOf(portfolio)
+  const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
+  const fatigued = load > 85
+  let weighted = FOUNDER_CAPACITY * founderErrorRate(portfolio.history.length)
+  for (const employee of portfolio.employees) {
+    weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued)
+  }
+  const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
+  return Math.round(weighted / nominal) + surcharge
+}
+
+/** Error risk (percent) used at month close for each delivered client. */
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'clients' | 'history' | 'riskBoost'>): number {
+  return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
+}
+
+export type RiskBand = 'low' | 'mid' | 'high'
+export function riskBand(percent: number): RiskBand {
+  return percent < 8 ? 'low' : percent < 14 ? 'mid' : 'high'
+}
+
+export function errorPenalty(fee: number): number {
+  return Math.round((fee * ERROR_PENALTY_PERCENT) / 100 / 1_000) * 1_000
+}
+
+function errorRoll(seed: number, month: number, clientId: string, risk: number): boolean {
+  let hash = 0
+  for (const char of clientId) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
+  return mulberry32((seed * 53 + month * 977 + hash * 13) >>> 0)() * 100 < risk
+}
+
 /**
  * Share of nominal capacity that turns into finished work. Free up to 85%
  * load, 95% at 100% load, then a steeper slide to a floor of 80% (rework and
@@ -250,7 +334,7 @@ export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
   let cumDue = 0
   let cumBudget = 0
   for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
-    const budget = weekBudget(total, week)
+    const budget = Math.max(0, weekBudget(total, week) + (week === portfolio.week ? portfolio.weekMod : 0))
     const due = portfolio.clients
       .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
       .reduce((sum, client) => sum + client.remaining, 0)
@@ -262,7 +346,7 @@ export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
 }
 
 // ---------------------------------------------------------------- offers
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -319,7 +403,24 @@ export function candidateRange(archetype: ArchetypeId): { capMin: number; capMax
   return { capMin: a.capacity - spread, capMax: a.capacity + spread, salMin: Math.floor(a.salary * 0.9), salMax: Math.ceil(a.salary * 1.1) }
 }
 
-export function createPortfolio(seed: number, month: number): Portfolio {
+/** Three goals for a month, drawn deterministically from the ones that make sense right now. */
+export function goalsFor(seed: number, month: number, clientCount: number, level: OfficeLevel, cash: number): PortfolioGoal[] {
+  const pool: PortfolioGoal[] = [
+    { id: 'ontime', target: 0 },
+    { id: 'load', target: 0 },
+    { id: 'cash', target: Math.max(0, cash) + GOAL_CASH_STEP },
+    { id: 'noerror', target: 0 },
+  ]
+  if (clientCount < MAX_CLIENTS[level]) pool.push({ id: 'clients', target: clientCount + 1 })
+  const rand = mulberry32((seed * 211 + month * 37) >>> 0)
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, GOALS_PER_MONTH)
+}
+
+export function createPortfolio(seed: number, month: number, cash: number): Portfolio {
   const clients = [newClient(catalogEntry('mavi-firin')!)]
   return {
     level: 1,
@@ -332,6 +433,12 @@ export function createPortfolio(seed: number, month: number): Portfolio {
     seed,
     collected: 0,
     oneOff: 0,
+    event: null,
+    weekMod: 0,
+    riskBoost: 0,
+    eventNet: 0,
+    eventsThisMonth: 0,
+    goals: goalsFor(seed, month, clients.length, 1, cash),
     history: [],
   }
 }
@@ -360,7 +467,7 @@ export function payFor(fee: number, workload: number, done: number, late: boolea
  */
 export function applyWeek(portfolio: Portfolio): WeekResult {
   const week = portfolio.week
-  let budget = weekBudget(effectiveCapacity(portfolio), week)
+  let budget = Math.max(0, weekBudget(effectiveCapacity(portfolio), week) + portfolio.weekMod)
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
     .sort((a, b) => {
@@ -420,6 +527,7 @@ export function closeMonth(
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
   const departed: string[] = []
+  const risk = errorRisk(portfolio)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
     const fee = feeFor(entry, client.payrolls)
@@ -427,17 +535,32 @@ export function closeMonth(
     const done = workload - client.remaining
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
-    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late })
+    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
     if (streak >= 2) departed.push(client.id)
     else survivors.push({ ...client, lateStreak: streak, late, settled: true, paid })
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
+  const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
   const rent = RENT[portfolio.level]
   const salary = salaryTotal(portfolio)
   const moveCost = portfolio.oneOff
   const expenses = rent + founderExpense + salary + moveCost
-  const net = income - expenses
+  const capacity = capacityOf(portfolio)
+  const workload = workloadOf(portfolio.clients)
+  const beforeBonus = startingCash + income + portfolio.eventNet - penalty - expenses
+  const goals: GoalResult[] = portfolio.goals.map((goal) => ({
+    ...goal,
+    met:
+      goal.id === 'ontime' ? lines.every((line) => !line.late) :
+      goal.id === 'load' ? (() => { const u = utilizationPercent(workload, capacity); return u >= 85 && u <= 100 })() :
+      goal.id === 'cash' ? beforeBonus >= goal.target :
+      goal.id === 'clients' ? survivors.length >= goal.target :
+      penalty === 0,
+  }))
+  const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
+  const net = income + portfolio.eventNet + goalBonus - penalty - expenses
   return {
     survivors,
     report: {
@@ -450,11 +573,15 @@ export function closeMonth(
       salary,
       moveCost,
       expenses,
+      eventNet: portfolio.eventNet,
+      goalBonus,
+      goals,
+      penalty,
       net,
       startingCash,
       endingCash: startingCash + net,
-      capacity: capacityOf(portfolio),
-      workload: workloadOf(portfolio.clients),
+      capacity,
+      workload,
     },
   }
 }
@@ -466,7 +593,7 @@ export interface PayrollChange {
 }
 
 /** Fresh month: payroll counts drift a little, full workloads, new offers, no priority. */
-export function startMonth(portfolio: Portfolio, month: number): { portfolio: Portfolio; changes: PayrollChange[] } {
+export function startMonth(portfolio: Portfolio, month: number, cash: number): { portfolio: Portfolio; changes: PayrollChange[] } {
   const rand = mulberry32((portfolio.seed * 31 + month * 7_654_321) >>> 0)
   const changes: PayrollChange[] = []
   const clients = portfolio.clients.map((client) => {
@@ -504,6 +631,12 @@ export function startMonth(portfolio: Portfolio, month: number): { portfolio: Po
       offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id)),
       collected: 0,
       oneOff: 0,
+      event: null,
+      weekMod: 0,
+      riskBoost: 0,
+      eventNet: 0,
+      eventsThisMonth: 0,
+      goals: goalsFor(portfolio.seed, month, clients.length, portfolio.level, cash),
     },
   }
 }
@@ -545,7 +678,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -564,7 +697,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     const range = candidateRange(raw.archetype as ArchetypeId)
     const growthAllowance = withTenure && raw.archetype === 'junior' ? 6 : 0
     if (!isInt(raw.capacity) || raw.capacity < range.capMin || raw.capacity > range.capMax + growthAllowance) return false
-    if (!isInt(raw.salary) || raw.salary < range.salMin || raw.salary > range.salMax) return false
+    if (!isInt(raw.salary) || raw.salary < range.salMin || raw.salary > Math.ceil(range.salMax * (withTenure ? 2 : 1))) return false
     return !withTenure || (isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000)
   }
   for (const raw of value.employees as unknown[]) if (!personCheck(raw, true)) return bad('Çalışan kaydı geçersiz.')
@@ -573,6 +706,17 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.seed) || value.seed < 0) return bad('Portföy tohumu geçersiz.')
   if (!isInt(value.collected) || value.collected < 0) return bad('Aylık tahsilat geçersiz.')
   if (!isInt(value.oneOff) || value.oneOff < 0 || (value.oneOff > 0 && level !== 2)) return bad('Tek seferlik gider geçersiz.')
+  if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
+  if (!isInt(value.riskBoost) || value.riskBoost < 0 || value.riskBoost > RISK_BOOST_MAX) return bad('Hata riski artışı geçersiz.')
+  if (!isInt(value.eventNet) || Math.abs(value.eventNet) > 100_000_000) return bad('Olay geliri geçersiz.')
+  if (!isInt(value.eventsThisMonth) || value.eventsThisMonth < 0 || value.eventsThisMonth > MAX_EVENTS_PER_MONTH) return bad('Olay sayacı geçersiz.')
+  if (value.event !== null && !isPendingEvent(value.event)) return bad('Olay kartı geçersiz.')
+  if (!Array.isArray(value.goals) || value.goals.length > GOALS_PER_MONTH) return bad('Hedef listesi geçersiz.')
+  const goalIds = new Set<string>()
+  for (const goal of value.goals as unknown[]) {
+    if (!isPortfolioGoal(goal) || goalIds.has(goal.id)) return bad('Hedef kaydı geçersiz.')
+    goalIds.add(goal.id)
+  }
 
   if (!Array.isArray(value.clients) || value.clients.length > MAX_CLIENTS[level]) return bad('Müşteri listesi geçersiz.')
   const ids = new Set<string>()
@@ -604,12 +748,18 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     offerSeen.add(id)
   }
 
+  if (value.event !== null) {
+    const ev = value.event as PendingEvent
+    if (ev.clientId !== null && !catalogEntry(ev.clientId)) return bad('Olay müşterisi geçersiz.')
+    if (ev.employeeId !== null && !(value.employees as { id: string }[]).some((e) => e.id === ev.employeeId)) return bad('Olay çalışanı geçersiz.')
+  }
+
   if (!Array.isArray(value.history) || value.history.length > MAX_HISTORY) return bad('Dönem geçmişi geçersiz.')
   let previousMonth = 0
   for (const raw of value.history as unknown[]) {
     if (
       !isObj(raw) ||
-      !exactKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'moveCost', 'expenses', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'])
+      !exactKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'])
     ) {
       return bad('Dönem raporu geçersiz.')
     }
@@ -617,8 +767,9 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     previousMonth = raw.month
     if (!Array.isArray(raw.lines) || !Array.isArray(raw.departed)) return bad('Dönem raporu satırları geçersiz.')
     let income = 0
+    let penaltySum = 0
     for (const line of raw.lines as unknown[]) {
-      if (!isObj(line) || !exactKeys(line, ['clientId', 'payrolls', 'fee', 'done', 'paid', 'late'])) return bad('Rapor satırı geçersiz.')
+      if (!isObj(line) || !exactKeys(line, ['clientId', 'payrolls', 'fee', 'done', 'paid', 'late', 'penalty'])) return bad('Rapor satırı geçersiz.')
       const entry = typeof line.clientId === 'string' ? catalogEntry(line.clientId) : undefined
       if (!entry || !isInt(line.payrolls) || typeof line.late !== 'boolean') return bad('Rapor satırı geçersiz.')
       const fee = feeFor(entry, line.payrolls)
@@ -626,11 +777,16 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
       if (line.fee !== fee || !isInt(line.done) || line.done < 0 || line.done > workload) return bad('Rapor satırı ilerlemesi geçersiz.')
       if (!line.late && line.done !== workload) return bad('Zamanında satır tamamlanmış olmalı.')
       if (line.paid !== payFor(fee, workload, line.done, line.late)) return bad('Rapor satırı tutarı geçersiz.')
+      if (line.penalty !== 0 && (line.penalty !== errorPenalty(fee) || line.done === 0)) return bad('Hata telafisi tutarı geçersiz.')
       income += line.paid as number
+      penaltySum += line.penalty as number
     }
     for (const id of raw.departed as unknown[]) {
       if (typeof id !== 'string' || !catalogEntry(id)) return bad('Ayrılan müşteri geçersiz.')
     }
+    if (!Array.isArray(raw.goals) || raw.goals.length > GOALS_PER_MONTH || !raw.goals.every(isGoalResult)) return bad('Rapor hedefleri geçersiz.')
+    const expectedBonus = (raw.goals as GoalResult[]).reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
+    if (!isInt(raw.eventNet) || !isInt(raw.goalBonus) || !isInt(raw.penalty)) return bad('Dönem raporu tutarları geçersiz.')
     if (
       !isInt(raw.income) || !isInt(raw.rent) || !isInt(raw.founder) || !isInt(raw.salary) || !isInt(raw.moveCost) ||
       !isInt(raw.expenses) || !isInt(raw.net) || !isInt(raw.startingCash) || !isInt(raw.endingCash) ||
@@ -639,7 +795,9 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     if (
       raw.income !== income ||
       raw.expenses !== raw.rent + raw.founder + raw.salary + raw.moveCost ||
-      raw.net !== income - raw.expenses ||
+      raw.goalBonus !== expectedBonus ||
+      raw.penalty !== penaltySum ||
+      raw.net !== income + raw.eventNet + raw.goalBonus - raw.penalty - raw.expenses ||
       raw.endingCash !== raw.startingCash + raw.net
     ) {
       return bad('Dönem raporu aritmetiği tutarsız.')
@@ -656,7 +814,7 @@ export function isLegacyPortfolio(value: unknown): boolean {
   return isObj(value) && !Object.prototype.hasOwnProperty.call(value, 'level')
 }
 
-export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: number): Portfolio | null {
+export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: number, cash = 0): Portfolio | null {
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
   const oldClients = Array.isArray(value.clients) ? (value.clients as unknown[]) : []
   const clients: PortfolioClient[] = []
@@ -675,6 +833,12 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     seed,
     collected: 0,
     oneOff: 0,
+    event: null,
+    weekMod: 0,
+    riskBoost: 0,
+    eventNet: 0,
+    eventsThisMonth: 0,
+    goals: goalsFor(seed, month, clients.length, 1, cash),
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id)) }
@@ -691,4 +855,37 @@ export function upgradeStaffFlag(value: Record<string, unknown>, month: number):
   const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0 }
   const employees = staff === 1 && value.level === 2 ? [legacyHire] : []
   return { ...rest, employees, candidates: candidatesFor(seed, month, employees.map((e) => e.name)) }
+}
+
+/** Portfolios from before event cards and goals: add the new fields and zero the new report columns. */
+export function lacksEventFields(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'employees') && !Object.prototype.hasOwnProperty.call(value, 'goals')
+}
+
+export function upgradeEventFields(value: Record<string, unknown>, month: number, cash: number): Record<string, unknown> {
+  const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
+  const level = value.level === 2 ? 2 : 1
+  const clientCount = Array.isArray(value.clients) ? value.clients.length : 0
+  const history = Array.isArray(value.history)
+    ? (value.history as Record<string, unknown>[]).map((report) => ({
+        ...report,
+        eventNet: 0,
+        goalBonus: 0,
+        goals: [],
+        penalty: 0,
+        lines: Array.isArray(report.lines)
+          ? (report.lines as Record<string, unknown>[]).map((line) => ({ ...line, penalty: 0 }))
+          : report.lines,
+      }))
+    : value.history
+  return {
+    ...value,
+    event: null,
+    weekMod: 0,
+    riskBoost: 0,
+    eventNet: 0,
+    eventsThisMonth: 0,
+    goals: goalsFor(seed, month, clientCount, level, cash),
+    history,
+  }
 }

@@ -270,3 +270,33 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
   .screen { padding-inline: max(14px, 10vw); }
   .nav-item { min-height: 44px; flex-direction: row; }
 }
+
+/* ---- Events, goals, help ---- */
+.toast { display: flex; align-items: center; gap: 8px; }
+.toast > span { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.toast-go { flex: 0 0 auto; font-size: 20px; color: var(--slate); }
+.risk-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed #cdbfa8; font-size: 13px; color: #43586a; }
+.risk-mid span { color: #8a5a1c; }
+.risk-high span { color: #9d4139; font-weight: 700; }
+.help-button { display: inline-grid; place-items: center; flex: 0 0 auto; width: 26px; min-height: 26px; height: 26px; padding: 0; border: 1px solid #9aabb4; border-radius: 50%; background: white; color: var(--slate); font-size: 14px; font-weight: 800; line-height: 1; }
+.help-text p { margin: 0 0 10px; color: #43586a; }
+.section-with-help { display: flex; align-items: center; gap: 8px; }
+.goal-list { display: grid; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; }
+.goal { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #d9d2c7; border-radius: 9px; background: white; font-size: 14px; }
+.goal-mark { text-align: center; font-weight: 800; color: #9aabb4; }
+.goal-ok { border-color: #b7c77b; background: #f4f7e9; }
+.goal-ok .goal-mark { color: #4f7a2a; }
+.goal-fail { opacity: .7; }
+.goal-fail .goal-mark { color: #9d4139; }
+.goal-reward { color: #3c5a2a; font-size: 13px; white-space: nowrap; }
+
+.event-backdrop { z-index: 70; align-items: flex-end; }
+.event-sheet { max-height: 92dvh; }
+.event-head { padding: 14px 16px 4px; }
+.event-head h2 { margin: 2px 0 0; font-size: 22px; }
+.event-body { margin: 0 0 12px; color: #43586a; }
+.event-choices { display: grid; gap: 10px; padding-bottom: 6px; }
+.event-choice { display: grid; gap: 6px; width: 100%; padding: 12px 14px; border: 2px solid #9aabb4; border-radius: 12px; background: white; color: var(--navy); text-align: left; }
+.event-choice:active { border-color: var(--slate); background: var(--frost); }
+.event-choice strong { font-size: 17px; }
+.event-choice ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; color: #516779; font-size: 14px; }

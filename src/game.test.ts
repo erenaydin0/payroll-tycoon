@@ -167,7 +167,10 @@ describe('complete month', () => {
       state = gameReducer(state, { type: 'WORK_WEEK' })
     }
     expect(state.phase).toBe('monthReport')
-    expect(state.cash).toBe(570_000 + 150_000 - MONTHLY_EXPENSES)
+    const first = state.portfolio!.history[0]
+    expect(first.income).toBe(150_000)
+    expect(first.expenses).toBe(MONTHLY_EXPENSES)
+    expect(state.cash).toBe(570_000 + first.income + first.goalBonus - first.penalty - MONTHLY_EXPENSES)
     expect(state.portfolio?.history).toHaveLength(1)
     expect(validateGameState(state).ok).toBe(true)
   })

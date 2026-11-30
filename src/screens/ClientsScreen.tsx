@@ -16,6 +16,8 @@ import {
   clientFee,
   clientWorkload,
   employeeCapacity,
+  employeeErrorRate,
+  founderErrorRate,
   feeFor,
   loadBand,
   newClient,
@@ -96,7 +98,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
       </header>
       <div className="card-list">
         <div className="client-card">
-          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY}</small></div><span className="tag">Sen</span></div>
+          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY} · hata payı %{founderErrorRate(pf.history.length)}</small></div><span className="tag">Sen</span></div>
         </div>
         {pf.employees.map((employee) => (
           <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
@@ -116,7 +118,7 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
     <div className="client-card">
       <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       <div className="client-actions">
-        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · {a.blurb}</small>
+        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)} · {a.blurb}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
       </div>
     </div>
@@ -214,7 +216,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
               </div>
-              <small className="muted">{a.blurb}</small>
+              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0 }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>

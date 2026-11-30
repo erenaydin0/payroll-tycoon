@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import OfficeScene from './OfficeScene'
+import EventModal from './EventModal'
 import PortfolioPanel from './PortfolioPanel'
 import TutorialPanel from './TutorialPanel'
 import BottomNav, { type TabId } from './BottomNav'
@@ -241,6 +242,7 @@ export default function App() {
   const step = (PHASES as readonly string[]).indexOf(state.phase) + 1
   const pf = state.portfolio
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
+  const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' || toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? `${state.month}. ay · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
   const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
@@ -261,7 +263,9 @@ export default function App() {
       </header>
 
       {toast && !onboarding && (
-        <button type="button" className={`toast toast-${toast.kind}`} role="status" onClick={() => setToast(null)} aria-label="Bildirimi kapat">{toast.message}</button>
+        <button type="button" className={`toast toast-${toast.kind}`} role="status" onClick={() => { if (toastTarget) setTab(toastTarget); setToast(null) }} aria-label={toastTarget ? 'Bildirime git' : 'Bildirimi kapat'}>
+          <span>{toast.message}</span>{toastTarget && <b className="toast-go">›</b>}
+        </button>
       )}
 
       <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
@@ -317,6 +321,8 @@ export default function App() {
       )}
 
       {!onboarding && <BottomNav tab={tab} onChange={setTab} badges={{ clients: offerBadge }} />}
+
+      {!onboarding && pf?.event && <EventModal state={state} dispatch={dispatch} />}
 
       {recoveryRequired && (
         <div className="recovery-callout" role="alert">

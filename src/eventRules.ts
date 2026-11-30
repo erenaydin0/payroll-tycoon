@@ -1,0 +1,296 @@
+/**
+ * Payroll Tycoon - random event cards. A card is drawn at the start of weeks
+ * 2-4 (never in the first portfolio month, at most two a month), shows two
+ * choices with their costs and risks, and must be answered before the week can
+ * be worked. Everything is deterministic from the save's seed.
+ */
+import {
+  ARCHETYPES,
+  CLIENT_CATALOG,
+  MAX_CLIENTS,
+  catalogEntry,
+  clientFee,
+  employeeCapacity,
+  errorRisk,
+  feeFor,
+  mulberry32,
+  newClient,
+  type Portfolio,
+} from './portfolio'
+import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
+
+const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
+const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
+
+export const OUTAGE_REPAIR_COST = 80_000
+export const LEGAL_COST = 30_000
+export const LEGAL_SUCCESS_PERCENT = 55
+export const COLLECTION_LOSS_PERCENT = 50
+export const COMPROMISE_LOSS_PERCENT = 25
+export const RUSH_CAPACITY_GAIN = 4
+export const RUSH_RISK = 5
+export const RUSH_COST = 40_000
+const URGENT_CAPACITY_LOSS = 4
+const URGENT_RISK = 8
+const SICK_RISK = 6
+const OUTAGE_WAIT_LOSS = 3
+const OUTAGE_WAIT_RISK = 3
+export const RIVAL_LOSS_PERCENT = 35
+export const RIVAL_LOSS_PERCENT_AFTER_LATE = 60
+export const RAISE_LOSS_PERCENT = 40
+
+export function rivalLossPercent(pf: Portfolio, clientId: string | null): number {
+  const client = pf.clients.find((c) => c.id === clientId)
+  return client && client.lateStreak > 0 ? RIVAL_LOSS_PERCENT_AFTER_LATE : RIVAL_LOSS_PERCENT
+}
+
+/** Maybe draw a card for `week` (2..4). Returns null when none is due. */
+export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
+  if (pf.event !== null || week < 2 || week > 4) return null
+  if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
+  const rand = mulberry32((pf.seed * 997 + month * 131 + week * 17) >>> 0)
+  if (rand() * 100 >= EVENT_CHANCE_PERCENT) return null
+
+  const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
+  const activeIds = pf.clients.map((c) => c.id)
+  const referrals = CLIENT_CATALOG.filter((e) => !activeIds.includes(e.id) && e.deadline > week)
+  const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]
+
+  const options: (() => PendingEvent)[] = []
+  if (open.length > 0) {
+    options.push(() => {
+      const c = pick(open)
+      return { id: 'urgent', clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.2) }
+    })
+    options.push(() => {
+      const c = pick(open)
+      return { id: 'rival', clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.1) }
+    })
+  }
+  if (pf.employees.length > 0) {
+    options.push(() => {
+      const e = pick(pf.employees)
+      return { id: 'sick', clientId: null, employeeId: e.id, amount: Math.max(2, Math.round(employeeCapacity(pf, e) / 4)) }
+    })
+    const raisable = pf.employees.filter((e) => e.salary <= ARCHETYPES[e.archetype].salary * 1.3)
+    if (raisable.length > 0) {
+      options.push(() => {
+        const e = pick(raisable)
+        return { id: 'raise', clientId: null, employeeId: e.id, amount: Math.round((e.salary * 1.1) / 5_000) * 5_000 }
+      })
+    }
+  }
+  options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }))
+  options.push(() => ({ id: 'rush', clientId: null, employeeId: null, amount: RUSH_CAPACITY_GAIN }))
+  const paidClients = pf.clients.filter((c) => c.settled && c.paid > 0)
+  if (paidClients.length > 0) {
+    options.push(() => {
+      const c = pick(paidClients)
+      return { id: 'collection', clientId: c.id, employeeId: null, amount: c.paid }
+    })
+  }
+  // Tekin Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
+  if (pf.level === 2 && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
+  if (referrals.length > 0 && pf.clients.length < MAX_CLIENTS[pf.level]) {
+    options.push(() => {
+      const e = pick(referrals)
+      return { id: 'referral', clientId: e.id, employeeId: null, amount: round1000(feeFor(e, e.payrolls) * 0.5) }
+    })
+  }
+  return pick(options)()
+}
+
+export interface EventChoiceView {
+  id: 'a' | 'b'
+  label: string
+  effects: string[]
+}
+
+export interface EventView {
+  id: EventId
+  title: string
+  body: string
+  choices: [EventChoiceView, EventChoiceView]
+}
+
+export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
+  const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
+  const person = pf.employees.find((e) => e.id === ev.employeeId)
+  const risk = errorRisk(pf)
+  const riskAfter = (extra: number) => `Hata riski %${risk} → %${Math.min(60, risk + extra)} bu ay`
+  const weekLeft = (points: number) => `Bu hafta kapasite −${points}`
+
+  switch (ev.id) {
+    case 'urgent':
+      return {
+        id: ev.id,
+        title: 'Acil bordro',
+        body: `${client?.name} bu hafta içinde ek bir bordro hazırlanmasını istiyor. Ek ücret ödemeye hazır.`,
+        choices: [
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK)] },
+          { id: 'b', label: 'Geri çevir', effects: ['Değişiklik yok'] },
+        ],
+      }
+    case 'sick':
+      return {
+        id: ev.id,
+        title: 'Çalışan hastalandı',
+        body: `${person?.name} ateşli ve halsiz görünüyor. İzin verebilir ya da çalışmasını isteyebilirsin.`,
+        choices: [
+          { id: 'a', label: 'İzin ver', effects: [weekLeft(ev.amount)] },
+          { id: 'b', label: 'Çalıştır', effects: [riskAfter(SICK_RISK)] },
+        ],
+      }
+    case 'outage':
+      return {
+        id: ev.id,
+        title: 'Bilgisayar arızası',
+        body: 'Ofisteki bilgisayarlardan biri açılmıyor. Teknik servis hemen gelebilir.',
+        choices: [
+          { id: 'a', label: 'Hemen onar', effects: [`−${money(ev.amount)}`] },
+          { id: 'b', label: 'Bekle', effects: [weekLeft(OUTAGE_WAIT_LOSS), riskAfter(OUTAGE_WAIT_RISK)] },
+        ],
+      }
+    case 'rival':
+      return {
+        id: ev.id,
+        title: 'Rakip teklifi',
+        body: `${client?.name}, bir rakip ofisin daha düşük fiyat verdiğini söylüyor ve indirim istiyor.`,
+        choices: [
+          { id: 'a', label: 'İndirim ver', effects: [`−${money(ev.amount)} bu ay`] },
+          { id: 'b', label: 'Reddet', effects: [`%${rivalLossPercent(pf, ev.clientId)} ihtimalle müşteri ayrılır`] },
+        ],
+      }
+    case 'referral':
+      return {
+        id: ev.id,
+        title: 'Tavsiye ile yeni müşteri',
+        body: `${client?.name} (${client?.sector}) seni tavsiye üzerine buldu. Ödeme günü ${client?.deadline}. hafta; ay ortasında başlamak zor olabilir.`,
+        choices: [
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} imza primi`, `Portföye eklenir, ${client?.deadline}. hafta teslim`] },
+          { id: 'b', label: 'Geç', effects: ['Değişiklik yok'] },
+        ],
+      }
+    case 'collection':
+      return {
+        id: ev.id,
+        title: 'Tahsilat sorunu',
+        body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
+        choices: [
+          { id: 'a', label: 'Hukuki takip', effects: [`−${money(LEGAL_COST)} masraf`, `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`, `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`] },
+          { id: 'b', label: 'Anlaşmaya razı ol', effects: [`−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`] },
+        ],
+      }
+    case 'rush':
+      return {
+        id: ev.id,
+        title: 'Bayram öncesi yoğunluk',
+        body: 'Müşteriler bayramdan önce bordroların hazır olmasını istiyor; ofis telefonları susmuyor.',
+        choices: [
+          { id: 'a', label: 'Fazla mesai yap', effects: [`Bu hafta kapasite +${ev.amount}`, `−${money(RUSH_COST)} mesai`, riskAfter(RUSH_RISK)] },
+          { id: 'b', label: 'Normal mesaide kal', effects: ['Değişiklik yok'] },
+        ],
+      }
+    case 'tea':
+      return {
+        id: ev.id,
+        title: 'Tekin Abi çay dağıtıyor',
+        body: 'Tekin Abi tepsisiyle masaları dolaşıyor: “Taze demlendi, soğutmayın!” Ofiste güzel bir hava var.',
+        choices: [
+          { id: 'a', label: 'Teşekkür et, çayı iç', effects: ['Ekonomiye etkisi yok'] },
+          { id: 'b', label: 'Sonra içerim', effects: ['Ekonomiye etkisi yok'] },
+        ],
+      }
+    case 'raise':
+      return {
+        id: ev.id,
+        title: 'Zam talebi',
+        body: `${person?.name} maaşına zam istiyor; aksi halde başka bir teklifi değerlendireceğini söylüyor.`,
+        choices: [
+          { id: 'a', label: 'Zam ver', effects: [`Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`] },
+          { id: 'b', label: 'Reddet', effects: [`%${RAISE_LOSS_PERCENT} ihtimalle ayrılır`] },
+        ],
+      }
+  }
+}
+
+export interface EventOutcome {
+  portfolio: Portfolio
+  money: number // signed, applied to cash immediately and tracked in portfolio.eventNet
+  message: string
+  kind: 'info' | 'success' | 'warning'
+}
+
+export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): EventOutcome | null {
+  const ev = pf.event
+  if (!ev) return null
+  const base: Portfolio = { ...pf, event: null, eventsThisMonth: pf.eventsThisMonth + 1 }
+  const rand = mulberry32((pf.seed * 313 + month * 53 + pf.week * 7 + 1) >>> 0)
+  const roll = (percent: number) => rand() * 100 < percent
+  const finish = (changes: Partial<Portfolio>, moneyDelta: number, message: string, kind: EventOutcome['kind']): EventOutcome => {
+    const next = { ...base, ...changes }
+    next.eventNet = pf.eventNet + moneyDelta
+    return { portfolio: next, money: moneyDelta, message, kind }
+  }
+  const boost = (extra: number) => Math.min(RISK_BOOST_MAX, pf.riskBoost + extra)
+  const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
+  const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
+  const person = pf.employees.find((e) => e.id === ev.employeeId)
+
+  switch (ev.id) {
+    case 'urgent':
+      return choice === 'a'
+        ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı.`, 'success')
+        : finish({}, 0, 'Acil işi geri çevirdin.', 'info')
+    case 'sick':
+      return choice === 'a'
+        ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${ev.amount}.`, 'info')
+        : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
+    case 'outage':
+      return choice === 'a'
+        ? finish({}, -OUTAGE_REPAIR_COST, `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
+        : finish({ weekMod: mod(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+    case 'rival':
+      if (choice === 'a') return finish({}, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}).`, 'info')
+      if (roll(rivalLossPercent(pf, ev.clientId))) {
+        return finish(
+          { clients: pf.clients.filter((c) => c.id !== ev.clientId), priorityId: pf.priorityId === ev.clientId ? null : pf.priorityId },
+          0,
+          `${client?.name} rakibe geçti.`,
+          'warning',
+        )
+      }
+      return finish({}, 0, `${client?.name} indirim istemekten vazgeçti ve kaldı.`, 'success')
+    case 'referral': {
+      if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
+      return finish({ clients: [...pf.clients, newClient(client)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
+    }
+    case 'collection': {
+      if (!client) return finish({}, 0, 'Tahsilat sorunu kendiliğinden çözüldü.', 'info')
+      if (choice === 'b') {
+        const loss = Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000
+        return finish({}, -loss, `${client.name} ile anlaşıldı (−${money(loss)}).`, 'warning')
+      }
+      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({}, -LEGAL_COST, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(LEGAL_COST)} masraf).`, 'success')
+      const loss = Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000
+      return finish({}, -(LEGAL_COST + loss), `Takip sonuç vermedi: −${money(LEGAL_COST + loss)}.`, 'warning')
+    }
+    case 'rush':
+      return choice === 'a'
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + ev.amount), riskBoost: boost(RUSH_RISK) }, -RUSH_COST, `Fazla mesai yapıldı (−${money(RUSH_COST)}). Bu hafta kapasite arttı, hata riski yükseldi.`, 'info')
+        : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
+    case 'tea':
+      return finish({}, 0, choice === 'a' ? 'Tekin Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
+    case 'raise':
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
+      if (choice === 'a') {
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, salary: ev.amount } : e)) }, 0, `${person.name} zamla kaldı (${money(ev.amount)}/ay).`, 'success')
+      }
+      if (roll(RAISE_LOSS_PERCENT)) {
+        return finish({ employees: pf.employees.filter((e) => e.id !== person.id) }, 0, `${person.name} başka bir işe geçti.`, 'warning')
+      }
+      return finish({}, 0, `${person.name} zam almadan kaldı.`, 'success')
+  }
+}
+
+
