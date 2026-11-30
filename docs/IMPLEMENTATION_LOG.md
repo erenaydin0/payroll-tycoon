@@ -120,3 +120,8 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Bilinen ölçüm** (200 tohum, medyan): yatırımcı politika 12. ayda ≈ 42.000 TL, 24. ayda ≈ 113.000 TL kasa; 2. seviyeye geçen oran 12 ayda %51, 24 ayda %79. Yatırım yapmayan "dikkatli" politika 24 ayda yalnızca %27 geçer: kapasite yatırımı 5 müşteriyi taşımanın ana yolu. "Boş" politika (hiçbir şey yapmaz, olaylarda hep ilk seçenek) 24 ayda hâlâ ≈ 86.000 TL biriktirir, çünkü olay geliri, hedef bonusu ve tavsiye müşterisi gelir; bu bir sonraki ayar turunda ele alınabilir.
 - **Yapılmadı:** 3. seviye ofis (yeni çizim gerekir), Playwright taşma testleri, gerçek telefonda deneme.
 - **Testler:** 87.
+
+### P2 ayar turu (1 Aralık 2026)
+
+- Kurucu yaşam gideri 700 → 1.100 TL (portföy aylarında; kira ve yaşam gideri her üç ayda %5 artar). Nedeni: ölçümde pasif oyun ayda ortalama ≈ 4.100 TL gelir (tavsiye müşterileri) ve ≈ 1.200 TL gider yazıyordu.
+- Yeni ölçüm (200 tohum, medyan, 24. ay): boş politika ≈ 73.000 TL (6 tohumda eksi kasa), yatırım yapmayan dikkatli ≈ 124.000 TL, yatırımcı ≈ 98.000 TL (yatırımlar harcandıktan sonra). 2. seviyeye geçiş: yatırımcı 12 ayda %47, 24 ayda %80. Boş oyun artık aktif oyunun belirgin biçimde gerisinde ama hâlâ iflas etmiyor; tavsiye müşterisi olayı pasif geliri besleyen ana kaynak.

@@ -85,7 +85,7 @@ export const UPGRADE_MIN_CLIENTS = 5
 export const UPGRADE_MIN_CASH = 2_500_000
 export const MOVE_COST = 600_000
 export const ERROR_PENALTY_PERCENT = 25
-export const FOUNDER_LIVING = 70_000 // kuruş per month in the portfolio loop (the guided month uses 450 TL)
+export const FOUNDER_LIVING = 110_000 // kuruş per month in the portfolio loop (the guided month uses 450 TL)
 
 /** Cost-of-living index (percent): rent and the founder's costs climb 5% every third month. */
 export function priceIndexPercent(month: number): number {
