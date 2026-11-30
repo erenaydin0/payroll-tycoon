@@ -27,6 +27,10 @@ import {
   MAX_CLIENTS,
   SEATS,
   DESKS,
+  TEKIN_COST,
+  MAX_RAISE,
+  RAISE_ASKS,
+  raiseAccepted,
   OFFICE_NAMES,
   MAX_HISTORY,
   WEEKS_PER_MONTH,
@@ -39,6 +43,8 @@ import {
   lacksEventFields,
   lacksShopFields,
   lacksCalendarFields,
+  lacksLoyaltyFields,
+  upgradeLoyaltyFields,
   upgradeCalendarFields,
   upgradeShopFields,
   employeeCapacity,
@@ -86,6 +92,11 @@ export const MONTHLY_EXPENSES = MONTHLY_RENT + FOUNDER_MONTHLY_EXPENSE
 export const STARTING_CASH = 500_000
 
 export const PAYROLL_EMPLOYEE_NAME = 'Mavi Fırın Çalışanı'
+
+/** Catalog clients the player may pick as the very first client. */
+export const STARTER_IDS = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye'] as const
+export const starterClient = (catalogId: string) => ({ id: `client-${catalogId}`, name: catalogEntry(catalogId)?.name ?? CLIENT.name })
+export const starterCatalogId = (clientId: string) => clientId.replace(/^client-/, '')
 
 export const PAYROLL_WORKSHEET = {
   basePay: 300_000,
@@ -218,6 +229,9 @@ export type GameAction =
   | { type: 'WORK_WEEK' }
   | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
   | { type: 'ACCEPT_CLIENT' }
+  | { type: 'SET_STARTER'; catalogId: string }
+  | { type: 'HIRE_TEKIN' }
+  | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'CHECK_DOCUMENTS'; issueId: string }
   | { type: 'CALCULATE'; net: number }
   | { type: 'APPROVE_PAYROLL' }
@@ -390,9 +404,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'TRAIN':
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
+    case 'HIRE_TEKIN':
+    case 'NEGOTIATE':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
       return portfolioReducer(state, action)
+
+    case 'SET_STARTER': {
+      if (state.phase !== 'offer' || state.portfolio || state.month !== 1) return rejected(state, 'INVALID_PHASE', 'İlk müşteri yalnızca sözleşme kabul edilmeden önce seçilir.')
+      if (!(STARTER_IDS as readonly string[]).includes(action.catalogId)) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri başlangıç listesinde yok.')
+      const picked = starterClient(action.catalogId)
+      return {
+        ...state,
+        client: picked,
+        payroll: { ...state.payroll, employeeName: `${picked.name} Çalışanı` },
+        feedback: makeFeedback('info', 'STARTER_PICKED', `${picked.name} ilk müşterin olarak seçildi.`),
+      }
+    }
 
     case 'ACCEPT_CLIENT': {
       if (state.phase !== 'offer') {
@@ -406,7 +434,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         { ...state, phase: 'documents' },
         'success',
         'CONTRACT_ACCEPTED',
-        'Mavi Fırın sözleşmesi kabul edildi. Evrak kontrolüne geç.',
+        `${state.client.name} sözleşmesi kabul edildi. Evrak kontrolüne geç.`,
       )
     }
 
@@ -497,7 +525,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         'success',
         'PAYROLL_APPROVED',
-        'Bordro teslim edildi. Şimdi Mavi Fırın faturasını tahsil et.',
+        `Bordro teslim edildi. Şimdi ${state.client.name} faturasını tahsil et.`,
       )
     }
 
@@ -681,7 +709,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           month: nextMonth,
           phase: 'week',
           monthStartingCash: state.cash,
-          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth, state.cash),
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth, state.cash, starterCatalogId(state.client.id)),
         },
         'info',
         'PORTFOLIO_STARTED',
@@ -696,7 +724,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -883,6 +911,40 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       )
     }
 
+    case 'HIRE_TEKIN': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
+      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekin Abi için 2. seviye ofis gerekir.')
+      if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekin Abi zaten ofiste.')
+      const spent = spend(state, TEKIN_COST)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(TEKIN_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, tekin: true, oneOff: pf.oneOff + TEKIN_COST } },
+        'success',
+        'TEKIN_HIRED',
+        `Tekin Abi işe başladı (tek seferlik ${tl(TEKIN_COST)}). İlk çayı o getirdi.`,
+      )
+    }
+
+    case 'NEGOTIATE': {
+      if (pf.week !== 1 || state.month % 12 !== 1) return rejected(state, 'NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayının ilk haftasında yapılır.')
+      const client = pf.clients.find((item) => item.id === action.clientId)
+      if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
+      if (!(RAISE_ASKS as readonly number[]).includes(action.ask)) return rejected(state, 'BAD_ASK', 'Geçersiz zam oranı.')
+      if (client.asked) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
+      if (client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için daha fazla zam istenemez.`)
+      const ok = raiseAccepted(pf.seed, state.month, client.id, client.loyalty, action.ask)
+      const next = pf.clients.map((item) =>
+        item.id !== client.id ? item : ok
+          ? { ...item, asked: true, raise: item.raise + action.ask, loyalty: Math.max(0, item.loyalty - 3) }
+          : { ...item, asked: true, loyalty: Math.max(0, item.loyalty - 12) })
+      return update(
+        { ...pf, clients: next },
+        ok ? 'success' : 'warning',
+        ok ? 'RAISE_WON' : 'RAISE_REFUSED',
+        ok ? `${nameOf(client.id)} %${action.ask} zammı kabul etti.` : `${nameOf(client.id)} zammı reddetti ve biraz küstü.`,
+      )
+    }
+
     case 'HAPPY_HOUR': {
       if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Happy Hour yalnızca ayın ilk haftasında ayarlanır.')
       if (pf.level < 2 || pf.employees.length === 0) return rejected(state, 'HAPPY_LOCKED', 'Happy Hour için 2. seviye ofis ve en az bir çalışan gerekir.')
@@ -1013,6 +1075,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
   }
+  if (lacksLoyaltyFields(value.portfolio)) {
+    return { ...value, portfolio: upgradeLoyaltyFields(value.portfolio as Record<string, unknown>) }
+  }
   if (isSafeInteger(value.month) && lacksCalendarFields(value.portfolio)) {
     return { ...value, portfolio: upgradeCalendarFields(value.portfolio as Record<string, unknown>, value.month) }
   }
@@ -1127,8 +1192,9 @@ export function validateGameState(value: unknown): GameStateValidation {
   if (
     !isPlainObject(value.client) ||
     !hasExactKeys(value.client, CLIENT_KEYS) ||
-    value.client.id !== CLIENT.id ||
-    value.client.name !== CLIENT.name
+    !(STARTER_IDS as readonly string[]).includes(starterCatalogId(String(value.client.id))) ||
+    value.client.id !== starterClient(starterCatalogId(String(value.client.id))).id ||
+    value.client.name !== starterClient(starterCatalogId(String(value.client.id))).name
   ) {
     return invalid('Müşteri bilgisi geçersiz.')
   }
@@ -1160,7 +1226,7 @@ export function validateGameState(value: unknown): GameStateValidation {
   const payroll = value.payroll
   if (
     payroll.id !== payrollIdForMonth(month) ||
-    payroll.employeeName !== PAYROLL_EMPLOYEE_NAME ||
+    payroll.employeeName !== `${(value.client as { name: string }).name} Çalışanı` ||
     typeof payroll.approved !== 'boolean'
   ) {
     return invalid('Bordro kimliği veya onay durumu geçersiz.')

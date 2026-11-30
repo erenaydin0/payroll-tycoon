@@ -327,3 +327,21 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .achievement-list li > span { font-size: 20px; color: #c28b2c; }
 .achievement-list div { display: grid; gap: 1px; }
 .achievement-list small { color: #516779; font-size: 13px; }
+
+/* Top-right profile button (P5) */
+.topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+.top-profile { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid #ffffff33; border-radius: 50%; background: transparent; color: var(--cream); }
+.top-profile[aria-pressed='true'] { background: #ffffff26; }
+.top-profile svg { width: 22px; height: 22px; }
+.starter-list { display: grid; gap: 8px; margin: 8px 0; }
+.starter { display: grid; gap: 2px; width: 100%; padding: 9px 12px; border: 2px solid #c3ccd1; border-radius: 9px; background: white; color: var(--navy); text-align: left; }
+.starter[aria-checked='true'] { border-color: var(--slate); background: var(--frost); box-shadow: inset 0 0 0 1px var(--slate); }
+.starter small { color: #516779; font-size: 13px; }
+.loyalty { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; }
+.loyalty i { display: inline-block; width: 36px; height: 6px; border-radius: 99px; background: #d8dee2; overflow: hidden; position: relative; }
+.loyalty i b { position: absolute; inset: 0 auto 0 0; background: var(--sage); }
+.loyalty-low i b { background: #b34c40; }
+.loyalty-mid i b { background: var(--coral); }
+.raise-card { display: grid; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid #c9d8cf; border-left: 4px solid var(--teal); border-radius: 9px; background: #f3f8f4; }
+.raise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.raise-row > div { display: flex; gap: 6px; }

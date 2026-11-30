@@ -1,38 +1,30 @@
 import { useState } from 'react'
-import { CLIENT, type GameAction, type GameState } from '../game'
-import { signedTl, tl } from '../format'
+import type { GameAction, GameState } from '../game'
+import { tl } from '../format'
 import { BackIcon, PlusIcon } from '../icons'
 import {
-  ARCHETYPES,
-  FOUNDER_CAPACITY,
   MAX_CLIENTS,
-  SEATS,
-  DESKS,
+  MAX_RAISE,
+  RAISE_ASKS,
+  loyaltyBand,
+  raiseChance,
   capacityOf,
   catalogEntry,
   clientFee,
   clientWorkload,
-  employeeCapacity,
-  employeeErrorRate,
-  founderErrorRate,
   feeFor,
   loadBand,
   newClient,
-  salaryTotal,
   utilizationPercent,
   weekPlan,
   workloadFor,
   workloadOf,
-  type Candidate,
-  type Employee,
   type Portfolio,
 } from '../portfolio'
-import { TRAINING_CAPACITY } from '../shop'
 import HelpButton from '../HelpButton'
-import UpgradeCard from '../UpgradeCard'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
-type View = 'main' | 'offers' | 'hire'
+type View = 'main' | 'offers'
 
 export default function ClientsScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
@@ -43,7 +35,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
       <div className="screen">
         <header className="screen-head"><h2>Müşteriler</h2></header>
         <div className="client-card">
-          <div className="client-top"><div><strong>{CLIENT.name}</strong><small>İlk müşterin · aylık {tl(state.invoice.amount)}</small></div></div>
+          <div className="client-top"><div><strong>{state.client.name}</strong><small>İlk müşterin · aylık {tl(state.invoice.amount)}</small></div></div>
         </div>
         <p className="empty-note">İlk ayı tamamlayınca portföy açılır: birden fazla müşteri, ödeme günleri ve ekip kurma burada olacak.</p>
       </div>
@@ -51,11 +43,10 @@ export default function ClientsScreen({ state, dispatch }: Props) {
   }
 
   if (view === 'offers') return <OffersView state={state} pf={pf} dispatch={dispatch} back={() => setView('main')} />
-  if (view === 'hire') return <HireView state={state} pf={pf} dispatch={dispatch} back={() => setView('main')} />
 
   const firstWeek = pf.week === 1
   const offers = firstWeek ? pf.offerIds.length : 0
-  const founderName = state.profile?.founderName ?? 'Kurucu'
+  const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
     <div className="screen">
       <header className="screen-head">
@@ -68,6 +59,24 @@ export default function ClientsScreen({ state, dispatch }: Props) {
       {pf.clients.length > 0 && state.phase === 'week' && (
         <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu hafta işin ilk payı ona gider.'} <HelpButton title="Öncelik"><p>Haftalık kapasite önce öncelikli müşteriye, sonra ödeme günü en yakın olana dağıtılır. Ödeme günü kaçacak bir müşteriyi öne almak gecikmeyi (ve itibar kaybını) önler.</p><p>Öncelik her ay başında sıfırlanır.</p></HelpButton></p>
       )}
+      {canNegotiate && (
+        <div className="raise-card">
+          <strong>Yıllık zam pazarlığı</strong>
+          <small>Ocak ayı: her müşteriyle ücret konuşabilirsin. Memnun müşteri kabul eder; reddedilirse küser. Tavan %{MAX_RAISE}.</small>
+          {pf.clients.map((client) => (
+            <div key={client.id} className="raise-row">
+              <span>{catalogEntry(client.id)!.name}</span>
+              {client.asked ? <span className="tag">Konuşuldu</span> : (
+                <div>
+                  {RAISE_ASKS.map((ask) => (
+                    <button key={ask} type="button" className="chip" disabled={client.raise + ask > MAX_RAISE} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })} aria-label={`${catalogEntry(client.id)!.name} için yüzde ${ask} zam iste`}>+%{ask} · %{raiseChance(client.loyalty, ask)}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {pf.clients.length === 0 && <p className="empty-note">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</p>}
       <div className="card-list">
         {pf.clients.map((client) => {
@@ -78,7 +87,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
           return (
             <div key={client.id} className={`client-card${isPriority ? ' is-priority' : ''}`}>
               <div className="client-top">
-                <div><strong>{entry.name}</strong><small>{client.payrolls} bordro · {tl(clientFee(client))}/ay · ödeme günü {entry.deadline}. hafta</small></div>
+                <div><strong>{entry.name}</strong><small>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''} · ödeme günü {entry.deadline}. hafta</small><span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span></div>
                 {client.settled ? <span className="tag tag-ok">Teslim edildi</span> : client.late ? <span className="tag tag-warn">Gecikti</span> : client.lateStreak > 0 ? <span className="tag tag-warn">Geçen ay gecikti</span> : null}
               </div>
               <div className="bar bar-small" role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done}><span style={{ width: `${(done / workload) * 100}%` }} /></div>
@@ -94,35 +103,6 @@ export default function ClientsScreen({ state, dispatch }: Props) {
         })}
       </div>
 
-      <header className="screen-head screen-head-sub">
-        <h2>Ekip</h2>
-        <button type="button" className="head-action" onClick={() => setView('hire')}><PlusIcon /> İşe al</button>
-      </header>
-      <div className="card-list">
-        <div className="client-card">
-          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
-        </div>
-        {pf.employees.map((employee) => (
-          <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
-        ))}
-        {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
-      </div>
-      <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length > DESKS[pf.level] ? ` · ${DESKS[pf.level]} masayı paylaşıyorlar (×0,95)` : ''}`}
-      </p>
-    </div>
-  )
-}
-
-function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Employee; onFire?: () => void }) {
-  const a = ARCHETYPES[employee.archetype]
-  return (
-    <div className="client-card">
-      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
-      <div className="client-actions">
-        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)} · {a.blurb}</small>
-        {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
-      </div>
     </div>
   )
 }
@@ -167,56 +147,3 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
   )
 }
 
-type Sort = 'capacity' | 'salary' | 'value'
-
-function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
-  const [sort, setSort] = useState<Sort>('value')
-  const capacity = capacityOf(pf)
-  const workload = workloadOf(pf.clients)
-  const full = pf.employees.length >= SEATS[pf.level]
-  const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
-    sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
-
-  if (pf.level < 2) {
-    return (
-      <div className="screen">
-        <SubHead title="İşe al" back={back} />
-        <UpgradeCard state={state} dispatch={dispatch} open={pf.week === 1} />
-      </div>
-    )
-  }
-
-  return (
-    <div className="screen">
-      <SubHead title="İşe al" back={back} />
-      <div className="chips" role="group" aria-label="Sırala">
-        {([['value', 'Verim'], ['capacity', 'Kapasite'], ['salary', 'Maaş']] as const).map(([id, label]) => (
-          <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
-        ))}
-      </div>
-      {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
-      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
-      <div className="card-list">
-        {sorted.map((c) => {
-          const a = ARCHETYPES[c.archetype]
-          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0 }] })
-          const after = utilizationPercent(workload, next)
-          return (
-            <div key={c.id} className="offer-card">
-              <div className="client-top"><div><strong>{c.name}</strong><small>{a.label}</small></div><span className="tag">{tl(c.salary)}/ay</span></div>
-              <div className="stat-bars">
-                <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
-                <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
-              </div>
-              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0 }, false)}.</small>
-              <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
-                <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}

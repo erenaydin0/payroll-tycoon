@@ -4,6 +4,8 @@ import EventModal from './EventModal'
 import PortfolioPanel from './PortfolioPanel'
 import TutorialPanel from './TutorialPanel'
 import BottomNav, { type TabId } from './BottomNav'
+import { ProfileIcon } from './icons'
+import TeamScreen from './screens/TeamScreen'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
@@ -245,7 +247,7 @@ export default function App() {
   const step = (PHASES as readonly string[]).indexOf(state.phase) + 1
   const pf = state.portfolio
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
-  const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' || toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
+  const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? `${monthName(state.month)} · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
   const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${monthName(state.month).toLocaleUpperCase('tr-TR')} · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
@@ -263,6 +265,7 @@ export default function App() {
           <small>{topLabel}</small>
           <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${progress * 100}%` }} /></div>
         </div>
+        {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => setTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>
 
       {toast && !onboarding && (
@@ -276,7 +279,7 @@ export default function App() {
       {(tab === 'office' || onboarding) && (
         <main className="game-main">
           <section className="scene-column" aria-label="Ofis">
-            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
           </section>
 
           <section className="task-panel" aria-label="Görev paneli">
@@ -300,7 +303,7 @@ export default function App() {
                   </fieldset>
                 </form>
               </>}
-              {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} />}
+              {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} goTeam={() => setTab('team')} />}
               {!onboarding && !pf && <TutorialPanel state={state} dispatch={dispatch} />}
             </div>
             {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
@@ -309,6 +312,7 @@ export default function App() {
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}
+      {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
       {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'profile' && (
@@ -338,7 +342,7 @@ export default function App() {
         </div>
       )}
 
-      {movedIn && (
+      {movedIn !== 0 && (
         <div className="sheet-backdrop" onClick={() => setMovedIn(0)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Yeni ofis" onClick={(event) => event.stopPropagation()}>
             <div className="sheet-head"><h2>{OFFICE_NAMES[movedIn]}</h2></div>

@@ -1,14 +1,14 @@
 import type { ReactElement } from 'react'
-import { ClientsIcon, FinanceIcon, InvestIcon, OfficeIcon, ProfileIcon } from './icons'
+import { ClientsIcon, FinanceIcon, InvestIcon, OfficeIcon, TeamIcon } from './icons'
 
-export type TabId = 'office' | 'clients' | 'finance' | 'invest' | 'profile'
+export type TabId = 'office' | 'clients' | 'team' | 'invest' | 'finance' | 'profile'
 
 const TABS: { id: TabId; label: string; icon: () => ReactElement }[] = [
   { id: 'office', label: 'Ofis', icon: OfficeIcon },
   { id: 'clients', label: 'Müşteriler', icon: ClientsIcon },
-  { id: 'finance', label: 'Finans', icon: FinanceIcon },
+  { id: 'team', label: 'Ekip', icon: TeamIcon },
   { id: 'invest', label: 'Yatırım', icon: InvestIcon },
-  { id: 'profile', label: 'Profil', icon: ProfileIcon },
+  { id: 'finance', label: 'Finans', icon: FinanceIcon },
 ]
 
 type Props = { tab: TabId; onChange: (tab: TabId) => void; badges?: Partial<Record<TabId, number>> }

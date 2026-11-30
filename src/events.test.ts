@@ -132,8 +132,8 @@ describe('event cards', () => {
     expect(rollEvent({ ...pf, event: event('outage') }, 3, 2)).toBeNull()
   })
 
-  it('is deterministic, covers all nine events and only draws eligible ones', () => {
-    const pf = base()
+  it('is deterministic, covers every event and only draws eligible ones', () => {
+    const pf = { ...base(), tekin: true }
     const seen = new Set<string>()
     let drawn = 0
     for (let seed = 0; seed < 400; seed += 1) {
@@ -156,7 +156,7 @@ describe('event cards', () => {
     const solo = { ...pf, employees: [] }
     for (let seed = 0; seed < 200; seed += 1) {
       const ev = rollEvent({ ...solo, seed }, 3, 2)
-      if (ev) expect(['sick', 'raise']).not.toContain(ev.id)
+      if (ev) expect(['sick', 'raise', 'wedding', 'birthday', 'idea']).not.toContain(ev.id)
     }
   })
 

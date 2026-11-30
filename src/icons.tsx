@@ -17,6 +17,9 @@ export const ProfileIcon = (): ReactElement => (
 export const InvestIcon = (): ReactElement => (
   <svg {...base}><path d="M4 19l5-6 4 3 7-9" /><path d="M15 7h5v5" /></svg>
 )
+export const TeamIcon = (): ReactElement => (
+  <svg {...base}><circle cx="12" cy="7.5" r="3" /><path d="M6.5 20c0-3.4 2.4-5.4 5.5-5.4s5.5 2 5.5 5.4" /><circle cx="5.5" cy="10" r="2" /><circle cx="18.5" cy="10" r="2" /></svg>
+)
 export const BackIcon = (): ReactElement => (
   <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
 )

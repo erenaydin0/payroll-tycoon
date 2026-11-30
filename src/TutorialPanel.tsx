@@ -1,6 +1,6 @@
 import {
   CALCULATION_OPTIONS,
-  CLIENT,
+  STARTER_IDS,
   DOCUMENT_ISSUES,
   FOUNDER_MONTHLY_EXPENSE,
   MONTHLY_RENT,
@@ -10,6 +10,7 @@ import {
   type GameState,
 } from './game'
 import { tl } from './format'
+import { catalogEntry, feeFor } from './portfolio'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -18,9 +19,20 @@ export default function TutorialPanel({ state, dispatch }: Props) {
   return (
     <>
       {state.phase === 'offer' && <>
-        <h2>Mavi Fırın ile çalışmaya başla</h2>
-        <p>Bu ay bir çalışanın bordrosu hazırlanacak. Teslim sonrası fatura tahsil edilir.</p>
-        <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{CLIENT.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
+        <h2>İlk müşterini seç</h2>
+        <p>Bu ay bir çalışanın bordrosu hazırlanacak. İlk ay herkesle aynı deneme ücreti geçerli; sonraki aylarda müşterinin gerçek şartları işler.</p>
+        <div className="starter-list" role="radiogroup" aria-label="İlk müşteri">
+          {STARTER_IDS.map((id) => {
+            const entry = catalogEntry(id)!
+            return (
+              <button key={id} type="button" role="radio" className="starter" aria-checked={state.client.name === entry.name} onClick={() => dispatch({ type: 'SET_STARTER', catalogId: id })}>
+                <strong>{entry.name} <small>· {entry.sector}</small></strong>
+                <small>Sonraki aylar: {entry.payrolls} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small>
+              </button>
+            )
+          })}
+        </div>
+        <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{state.client.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
       </>}
       {state.phase === 'documents' && <>
         <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>
@@ -37,7 +49,7 @@ export default function TutorialPanel({ state, dispatch }: Props) {
         <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
       </>}
       {state.phase === 'collection' && !state.invoice.paid && <>
-        <h2>Teslim tamamlandı</h2><p>{CLIENT.name} bordroyu aldı. Faturayı tahsil et.</p>
+        <h2>Teslim tamamlandı</h2><p>{state.client.name} bordroyu aldı. Faturayı tahsil et.</p>
         <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
       </>}
       {state.phase === 'collection' && state.invoice.paid && <>

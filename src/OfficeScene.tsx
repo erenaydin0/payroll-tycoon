@@ -11,6 +11,7 @@ type OfficeSceneProps = {
   level?: 1 | 2 | 3
   employees?: string[] // names of the people on the team (level 2)
   decor?: string[] // bought decorations (levels 2 and 3)
+  tekin?: boolean // Tekin Abi has been hired
 }
 
 const assets = `${import.meta.env.BASE_URL}assets/`
@@ -75,6 +76,7 @@ export default function OfficeScene({
   level = 1,
   employees = [],
   decor = [],
+  tekin = false,
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -99,7 +101,7 @@ export default function OfficeScene({
               <Workstation p={p} looks={people.map(employeeLookFor)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
             </div>
           ))}
-          {level >= 2 && (
+          {level >= 2 && tekin && (
             <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
               {img('S2_Tekin_a', 'office-scene__tekin-a')}
               {img('S2_Tekin_b', 'office-scene__tekin-b')}

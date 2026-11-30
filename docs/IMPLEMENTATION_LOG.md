@@ -153,3 +153,14 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Kayıt:** `monthMod`, `decor`, `achievements` eklendi; eski kayıtlar göçle uyumlu. Not: ileride yeni sabit gider türleri eklenirse yıl sonu raporu hazır.
 - **Yol haritası notları:** `docs/ROADMAP_NOTES.md` (Göksel Bey, kendi bordro programı).
 - **Testler:** 103.
+
+## P5: sadakat, zam pazarlığı, ekip sekmesi ve ilk müşteri seçimi (1 Aralık 2026)
+
+- **Müşteri memnuniyeti** (`PortfolioClient.loyalty`, 0–100, başlangıç 50): ay sonunda zamanında +6, geç −10, hata telafisi −8, her ay −1 (rakipler). 15 ve altına düşen müşteri ayrılır. Müşteri kartında çubuk olarak görünür.
+- **Zam pazarlığı:** her Ocak ayının 1. haftasında müşteri başına +%5/+%10/+%15 istenir; kabul şansı `memnuniyet + 40 − 4×zam` (en az %5, en çok %95), tohumdan deterministik. Kabul: ücret kalıcı artar (tavan %30), memnuniyet −3. Ret: memnuniyet −12. Müşteri başına ayda bir pazarlık (`asked`). Rapor satırındaki ücret katalog ücreti + kabul edilmiş zam olmalıdır (doğrulama 0–%30 arasını arar).
+- **Çalışan hikâyeleri:** üç yeni olay kartı: Düğün izni, Doğum günü (pasta 500 TL → kapasite +2), Çalışandan fikir (800 TL → kapasite +3). Toplam 12 olay; ayda yine en fazla 1.
+- **Tekin Abi** artık 2. seviyeden itibaren **tek seferlik 2.000 TL** ile işe alınır (`portfolio.tekin`); alınmadan sahnede görünmez ve çay olayı gelmez. Eski kayıtlarda 2./3. seviye ofiste otomatik "alınmış" sayılır.
+- **Arayüz:** Profil sağ üstte yuvarlak düğme; alt sekmeler Ofis, Müşteriler, Ekip, Yatırım, Finans (Finans en sağda). Ekip ayrı sayfa (kurucu, çalışanlar, Tekin Abi, işe alım, ofis yükseltme kartı). Navbar altında görünen "0" yazısı kaldırıldı (kaynağı `movedIn && …` ifadesiydi).
+- **İlk müşteri seçimi:** ilk ayda 5 müşteriden biri seçilir (Mavi Fırın, Çiçek Atölyesi, Yıldız Kuaför, Yeşil Oto Yıkama, Ege Kırtasiye). Deneme ayı ücreti hepsinde aynıdır; seçilen müşteri sonraki aylarda gerçek şartlarıyla portföye girer. Eğitici adımlardaki metinler ve çalışan adı seçilen müşteriden gelir.
+- **Kayıt:** müşteriye `raise`, `loyalty`, `asked`; portföye `tekin`; eski kayıtlar göçle uyumlu.
+- **Testler:** 113.

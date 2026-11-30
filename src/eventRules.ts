@@ -39,6 +39,11 @@ const OUTAGE_WAIT_RISK = 3
 export const RIVAL_LOSS_PERCENT = 35
 export const RIVAL_LOSS_PERCENT_AFTER_LATE = 60
 export const RAISE_LOSS_PERCENT = 40
+export const BIRTHDAY_COST = 50_000
+export const BIRTHDAY_CAPACITY = 2
+export const IDEA_COST = 80_000
+export const IDEA_CAPACITY = 3
+const WEDDING_RISK = 5
 
 export function rivalLossPercent(pf: Portfolio, clientId: string | null): number {
   const client = pf.clients.find((c) => c.id === clientId)
@@ -73,6 +78,12 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       const e = pick(pf.employees)
       return { id: 'sick', clientId: null, employeeId: e.id, amount: Math.max(2, Math.round(employeeCapacity(pf, e) / 4)) }
     })
+    options.push(() => {
+      const e = pick(pf.employees)
+      return { id: 'wedding', clientId: null, employeeId: e.id, amount: Math.max(2, Math.round(employeeCapacity(pf, e) / 4)) }
+    })
+    options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: BIRTHDAY_COST }))
+    options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: IDEA_COST }))
     const raisable = pf.employees.filter((e) => e.salary <= ARCHETYPES[e.archetype].salary * 1.3)
     if (raisable.length > 0) {
       options.push(() => {
@@ -91,7 +102,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     })
   }
   // Tekin Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
-  if (pf.level >= 2 && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
+  if (pf.level >= 2 && pf.tekin && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
   if (referrals.length > 0 && pf.clients.length < MAX_CLIENTS[pf.level]) {
     options.push(() => {
       const e = pick(referrals)
@@ -202,6 +213,36 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
           { id: 'b', label: 'Sonra içerim', effects: ['Ekonomiye etkisi yok'] },
         ],
       }
+    case 'wedding':
+      return {
+        id: ev.id,
+        title: 'Düğün izni',
+        body: `${person?.name} bu ay evleniyor ve izin istiyor. Yüzü gülüyor, kafası bordroda değil.`,
+        choices: [
+          { id: 'a', label: 'İzin ver, tebrik et', effects: [weekLeft(ev.amount), 'Ekip seni sever'] },
+          { id: 'b', label: 'Yoğunluk var, olmaz', effects: [riskAfter(WEDDING_RISK)] },
+        ],
+      }
+    case 'birthday':
+      return {
+        id: ev.id,
+        title: 'Doğum günü',
+        body: `${person?.name} bugün yaş günü. Ofiste kimse bir şey demedi ama gözü kapıda.`,
+        choices: [
+          { id: 'a', label: 'Pasta ve hediye', effects: [`−${money(ev.amount)}`, `Bu hafta kapasite +${BIRTHDAY_CAPACITY}`] },
+          { id: 'b', label: 'Sözlü kutla', effects: ['Değişiklik yok'] },
+        ],
+      }
+    case 'idea':
+      return {
+        id: ev.id,
+        title: 'Çalışandan fikir',
+        body: `${person?.name} klasör düzenini ve evrak akışını değiştirmeyi öneriyor; dosya dolabı ve etiket gerekiyor.`,
+        choices: [
+          { id: 'a', label: 'Dene', effects: [`−${money(ev.amount)}`, `Bu hafta kapasite +${IDEA_CAPACITY}`] },
+          { id: 'b', label: 'Şimdilik kalsın', effects: ['Değişiklik yok'] },
+        ],
+      }
     case 'raise':
       return {
         id: ev.id,
@@ -282,6 +323,18 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
     case 'tea':
       return finish({}, 0, choice === 'a' ? 'Tekin Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
+    case 'wedding':
+      return choice === 'a'
+        ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${ev.amount}; ekip bu karara sevindi.`, 'info')
+        : finish({ riskBoost: boost(WEDDING_RISK) }, 0, `${person?.name} küs çalışıyor. Hata riski arttı.`, 'warning')
+    case 'birthday':
+      return choice === 'a'
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + BIRTHDAY_CAPACITY) }, -ev.amount, `${person?.name} pastayı görünce çok sevindi (−${money(ev.amount)}). Bu hafta ekip daha hızlı.`, 'success')
+        : finish({}, 0, `${person?.name} yaş gününü sessizce geçirdi.`, 'info')
+    case 'idea':
+      return choice === 'a'
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
+        : finish({}, 0, 'Fikir rafa kalktı.', 'info')
     case 'raise':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (choice === 'a') {

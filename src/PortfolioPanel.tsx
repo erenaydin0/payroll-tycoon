@@ -35,14 +35,14 @@ const bandText = {
   over: 'Taşma: bazı işler gecikecek',
 } as const
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void; goClients: () => void }
+type Props = { state: GameState; dispatch: (action: GameAction) => void; goClients: () => void; goTeam: () => void }
 
 /** The office screen's portfolio content: load, weekly chart, move-up card, month report. */
-export default function PortfolioPanel({ state, dispatch, goClients }: Props) {
-  return state.phase === 'monthReport' ? <MonthReport state={state} /> : <Plan state={state} dispatch={dispatch} goClients={goClients} />
+export default function PortfolioPanel({ state, dispatch, goClients, goTeam }: Props) {
+  return state.phase === 'monthReport' ? <MonthReport state={state} /> : <Plan state={state} dispatch={dispatch} goClients={goClients} goTeam={goTeam} />
 }
 
-function Plan({ state, dispatch, goClients }: Props) {
+function Plan({ state, dispatch, goClients, goTeam }: Props) {
   const pf = state.portfolio!
   const capacity = capacityOf(pf)
   const workload = workloadOf(pf.clients)
@@ -53,6 +53,7 @@ function Plan({ state, dispatch, goClients }: Props) {
   const scale = Math.max(1, ...plan.map((row) => Math.max(row.due, row.budget)))
   const news = firstWeek ? pf.offerIds.length : 0
   const risk = errorRisk(pf)
+  const negotiate = firstWeek && state.month % 12 === 1
   const canHire = firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
 
   return (
@@ -88,10 +89,10 @@ function Plan({ state, dispatch, goClients }: Props) {
         ))}
       </div>
 
-      {(news > 0 || canHire) && (
-        <button type="button" className="hint-row" onClick={goClients}>
-          <span>{news > 0 ? `${news} yeni müşteri teklifi` : ''}{news > 0 && canHire ? ' · ' : ''}{canHire ? 'işe alım açık' : ''}</span>
-          <b>Müşteriler ›</b>
+      {(news > 0 || canHire || negotiate) && (
+        <button type="button" className="hint-row" onClick={canHire && news === 0 && !negotiate ? goTeam : goClients}>
+          <span>{[news > 0 ? `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')}{canHire && news === 0 && !negotiate ? 'işe alım açık' : ''}</span>
+          <b>{canHire && news === 0 && !negotiate ? 'Ekip ›' : 'Müşteriler ›'}</b>
         </button>
       )}
 

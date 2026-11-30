@@ -108,6 +108,11 @@ export const UPGRADE_MIN_CLIENTS = UPGRADES[2].clients
 export const UPGRADE_MIN_CASH = UPGRADES[2].cash
 export const MOVE_COST = UPGRADES[2].cost
 export const ERROR_PENALTY_PERCENT = 25
+export const TEKIN_COST = 200_000 // one-off hiring fee for Tekin Abi
+export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
+export const LOYALTY_START = 50
+export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
+export const RAISE_ASKS = [5, 10, 15] as const
 export const FOUNDER_LIVING = 110_000 // kuruş per month in the portfolio loop (the guided month uses 450 TL)
 
 /** Cost-of-living index (percent): rent and the founder's costs climb 5% every third month. */
@@ -162,6 +167,9 @@ export interface PortfolioClient {
   late: boolean // missed this month's pay-day deadline
   settled: boolean // invoice collected this month
   paid: number // kuruş collected this month
+  raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
+  loyalty: number // 0..100: how happy the client is with the service
+  asked: boolean // already negotiated a raise this month
 }
 
 export interface ReportLine {
@@ -219,6 +227,7 @@ export interface Portfolio {
   monthMod: number // capacity points the calendar takes this month (0 or negative)
   decor: DecorId[] // office decorations bought
   achievements: string[] // earned achievement ids
+  tekin: boolean // Tekin Abi works here (hired for a one-off fee)
   history: PortfolioReport[]
 }
 
@@ -229,8 +238,9 @@ export function catalogEntry(id: string): CatalogClient | undefined {
 // ------------------------------------------------------------ client terms
 const x10 = (payrolls: number, complexity: number) => payrolls * complexity
 
-export function feeFor(entry: CatalogClient, payrolls: number): number {
-  return Math.round((x10(payrolls, entry.complexity) * FEE_PER_PAYROLL) / 10 / 5_000) * 5_000
+export function feeFor(entry: CatalogClient, payrolls: number, raise = 0): number {
+  const base = Math.round((x10(payrolls, entry.complexity) * FEE_PER_PAYROLL) / 10 / 5_000) * 5_000
+  return raise === 0 ? base : Math.round((base * (100 + raise)) / 100 / 5_000) * 5_000
 }
 
 export function workloadFor(entry: CatalogClient, payrolls: number): number {
@@ -241,8 +251,23 @@ export function payrollRange(entry: CatalogClient): { min: number; max: number }
   return { min: Math.max(2, Math.ceil(entry.payrolls * 0.7)), max: Math.floor(entry.payrolls * 1.4) + 1 }
 }
 
-export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'>): number {
-  return feeFor(catalogEntry(client.id)!, client.payrolls)
+export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'> & { raise?: number }): number {
+  return feeFor(catalogEntry(client.id)!, client.payrolls, client.raise ?? 0)
+}
+
+/** Chance (percent) that a client accepts a raise request of `ask` percent. */
+export function raiseChance(loyalty: number, ask: number): number {
+  return Math.max(5, Math.min(95, loyalty + 40 - 4 * ask))
+}
+
+export function raiseAccepted(seed: number, month: number, clientId: string, loyalty: number, ask: number): boolean {
+  let hash = 0
+  for (const char of clientId) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
+  return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < raiseChance(loyalty, ask)
+}
+
+export function loyaltyBand(loyalty: number): 'low' | 'mid' | 'high' {
+  return loyalty < 30 ? 'low' : loyalty < 65 ? 'mid' : 'high'
 }
 
 export function clientWorkload(client: Pick<PortfolioClient, 'id' | 'payrolls'>): number {
@@ -258,6 +283,9 @@ export function newClient(entry: CatalogClient): PortfolioClient {
     late: false,
     settled: false,
     paid: 0,
+    raise: 0,
+    loyalty: LOYALTY_START,
+    asked: false,
   }
 }
 
@@ -495,8 +523,8 @@ export function goalsFor(seed: number, month: number, clientCount: number, level
   return pool.slice(0, GOALS_PER_MONTH)
 }
 
-export function createPortfolio(seed: number, month: number, cash: number): Portfolio {
-  const clients = [newClient(catalogEntry('mavi-firin')!)]
+export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin'): Portfolio {
+  const clients = [newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!)]
   return {
     level: 1,
     week: 1,
@@ -521,6 +549,7 @@ export function createPortfolio(seed: number, month: number, cash: number): Port
     monthMod: calendarMod(month),
     decor: [],
     achievements: [],
+    tekin: false,
     history: [],
   }
 }
@@ -613,7 +642,7 @@ export function closeMonth(
   const risk = errorRisk(portfolio)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
-    const fee = feeFor(entry, client.payrolls)
+    const fee = clientFee(client)
     const workload = workloadFor(entry, client.payrolls)
     const done = workload - client.remaining
     const late = client.late || client.remaining > 0
@@ -621,8 +650,9 @@ export function closeMonth(
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
-    if (streak >= 2) departed.push(client.id)
-    else survivors.push({ ...client, lateStreak: streak, late, settled: true, paid })
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -10 : 6) + (penalty > 0 ? -8 : 0) - 1))
+    if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
+    else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
@@ -697,6 +727,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       late: false,
       settled: false,
       paid: 0,
+      asked: false,
     }
   })
   const employees = portfolio.employees.map((employee) => {
@@ -771,7 +802,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -804,6 +835,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
+  if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekin Abi durumu geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
   if (!isInt(value.riskBoost) || value.riskBoost < 0 || value.riskBoost > RISK_BOOST_MAX) return bad('Hata riski artışı geçersiz.')
@@ -821,7 +853,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   const ids = new Set<string>()
   let paidSum = 0
   for (const raw of value.clients as unknown[]) {
-    if (!isObj(raw) || !exactKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid'])) {
+    if (!isObj(raw) || !exactKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid', 'raise', 'loyalty', 'asked'])) {
       return bad('Müşteri kaydı geçersiz.')
     }
     const entry = typeof raw.id === 'string' ? catalogEntry(raw.id) : undefined
@@ -832,7 +864,10 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     if (!isInt(raw.remaining) || raw.remaining < 0 || raw.remaining > workloadFor(entry, raw.payrolls)) return bad('Kalan iş yükü geçersiz.')
     if (raw.lateStreak !== 0 && raw.lateStreak !== 1) return bad('Gecikme sayacı geçersiz.')
     if (typeof raw.late !== 'boolean' || typeof raw.settled !== 'boolean') return bad('Müşteri durumu geçersiz.')
-    if (!isInt(raw.paid) || raw.paid < 0 || raw.paid > feeFor(entry, raw.payrolls)) return bad('Tahsilat tutarı geçersiz.')
+    if (!isInt(raw.raise) || raw.raise < 0 || raw.raise > MAX_RAISE) return bad('Zam oranı geçersiz.')
+    if (!isInt(raw.loyalty) || raw.loyalty < 0 || raw.loyalty > 100) return bad('Müşteri memnuniyeti geçersiz.')
+    if (typeof raw.asked !== 'boolean') return bad('Zam pazarlığı durumu geçersiz.')
+    if (!isInt(raw.paid) || raw.paid < 0 || raw.paid > feeFor(entry, raw.payrolls, raw.raise)) return bad('Tahsilat tutarı geçersiz.')
     if (!raw.settled && raw.paid !== 0) return bad('Tahsilat durumu tutarsız.')
     paidSum += raw.paid
   }
@@ -871,7 +906,8 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
       if (!isObj(line) || !exactKeys(line, ['clientId', 'payrolls', 'fee', 'done', 'paid', 'late', 'penalty'])) return bad('Rapor satırı geçersiz.')
       const entry = typeof line.clientId === 'string' ? catalogEntry(line.clientId) : undefined
       if (!entry || !isInt(line.payrolls) || typeof line.late !== 'boolean') return bad('Rapor satırı geçersiz.')
-      const fee = feeFor(entry, line.payrolls)
+      // The fee is the catalog price plus whatever raise the client had agreed to (0..MAX_RAISE).
+      const fee = typeof line.fee === 'number' && Array.from({ length: MAX_RAISE + 1 }, (_, r) => feeFor(entry, line.payrolls as number, r)).includes(line.fee) ? line.fee : -1
       const workload = workloadFor(entry, line.payrolls)
       if (line.fee !== fee || !isInt(line.done) || line.done < 0 || line.done > workload) return bad('Rapor satırı ilerlemesi geçersiz.')
       if (!line.late && line.done !== workload) return bad('Zamanında satır tamamlanmış olmalı.')
@@ -945,6 +981,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     monthMod: calendarMod(month),
     decor: [],
     achievements: [],
+    tekin: false,
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id), base.reputation) }
@@ -1015,4 +1052,16 @@ export function lacksCalendarFields(value: unknown): boolean {
 
 export function upgradeCalendarFields(value: Record<string, unknown>, month: number): Record<string, unknown> {
   return { ...value, monthMod: calendarMod(month), decor: [], achievements: [] }
+}
+
+/** Portfolios from before client loyalty and Tekin Abi's hiring fee. Tekin stays for offices that already had him. */
+export function lacksLoyaltyFields(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'monthMod') && !Object.prototype.hasOwnProperty.call(value, 'tekin')
+}
+
+export function upgradeLoyaltyFields(value: Record<string, unknown>): Record<string, unknown> {
+  const clients = Array.isArray(value.clients)
+    ? (value.clients as Record<string, unknown>[]).map((client) => ({ ...client, raise: 0, loyalty: LOYALTY_START, asked: false }))
+    : value.clients
+  return { ...value, clients, tekin: value.level === 2 || value.level === 3 }
 }

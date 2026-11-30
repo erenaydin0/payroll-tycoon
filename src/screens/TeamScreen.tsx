@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import type { GameAction, GameState } from '../game'
+import { signedTl, tl } from '../format'
+import { BackIcon, PlusIcon } from '../icons'
+import {
+  ARCHETYPES,
+  DESKS,
+  FOUNDER_CAPACITY,
+  SEATS,
+  TEKIN_COST,
+  capacityOf,
+  employeeCapacity,
+  employeeErrorRate,
+  founderErrorRate,
+  loadBand,
+  salaryTotal,
+  utilizationPercent,
+  workloadOf,
+  type Candidate,
+  type Employee,
+  type Portfolio,
+} from '../portfolio'
+import { TRAINING_CAPACITY } from '../shop'
+import UpgradeCard from '../UpgradeCard'
+
+type Props = { state: GameState; dispatch: (action: GameAction) => void }
+
+export default function TeamScreen({ state, dispatch }: Props) {
+  const pf = state.portfolio
+  const [hiring, setHiring] = useState(false)
+  if (!pf) {
+    return (
+      <div className="screen">
+        <header className="screen-head"><h2>Ekip</h2></header>
+        <p className="empty-note">İlk ayı tamamlayınca ekibini kurabilirsin. Önce kendi başına çalışırsın.</p>
+      </div>
+    )
+  }
+  if (hiring) return <HireView state={state} pf={pf} dispatch={dispatch} back={() => setHiring(false)} />
+  const firstWeek = pf.week === 1
+  const founderName = state.profile?.founderName ?? 'Kurucu'
+  return (
+    <div className="screen">
+      <header className="screen-head">
+        <h2>Ekip</h2>
+        <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
+      </header>
+      <div className="card-list">
+        <div className="client-card">
+          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
+        </div>
+        {pf.employees.map((employee) => (
+          <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
+        ))}
+        {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
+        {pf.level >= 2 && (
+          <div className="client-card">
+            <div className="client-top"><div><strong>Tekin Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
+            <div className="client-actions">
+              <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
+              {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
+            </div>
+          </div>
+        )}
+      </div>
+      <p className="screen-note">
+        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length > DESKS[pf.level] ? ` · ${DESKS[pf.level]} masayı paylaşıyorlar (×0,95)` : ''}`}
+      </p>
+      {pf.level < 3 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
+    </div>
+  )
+}
+
+function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Employee; onFire?: () => void }) {
+  const a = ARCHETYPES[employee.archetype]
+  return (
+    <div className="client-card">
+      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
+      <div className="client-actions">
+        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)} · {a.blurb}</small>
+        {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
+      </div>
+    </div>
+  )
+}
+
+function SubHead({ title, back }: { title: string; back: () => void }) {
+  return <header className="screen-head"><button type="button" className="back-button" onClick={back} aria-label="Geri"><BackIcon /></button><h2>{title}</h2></header>
+}
+
+type Sort = 'capacity' | 'salary' | 'value'
+
+function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
+  const [sort, setSort] = useState<Sort>('value')
+  const capacity = capacityOf(pf)
+  const workload = workloadOf(pf.clients)
+  const full = pf.employees.length >= SEATS[pf.level]
+  const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
+    sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
+
+  if (pf.level < 2) {
+    return (
+      <div className="screen">
+        <SubHead title="İşe al" back={back} />
+        <UpgradeCard state={state} dispatch={dispatch} open={pf.week === 1} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="screen">
+      <SubHead title="İşe al" back={back} />
+      <div className="chips" role="group" aria-label="Sırala">
+        {([['value', 'Verim'], ['capacity', 'Kapasite'], ['salary', 'Maaş']] as const).map(([id, label]) => (
+          <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
+        ))}
+      </div>
+      {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
+      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
+      <div className="card-list">
+        {sorted.map((c) => {
+          const a = ARCHETYPES[c.archetype]
+          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0 }] })
+          const after = utilizationPercent(workload, next)
+          return (
+            <div key={c.id} className="offer-card">
+              <div className="client-top"><div><strong>{c.name}</strong><small>{a.label}</small></div><span className="tag">{tl(c.salary)}/ay</span></div>
+              <div className="stat-bars">
+                <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
+                <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
+              </div>
+              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0 }, false)}.</small>
+              <div className="client-actions">
+                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
+                <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
