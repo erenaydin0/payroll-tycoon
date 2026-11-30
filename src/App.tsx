@@ -40,6 +40,13 @@ function bootGame(): BootState {
   }
 }
 
+type AppAction = Parameters<typeof gameReducer>[1] | { type: 'LOAD_STATE'; state: GameState }
+
+// Loading a saved/imported state replaces the whole game state in place, so no page reload is needed.
+function appReducer(state: GameState, action: AppAction): GameState {
+  return action.type === 'LOAD_STATE' ? action.state : gameReducer(state, action)
+}
+
 function progressFor(state: GameState): number {
   if (state.phase === 'offer') return 0.08
   if (state.phase === 'documents') return 0.22
@@ -65,7 +72,7 @@ function meaningfulKey(state: GameState): string {
 
 export default function App() {
   const [boot] = useState(bootGame)
-  const [state, dispatch] = useReducer(gameReducer, boot.state)
+  const [state, dispatch] = useReducer(appReducer, boot.state)
   const [restorePoints, setRestorePoints] = useState(boot.restorePoints)
   const [activeArea, setActiveArea] = useState<Area>('musteri')
   const [saveMessage, setSaveMessage] = useState(boot.issue ?? 'Oyun hazır.')
@@ -105,7 +112,7 @@ export default function App() {
     else setActiveArea('finans')
   }, [state.phase])
 
-  const action = (value: Parameters<typeof dispatch>[0]) => dispatch(value)
+  const action = (value: Parameters<typeof gameReducer>[1]) => dispatch(value)
   const taskArea: Area = state.phase === 'offer' ? 'musteri' :
     ['documents', 'calculation', 'approval'].includes(state.phase) ? 'bordro' : 'finans'
   const phaseText: Record<GameState['phase'], string> = {
@@ -116,12 +123,15 @@ export default function App() {
   function startFreshGame() {
     try {
       window.localStorage.removeItem(SAVE_STORAGE_KEY)
-      setRestorePoints([])
+      const fresh = createInitialState()
+      const saved = saveGame(window.localStorage, fresh)
+      if (!saved.ok) { setSaveMessage(saved.error.message); return }
+      setRestorePoints(saved.restorePoints)
       setRecoveryRequired(false)
+      setImportMessage('')
       setSaveMessage('Yeni oyun başlatıldı.')
-      lastSavedKey.current = null
-      // The next boot reads a clean initial state from the cleared save slot.
-      window.location.reload()
+      lastSavedKey.current = meaningfulKey(fresh)
+      dispatch({ type: 'LOAD_STATE', state: fresh })
     } catch {
       setSaveMessage('Eski kayıt korunuyor. Yerel kayıt alanı değiştirilemedi.')
     }
@@ -173,7 +183,8 @@ export default function App() {
       setSaveMessage('Yedek yüklendi ve kaydedildi.')
       setRecoveryRequired(false)
       lastSavedKey.current = meaningfulKey(result.state)
-      window.location.reload()
+      dispatch({ type: 'LOAD_STATE', state: result.state })
+      setSaveOpen(false)
     } catch {
       setImportMessage('Yedek yüklenemedi. Mevcut kayıt korundu; dosyayı ve depolama alanını kontrol et.')
     }
@@ -186,17 +197,12 @@ export default function App() {
     setSaveMessage('Kurtarma noktası yüklendi.')
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
-    window.location.reload()
+    dispatch({ type: 'LOAD_STATE', state: stateToRestore })
+    setSaveOpen(false)
   }
 
   return (
     <>
-      <div className="rotate-notice" role="status">
-        <div className="phone-glyph" aria-hidden="true" />
-        <h1>Telefonunu yatay çevir</h1>
-        <p>Payroll Tycoon yatay ekranda oynanır.</p>
-      </div>
-
       <div className="game-frame">
         <header className="topbar">
           <div className="brand-block"><h1 className="brand">Payroll Tycoon</h1><span>Tek kurucu · tek müşteri</span></div>

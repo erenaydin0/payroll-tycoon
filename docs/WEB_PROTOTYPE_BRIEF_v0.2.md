@@ -2,7 +2,7 @@
 
 Tarih: 30 Kasım 2026  
 Durum: İlk geliştirme için çalışma kapsamı  
-Hedef: Yatay mobil tarayıcı ve masaüstü tarayıcı
+Hedef: Dikey öncelikli mobil tarayıcı; yatay mobil ve masaüstü tarayıcı da desteklenir (30 Kas 2026 kararı)
 
 İlk teslim, sıcak bir izometrik ofiste tek kurucunun tek müşteriye ait bordroyu hazırladığı, tahsilatı yaptığı ve oyun ayını kapattığı bir prototiptir. Küçük bir görsel seti özenli üretmek ve bu döngüyü tamamlamak önceliklidir. İlk prototipin kapsamını bu belge belirler; bütün oyunun büyüme vizyonunu GDD v1.1 korur.
 
@@ -54,7 +54,7 @@ PNG'ler RGBA ve yeterli şeffaf kenar boşluğu içerir. Adlandırma `PT_FUR_Des
 
 ## 4. Mobil arayüz
 
-Oyun yatay ekranda oynanır. Dikey telefonda okunur bir “Telefonunu yatay çevir” ekranı gösterilir; web tarayıcısının zorunlu yön kilidi sağlayacağı varsayılmaz.
+**Karar değişikliği (30 Kas 2026):** Oyun dikey öncelikli tasarlanır; yatay ve masaüstü de desteklenir. Dikeyde ofis sahnesi üstte, görev paneli altta durur ve ana eylem düğmesi panel altında sabit kalır. Yön, en/boy oranıyla seçilir; “yatay çevir” ekranı yoktur. GDD'deki “yalnızca yatay” kararı bu prototip için geçersizdir; GDD ayrıca güncellenmelidir.
 
 Ofis merkezde kalır. Üst şeritte para, dönem ve ilerleme görünür. P0 yalnızca Müşteri, Bordro ve Finans işlemlerini sunar. Görev açıldığında sağ panel gelir; kısa ekranlarda panel ofisin üstüne açılabilir. Ayrıntılı yedi sekmeli GDD arayüzü sonraki seviyelerle büyür.
 

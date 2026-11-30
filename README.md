@@ -21,8 +21,8 @@ Progress is stored in this browser's local storage. The **Kayıt** menu offers J
 
 ## Scope and verification
 
-The prototype has no account, server, cloud sync, backend, real payroll compliance, or additional employees. It is a fixed isometric scene with a seated founder and a single client. It is designed for landscape mobile and desktop browser viewports; portrait phones receive a rotate prompt.
+The prototype has no account, server, cloud sync, backend, real payroll compliance, or additional employees. It is a fixed isometric scene with a seated founder and a single client. It is designed portrait-first for mobile (scene on top, task panel below with a sticky primary action) and also supports landscape mobile and desktop browser viewports; layout switches on aspect ratio, and there is no rotate prompt.
 
-Responsive layouts and the rotate prompt are CSS viewport behavior. They have not been certified on physical iOS or Android devices. A browser preview and automated build do not establish real-device touch, notch, or performance compatibility.
+Responsive layouts are CSS viewport behavior. They have not been certified on physical iOS or Android devices. A browser preview and automated build do not establish real-device touch, notch, or performance compatibility.
 
 The product brief and design references are in `docs/WEB_PROTOTYPE_BRIEF_v0.2.md` and `docs/reference/`.

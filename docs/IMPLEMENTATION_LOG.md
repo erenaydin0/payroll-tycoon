@@ -47,3 +47,9 @@ Luna, kullanıcı tarafından yetkilendirilen yedek uygulayıcı olarak sahne ve
 ## Son bağımsız kontroller
 
 Son kaynak değişikliklerinden sonra yönetici `npm test` (2 dosya, 29 test), `npm run typecheck`, `npm run build` ve `git diff --check` çalıştırdı; hepsi başarılı. Üç kaynak belgenin Downloads kopyalarıyla SHA-256 eşitliği tekrar kontrol edildi; değişmediler. Uygulama yalnızca yerelde çalıştırıldı, uzaktaki depoya veya yayına gönderilmedi.
+
+## Dikey öncelikli mobil düzen (30 Kasım 2026)
+
+Karar: dikey öncelikli, yatay ve masaüstü de destekli. Dönüş uyarısı kaldırıldı; CSS dikey tek sütunu varsayılan alır, `min-aspect-ratio: 1/1` ile iki sütunlu yatay düzene geçer. Kayıt menüsü dikeyde alt sayfa, ana eylem düğmeleri panelin altında sabit. Kurtarma, yedek yükleme ve yeni oyun `window.location.reload()` yerine `LOAD_STATE` ile yerinde çalışır. Asset yolları `BASE_URL` kullanır.
+
+Tarayıcıda 390×844, 360×640 ve 844×390 boyutlarında yatay taşma yoktu; 360×640'ta görev paneli yalnızca ~230px yüksekliğinde ve içeride kaydırılıyor. Fiziksel cihaz, çentik, klavye ve dokunma doğrulanmadı.

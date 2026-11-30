@@ -6,7 +6,7 @@ type OfficeSceneProps = {
   month?: number
 }
 
-const assets = '/assets/'
+const assets = `${import.meta.env.BASE_URL}assets/`
 
 export default function OfficeScene({ progress, completed, month }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
