@@ -22,7 +22,7 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
-import { MORALE_START, TEA_PLANS, TRAITS, moraleBand } from '../crew'
+import { MORALE_START, TEA_PLANS, TRAITS, moraleBand, moraleEffectText } from '../crew'
 import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
@@ -100,6 +100,8 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
       <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       </div>
       <div className={`morale morale-${moraleBand(employee.morale)}`} aria-label={`Moral ${employee.morale}`}>Moral <i><b style={{ width: `${employee.morale}%` }} /></i> {employee.morale}</div>
+      {moraleEffectText(employee.morale) && <span className={`effect-tag effect-${moraleBand(employee.morale)}`}>{moraleEffectText(employee.morale)}</span>}
+      {pf.tea > 0 && <span className="effect-tag effect-mid">☕ {TEA_PLANS[pf.tea].label}: bu ay kapasite −{TEA_PLANS[pf.tea].capacity} (ekip), ay sonu +{TEA_PLANS[pf.tea].morale} moral</span>}
       <small className="muted">{TRAITS[employee.trait].blurb}</small>
       <div className="client-actions">
         <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length > DESKS[pf.level] ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>

@@ -192,3 +192,12 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Çay molası** (Tekin Abi ile): Sık çay molası 300 TL (+2 moral, −2 kapasite) veya Çay saati 600 TL (+4 moral, −4 kapasite); bir ay geçerli, Ekip sayfasından ayın 1. haftasında seçilir.
 - **Kayıt:** çalışana `trait` ve `morale`, adaya `trait`, portföye `tea`; eski kayıtlar göçle uyumlu.
 - **Testler:** 130.
+
+## P9: simülasyonla ölçüm ve mobil ana ekran (1 Aralık 2026)
+
+- **Simülasyon genişledi** (`src/balance.test.ts`): yeni politikalar "grinder" (ekibi sürekli sınırın üstünde tutar) ve "managed" (özellik bilen işe alım, Tekin Abi, çay molası, Ocak zam pazarlığı); yeni ölçümler: ortalama moral, üzgün çalışan payı, çay ayı sayısı, aylık teklif, memnuniyet, zam ortalaması, ayda olay, başarım sayısı. Yeni koruyucu testler: moral çökmez/doymaz, aşırı yük itibarı düşürür, ilgilenen oyuncu zam alır ve geride kalmaz, teklif sayısı oynanabilir aralıkta.
+- **Ayarlar (ölçümden):** moral ay sonu kuralı sertleşti (zamanında +2, gecikme −5, doluluk >%100 −5, >%85 −2); müşteri memnuniyeti artık yavaş birikir (zamanında +4, geç −12, aylık −2; önceden hep %90 civarındaydı); başarımlar zorlaştı (kasa 100.000 TL, itibar 85, aylık 8.000 TL'lik müşteri; 24 ayda 11'in 9'u). Sonuçlar (200 tohum, 24. ay medyan): yatırımcı kasa ≈ 76.000 TL, ortalama moral 71, memnuniyet 66, ayda 0,64 olay; "managed" ≈ 80.000 TL ve %8 ortalama zam; "grinder" itibarı ≈ 32 (yatırımcı ≈ 97) ve 3. seviyeye %37 (yatırımcı %74).
+- **Ana ekran yeniden tasarlandı** (`HomeScreen`): ofis ekranın ortasında, altında üç küçük durum düğmesi (Doluluk, Hata riski, Ay/Hafta), yüzen "🎯 hedef" düğmesi (tutan/toplam), tek büyük eylem düğmesi. Ayrıntılar (doluluk, teslim takvimi, takvim uyarısı, ofis yükseltme) alt sayfada; hedefler ayrı alt sayfada; ay raporu ay kapanınca kendiliğinden açılan alt sayfa ("Sonraki aya geç" içinde).
+- **İpuçları modal** oldu (`CoachModal`, `coach.ts`): ortada kart; başka sayfadan söz ediyorsa "… git" düğmesi o sekmeye geçirir. Etkinlik kartı, müşteri seçimi veya taşınma kutusu açıkken gösterilmez.
+- **Çalışan üstünde etkiler:** sahnede moralli (😊) ve moralsiz (😟) çalışanın başında balon; Ekip kartında moralin kapasite ve hata etkisi ile çay planı etiketi.
+- **Testler:** 134.

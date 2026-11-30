@@ -15,6 +15,8 @@ type OfficeSceneProps = {
   employees?: string[] // names of the people on the team (level 2)
   decor?: string[] // bought decorations (levels 2 and 3)
   tekin?: boolean // Tekin Abi has been hired
+  moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
+  caption?: boolean
 }
 
 const assets = `${import.meta.env.BASE_URL}assets/`
@@ -24,12 +26,13 @@ const img = (name: string, className = '') => (
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
 const HEAD_ORIGIN: Record<1 | 2 | 3, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 137, y: 51 }, 3: { x: 127, y: 43 } }
+const CANVAS: Record<1 | 2 | 3, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 280, h: 190 }, 3: { w: 320, h: 200 } }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; shift?: 'a' | 'b'; papers: number }
+type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; shift?: 'a' | 'b'; papers: number; mood?: 'low' | 'high' }
 
 /** The seated person (breathing, blinking) — drawn between the chair and the desk. */
-function Seated({ p, level, look, shift }: Person) {
+function Seated({ p, level, look, shift, mood }: Person) {
   const skin = look.skin
   const head: Tint = { skin, hair: { style: look.style, index: look.hair }, ...(look.glasses ? { glasses: HEAD_ORIGIN[level] } : {}) }
   return (
@@ -37,6 +40,7 @@ function Seated({ p, level, look, shift }: Person) {
       <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit }} />
       <TintedLayer src={layerSrc(`${p}Head_${look.style}1`)} tint={head} />
       <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
+      {mood && <span className={`mood-bubble mood-${mood}`} style={{ left: `${((HEAD_ORIGIN[level].x + 8) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y - 9) / CANVAS[level].h) * 100}%` }} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
     </div>
   )
 }
@@ -54,8 +58,8 @@ function AtDesk({ p, look, shift, papers }: Person) {
 }
 
 /** One desk with up to two people; two people alternate (hot-desk). */
-function Workstation({ p, level, looks, papers }: { p: string; level: 1 | 2 | 3; looks: FounderLook[]; papers: number }) {
-  const people: Person[] = looks.map((look, i) => ({ p, level, look, papers, shift: looks.length > 1 ? (i === 0 ? 'a' : 'b') : undefined }))
+function Workstation({ p, level, looks, papers, moods = [] }: { p: string; level: 1 | 2 | 3; looks: FounderLook[]; papers: number; moods?: ('low' | 'high' | undefined)[] }) {
+  const people: Person[] = looks.map((look, i) => ({ p, level, look, papers, mood: moods[i], shift: looks.length > 1 ? (i === 0 ? 'a' : 'b') : undefined }))
   return (
     <>
       {img(`${p}Chair`)}
@@ -76,6 +80,8 @@ export default function OfficeScene({
   employees = [],
   decor = [],
   tekin = false,
+  moods = {},
+  caption = true,
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -97,7 +103,7 @@ export default function OfficeScene({
           <Workstation p={p} level={level} looks={[look]} papers={paperCount} />
           {deskPeople.map((people, d) => (
             <div key={d} className={`office-scene__layer office-scene__desk-${d + 2}`}>
-              <Workstation p={p} level={level} looks={people.map(employeeLook)} papers={Math.max(1, Math.min(5, paperCount - 1))} />
+              <Workstation p={p} level={level} looks={people.map(employeeLook)} moods={people.map((name) => moods[name])} papers={Math.max(1, Math.min(5, paperCount - 1))} />
             </div>
           ))}
           {level >= 2 && tekin && (
@@ -110,7 +116,7 @@ export default function OfficeScene({
         {companyName && <span className="office-scene__plate">{companyName}</span>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>
-      <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>
+      {caption && <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>}
     </section>
   )
 }

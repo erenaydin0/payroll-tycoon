@@ -75,3 +75,11 @@ export const TEA_PLANS: readonly TeaPlan[] = [
   { label: 'Çay saati', cost: 60_000, capacity: 4, morale: 4 },
 ]
 export const MAX_TEA = TEA_PLANS.length - 1
+
+/** What this morale currently does to the person, in words (empty when it changes nothing). */
+export function moraleEffectText(morale: number): string {
+  const f = moraleFactorPercent(morale) - 100
+  const e = moraleErrorShift(morale)
+  const parts = [f !== 0 ? `kapasite ${f > 0 ? '+' : '−'}%${Math.abs(f)}` : '', e !== 0 ? `hata payı ${e > 0 ? '+' : '−'}${Math.abs(e)}` : ''].filter(Boolean)
+  return parts.length ? `Moral ${morale < 40 ? 'düşük' : 'yüksek'}: ${parts.join(', ')}` : ''
+}

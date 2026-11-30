@@ -3,7 +3,6 @@ import { tl } from './format'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
-import Tips from './Tips'
 import { calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
 import {
@@ -14,30 +13,13 @@ import {
   errorRisk,
   riskBand,
   ERROR_PENALTY_PERCENT,
-  SEATS,
   loadBand,
   utilizationPercent,
   weekPlan,
   workloadOf,
 } from './portfolio'
 
-const COACH_WEEK = [
-  { id: 'coach-job', title: 'İlk işin', text: 'Müşteri kartlarında iş puanı ve ödeme günü yazar. Kapasiten haftada kaç puan iş çıkarabildiğini gösterir; iş bitince ücret kasana girer.' },
-  { id: 'coach-work', title: 'Haftayı çalış', text: 'Aşağıdaki düğmeye bas: ekip o haftanın işini yapar. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
-  { id: 'coach-offers', title: 'Yeni müşteri', text: 'Müşteriler sekmesinde bu ayın teklifleri var. Kapasiteni aşmadan yeni müşteri alırsan gelirin büyür.' },
-] as const
-
-const COACH_AFTER = [
-  { id: 'coach-after', title: 'İlk teslim', text: 'Hafta bitti: teslim edilen iş para olarak kasaya girdi. Ay sonunda kira ve giderler düşülür; Finans sekmesinden bakabilirsin.' },
-] as const
-
-const TIPS = [
-  { id: 'load', title: 'Doluluk çubuğu', text: 'İş yükünün ekip kapasitesine oranı. %85 altı rahat; üstünde verim ve hata payı kötüleşir.' },
-  { id: 'calendar', title: 'Teslim takvimi', text: 'Her müşterinin bir ödeme günü var. Yığılan haftalara dikkat et; Müşteriler sekmesinden öncelik verebilirsin.' },
-  { id: 'invest', title: 'Yatırım sekmesi', text: 'Kasan birikince ekipman, eğitim ve Happy Hour ile kapasiteni büyüt. İtibarın arttıkça büyük müşteriler teklif gönderir.' },
-] as const
-
-const riskText = { low: 'düşük', mid: 'orta', high: 'yüksek' } as const
+export const riskText = { low: 'düşük', mid: 'orta', high: 'yüksek' } as const
 
 const bandText = {
   ok: 'Rahat',
@@ -45,30 +27,25 @@ const bandText = {
   over: 'Taşma: bazı işler gecikecek',
 } as const
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void; goClients: () => void; goTeam: () => void }
-
-/** The office screen's portfolio content: load, weekly chart, move-up card, month report. */
-export default function PortfolioPanel({ state, dispatch, goClients, goTeam }: Props) {
-  return state.phase === 'monthReport' ? <MonthReport state={state} /> : <Plan state={state} dispatch={dispatch} goClients={goClients} goTeam={goTeam} />
-}
-
-function Plan({ state, dispatch, goClients, goTeam }: Props) {
+/** Headline numbers for the home screen chips. */
+export function loadSummary(state: GameState) {
   const pf = state.portfolio!
   const capacity = capacityOf(pf)
   const workload = workloadOf(pf.clients)
   const percent = utilizationPercent(workload, capacity)
-  const band = loadBand(percent)
-  const firstWeek = pf.week === 1
+  const risk = errorRisk(pf)
+  return { capacity, workload, percent, band: loadBand(percent), risk, riskBand: riskBand(risk) }
+}
+
+/** Everything the home screen keeps out of sight: load, risk, delivery calendar, calendar note and the move-up card. */
+export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const pf = state.portfolio!
+  const { capacity, workload, percent, band, risk } = loadSummary(state)
   const plan = weekPlan(pf)
   const scale = Math.max(1, ...plan.map((row) => Math.max(row.due, row.budget)))
-  const news = firstWeek ? pf.offerIds.length : 0
-  const risk = errorRisk(pf)
-  const negotiate = firstWeek && state.month % 12 === 1
-  const canHire = firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
-
+  const firstWeek = pf.week === 1
   return (
     <>
-      <Tips tips={[...(state.month === 2 && pf.week === 1 ? COACH_WEEK : []), ...(state.month === 2 && pf.week === 2 ? COACH_AFTER : []), ...TIPS]} />
       {calendarNote(state.month) && (
         <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}.</small></div>
       )}
@@ -80,7 +57,7 @@ function Plan({ state, dispatch, goClients, goTeam }: Props) {
           <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){pf.riskBoost > 0 ? ` · bu ay +${pf.riskBoost} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
             <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin %{ERROR_PENALTY_PERCENT}'i telafi olarak ödenir.</p>
-            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Bazı olay seçimleri de bu ay riski yükseltir.</p>
+            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri bu ay riski yükseltir.</p>
           </HelpButton>
         </div>
       </div>
@@ -99,37 +76,39 @@ function Plan({ state, dispatch, goClients, goTeam }: Props) {
         ))}
       </div>
 
-      {(news > 0 || canHire || negotiate) && (
-        <button type="button" className="hint-row" onClick={canHire && news === 0 && !negotiate ? goTeam : goClients}>
-          <span>{[news > 0 ? `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')}{canHire && news === 0 && !negotiate ? 'işe alım açık' : ''}</span>
-          <b>{canHire && news === 0 && !negotiate ? 'Ekip ›' : 'Müşteriler ›'}</b>
-        </button>
-      )}
-
-      <h3 className="section-label section-with-help">AYLIK HEDEFLER
-        <HelpButton title="Aylık hedefler"><p>Her ay üç hedef gelir. Ay sonunda tutan her hedef için bonus kasaya eklenir. Hedefler deterministiktir; kayıt yükleyince değişmez.</p></HelpButton>
-      </h3>
-      <ul className="goal-list">
-        {pf.goals.map((goal) => {
-          const live = goalLive(goal, pf, state.cash, percent)
-          return (
-            <li key={goal.id} className={`goal goal-${live}`}>
-              <span className="goal-mark" aria-hidden="true">{live === 'ok' ? '✓' : live === 'fail' ? '✗' : '○'}</span>
-              <span className="goal-text">{goalText(goal)}</span>
-              <b className="goal-reward">+{tl(GOAL_REWARD[goal.id])}</b>
-            </li>
-          )
-        })}
-      </ul>
-
       {firstWeek && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
     </>
   )
 }
 
-const COACH_REPORT = [{ id: 'coach-report', title: 'İlk ay raporu', text: 'Gelir, gider ve hedef bonusları burada. “Sonraki aya geç” ile yeni aya başla; her ay yeni teklifler ve hedefler gelir.' }] as const
+/** Live status of the month's goals, as shown in the goals sheet. */
+export function GoalsList({ state }: { state: GameState }) {
+  const pf = state.portfolio!
+  const { percent } = loadSummary(state)
+  return (
+    <ul className="goal-list">
+      {pf.goals.map((goal) => {
+        const live = goalLive(goal, pf, state.cash, percent)
+        return (
+          <li key={goal.id} className={`goal goal-${live}`}>
+            <span className="goal-mark" aria-hidden="true">{live === 'ok' ? '✓' : live === 'fail' ? '✗' : '○'}</span>
+            <span className="goal-text">{goalText(goal)}</span>
+            <b className="goal-reward">+{tl(GOAL_REWARD[goal.id])}</b>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
-function MonthReport({ state }: { state: GameState }) {
+/** How many goals already hold (for the floating button). */
+export function goalsHolding(state: GameState): { holding: number; total: number } {
+  const pf = state.portfolio!
+  const { percent } = loadSummary(state)
+  return { holding: pf.goals.filter((goal) => goalLive(goal, pf, state.cash, percent) === 'ok').length, total: pf.goals.length }
+}
+
+export function MonthReport({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
@@ -138,7 +117,6 @@ function MonthReport({ state }: { state: GameState }) {
   const name = (id: string) => catalogEntry(id)?.name ?? id
   return (
     <>
-      <Tips tips={state.month === 2 ? COACH_REPORT : []} />
       <h2>{report.month}. ay tamamlandı</h2>
       <p>Doluluk %{percent}. Geç kalan işte tamamlanan kısım %{LATE_DISCOUNT_PERCENT} indirimle ödenir.</p>
       <div className="report-card">
@@ -176,7 +154,7 @@ function MonthReport({ state }: { state: GameState }) {
   )
 }
 
-function goalText(goal: PortfolioGoal): string {
+export function goalText(goal: PortfolioGoal): string {
   switch (goal.id) {
     case 'ontime': return 'Tüm teslimler ödeme gününe yetişsin'
     case 'load': return 'Doluluk %85–100 arasında olsun'
@@ -187,7 +165,7 @@ function goalText(goal: PortfolioGoal): string {
 }
 
 /** Live status: ok = already holding, fail = already lost, wait = decided at month close. */
-function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, cash: number, load: number): 'ok' | 'fail' | 'wait' {
+export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, cash: number, load: number): 'ok' | 'fail' | 'wait' {
   switch (goal.id) {
     case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
     case 'load': return load >= 85 && load <= 100 ? 'ok' : 'fail'

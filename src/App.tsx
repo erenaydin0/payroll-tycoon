@@ -1,8 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import OfficeScene from './OfficeScene'
 import EventModal from './EventModal'
-import PortfolioPanel from './PortfolioPanel'
-import TutorialPanel from './TutorialPanel'
+import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
@@ -239,7 +237,6 @@ export default function App() {
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? `${monthName(state.month)} · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
-  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${monthName(state.month).toLocaleUpperCase('tr-TR')} · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : 'İLK MÜŞTERİ'
   const restoreOptions = restorePoints.map((point, index) => ({
     value: index,
     label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}`,
@@ -274,20 +271,7 @@ export default function App() {
       )}
 
       {tab === 'office' && !onboarding && (
-        <main className="game-main">
-          <section className="scene-column" aria-label="Ofis">
-            <OfficeScene progress={progressFor(state)} completed={!onboarding && state.phase === 'monthReport'} month={state.month} look={look} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
-          </section>
-
-          <section className="task-panel" aria-label="Görev paneli">
-            <div className="task-content">
-              <span className="eyebrow">{eyebrow}</span>
-              {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} goTeam={() => setTab('team')} />}
-              {!onboarding && !pf && <TutorialPanel state={state} />}
-            </div>
-            {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
-          </section>
-        </main>
+        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={setTab} progress={progressFor(state)} blocked={picking || movedIn !== 0 || !!pf?.event} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}

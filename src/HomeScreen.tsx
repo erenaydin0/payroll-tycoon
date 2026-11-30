@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react'
+import OfficeScene from './OfficeScene'
+import TutorialPanel from './TutorialPanel'
+import CoachModal from './Tips'
+import { coachTips } from './coach'
+import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary, riskText } from './PortfolioPanel'
+import { calendarNote, monthName } from './calendar'
+import { SEATS } from './portfolio'
+import { moraleBand } from './crew'
+import type { TabId } from './BottomNav'
+import type { GameAction, GameState } from './game'
+import type { Look } from './look'
+
+type Props = {
+  state: GameState
+  dispatch: (action: GameAction) => void
+  look: Look
+  primary: { label: string; run: () => void } | null
+  go: (tab: TabId) => void
+  progress: number
+  blocked: boolean // another modal (event card, picker, move-in) is showing
+}
+
+type Sheet = null | 'details' | 'goals' | 'report'
+
+/** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
+export default function HomeScreen({ state, dispatch, look, primary, go, progress, blocked }: Props) {
+  const pf = state.portfolio
+  const [sheet, setSheet] = useState<Sheet>(null)
+  // The month report opens by itself once, when a month closes.
+  useEffect(() => {
+    if (state.phase === 'monthReport') setSheet('report')
+    else setSheet((current) => (current === 'report' ? null : current))
+  }, [state.phase, state.month])
+
+  const summary = pf ? loadSummary(state) : null
+  const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
+  const note = calendarNote(state.month)
+  const firstWeek = pf?.week === 1 && state.phase === 'week'
+  const news = pf && firstWeek ? pf.offerIds.length : 0
+  const negotiate = !!pf && firstWeek && state.month % 12 === 1
+  const canHire = !!pf && firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
+  const moods: Record<string, 'low' | 'high'> = {}
+  for (const e of pf?.employees ?? []) {
+    const band = moraleBand(e.morale)
+    if (band === 'low') moods[e.name] = 'low'
+    else if (band === 'high') moods[e.name] = 'high'
+  }
+  const modalOpen = blocked || sheet !== null
+
+  return (
+    <main className="home">
+      <section className="home-stage" aria-label="Ofis">
+        <OfficeScene
+          progress={progress}
+          completed={state.phase === 'monthReport'}
+          month={state.month}
+          look={look}
+          level={pf?.level ?? 1}
+          employees={pf?.employees.map((e) => e.name) ?? []}
+          moods={moods}
+          decor={pf?.decor ?? []}
+          tekin={pf?.tekin ?? false}
+          companyName={state.profile?.companyName}
+          caption={false}
+        />
+        {goals && (
+          <button type="button" className="fab-goals" onClick={() => setSheet('goals')} aria-label={`Aylık hedefler, ${goals.holding} / ${goals.total} tutuyor`}>
+            <span aria-hidden="true">🎯</span> {goals.holding}/{goals.total}
+          </button>
+        )}
+      </section>
+
+      <div className="home-bottom">
+        {pf && summary ? (
+          <>
+            <div className="status-chips" role="group" aria-label="Durum">
+              <button type="button" className={`status-chip chip-load-${summary.band}`} onClick={() => setSheet('details')}><small>Doluluk</small><b>%{summary.percent}</b></button>
+              <button type="button" className={`status-chip chip-risk-${summary.riskBand}`} onClick={() => setSheet('details')}><small>Hata riski</small><b>%{summary.risk} · {riskText[summary.riskBand]}</b></button>
+              <button type="button" className="status-chip" onClick={() => setSheet(state.phase === 'monthReport' ? 'report' : 'details')}><small>{monthName(state.month)}</small><b>{state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}</b></button>
+            </div>
+            {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
+            {(news > 0 || negotiate) && <button type="button" className="home-hint" onClick={() => go('clients')}>{[news > 0 ? `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')} <b>Müşteriler ›</b></button>}
+            {canHire && news === 0 && !negotiate && <button type="button" className="home-hint" onClick={() => go('team')}>İşe alım açık <b>Ekip ›</b></button>}
+          </>
+        ) : (
+          <div className="home-card"><TutorialPanel state={state} /></div>
+        )}
+        {primary && <button type="button" className="primary-button" onClick={primary.run}>{primary.label}</button>}
+        {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
+      </div>
+
+      {sheet === 'details' && pf && (
+        <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
+      )}
+      {sheet === 'goals' && pf && (
+        <Sheet title="Aylık hedefler" onClose={() => setSheet(null)}>
+          <p className="sheet-note">Her ay üç hedef gelir. Ay sonunda tutan her hedef için bonus kasaya eklenir; hedefler kayıt yükleyince değişmez.</p>
+          <GoalsList state={state} />
+        </Sheet>
+      )}
+      {sheet === 'report' && pf && state.phase === 'monthReport' && (
+        <Sheet title="Ay raporu" onClose={() => setSheet(null)}>
+          <MonthReport state={state} />
+          <button type="button" className="primary-button sheet-primary" onClick={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }}>Sonraki aya geç</button>
+        </Sheet>
+      )}
+
+      <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
+    </main>
+  )
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <div className="sheet-head"><h2>{title}</h2><button type="button" className="sheet-close" aria-label="Kapat" onClick={onClose}>✕</button></div>
+        <div className="sheet-body">{children}</div>
+      </div>
+    </div>
+  )
+}

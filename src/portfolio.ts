@@ -680,7 +680,7 @@ export function closeMonth(
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
-    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -10 : 6) + (penalty > 0 ? -8 : 0) - 1))
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2))
     if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
     else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
   }
@@ -737,7 +737,7 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= 50).length
   const crowded = portfolio.employees.length > DESKS[portfolio.level]
   return portfolio.employees.map((e) => {
-    const bad = (anyLate ? -4 : 3) + (load > 100 ? -4 : load > 85 ? -1 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
+    const bad = (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
     const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id)
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })

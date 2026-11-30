@@ -1,8 +1,15 @@
 import { useState } from 'react'
+import type { TabId } from './BottomNav'
 
 const KEY = 'payroll-tycoon-tips-v1'
 
-export interface Tip { id: string; title: string; text: string }
+export interface Tip {
+  id: string
+  title: string
+  text: string
+  /** When the tip talks about another page, a button takes the player there. */
+  go?: { label: string; tab: TabId }
+}
 
 function readSeen(): string[] {
   try {
@@ -14,20 +21,28 @@ function readSeen(): string[] {
   }
 }
 
-/** One short first-run hint at a time; each is shown once per browser. */
-export default function Tips({ tips }: { tips: readonly Tip[] }) {
+/** One short first-run hint at a time, as a modal; each is shown once per browser. */
+export default function CoachModal({ tips, blocked = false, onGo }: { tips: readonly Tip[]; blocked?: boolean; onGo: (tab: TabId) => void }) {
   const [seen, setSeen] = useState<string[]>(readSeen)
   const tip = tips.find((item) => !seen.includes(item.id))
-  if (!tip) return null
-  const dismiss = () => {
+  if (!tip || blocked) return null
+  const dismiss = (then?: () => void) => {
     const next = [...seen, tip.id]
     setSeen(next)
     try { window.localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
+    then?.()
   }
   return (
-    <div className="tip-card" role="note">
-      <div><strong>{tip.title}</strong><p>{tip.text}</p></div>
-      <button type="button" className="chip chip-solid" onClick={dismiss}>Anladım</button>
+    <div className="coach-backdrop" role="dialog" aria-modal="true" aria-label={tip.title}>
+      <div className="coach-card">
+        <span className="coach-eyebrow">İPUCU</span>
+        <h2>{tip.title}</h2>
+        <p>{tip.text}</p>
+        <div className="coach-actions">
+          {tip.go && <button type="button" className="secondary-button" onClick={() => dismiss(() => onGo(tip.go!.tab))}>{tip.go.label}</button>}
+          <button type="button" className="primary-button" onClick={() => dismiss()}>Anladım</button>
+        </div>
+      </div>
     </div>
   )
 }
