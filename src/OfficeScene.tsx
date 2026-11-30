@@ -10,7 +10,7 @@ const assets = `${import.meta.env.BASE_URL}assets/`
 
 export default function OfficeScene({ progress, completed, month }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
-  const paperCount = Math.max(1, Math.ceil(workProgress * 5))
+  const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
 
   return (
     <section
@@ -18,16 +18,11 @@ export default function OfficeScene({ progress, completed, month }: OfficeSceneP
       aria-label={`Maaş hazırlık ofisi${month ? `, ${month}. ay` : ''}`}
     >
       <div className="office-scene__stage">
-        <img className="office-scene__layer office-scene__room" src={`${assets}PT_ENV_Room_S1_v001.png`} alt="" />
-        <img className="office-scene__layer office-scene__cabinet" src={`${assets}PT_FUR_Cabinet_Plant_NE_v001.png`} alt="" />
-        <img className="office-scene__layer office-scene__founder" src={`${assets}PT_CHR_Founder_Seated_SE_v001.png`} alt="" />
-        <img className="office-scene__layer office-scene__desk" src={`${assets}PT_FUR_Desk_Basic_NE_v001.png`} alt="" />
-        <img
-          className="office-scene__layer office-scene__papers"
-          src={`${assets}PT_PRP_PaperStack_v001.png`}
-          alt=""
-          style={{ '--paper-progress': paperCount } as React.CSSProperties}
-        />
+        <img className="office-scene__layer" src={`${assets}PT_PIX_Room_S1_v001.png`} alt="" />
+        <img className="office-scene__layer" src={`${assets}PT_PIX_Cabinet_Plant_v001.png`} alt="" />
+        <img className="office-scene__layer" src={`${assets}PT_PIX_Founder_Seated_v001.png`} alt="" />
+        <img className="office-scene__layer" src={`${assets}PT_PIX_Desk_Basic_v001.png`} alt="" />
+        <img className="office-scene__layer" src={`${assets}PT_PIX_PaperStack_${paperCount}_v001.png`} alt="" />
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>
       <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>

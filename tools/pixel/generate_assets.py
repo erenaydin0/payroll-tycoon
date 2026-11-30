@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Generates the Payroll Tycoon S1 office pixel-art layers (240x160 native, 2:1 isometric).
+
+Run:  python3 tools/pixel/generate_assets.py [outdir] [export_scale]
+Set PREVIEW=/path/preview.png to also write a 4x composite preview.
+All layers share one canvas size so the game stacks them with inset:0.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from pixlib import Canvas, hexc  # noqa: E402
+
+W, H = 240, 160
+DX, DY = 20, 10          # half tile: 2:1 isometric
+BX, BY = 110, 62         # screen position of the back corner on the floor
+U, V = 5.0, 4.0          # room size in tiles (u: right wall length, v: left wall length)
+WALL = 42                # wall height in px
+THICK = 4                # floor slab thickness
+
+
+def P(u, v, z=0.0):
+    return (int(round(BX + DX * (u - v))), int(round(BY + DY * (u + v) - z)))
+
+
+def shade(c, f):
+    r, g, b, a = c
+    return (max(0, min(255, int(r * f))), max(0, min(255, int(g * f))), max(0, min(255, int(b * f))), a)
+
+
+C = {k: hexc(v) for k, v in {
+    'ink': '#1a2838', 'navy': '#24364b', 'slate': '#486a87', 'slate_d': '#34506a', 'slate_l': '#6b8aa6',
+    'teal': '#5e9fa8', 'teal_d': '#46808a', 'teal_l': '#86bdc4',
+    'cream': '#f3eee5', 'cream_d': '#d9cfbd', 'cream_dd': '#bfb39d',
+    'frost': '#dae8e7', 'frost_d': '#bcd3d4', 'frost_dd': '#9fbcc0',
+    'coral': '#e59b74', 'coral_d': '#c97a55', 'sage': '#b7c77b', 'sage_d': '#8aa05a',
+    'wood': '#d9a671', 'wood_m': '#c99568', 'wood_d': '#a87a50', 'wood_dd': '#7d5638',
+    'sky': '#a9d3de', 'sky_l': '#c6e4ea', 'city': '#7ea5bf', 'city_d': '#6a8fa9',
+    'leaf': '#7fa24a', 'leaf_d': '#5c7f34', 'leaf_l': '#a9c46a', 'pot': '#c9825b', 'pot_d': '#a8643f',
+    'skin': '#f0b890', 'skin_d': '#d99770', 'hair': '#6b3f2a', 'hair_l': '#8a5a3c',
+    'glass': '#f3d9a8', 'white': '#fbf8f1',
+}.items()}
+
+
+def quad(cv, pts3, fill, outline=None):
+    cv.poly([P(*p) for p in pts3], fill, outline)
+
+
+def box(cv, u0, u1, v0, v1, z0, z1, top, left, right, outline):
+    """Isometric box. left = +v face (lit), right = +u face (shadow)."""
+    quad(cv, [(u0, v1, z0), (u1, v1, z0), (u1, v1, z1), (u0, v1, z1)], left, outline)
+    quad(cv, [(u1, v0, z0), (u1, v1, z0), (u1, v1, z1), (u1, v0, z1)], right, outline)
+    quad(cv, [(u0, v0, z1), (u1, v0, z1), (u1, v1, z1), (u0, v1, z1)], top, outline)
+
+
+def mask_of(pts3):
+    m = Canvas(W, H)
+    m.poly([P(*p) for p in pts3], (1, 1, 1, 255))
+    return m
+
+
+def darken_poly(cv, pts3, f):
+    m = mask_of(pts3)
+    for y in range(H):
+        for x in range(W):
+            if m.px[y][x][3] and cv.px[y][x][3]:
+                cv.px[y][x] = shade(cv.px[y][x], f)
+
+
+def lighten_poly(cv, pts3, amount):
+    m = mask_of(pts3)
+    for y in range(H):
+        for x in range(W):
+            if m.px[y][x][3] and cv.px[y][x][3]:
+                r, g, b, a = cv.px[y][x]
+                cv.px[y][x] = (min(255, r + amount), min(255, g + amount), min(255, b + amount // 2), a)
+
+
+# --------------------------------------------------------------------------- room
+def room():
+    cv = Canvas(W, H)
+    # floor slab sides
+    quad(cv, [(0, V, 0), (U, V, 0), (U, V, -THICK), (0, V, -THICK)], C['wood_d'], C['wood_dd'])
+    quad(cv, [(U, 0, 0), (U, V, 0), (U, V, -THICK), (U, 0, -THICK)], C['wood_dd'], C['wood_dd'])
+    # planks (run along u)
+    n = int(V * 2)
+    for k in range(n):
+        tone = C['wood'] if k % 2 == 0 else shade(C['wood'], 0.96)
+        quad(cv, [(0, k / 2, 0), (U, k / 2, 0), (U, (k + 1) / 2, 0), (0, (k + 1) / 2, 0)], tone)
+    for k in range(n + 1):
+        cv.line(P(0, k / 2), P(U, k / 2), C['wood_m'])
+    for k in range(n):  # staggered butt joints
+        u = 0.5 + (0.0 if k % 2 == 0 else 0.75)
+        while u < U:
+            cv.line(P(u, k / 2), P(u, (k + 1) / 2), C['wood_m'])
+            u += 1.5
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)], None, C['wood_dd'])
+    # window light on the floor
+    lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14)
+    # rug
+    quad(cv, [(0.75, 0.55, 0), (3.75, 0.55, 0), (3.75, 3.25, 0), (0.75, 3.25, 0)], C['teal'], C['teal_d'])
+    quad(cv, [(0.95, 0.75, 0), (3.55, 0.75, 0), (3.55, 3.05, 0), (0.95, 3.05, 0)], None, C['teal_l'])
+    # soft shadows (light from top-left, falls to lower right)
+    darken_poly(cv, [(1.1, 1.75, 0), (3.6, 1.75, 0), (3.6, 3.15, 0), (1.1, 3.15, 0)], 0.80)    # desk
+    darken_poly(cv, [(1.7, 0.8, 0), (2.7, 0.8, 0), (2.7, 1.7, 0), (1.7, 1.7, 0)], 0.84)        # chair
+    darken_poly(cv, [(3.45, 0.05, 0), (4.8, 0.05, 0), (4.8, 1.25, 0), (3.45, 1.25, 0)], 0.82)  # cabinet
+
+    # ---- left wall (plane u = 0), faces +u
+    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, WALL), (0, 0, WALL)], C['frost'])
+    quad(cv, [(0, 0, 0), (0, V, 0), (0, V, 4), (0, 0, 4)], C['frost_d'])
+    cv.line(P(0, 0, 4), P(0, V, 4), C['frost_dd'])
+    for v in (1.0, 2.0, 3.0):
+        cv.line(P(0, v, 5), P(0, v, WALL - 3), shade(C['frost'], 0.975))
+    # ---- right wall (plane v = 0), faces +v
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, WALL), (0, 0, WALL)], C['cream'])
+    quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, 4), (0, 0, 4)], C['cream_d'])
+    cv.line(P(0, 0, 4), P(U, 0, 4), C['cream_dd'])
+    for u in (1.0, 2.0, 3.0, 4.0):
+        cv.line(P(u, 0, 5), P(u, 0, WALL - 3), shade(C['cream'], 0.985))
+
+    # window on left wall
+    v0, v1, z0, z1 = 0.9, 2.6, 17, 37
+    quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['cream'], C['cream_dd'])
+    quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
+    quad(cv, [(0, v0, z1 - 6), (0, v1, z1 - 6), (0, v1, z1), (0, v0, z1)], C['sky_l'])
+    for (a, b, h) in ((0.95, 1.25, 12), (1.3, 1.7, 17), (1.75, 2.05, 10), (2.1, 2.55, 14)):
+        quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
+        for wz in range(int(z0 + 3), int(z0 + h - 1), 4):
+            cv.set(*P(0, (a + b) / 2, wz), C['sky_l'])
+    cv.line(P(0, (v0 + v1) / 2, z0), P(0, (v0 + v1) / 2, z1), C['cream'])
+    cv.line(P(0, v0, (z0 + z1) / 2), P(0, v1, (z0 + z1) / 2), C['cream'])
+    for z in range(z1 - 7, z1, 2):  # blinds
+        quad(cv, [(0, v0 + .04, z), (0, v1 - .04, z), (0, v1 - .04, z + 1), (0, v0 + .04, z + 1)], C['cream_d'])
+    box(cv, -0.2, 0.05, v0 - .2, v1 + .2, z0 - 5, z0 - 2, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])  # sill
+
+    # door on left wall
+    dv0, dv1, dz = 3.05, 3.85, 32
+    quad(cv, [(0, dv0 - .1, 0), (0, dv1 + .1, 0), (0, dv1 + .1, dz + 3), (0, dv0 - .1, dz + 3)], C['navy'], C['ink'])
+    quad(cv, [(0, dv0, 0), (0, dv1, 0), (0, dv1, dz), (0, dv0, dz)], C['slate'], C['slate_d'])
+    quad(cv, [(0, dv0 + .1, dz - 15), (0, dv1 - .1, dz - 15), (0, dv1 - .1, dz - 3), (0, dv0 + .1, dz - 3)], C['glass'], C['slate_d'])
+    quad(cv, [(0, dv0 + .1, 3), (0, dv1 - .1, 3), (0, dv1 - .1, dz - 19), (0, dv0 + .1, dz - 19)], None, C['slate_d'])
+    cv.set(*P(0, dv0 + .18, 14), C['cream'])
+    cv.set(*P(0, dv0 + .18, 13), C['cream_dd'])
+
+    # poster on right wall
+    u0, u1, z0, z1 = 1.0, 2.1, 20, 33
+    quad(cv, [(u0 - .08, 0, z0 - 1), (u1 + .08, 0, z0 - 1), (u1 + .08, 0, z1 + 1), (u0 - .08, 0, z1 + 1)], C['navy'], C['ink'])
+    quad(cv, [(u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1)], C['cream'])
+    quad(cv, [(u0 + .1, 0, z0 + 2), (u0 + .55, 0, z0 + 2), (u0 + .55, 0, z0 + 8), (u0 + .1, 0, z0 + 8)], C['teal'])
+    quad(cv, [(u0 + .6, 0, z0 + 2), (u1 - .1, 0, z0 + 2), (u1 - .1, 0, z0 + 6), (u0 + .6, 0, z0 + 6)], C['coral'])
+    quad(cv, [(u0 + .1, 0, z0 + 9), (u1 - .1, 0, z0 + 9), (u1 - .1, 0, z0 + 11), (u0 + .1, 0, z0 + 11)], C['slate'])
+
+    # wall rims and ends (drawn last so they sit on top)
+    t = 0.28
+    quad(cv, [(-t, V, 0), (0, V, 0), (0, V, WALL), (-t, V, WALL)], C['slate'], C['ink'])
+    quad(cv, [(U, -t, 0), (U, 0, 0), (U, 0, WALL), (U, -t, WALL)], C['slate_d'], C['ink'])
+    quad(cv, [(0, 0, WALL), (0, V, WALL), (-t, V, WALL), (-t, -t, WALL)], C['slate_l'], C['ink'])
+    quad(cv, [(0, 0, WALL), (U, 0, WALL), (U, -t, WALL), (-t, -t, WALL)], C['slate_l'], C['ink'])
+    cv.line(P(0, 0, 0), P(0, 0, WALL), C['frost_dd'])
+    return cv
+
+
+# --------------------------------------------------------------------------- cabinet + plant
+def cabinet():
+    cv = Canvas(W, H)
+    u0, u1, v0, v1, h = 3.5, 4.6, 0.06, 0.92, 30
+    box(cv, u0, u1, v0, v1, 0, h, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
+    for k in range(3):
+        z0, z1 = 2 + k * 9, 9 + k * 9
+        quad(cv, [(u0 + .08, v1, z0), (u1 - .08, v1, z0), (u1 - .08, v1, z1), (u0 + .08, v1, z1)], None, C['slate_d'])
+        mid = (u0 + u1) / 2
+        quad(cv, [(mid - .12, v1, z1 - 4), (mid + .12, v1, z1 - 4), (mid + .12, v1, z1 - 3), (mid - .12, v1, z1 - 3)], C['cream'])
+    box(cv, 3.9, 4.22, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
+    cx, cy = P(4.06, 0.48, h + 5)
+    leaf = [
+        ".....L..g...L.....",
+        "..L..gL.gG..gL..L.",
+        ".gL.gggggGg.ggG.g.",
+        "gggGgggLgggGgggGgg",
+        ".GgggGggggggGgggG.",
+        "..GggggGgggggGggG.",
+        "...GGgggggGgggGG..",
+        ".....GGggGGGgGG...",
+    ]
+    assert all(len(r) == 18 for r in leaf)
+    cv.sprite(cx - 9, cy - 10, leaf, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
+    return cv
+
+
+# --------------------------------------------------------------------------- founder
+FOUNDER_X, FOUNDER_Y = 125, 52
+
+
+def founder():
+    cv = Canvas(W, H)
+    cx, top = FOUNDER_X, FOUNDER_Y
+    # chair back
+    cv.poly([(cx - 12, top + 15), (cx + 12, top + 15), (cx + 12, top + 34), (cx - 12, top + 34)], C['slate'], C['ink'])
+    cv.rect(cx - 11, top + 16, 22, 2, C['slate_l'])
+    # torso with sloped shoulders
+    cv.poly([(cx - 11, top + 28), (cx - 9, top + 23), (cx - 4, top + 21), (cx + 4, top + 21),
+             (cx + 9, top + 23), (cx + 11, top + 28), (cx + 11, top + 38), (cx - 11, top + 38)], C['teal'], C['ink'])
+    cv.rect(cx - 10, top + 25, 3, 12, C['teal_l'])
+    cv.rect(cx + 7, top + 25, 3, 12, C['teal_d'])
+    cv.line((cx - 7, top + 26), (cx - 7, top + 37), C['teal_d'])      # arm seams
+    cv.line((cx + 6, top + 26), (cx + 6, top + 37), C['teal_d'])
+    cv.rect(cx - 1, top + 22, 2, 10, C['coral'])                       # tie
+    cv.rect(cx - 3, top + 21, 6, 1, C['cream'])                        # collar
+    cv.rect(cx - 2, top + 19, 4, 3, C['skin_d'])                       # neck
+    head = [
+        "...oooooooo...",
+        "..ohhhhhhhho..",
+        ".ohhhHHhhhhho.",
+        ".ohhhhhhhhhho.",
+        ".ohhssssssshho",
+        ".ohsssssssssso",
+        ".ohsseessseeso",
+        ".ohssssssssso.",
+        "..osssssppsso.",
+        "..ossssssssso.",
+        "...ossssssso..",
+        "....oooooooo..",
+    ]
+    pal = {'o': C['ink'], 'h': C['hair'], 'H': C['hair_l'], 's': C['skin'], 'e': C['ink'], 'p': C['coral_d']}
+    cv.sprite(cx - 7, top + 8, head, pal)
+    return cv
+
+
+# --------------------------------------------------------------------------- desk (+ hands, calculator, mug)
+def desk():
+    cv = Canvas(W, H)
+    u0, u1, v0, v1, h = 1.0, 3.25, 1.75, 2.75, 16
+    box(cv, u0, u1, v0, v1, 0, h - 3, C['slate'], C['slate'], C['slate_d'], C['ink'])
+    box(cv, u0 - .06, u1 + .06, v0 - .06, v1 + .06, h - 3, h, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
+    for k in range(3):
+        z0, z1 = 1 + k * 4, 4 + k * 4
+        quad(cv, [(u1, v0 + .12, z0), (u1, v1 - .12, z0), (u1, v1 - .12, z1), (u1, v0 + .12, z1)], None, C['ink'])
+        mid = (v0 + v1) / 2
+        quad(cv, [(u1, mid - .1, z1 - 2), (u1, mid + .1, z1 - 2), (u1, mid + .1, z1 - 1), (u1, mid - .1, z1 - 1)], C['cream'])
+    quad(cv, [(u0 + .45, v1, 1), (u1 - .6, v1, 1), (u1 - .6, v1, h - 5), (u0 + .45, v1, h - 5)], C['slate_d'], C['ink'])
+    box(cv, 1.35, 1.8, 2.05, 2.4, h, h + 2, C['ink'], C['navy'], C['ink'], C['ink'])
+    quad(cv, [(1.4, 2.1, h + 2), (1.75, 2.1, h + 2), (1.75, 2.18, h + 2), (1.4, 2.18, h + 2)], C['sage'])
+    for a in (1.42, 1.54, 1.66):
+        for b in (2.24, 2.32):
+            cv.set(*P(a, b, h + 2), C['cream'])
+    box(cv, 2.9, 3.1, 1.95, 2.15, h, h + 4, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
+    for (hu, hv) in ((2.3, 1.95), (3.05, 1.95)):
+        x, y = P(hu, hv, h)
+        cv.rect(x - 1, y - 1, 3, 2, C['skin'])
+        cv.rect(x - 1, y + 1, 3, 1, C['skin_d'])
+        cv.rect(x - 2, y - 3, 4, 3, C['teal'])
+    return cv
+
+
+# --------------------------------------------------------------------------- paper stacks (1..5)
+def papers(count):
+    cv = Canvas(W, H)
+    h = 16
+
+    def stack(u0, v0, sheets):
+        hh = 1 + sheets
+        box(cv, u0, u0 + .6, v0, v0 + .5, h, h + hh, C['white'], C['cream'], C['cream_d'], C['cream_dd'])
+        for k in range(h + 2, h + hh, 2):
+            cv.line(P(u0, v0 + .5, k), P(u0 + .6, v0 + .5, k), C['cream_dd'])
+
+    stack(2.45, 2.05, min(count, 3) + 1)
+    if count >= 3:
+        stack(2.2, 2.35, count - 1)
+    if count >= 5:
+        quad(cv, [(2.85, 2.2, h), (3.05, 2.2, h), (3.05, 2.2, h + 6), (2.85, 2.2, h + 6)], C['white'], C['cream_dd'])
+    return cv
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'assets')
+    scale = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    os.makedirs(out, exist_ok=True)
+    layers = {
+        'PT_PIX_Room_S1_v001.png': room(),
+        'PT_PIX_Cabinet_Plant_v001.png': cabinet(),
+        'PT_PIX_Founder_Seated_v001.png': founder(),
+        'PT_PIX_Desk_Basic_v001.png': desk(),
+    }
+    for i in range(1, 6):
+        layers[f'PT_PIX_PaperStack_{i}_v001.png'] = papers(i)
+    for name, cv in layers.items():
+        cv.save(os.path.join(out, name), scale)
+    comp = Canvas(W, H)
+    for key in ('PT_PIX_Room_S1_v001.png', 'PT_PIX_Cabinet_Plant_v001.png', 'PT_PIX_Founder_Seated_v001.png',
+                'PT_PIX_Desk_Basic_v001.png', 'PT_PIX_PaperStack_3_v001.png'):
+        src = layers[key]
+        for y in range(H):
+            for x in range(W):
+                if src.px[y][x][3]:
+                    comp.px[y][x] = src.px[y][x]
+    prev = os.environ.get('PREVIEW')
+    if prev:
+        comp.save(prev, 4)
+
+
+if __name__ == '__main__':
+    main()

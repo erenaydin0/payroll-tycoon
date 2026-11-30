@@ -7,39 +7,34 @@
 .office-scene__stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 5 / 4;
   overflow: hidden;
   isolation: isolate;
   border-radius: 14px;
-  background: #d9e6e8;
+  background: #cfe0e3;
 }
 
 .office-scene__layer {
   position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
   display: block;
-  height: auto;
+  width: auto;
+  height: 100%;
   max-width: none;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   pointer-events: none;
   user-select: none;
-}
-
-.office-scene__room { z-index: 0; inset: 0; width: 100%; height: 100%; }
-.office-scene__cabinet { z-index: 1; width: 22%; left: 55%; top: 11%; }
-.office-scene__founder { z-index: 2; width: 65%; left: 14%; top: 30%; }
-.office-scene__desk { z-index: 3; width: 65%; left: 14%; top: 39%; }
-.office-scene__papers {
-  z-index: 4;
-  width: calc(12% + var(--paper-progress) * 2.2%);
-  left: 34%;
-  top: 54%;
-  transition: width 220ms ease-out;
 }
 
 .office-scene__stamp {
   position: absolute;
   z-index: 5;
-  left: 39%;
-  top: 60%;
+  left: 30%;
+  top: 72%;
   padding: .35em .6em;
   border: 2px solid #b74338;
   border-radius: 4px;
@@ -57,6 +52,3 @@
   color: #52647a;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .office-scene__papers { transition: none; }
-}

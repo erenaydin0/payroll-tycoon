@@ -31,7 +31,7 @@ Sanat rehberinin bütün P0 üretim listesini ilk teslimde tamamlamayacağız. Y
 
 ## 3. Görsel üretim
 
-Sanat dili 2D izometrik, mat, yumuşak low-poly görünümüdür. Kaynak oran 2:1, zemin tile ölçüsü 256×128 pikseldir. Işık üst-soldan gelir; gölgeler kısa, yumuşak ve alt-sağa yönelir. Kalın siyah kontur ve fotoğraf dokusu kullanılmaz.
+**Stil güncellemesi (30 Kas 2026):** Sanat dili artık 2:1 izometrik pixel art'tır (bkz. `ART_ASSETS_v0.2_PIXEL.md`); aşağıdaki low-poly, PNG boyutu ve ImageGen ifadeleri eski sürüm içindir. Sanat dili 2D izometrik, mat, yumuşak low-poly görünümüdür. Kaynak oran 2:1, zemin tile ölçüsü 256×128 pikseldir. Işık üst-soldan gelir; gölgeler kısa, yumuşak ve alt-sağa yönelir. Kalın siyah kontur ve fotoğraf dokusu kullanılmaz.
 
 Korunan palet:
 

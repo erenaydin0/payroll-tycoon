@@ -37,7 +37,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--coral); ou
 
 .game-main { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; padding: 8px 10px 10px; }
 .scene-column { flex: 0 0 auto; display: flex; flex-direction: column; min-width: 0; }
-.office-scene { width: min(100%, calc(27dvh * 1.5)); margin-inline: auto; }
+.office-scene { width: min(100%, calc(32dvh * 1.25)); margin-inline: auto; }
 .office-scene__stage { border-radius: 12px; }
 .office-scene__caption { display: none; }
 
@@ -128,7 +128,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--coral); ou
   .topbar { padding-block: 4px; }
   .game-main { padding: 6px 8px; overflow: hidden; }
   .scene-column { justify-content: flex-start; overflow: hidden; }
-  .office-scene { width: min(100%, calc((100dvh - 80px) * 1.5)); max-height: none; }
+  .office-scene { width: min(100%, calc((100dvh - 80px) * 1.25)); max-height: none; }
   .office-scene__caption { display: none; }
   .task-content { padding: 8px 10px 6px; }
   .task-footer { padding: 6px 10px; }
