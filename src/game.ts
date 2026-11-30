@@ -56,6 +56,8 @@ import {
   lacksCalendarFields,
   lacksLoyaltyFields,
   lacksGearField,
+  lacksGokselField,
+  upgradeGokselField,
   lacksDesksField,
   upgradeDesksField,
   lacksMoraleFields,
@@ -619,7 +621,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'UPGRADE_OFFICE': {
       if (pf.week !== 1) return rejected(state, 'MOVE_CLOSED', 'Taşınma yalnızca ayın ilk haftasında yapılır.')
-      if (pf.level >= 3) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
+      if (pf.level >= 4) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
       const status = upgradeStatus(pf, state.cash)
       const spec = status.spec!
       if (!status.ready) {
@@ -629,10 +631,10 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const level = status.target!
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level, oneOff: pf.oneOff + spec.cost } },
+        { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.'}`,
+        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : ' Göksel Bey ayrı masasında işe başladı.'}`,
       )
     }
 
@@ -908,6 +910,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksGokselField(value.portfolio)) {
+    return { ...value, portfolio: upgradeGokselField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksDesksField(value.portfolio)) {
     return { ...value, portfolio: upgradeDesksField(value.portfolio as Record<string, unknown>) }

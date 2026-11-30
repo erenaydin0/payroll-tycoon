@@ -19,6 +19,12 @@ import {
   employeeCapacity,
   offersFor,
   upgradeStatus,
+  GOKSEL_CAPACITY,
+  GOKSEL_SALARY,
+  newClient,
+  catalogEntry,
+  salaryTotal,
+  teamErrorRate,
   type Employee,
   type OfficeLevel,
 } from './portfolio'
@@ -103,7 +109,39 @@ describe('moving up', () => {
     expect(upgradeStatus(s.portfolio!, s.cash).target).toBe(3)
     expect(run(s, { type: 'UPGRADE_OFFICE' }).feedback?.code).toBe('UPGRADE_NOT_READY')
     expect(upgradeStatus({ ...s.portfolio!, reputation: 100 }, s.cash).reputationOk).toBe(true)
-    expect(upgradeStatus(start(3).portfolio!, 99_999_999).target).toBeNull()
+    expect(upgradeStatus(start(3).portfolio!, 99_999_999).target).toBe(4)
+    expect(upgradeStatus(start(4).portfolio!, 99_999_999).target).toBeNull()
+  })
+
+  it('the top floor brings Goksel Bey with a fixed salary and simpler files', () => {
+    expect(UPGRADES[4].cash).toBeGreaterThan(UPGRADES[3].cash)
+    expect(RENT[4]).toBeGreaterThan(RENT[3])
+    expect(SEATS[4]).toBe(6)
+    const plain = createPortfolio(1, 3, 0)
+    const floor = { ...plain, level: 4 as const }
+    const withGoksel = { ...floor, goksel: true }
+    expect(capacityOf(withGoksel)).toBe(capacityOf(floor) + GOKSEL_CAPACITY)
+    expect(salaryTotal(withGoksel)).toBe(salaryTotal(floor) + GOKSEL_SALARY)
+    expect(teamErrorRate(withGoksel)).toBeLessThan(teamErrorRate(floor))
+    // moving in brings him along, and he shows in the report's salary line
+    let s = start(3, 50_000_000)
+    s = { ...s, portfolio: { ...s.portfolio!, reputation: 100, offerIds: [], clients: ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'deniz-kafe', 'sahil-pansiyon', 'anka-nakliyat', 'lale-eczanesi', 'mor-dershane'].map((id) => newClient(catalogEntry(id)!)), history: [{ month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: s.cash, endingCash: s.cash, capacity: 48, workload: 0 }] } }
+    const moved = run(s, { type: 'UPGRADE_OFFICE' })
+    expect(moved.portfolio!.level).toBe(4)
+    expect(moved.portfolio!.goksel).toBe(true)
+    expect(validateGameState(moved).ok).toBe(true)
+    const cheat = JSON.parse(JSON.stringify(start(3))) as { portfolio: { goksel: boolean } }
+    cheat.portfolio.goksel = true
+    expect(validateGameState(cheat).ok).toBe(false)
+  })
+
+  it('holding and hospital clients are only offered to the top floor', () => {
+    const top = CLIENT_CATALOG.filter((entry) => entry.minLevel === 4).map((entry) => entry.id)
+    expect(top.length).toBeGreaterThanOrEqual(2)
+    for (let month = 2; month < 40; month += 1) for (const id of offersFor(5, month, [], 100, [], 3)) expect(top).not.toContain(id)
+    const seen = new Set<string>()
+    for (let month = 2; month < 60; month += 1) offersFor(5, month, [], 100, [], 4).forEach((id) => seen.add(id))
+    expect(top.some((id) => seen.has(id))).toBe(true)
   })
 
   it('big clients are only offered to the modern office', () => {

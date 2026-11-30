@@ -1,8 +1,8 @@
 import './OfficeScene.css'
 
 import { TintedLayer, type Tint } from './recolor'
-import { DEFAULT_LOOK, employeeLook, type Look } from './look'
-import { deskPieces } from './portfolio'
+import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, type Look } from './look'
+import { deskPieces, type OfficeLevel } from './portfolio'
 import { LAYOUT, depthOf, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
@@ -14,7 +14,8 @@ type OfficeSceneProps = {
   look?: FounderLook
   companyName?: string
   founderName?: string
-  level?: 1 | 2 | 3
+  level?: OfficeLevel
+  goksel?: boolean
   employees?: string[] // names of the people on the team (levels 2 and 3)
   desks?: number // employee desks bought
   decor?: string[] // bought decorations (levels 2 and 3)
@@ -29,13 +30,13 @@ const img = (name: string, className = '') => (
 )
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
-const HEAD_ORIGIN: Record<1 | 2 | 3, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 } }
-const CANVAS: Record<1 | 2 | 3, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 } }
+const HEAD_ORIGIN: Record<OfficeLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 } }
+const CANVAS: Record<OfficeLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 } }
 /** Where Tekin Abi's feet touch the floor (y), per level. */
-const TEKIN_FEET: Record<1 | 2 | 3, number> = { 1: 0, 2: 98, 3: 118 }
+const TEKIN_FEET: Record<OfficeLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: 1 | 2 | 3; look: FounderLook; papers: number; name?: string; mood?: 'low' | 'high' }
+type Person = { p: string; level: OfficeLevel; look: FounderLook; papers: number; name?: string; mood?: 'low' | 'high' }
 
 const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
@@ -68,7 +69,7 @@ function AtDesk({ p, look, papers }: Person) {
 }
 
 /** A layer moved to a work position (tile offsets turned into a percentage of the canvas). */
-function At({ pos, level, children }: { pos: Pos; level: 1 | 2 | 3; children: React.ReactNode }) {
+function At({ pos, level, children }: { pos: Pos; level: OfficeLevel; children: React.ReactNode }) {
   const { x, y } = pixelOffset(pos)
   return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
 }
@@ -82,6 +83,7 @@ export default function OfficeScene({
   look = DEFAULT_LOOK,
   companyName,
   founderName,
+  goksel = false,
   level = 1,
   employees = [],
   desks = 0,
@@ -92,7 +94,7 @@ export default function OfficeScene({
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
-  const p = level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
+  const p = level === 4 ? 'S4_' : level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
   const employeePapers = Math.max(1, Math.min(5, paperCount - 1))
   const layout = LAYOUT[level]
 
@@ -110,6 +112,10 @@ export default function OfficeScene({
       seat += piece.span
     }
   }
+  const gokselPos = LAYOUT[level].goksel
+  if (goksel && gokselPos) {
+    groups.push({ pos: gokselPos, desk: 'Analyst', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, name: 'Göksel Bey' } }] })
+  }
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
 
   return (
@@ -119,7 +125,7 @@ export default function OfficeScene({
     >
       <div className={`office-scene__stage${completed ? ' is-done' : ''}`}>
         <div className={`office-scene__canvas level-${level}`}>
-          {level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
+          {level === 4 ? img('S4_Room') : level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
           {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
           {groups.map((group, g) => (

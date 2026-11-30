@@ -8,21 +8,28 @@
  */
 
 export interface Pos { du: number; dv: number }
-export type DeskKind = 'Basic' | 'Exec'
+export type DeskKind = 'Basic' | 'Exec' | 'Analyst'
 
 export interface OfficeLayout {
   founder: Pos
   founderDesk: DeskKind
   seats: Pos[]
+  goksel?: Pos // the top floor's special character sits at a desk of his own
 }
 
-export const LAYOUT: Record<1 | 2 | 3, OfficeLayout> = {
+export const LAYOUT: Record<1 | 2 | 3 | 4, OfficeLayout> = {
   1: { founder: { du: 0, dv: 0 }, founderDesk: 'Basic', seats: [] },
   2: { founder: { du: 0, dv: 0 }, founderDesk: 'Basic', seats: [{ du: 1.7, dv: 0 }, { du: 3.4, dv: 0 }] },
   3: {
     founder: { du: 4.6, dv: 0 },
     founderDesk: 'Exec',
     seats: [{ du: 0, dv: 0 }, { du: 1.7, dv: 0 }, { du: 3.0, dv: 3.0 }, { du: 4.7, dv: 3.0 }],
+  },
+  4: {
+    founder: { du: 7.0, dv: 3.0 },
+    founderDesk: 'Exec',
+    goksel: { du: 0, dv: 3.0 },
+    seats: [{ du: 0, dv: 0 }, { du: 1.7, dv: 0 }, { du: 3.4, dv: 0 }, { du: 5.1, dv: 0 }, { du: 3.0, dv: 3.0 }, { du: 4.7, dv: 3.0 }],
   },
 }
 

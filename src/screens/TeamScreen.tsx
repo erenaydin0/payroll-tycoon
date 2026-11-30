@@ -6,6 +6,9 @@ import {
   ARCHETYPES,
   sharedPeople,
   FOUNDER_CAPACITY,
+  GOKSEL_CAPACITY,
+  GOKSEL_ERROR,
+  GOKSEL_SALARY,
   SEATS,
   TEKIN_COST,
   capacityOf,
@@ -26,7 +29,7 @@ import { MORALE_START, TEA_PLANS, TRAITS, moraleBand, moraleEffectText } from '.
 import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
-import { employeeLook, lookOf } from '../look'
+import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -87,6 +90,15 @@ export default function TeamScreen({ state, dispatch }: Props) {
       <p className="screen-note">
         {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
+      {pf.goksel && (
+        <div className="client-card">
+          <div className="member">
+            <Avatar look={GOKSEL_LOOK} scale={2} label="Göksel Bey" />
+            <div className="client-top"><div><strong>Göksel Bey</strong><small>Bordro analisti · ayrı masasında</small></div><span className="tag tag-ok">{tl(GOKSEL_SALARY)}/ay</span></div>
+          </div>
+          <small className="muted">Dosyaları sadeleştirir: kapasite +{GOKSEL_CAPACITY} puan eşdeğeri, hata payı −{GOKSEL_ERROR}. Aylık sabit maaşı her ay giderlere yazılır.</small>
+        </div>
+      )}
       {pf.level >= 2 && (
         <div className="client-card desk-card">
           <div className="client-top"><div><strong>Çalışan masaları</strong><small>{pf.desks}/{SEATS[pf.level]} masa · {pf.employees.length}/{PEOPLE_PER_DESK * pf.desks} yer dolu · bir masada en fazla {PEOPLE_PER_DESK} kişi</small></div><span className="tag">{pf.desks >= SEATS[pf.level] ? 'Tamam' : tl(deskCost(pf.desks))}</span></div>

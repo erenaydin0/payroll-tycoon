@@ -19,6 +19,9 @@ export const OUTFIT_LABELS = ['Turkuaz', 'Beyaz', 'Mavi', 'Yeşil', 'Gül', 'Lac
 
 export const DEFAULT_LOOK: Look = { style: 'f', skin: 1, hair: 1, outfit: 0, glasses: false }
 
+/** Goksel Bey: the bespectacled analyst of the top floor. */
+export const GOKSEL_LOOK: Look = { style: 'm', skin: 2, hair: 2, outfit: 5, glasses: true }
+
 type Loose = { style: LookStyle; skin: number; hair?: number; outfit?: number; glasses?: boolean }
 
 const inRange = (value: unknown, max: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < max

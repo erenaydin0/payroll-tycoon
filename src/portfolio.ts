@@ -63,7 +63,7 @@ import {
   type PerkId,
 } from './shop'
 
-export type OfficeLevel = 1 | 2 | 3
+export type OfficeLevel = 1 | 2 | 3 | 4
 
 export interface CatalogClient {
   id: string
@@ -92,13 +92,15 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'yildirim-lojistik', name: 'Yıldırım Lojistik', sector: 'Lojistik', payrolls: 24, complexity: 12, deadline: 4, minLevel: 3 },
   { id: 'bogaz-otel', name: 'Boğaz Otel', sector: 'Otel', payrolls: 26, complexity: 11, deadline: 3, minLevel: 3 },
   { id: 'demir-celik', name: 'Demir Çelik Sanayi', sector: 'Fabrika', payrolls: 30, complexity: 10, deadline: 4, minLevel: 3 },
+  { id: 'anadolu-holding', name: 'Anadolu Holding', sector: 'Holding', payrolls: 36, complexity: 11, deadline: 3, minLevel: 4 },
+  { id: 'marmara-hastane', name: 'Marmara Hastanesi', sector: 'Hastane', payrolls: 42, complexity: 10, deadline: 4, minLevel: 4 },
 ]
 
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
-export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4 } // employees each office can seat
-export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis' }
+export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4, 4: 6 } // employees each office can seat
+export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis', 4: 'Yönetim katı' }
 export const HOT_DESK_PERCENT = 95
 export const FATIGUE_LOAD_PERCENT = 85
 export const FATIGUE_LOSS_PERCENT = 15
@@ -107,8 +109,8 @@ export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
 export const MAX_HISTORY = 12
 
-export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000 }
-export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9, 3: 12 }
+export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000, 4: 600_000 }
+export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9, 3: 12, 4: 15 }
 
 export interface UpgradeSpec {
   clients: number // minimum client count
@@ -117,10 +119,16 @@ export interface UpgradeSpec {
   reputation: number // minimum reputation
 }
 /** What it takes to move into office level N. */
-export const UPGRADES: Record<2 | 3, UpgradeSpec> = {
+export const UPGRADES: Record<2 | 3 | 4, UpgradeSpec> = {
   2: { clients: 5, cash: 2_500_000, cost: 600_000, reputation: 0 },
   3: { clients: 8, cash: 8_000_000, cost: 2_500_000, reputation: 50 },
+  4: { clients: 11, cash: 15_000_000, cost: 6_000_000, reputation: 70 },
 }
+
+/** Goksel Bey joins the top floor: a fixed monthly salary, in return he simplifies the payroll files. */
+export const GOKSEL_SALARY = 400_000
+export const GOKSEL_CAPACITY = 8 // capacity points his simpler files are worth
+export const GOKSEL_ERROR = 2 // error-rate points removed
 export const UPGRADE_MIN_CLIENTS = UPGRADES[2].clients
 export const UPGRADE_MIN_CASH = UPGRADES[2].cash
 export const MOVE_COST = UPGRADES[2].cost
@@ -249,6 +257,7 @@ export interface Portfolio {
   decor: DecorId[] // office decorations bought
   achievements: string[] // earned achievement ids
   tekin: boolean // Tekin Abi works here (hired for a one-off fee)
+  goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
@@ -344,12 +353,12 @@ export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0)
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean }): number {
+  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.goksel ? GOKSEL_SALARY : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
@@ -395,7 +404,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -404,11 +413,11 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
     weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued)
   }
   const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
-  return Math.round(weighted / nominal) + surcharge
+  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0))
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -439,7 +448,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -598,6 +607,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     decor: [],
     achievements: [],
     tekin: false,
+    goksel: false,
     tea: 0,
     history: [],
   }
@@ -825,7 +835,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
 
 // ---------------------------------------------------------------- level up
 export interface UpgradeStatus {
-  target: 2 | 3 | null // the office this one can grow into
+  target: 2 | 3 | 4 | null // the office this one can grow into
   spec: UpgradeSpec | null
   clientsOk: boolean
   cashOk: boolean
@@ -835,7 +845,7 @@ export interface UpgradeStatus {
 }
 
 export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
-  const target = portfolio.level >= 3 ? null : ((portfolio.level + 1) as 2 | 3)
+  const target = portfolio.level >= 4 ? null : ((portfolio.level + 1) as 2 | 3 | 4)
   const spec = target ? UPGRADES[target] : null
   const last = portfolio.history[portfolio.history.length - 1]
   const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
@@ -866,11 +876,11 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
-  if (value.level !== 1 && value.level !== 2 && value.level !== 3) return bad('Ofis seviyesi geçersiz.')
+  if (value.level !== 1 && value.level !== 2 && value.level !== 3 && value.level !== 4) return bad('Ofis seviyesi geçersiz.')
   const level = value.level
   if (!isInt(value.week) || value.week < 1 || value.week > WEEKS_PER_MONTH) return bad('Hafta bilgisi geçersiz.')
   if (!Array.isArray(value.employees) || value.employees.length > SEATS[value.level]) return bad('Ekip bilgisi geçersiz.')
@@ -903,6 +913,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
   if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekin Abi durumu geçersiz.')
+  if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Göksel Bey durumu geçersiz.')
   if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
@@ -1052,6 +1063,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     decor: [],
     achievements: [],
     tekin: false,
+    goksel: false,
     tea: 0,
     history: [],
   }
@@ -1078,7 +1090,7 @@ export function lacksEventFields(value: unknown): boolean {
 
 export function upgradeEventFields(value: Record<string, unknown>, month: number, cash: number): Record<string, unknown> {
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
-  const level = value.level === 2 || value.level === 3 ? value.level : 1
+  const level = value.level === 2 || value.level === 3 || value.level === 4 ? value.level : 1
   const clientCount = Array.isArray(value.clients) ? value.clients.length : 0
   const history = Array.isArray(value.history)
     ? (value.history as Record<string, unknown>[]).map((report) => ({
@@ -1169,4 +1181,14 @@ export function upgradeDesksField(value: Record<string, unknown>): Record<string
   const old = value.level === 3 ? 2 : value.level === 2 ? 1 : 0
   const gear = isObj(value.gear) ? value.gear : {}
   return { ...value, desks: Math.max(old, Math.ceil(people / 2)), gear: { founder: 0, d1: 0, d2: 0, ...gear, d3: 0, d4: 0 } }
+}
+
+/** Portfolios from before the top floor: Goksel Bey is absent and the gear table grows two more desks. */
+export function lacksGokselField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'desks') && !Object.prototype.hasOwnProperty.call(value, 'goksel')
+}
+
+export function upgradeGokselField(value: Record<string, unknown>): Record<string, unknown> {
+  const gear = isObj(value.gear) ? value.gear : {}
+  return { ...value, goksel: false, gear: { ...gear, d5: 0, d6: 0 } }
 }

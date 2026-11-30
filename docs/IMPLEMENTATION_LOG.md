@@ -228,3 +228,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Kurucu 3. seviyeden itibaren ayrı masada:** sağ arka köşede, koyu ahşap, deri tablalı, büyük ekranlı yönetici masası (`Desk_Exec`) ve lacivert halı.
 - **İsim etiketleri:** her karakterin ve Tekin Abi'nin başında yalnızca ilk ad, küçük, gri ve yarı saydam (`.name-tag`, konteyner birimiyle ölçeklenir). Tekin'in yürüyüş animasyonu etiketi ters çevirmeyecek şekilde ikiye bölündü.
 - **Testler:** 141.
+
+## P13: 4. seviye ofis ve Göksel Bey (1 Aralık 2026)
+
+- **Yönetim katı** (4. seviye): 8 müşteri → 11 müşteri, 150.000 TL kasa, 70 itibar, gecikmesiz ay; taşınma 60.000 TL; kira 6.000 TL; en fazla 15 müşteri, 6 çalışan koltuğu (6 masa, fiyatlar 8.000–18.000 TL); holding ve hastane müşterileri (36 ve 42 bordro) yalnızca bu katta teklif edilir. Ofis 390×238 tuvalde: mermer zemin, gün batımı manzaralı boydan boya cam, lacivert panelli duvar, altın marka panosu, raf ve ödüller, köşede lounge. Yerleşim: arka sırada 4, ön sırada 2 çalışan, kurucu ön sağda yönetici masasında.
+- **Göksel Bey:** gözlüklü analist, 4. seviyeye geçince otomatik katılır ve ayrı bir konumda (ön sol) üç ekranlı kendi masasında oturur (`Desk_Analyst`). Bordro karmaşıklığını azaltır: kapasite +8 puan eşdeğeri, hata payı −2; her ay sabit 4.000 TL maaş (giderlerde "çalışan maaşları" içinde). Ekip sayfasında kartı var, sahnede isim etiketiyle görünür.
+- **Kayıt:** portföye `goksel`, ekipman tablosuna `d5`/`d6`; eski kayıtlar göçle uyumlu. Yeni başarım "Yönetim katı".
+- **Testler:** 144.

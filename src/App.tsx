@@ -85,7 +85,7 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
   const [picking, setPicking] = useState(false)
-  const [movedIn, setMovedIn] = useState<0 | 2 | 3>(0)
+  const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [draft, setDraft] = useState<{ company: string; founder: string } & Look>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
@@ -119,7 +119,7 @@ export default function App() {
 
   useEffect(() => {
     const level = state.portfolio?.level ?? 1
-    if (level > lastLevel.current && (level === 2 || level === 3)) setMovedIn(level)
+    if (level > lastLevel.current && (level === 2 || level === 3 || level === 4)) setMovedIn(level)
     lastLevel.current = level
   }, [state.portfolio?.level])
 
@@ -317,7 +317,9 @@ export default function App() {
               <section className="sheet-section">
                 {movedIn === 2
                   ? <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
-                  : <p><strong>Tekin Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>}
+                  : movedIn === 3
+                  ? <p><strong>Tekin Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
+                  : <p><strong>Tekin Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Göksel Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}
                 <button type="button" onClick={() => { setMovedIn(0); setTab('office') }}>Tamam</button>
               </section>
             </div>

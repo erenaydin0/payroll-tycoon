@@ -23,7 +23,7 @@ export const PERKS: Record<PerkId, Perk> = {
 }
 
 // ---------------------------------------------------------------- desks and per-desk gear
-export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4'] as const
+export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const
 export type DeskId = (typeof DESK_IDS)[number]
 export const GEAR_ITEMS = ['ergo', 'monitor'] as const
 export type GearItem = (typeof GEAR_ITEMS)[number]
@@ -36,11 +36,11 @@ export const GEAR_COST: Record<GearItem, number> = { ergo: 700_000, monitor: 1_4
 export const GEAR_CAPACITY: Record<GearItem, number> = { ergo: 3, monitor: 4 }
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
 
-export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası', d3: '3. çalışan masası', d4: '4. çalışan masası' }
-export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0 }
+export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası', d3: '3. çalışan masası', d4: '4. çalışan masası', d5: '5. çalışan masası', d6: '6. çalışan masası' }
+export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
 
 /** Price of the next employee desk, given how many are already bought. Two people may share one desk. */
-export const DESK_COSTS = [800_000, 1_000_000, 1_200_000, 1_400_000] as const
+export const DESK_COSTS = [800_000, 1_000_000, 1_200_000, 1_400_000, 1_600_000, 1_800_000] as const
 export const PEOPLE_PER_DESK = 2
 
 export function deskCost(owned: number): number {
@@ -83,7 +83,7 @@ export const REPUTATION_MAX = 100
 export const MAX_OFFERS = 6
 
 /** How many proposals a month brings: reputation, client satisfaction (average loyalty), the sales corner and the office size raise it; a seeded roll adds or removes one. */
-export function offerCountFor(reputation: number, perks: readonly PerkId[], level: 1 | 2 | 3, roll: number, satisfaction = 50): number {
+export function offerCountFor(reputation: number, perks: readonly PerkId[], level: number, roll: number, satisfaction = 50): number {
   const mood = satisfaction >= 65 ? 1 : satisfaction < 35 ? -1 : 0 // happy clients recommend you, unhappy ones warn others
   const base = 2 + (reputation >= 40 ? 1 : 0) + (reputation >= 70 ? 1 : 0) + (perks.includes('sales') ? 1 : 0) + (level >= 3 ? 1 : 0) + mood
   const swing = roll < 0.25 ? -1 : roll > 0.75 ? 1 : 0

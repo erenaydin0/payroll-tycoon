@@ -25,6 +25,8 @@ POS = {
     1: [(0, 0)],
     2: [(0, 0), (1.7, 0), (3.4, 0)],
     3: [(4.6, 0), (0, 0), (1.7, 0), (3.0, 3.0), (4.7, 3.0)],
+    # level 4: founder front right, Goksel Bey front left, six employee seats
+    4: [(7.0, 3.0), (0, 3.0), (0, 0), (1.7, 0), (3.4, 0), (5.1, 0), (3.0, 3.0), (4.7, 3.0)],
 }
 DESK_U0 = 1.275          # desk start; centred under the seated person
 
@@ -37,8 +39,10 @@ def use_scene(level):
         W, H, BX, BY, U, V = 240, 160, 110, 62, 5.0, 4.0
     elif level == 2:
         W, H, BX, BY, U, V = 290, 188, 112, 48, 7.8, 5.0
-    else:
+    elif level == 3:
         W, H, BX, BY, U, V = 346, 220, 152, 48, 9.0, 7.0
+    else:
+        W, H, BX, BY, U, V = 390, 238, 156, 48, 11.0, 7.2
     FOUNDER_X, FOUNDER_Y = 125 + (BX - 110), 52 + (BY - 62)
     HEAD_X, HEAD_Y = FOUNDER_X - 8, FOUNDER_Y + 7
     SHOULDER_L = (FOUNDER_X - 11, FOUNDER_Y + 27)
@@ -170,6 +174,21 @@ def floor_carpet(cv, rnd):
     quad(cv, [(5.1, 0.5, 0), (8.6, 0.5, 0), (8.6, 3.5, 0), (5.1, 3.5, 0)], C['navy'], C['ink'])
 
 
+def floor_marble(cv, rnd):
+    full = [(0, 0, 0), (U, 0, 0), (U, V, 0), (0, V, 0)]
+    quad(cv, full, hexc('#d6dadc'), C['conc_dd'])
+    for k in range(1, int(U) + 1):
+        cv.line(P(k, 0), P(k, V), hexc('#c3c9cc'))
+    for k in range(1, int(V) + 1):
+        cv.line(P(0, k), P(U, k), hexc('#c3c9cc'))
+    speckle(cv, full, hexc('#ffffff'), 0.012, rnd)
+    speckle(cv, full, hexc('#bcc3c7'), 0.015, rnd)
+    # a long runner and the lounge rug
+    quad(cv, [(0.5, 3.9, 0), (10.5, 3.9, 0), (10.5, 4.25, 0), (0.5, 4.25, 0)], C['navy'])
+    quad(cv, [(8.2, 0.2, 0), (10.7, 0.2, 0), (10.7, 3.4, 0), (8.2, 3.4, 0)], C['teal'], C['teal_d'])
+    quad(cv, [(8.35, 0.35, 0), (10.55, 0.35, 0), (10.55, 3.25, 0), (8.35, 3.25, 0)], None, C['teal_l'])
+
+
 def left_window_l2(cv):
     v0, v1, z0, z1 = 0.9, 2.6, 17, 37
     quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['cream'], C['cream_dd'])
@@ -201,17 +220,19 @@ def room():
     rnd = random.Random(LEVEL * 101)
     # floor slab sides
     side_l, side_r, side_o = (C['conc_d'], C['conc_dd'], C['conc_dd']) if LEVEL == 1 else \
-        (C['navy'], C['ink'], C['ink']) if LEVEL == 3 else (C['wood_d'], C['wood_dd'], C['wood_dd'])
+        (C['navy'], C['ink'], C['ink']) if LEVEL >= 3 else (C['wood_d'], C['wood_dd'], C['wood_dd'])
     quad(cv, [(0, V, 0), (U, V, 0), (U, V, -THICK), (0, V, -THICK)], side_l, side_o)
     quad(cv, [(U, 0, 0), (U, V, 0), (U, V, -THICK), (U, 0, -THICK)], side_r, side_o)
     if LEVEL == 1:
         floor_concrete(cv, rnd)
     elif LEVEL == 2:
         floor_wood(cv)
-    else:
+    elif LEVEL == 3:
         floor_carpet(cv, rnd)
+    else:
+        floor_marble(cv, rnd)
     # window light on the floor
-    lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14 if LEVEL != 3 else 10)
+    lighten_poly(cv, [(0, 0.9, 0), (0, 2.5, 0), (1.9, 3.3, 0), (1.9, 1.7, 0)], 14 if LEVEL < 3 else 10)
     if LEVEL == 2:
         quad(cv, [(0.75, 0.55, 0), (6.3, 0.55, 0), (6.3, 3.55, 0), (0.75, 3.55, 0)], C['teal'], C['teal_d'])
         quad(cv, [(0.95, 0.75, 0), (6.1, 0.75, 0), (6.1, 3.35, 0), (0.95, 3.35, 0)], None, C['teal_l'])
@@ -224,7 +245,7 @@ def room():
         darken_poly(cv, [(1.7 + du, 0.8 + dv, 0), (2.7 + du, 0.8 + dv, 0), (2.7 + du, 1.7 + dv, 0), (1.7 + du, 1.7 + dv, 0)], 0.84)
     for (du, dv) in POS[LEVEL]:
         work_shadows(du, dv)
-    cab_u = {1: 3.45, 2: 6.6, 3: 7.75}[LEVEL]
+    cab_u = {1: 3.45, 2: 6.6, 3: 7.75, 4: 9.85}[LEVEL]
     darken_poly(cv, [(cab_u, 0.05, 0), (cab_u + 1.3, 0.05, 0), (cab_u + 1.3, 1.25, 0), (cab_u, 1.25, 0)], 0.82)
 
     # ---- walls
@@ -297,7 +318,7 @@ def room():
         cv.rect(cx_ - 3, cy_ - 3, 7, 7, C['cream'])
         cv.line((cx_, cy_), (cx_, cy_ - 2), C['ink'])
         cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
-    else:
+    elif LEVEL == 3:
         # glass curtain wall with a skyline (left wall)
         v0, v1, z0, z1 = 0.35, 5.3, 9, 39
         quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['steel'], C['navy'])
@@ -345,6 +366,51 @@ def room():
         box(cv, 0.35, 1.0, 3.0, 3.55, 0, 14, C['steel'], C['steel'], C['steel_d'], C['ink'])
         box(cv, 0.5, 0.85, 3.12, 3.42, 14, 24, C['glass_b'], C['glass_l'], C['glass_b'], C['steel_d'])
 
+    else:
+        # level 4: dusk skyline through a full-height window, navy panelled wall with gold, lounge in the back corner
+        v0, v1, z0, z1 = 0.3, V - 1.1, 7, 40
+        quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['steel'], C['navy'])
+        bands = ['#e9a56c', '#efb77f', '#c9a3a8', '#9aa6c4', '#7f93bd', '#6a82b0']
+        bh = (z1 - z0) / len(bands)
+        for i, col in enumerate(bands):
+            quad(cv, [(0, v0, z0 + i * bh), (0, v1, z0 + i * bh), (0, v1, z0 + (i + 1) * bh + 1), (0, v0, z0 + (i + 1) * bh + 1)], hexc(col))
+        a = v0 + 0.1
+        heights = [15, 22, 12, 26, 18, 30, 14, 24, 17, 28, 13, 21]
+        for i, h in enumerate(heights):
+            b = min(v1, a + 0.45)
+            quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], hexc('#51627f'), hexc('#44546f'))
+            for zz in range(z0 + 3, z0 + h - 1, 4):
+                cv.set(*P(0, (a + b) / 2, zz), hexc('#ffd98a'))
+            a = b + 0.05
+            if a >= v1: break
+        for mv in (1.6, 2.9, 4.2, 5.5):
+            if mv < v1:
+                cv.line(P(0, mv, z0), P(0, mv, z1), C['steel'])
+        door_left(cv)
+        # right wall: navy panels, a gold company mark, shelves with books and awards
+        quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, WALL), (0, 0, WALL)], hexc('#33475e'))
+        quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, 4), (0, 0, 4)], hexc('#26384a'))
+        for k in range(1, int(U) + 1):
+            cv.line(P(k, 0, 5), P(k, 0, WALL - 3), hexc('#2b3e54'))
+        quad(cv, [(1.2, 0, 22), (3.6, 0, 22), (3.6, 0, 37), (1.2, 0, 37)], hexc('#26384a'), C['ink'])
+        quad(cv, [(1.5, 0, 25), (3.3, 0, 25), (3.3, 0, 34), (1.5, 0, 34)], hexc('#e0b04a'))
+        quad(cv, [(1.8, 0, 27), (3.0, 0, 27), (3.0, 0, 32), (1.8, 0, 32)], hexc('#33475e'))
+        quad(cv, [(2.0, 0, 28), (2.8, 0, 28), (2.8, 0, 29), (2.0, 0, 29)], hexc('#e0b04a'))
+        box(cv, 4.4, 7.4, 0.0, 0.34, 24, 26, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
+        for i, (ua, hh, col) in enumerate(((4.55, 8, 'coral'), (4.8, 10, 'teal'), (5.05, 7, 'sage'), (5.3, 9, 'slate_l'), (5.55, 6, 'coral_d'), (5.8, 9, 'teal_l'), (6.05, 7, 'cream'))):
+            quad(cv, [(ua, 0.0, 26), (ua + .2, 0.0, 26), (ua + .2, 0.0, 26 + hh), (ua, 0.0, 26 + hh)], C[col], C['ink'])
+        for ux in (6.6, 7.0):
+            quad(cv, [(ux, 0.0, 26), (ux + .25, 0.0, 26), (ux + .25, 0.0, 33), (ux, 0.0, 33)], hexc('#e0b04a'), C['ink'])
+        cx_, cy_ = P(8.1, 0.0, 34)
+        cv.rect(cx_ - 4, cy_ - 4, 9, 9, C['ink'])
+        cv.rect(cx_ - 3, cy_ - 3, 7, 7, C['cream'])
+        cv.line((cx_, cy_), (cx_, cy_ - 2), C['ink'])
+        cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
+        # the lounge: a sofa against the right wall and a low table
+        box(cv, 8.4, 10.1, 0.1, 1.0, 0, 8, C['coral'], C['coral'], C['coral_d'], C['ink'])
+        box(cv, 8.4, 10.1, 0.1, 0.4, 8, 17, C['coral_d'], C['coral'], C['coral_d'], C['ink'])
+        box(cv, 8.9, 9.7, 1.9, 2.5, 0, 6, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
+
     # wall rims and ends (drawn last so they sit on top)
     t = 0.28
     quad(cv, [(-t, V, 0), (0, V, 0), (0, V, WALL), (-t, V, WALL)], C['slate'], C['ink'])
@@ -387,7 +453,7 @@ def cabinet():
         ]
         cv.sprite(pot_x - 4, pot_y - 8, dry, {'d': C['dry'], 'D': C['dry_d']})
         return cv
-    shift = {2: 3.1, 3: 4.1}[LEVEL]
+    shift = {2: 3.1, 3: 4.1, 4: 6.35}[LEVEL]
     u0, u1, v0, v1, h = 3.5 + shift, 4.6 + shift, 0.06, 0.92, 30
     box(cv, u0, u1, v0, v1, 0, h, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
     for k in range(3):
@@ -398,7 +464,7 @@ def cabinet():
     box(cv, u0 + .4, u0 + .72, 0.3, 0.66, h, h + 5, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
     cx, cy = P(u0 + .56, 0.48, h + 5)
     cv.sprite(cx - 9, cy - 10, LEAF, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
-    if LEVEL == 3:
+    if LEVEL >= 3:
         # a big floor plant in the back corner
         box(cv, 0.35, 0.85, 0.3, 0.8, 0, 9, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
         px, py = P(0.6, 0.55, 9)
@@ -412,6 +478,7 @@ GOLD = {'g': hexc('#e8b83a'), 'G': hexc('#f6d46a'), 'd': hexc('#b98a1c')}
 DECOR_SPOTS = {
     2: {'plant': (0.4, 3.3), 'frame': ('left', 3.0, 3.7), 'trophy': (5.2, 4.1)},
     3: {'plant': (0.5, 6.2), 'frame': ('right', 0.2, 0.8), 'trophy': (3.6, 6.2)},
+    4: {'plant': (0.5, 6.4), 'frame': ('right', 0.2, 0.8), 'trophy': (6.2, 6.5)},
 }
 
 
@@ -475,7 +542,7 @@ EYE_ROW, EYE_COLS = 6, (5, 6, 9, 10)
 def chair():
     cv = Canvas(W, H)
     cx, top = FOUNDER_X, FOUNDER_Y
-    body, rim = {1: (C['conc_dd'], C['conc_d']), 2: (C['slate'], C['slate_l']), 3: (C['coral_d'], C['coral'])}[LEVEL]
+    body, rim = {1: (C['conc_dd'], C['conc_d']), 2: (C['slate'], C['slate_l']), 3: (C['coral_d'], C['coral']), 4: (C['navy'], C['slate'])}[LEVEL]
     cv.poly([(cx - 15, top + 13), (cx + 15, top + 13), (cx + 15, top + 36), (cx - 15, top + 36)], body, C['ink'])
     cv.rect(cx - 14, top + 14, 28, 2, rim)
     return cv
@@ -642,6 +709,24 @@ def desk_exec():
     return cv
 
 
+def desk_analyst():
+    """Goksel Bey's own desk (level 4): three monitors in an arc, a lamp and stacked binders."""
+    cv = Canvas(W, H)
+    h = 16
+    u0, u1, v0, v1 = DESK_U0, DESK_U0 + SLOT, 1.75, 2.75
+    box(cv, u0, u1, v0, v1, 0, h - 3, C['slate_d'], C['slate_d'], C['navy'], C['ink'])
+    box(cv, u0 - .06, u1 + .06, v0 - .06, v1 + .06, h - 3, h, C['cream'], C['white'], C['cream_d'], C['cream_dd'])
+    for k in range(3):
+        z0, z1 = 1 + k * 4, 4 + k * 4
+        quad(cv, [(u1, v0 + .12, z0), (u1, v1 - .12, z0), (u1, v1 - .12, z1), (u1, v0 + .12, z1)], None, C['ink'])
+    for (a0, a1, hh) in ((1.35, 1.65, 5), (1.72, 2.12, 7), (2.2, 2.5, 5)):
+        box(cv, a0, a1, 2.05, 2.4, h, h + hh, C['ink'], C['navy'], C['ink'], C['ink'])
+        quad(cv, [(a0 + .04, 2.05, h + 1), (a1 - .04, 2.05, h + 1), (a1 - .04, 2.05, h + hh - 1), (a0 + .04, 2.05, h + hh - 1)], C['mint'])
+    box(cv, 2.65, 2.9, 1.9, 2.2, h, h + 5, C['sage'], C['sage_d'], C['sage_d'], C['ink'])      # binders
+    box(cv, 1.3, 1.45, 1.85, 2.0, h, h + 7, C['coral'], C['coral_d'], C['coral_d'], C['ink'])   # lamp
+    return cv
+
+
 def hands(skin, frame):
     """Two typing/writing frames. Forearms run from the shoulders to the hands so nothing floats."""
     cv = Canvas(W, H)
@@ -754,6 +839,8 @@ def main():
             layers[f'PT_PIX_{prefix}Desk_Wide_v001.png'] = desk(2)
         if LEVEL >= 3:
             layers[f'PT_PIX_{prefix}Desk_Exec_v001.png'] = desk_exec()
+        if LEVEL >= 4:
+            layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'] = desk_analyst()
         for style in ('m', 'f'):
             layers[f'PT_PIX_{prefix}Torso_{style}_v001.png'] = torso(style)
             for skin in SKINS:
@@ -780,7 +867,11 @@ def main():
     l3 = build('S3_')
     l3['PT_PIX_S3_Tekin_a_v001.png'] = tekin('a')
     l3['PT_PIX_S3_Tekin_b_v001.png'] = tekin('b')
-    for name, cv in {**l1, **l2, **l3}.items():
+    use_scene(4)
+    l4 = build('S4_')
+    l4['PT_PIX_S4_Tekin_a_v001.png'] = tekin('a')
+    l4['PT_PIX_S4_Tekin_b_v001.png'] = tekin('b')
+    for name, cv in {**l1, **l2, **l3, **l4}.items():
         cv.save(os.path.join(out, name), scale)
 
     def blit(comp, src, dx=0, dy=0):
@@ -814,11 +905,12 @@ def main():
             blit(comp, layers[f'PT_PIX_{prefix}Tekin_a_v001.png'])
         comp.save(path, scale)
 
-    LEVEL_OF = {'': 1, 'S2_': 2, 'S3_': 3}
+    LEVEL_OF = {'': 1, 'S2_': 2, 'S3_': 3, 'S4_': 4}
     prev = os.environ.get('PREVIEW')
     if prev:
         scene_preview(l1, '', [(0, 'm', 1)], [(0, 'Basic')], False, prev, 4)
         scene_preview(l2, 'S2_', [(0, 'f', 2), (1, 'm', 3), (2, 'f', 1)], [(0, 'Basic'), (1, 'Wide')], True, prev.replace('.png', '_s2.png'), 3)
+        scene_preview(l4, 'S4_', [(0, 'f', 2), (1, 'm', 2), (2, 'm', 3), (3, 'f', 1), (4, 'm', 1), (5, 'f', 3), (6, 'm', 2), (7, 'f', 1)], [(0, 'Exec'), (1, 'Analyst'), (2, 'Wide'), (4, 'Wide'), (6, 'Wide')], True, prev.replace('.png', '_s4.png'), 3)
         scene_preview(l3, 'S3_', [(0, 'f', 2), (1, 'm', 3), (2, 'f', 1), (3, 'm', 2), (4, 'f', 3)], [(0, 'Exec'), (1, 'Wide'), (3, 'Wide')], True, prev.replace('.png', '_s3.png'), 3)
 
 

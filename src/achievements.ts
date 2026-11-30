@@ -34,6 +34,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'team', title: 'Takım kuruldu', text: 'Ekipte iki çalışan.', earned: (c) => c.portfolio.employees.length >= 2 },
   { id: 'moved', title: 'Garajdan çıktık', text: '2. seviye ofis.', earned: (c) => c.portfolio.level >= 2 },
   { id: 'modern', title: 'Cam duvarlı ofis', text: '3. seviye modern ofis.', earned: (c) => c.portfolio.level >= 3 },
+  { id: 'top', title: 'Yönetim katı', text: '4. seviye ofis ve Göksel Bey.', earned: (c) => c.portfolio.level >= 4 },
   { id: 'trusted', title: 'Güvenilir ad', text: '85 itibar.', earned: (c) => c.reputation >= 85 },
   { id: 'bigfish', title: 'Büyük balık', text: 'Aylık 8.000 TL ödeyen bir müşteri.', earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= 800_000) },
   { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month >= 12 },
