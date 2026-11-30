@@ -8,6 +8,8 @@
  * and progress, so balance can be tuned without migrating saves.
  */
 
+import { calendarMod, MONTH_MOD_MIN } from './calendar'
+import { isValidAchievementList } from './achievements'
 import {
   GOAL_CASH_STEP,
   GOAL_REWARD,
@@ -33,6 +35,8 @@ import {
   TRAINING_ERROR_STEP,
   clampReputation,
   isValidPerkList,
+  isValidDecorList,
+  type DecorId,
   minReputationFor,
   perkCapacity,
   reputationDelta,
@@ -212,6 +216,9 @@ export interface Portfolio {
   perks: PerkId[] // permanent office upgrades, in purchase order
   capBonus: number // Happy Hour capacity points this month
   founderTrainings: number // courses the founder took (0..3)
+  monthMod: number // capacity points the calendar takes this month (0 or negative)
+  decor: DecorId[] // office decorations bought
+  achievements: string[] // earned achievement ids
   history: PortfolioReport[]
 }
 
@@ -261,8 +268,8 @@ export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'level
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + portfolio.capBonus + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + portfolio.capBonus + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
@@ -312,7 +319,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -325,7 +332,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -356,7 +363,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'capBonus' | 'founderTrainings'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -511,6 +518,9 @@ export function createPortfolio(seed: number, month: number, cash: number): Port
     perks: [],
     capBonus: 0,
     founderTrainings: 0,
+    monthMod: calendarMod(month),
+    decor: [],
+    achievements: [],
     history: [],
   }
 }
@@ -707,6 +717,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       collected: 0,
       oneOff: 0,
       capBonus: 0,
+      monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
       riskBoost: 0,
@@ -760,7 +771,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'capBonus', 'founderTrainings', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -790,6 +801,9 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.reputation) || value.reputation < 0 || value.reputation > REPUTATION_MAX) return bad('İtibar değeri geçersiz.')
   if (!isValidPerkList(value.perks)) return bad('Ofis yatırımları geçersiz.')
   if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_POINTS)) return bad('Happy Hour değeri geçersiz.')
+  if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
+  if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
+  if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
   if (!isInt(value.riskBoost) || value.riskBoost < 0 || value.riskBoost > RISK_BOOST_MAX) return bad('Hata riski artışı geçersiz.')
@@ -928,6 +942,9 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     perks: [],
     capBonus: 0,
     founderTrainings: 0,
+    monthMod: calendarMod(month),
+    decor: [],
+    achievements: [],
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id), base.reputation) }
@@ -989,4 +1006,13 @@ export function upgradeShopFields(value: Record<string, unknown>): Record<string
     ? (value.employees as Record<string, unknown>[]).map((employee) => ({ ...employee, trainings: 0 }))
     : value.employees
   return { ...value, employees, reputation: 30, perks: [], capBonus: 0, founderTrainings: 0 }
+}
+
+/** Portfolios from before the calendar: no decor or achievements, this month's calendar load applied. */
+export function lacksCalendarFields(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'reputation') && !Object.prototype.hasOwnProperty.call(value, 'monthMod')
+}
+
+export function upgradeCalendarFields(value: Record<string, unknown>, month: number): Record<string, unknown> {
+  return { ...value, monthMod: calendarMod(month), decor: [], achievements: [] }
 }

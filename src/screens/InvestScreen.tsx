@@ -20,6 +20,9 @@ import {
   REPUTATION_MAX,
   TRAINING_CAPACITY,
   TRAINING_ERROR_STEP,
+  DECOR,
+  DECOR_IDS,
+  DECOR_REPUTATION_GAIN,
   founderCourseCost,
   minReputationFor,
   trainingCost,
@@ -50,6 +53,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
   }
   const open = pf.week === 1 && state.phase === 'week'
   const tier = nextTier(pf.reputation)
+  const happyLocked = pf.level < 2 || pf.employees.length === 0
 
   return (
     <div className="screen">
@@ -85,12 +89,34 @@ export default function InvestScreen({ state, dispatch }: Props) {
         {pf.employees.length === 0 && <p className="empty-note">Çalışanlar da kurs alabilir. İşe alım 2. seviye ofiste açılır.</p>}
       </div>
 
+      <h3 className="section-label section-with-help">OFİS DEKORU
+        <HelpButton title="Ofis dekoru"><p>Dekor ofisinin ve çalışma ortamının görünümünü değiştirir; her biri alındığında itibarını +{DECOR_REPUTATION_GAIN} artırır. Belli bir itibara ulaşmadan satışa çıkmaz. 2. seviye ofis gerekir.</p></HelpButton>
+      </h3>
+      <div className="card-list">
+        {DECOR_IDS.map((id) => {
+          const item = DECOR[id]
+          const owned = pf.decor.includes(id)
+          const note = owned ? 'Ofiste' : pf.level < 2 ? '2. seviye ofis gerekir' : pf.reputation < item.reputation ? `${item.reputation} itibar gerekir` : state.cash < item.cost ? 'Kasa yetmiyor' : ''
+          return (
+            <div key={id} className={`invest-card${owned ? ' is-owned' : ''}`}>
+              <div className="client-top"><div><strong>{item.label}</strong><small>{item.blurb}</small></div><span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(item.cost)}</span></div>
+              {!owned && (
+                <div className="client-actions">
+                  <small>{note}</small>
+                  <button type="button" className="chip chip-solid" disabled={!open || note !== ''} onClick={() => dispatch({ type: 'BUY_DECOR', decorId: id })}>Satın al</button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
       <h3 className="section-label">GEÇİCİ</h3>
       <div className="invest-card">
         <div className="client-top"><div><strong>Happy Hour</strong><small>Ekibe börek ve çay. Bu ay kapasite +{HAPPY_HOUR_POINTS}; sıkıştığın ayı kurtarır.</small></div><span className="tag">{tl(HAPPY_HOUR_COST)}</span></div>
         <div className="client-actions">
-          <small>{pf.capBonus > 0 ? 'Bu ay yapıldı.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}</small>
-          <button type="button" className="chip chip-solid" disabled={!open || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onClick={() => dispatch({ type: 'HAPPY_HOUR' })}>{pf.capBonus > 0 ? 'Yapıldı' : 'Ayarla'}</button>
+          <small>{happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : pf.capBonus > 0 ? 'Bu ay yapıldı.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}</small>
+          <button type="button" className="chip chip-solid" disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onClick={() => dispatch({ type: 'HAPPY_HOUR' })}>{pf.capBonus > 0 ? 'Yapıldı' : 'Ayarla'}</button>
         </div>
       </div>
       <p className="screen-note">Ekip kapasitesi şu an {capacityOf(pf)}.</p>

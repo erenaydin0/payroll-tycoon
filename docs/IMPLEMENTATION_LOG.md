@@ -142,3 +142,14 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Arayüz:** tek bir `UpgradeCard` bileşeni (Ofis ve işe alım ekranlarında) bir sonraki ofisin şartlarını ve kirayı gösterir. Taşınma sonrası Tekin Abi karşılama kutusu seviyeye göre değişir. Kaydın `level` alanı 1–3 olabilir; eski kayıtlar değişmeden geçerlidir.
 - **Denge** (yatırımcı politika, 200 tohum): 24 ayda %60 oranında 3. seviyeye ulaşır, 12 ayda neredeyse hiç. Koruyucu test: 12 ayda %5'ten azı.
 - **Testler:** 95 (yeni `offices.test.ts`).
+
+## P4: takvim, dekor, yıl sonu raporu ve başarımlar (1 Aralık 2026)
+
+- **Happy Hour** yalnızca 2. seviye ofiste ve en az bir çalışan varken açılır (`HAPPY_LOCKED`).
+- **Takvim** (`src/calendar.ts`): oyun ayı 1 = Ocak. Ocak (−6 kapasite, asgari ücret güncellemesi), Temmuz (−3) ve Aralık (−2, yıl sonu kapanışı) kapasiteden düşer; ay başında bildirimde ve Ofis ekranında kartta görünür. Üst çubuk ve Ofis etiketi ay adını gösterir. Etki `portfolio.monthMod` alanında tutulur ve her ay başında yeniden hesaplanır.
+- **Dekor** (2. seviyeden itibaren): Saksı çiçeği 1.500 TL (20 itibar), Çerçeveli diploma 3.000 TL (35), Yılın bordrocusu kupası 6.000 TL (50). Her biri +3 itibar verir, sahnede görünür (`PT_PIX_S2_/S3_Decor_*`). Harcama "Tek seferlik gider" olur.
+- **Yıl sonu raporu:** her 12. ay raporunda yıllık gelir/gider/net, en iyi ve en zayıf ay, gecikmesiz ay sayısı ve A–D notu (türetilir, kayıt alanı yok).
+- **Başarımlar** (`src/achievements.ts`): 11 başarım, ay kapanışında bir kez kazanılır, her biri +2 itibar; Profil'de liste. Kayıtta `portfolio.achievements`.
+- **Kayıt:** `monthMod`, `decor`, `achievements` eklendi; eski kayıtlar göçle uyumlu. Not: ileride yeni sabit gider türleri eklenirse yıl sonu raporu hazır.
+- **Yol haritası notları:** `docs/ROADMAP_NOTES.md` (Göksel Bey, kendi bordro programı).
+- **Testler:** 103.

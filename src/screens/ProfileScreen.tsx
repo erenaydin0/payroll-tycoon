@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import type { GameState } from '../game'
+import { ACHIEVEMENTS } from '../achievements'
+import { OFFICE_NAMES } from '../portfolio'
+import { monthName } from '../calendar'
 
 type Props = {
   state: GameState
@@ -25,9 +28,26 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
         <span className="avatar" style={{ background: profile ? SKIN_COLORS[profile.skin] : '#d7d0c4' }} aria-hidden="true">{initials}</span>
         <div>
           <strong>{profile?.founderName ?? 'Kurucu'}</strong>
-          <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? `${state.portfolio.level}. seviye ofis` : '1. seviye ofis'} · {state.month}. ay</small>
+          <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>
         </div>
       </div>
+
+      {state.portfolio && (
+        <>
+          <h3 className="section-label">BAŞARIMLAR {state.portfolio.achievements.length}/{ACHIEVEMENTS.length}</h3>
+          <ul className="achievement-list">
+            {ACHIEVEMENTS.map((item) => {
+              const got = state.portfolio!.achievements.includes(item.id)
+              return (
+                <li key={item.id} className={got ? 'is-got' : ''}>
+                  <span aria-hidden="true">{got ? '★' : '☆'}</span>
+                  <div><strong>{item.title}</strong><small>{item.text}</small></div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
 
       <h3 className="section-label">KAYIT</h3>
       <div className="stack">

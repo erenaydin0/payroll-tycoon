@@ -1,0 +1,61 @@
+/**
+ * Payroll Tycoon - achievements. Checked when a month closes; each one is
+ * earned once, kept in the save and pays +2 reputation.
+ */
+import type { Portfolio, PortfolioReport } from './portfolio'
+import { clientFee } from './portfolio'
+
+export const ACHIEVEMENT_REPUTATION = 2
+
+export interface AchievementContext {
+  portfolio: Portfolio // after the month closed (survivors, new level and reputation not yet applied)
+  report: PortfolioReport
+  history: readonly PortfolioReport[] // includes `report`
+  cash: number // after the month closed
+  reputation: number // after the month closed
+}
+
+export interface Achievement {
+  id: string
+  title: string
+  text: string
+  earned: (ctx: AchievementContext) => boolean
+}
+
+const cleanRun = (history: readonly PortfolioReport[], months: number) =>
+  history.length >= months && history.slice(-months).every((r) => r.lines.length > 0 && r.lines.every((line) => !line.late))
+
+export const ACHIEVEMENTS: readonly Achievement[] = [
+  { id: 'family', title: 'Beş kişilik aile', text: 'Aynı anda 5 müşteri.', earned: (c) => c.portfolio.clients.length >= 5 },
+  { id: 'clean3', title: 'Dakik çeyrek', text: 'Üç ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 3) },
+  { id: 'clean6', title: 'Saat gibi', text: 'Altı ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 6) },
+  { id: 'flawless', title: 'Hatasız çeyrek', text: 'Üç ay üst üste hata telafisi yok.', earned: (c) => c.history.length >= 3 && c.history.slice(-3).every((r) => r.penalty === 0 && r.lines.length > 0) },
+  { id: 'cash50', title: 'Kasa kabarıyor', text: 'Kasada 50.000 TL.', earned: (c) => c.cash >= 5_000_000 },
+  { id: 'team', title: 'Takım kuruldu', text: 'Ekipte iki çalışan.', earned: (c) => c.portfolio.employees.length >= 2 },
+  { id: 'moved', title: 'Garajdan çıktık', text: '2. seviye ofis.', earned: (c) => c.portfolio.level >= 2 },
+  { id: 'modern', title: 'Cam duvarlı ofis', text: '3. seviye modern ofis.', earned: (c) => c.portfolio.level >= 3 },
+  { id: 'trusted', title: 'Güvenilir ad', text: '60 itibar.', earned: (c) => c.reputation >= 60 },
+  { id: 'bigfish', title: 'Büyük balık', text: 'Aylık 5.000 TL ödeyen bir müşteri.', earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= 500_000) },
+  { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month >= 12 },
+]
+
+export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id)
+
+export function achievementById(id: string): Achievement | undefined {
+  return ACHIEVEMENTS.find((a) => a.id === id)
+}
+
+/** Achievements newly earned this month, in catalog order. */
+export function newlyEarned(owned: readonly string[], ctx: AchievementContext): Achievement[] {
+  return ACHIEVEMENTS.filter((a) => !owned.includes(a.id) && a.earned(ctx))
+}
+
+export function isValidAchievementList(value: unknown): value is string[] {
+  if (!Array.isArray(value) || value.length > ACHIEVEMENTS.length) return false
+  const seen = new Set<string>()
+  for (const id of value) {
+    if (typeof id !== 'string' || !ACHIEVEMENT_IDS.includes(id) || seen.has(id)) return false
+    seen.add(id)
+  }
+  return true
+}

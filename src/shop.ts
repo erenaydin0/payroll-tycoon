@@ -77,3 +77,33 @@ export function isValidPerkList(value: unknown): value is PerkId[] {
   }
   return true
 }
+
+// ---------------------------------------------------------------- office decor
+export const DECOR_IDS = ['plant', 'frame', 'trophy'] as const
+export type DecorId = (typeof DECOR_IDS)[number]
+
+export interface Decor {
+  id: DecorId
+  label: string
+  cost: number
+  reputation: number // reputation needed before the shop lets you buy it
+  blurb: string
+}
+
+export const DECOR_REPUTATION_GAIN = 3
+
+export const DECOR: Record<DecorId, Decor> = {
+  plant: { id: 'plant', label: 'Saksı çiçeği', cost: 150_000, reputation: 20, blurb: 'Gelen müşteri ilk izlenimi yeşilden alır.' },
+  frame: { id: 'frame', label: 'Çerçeveli diploma', cost: 300_000, reputation: 35, blurb: 'Duvarda güven veren bir çerçeve.' },
+  trophy: { id: 'trophy', label: 'Yılın bordrocusu kupası', cost: 600_000, reputation: 50, blurb: 'Rafa kimse sormadan kupa konmaz.' },
+}
+
+export function isValidDecorList(value: unknown): value is DecorId[] {
+  if (!Array.isArray(value) || value.length > DECOR_IDS.length) return false
+  const seen = new Set<string>()
+  for (const id of value) {
+    if (typeof id !== 'string' || !(DECOR_IDS as readonly string[]).includes(id) || seen.has(id)) return false
+    seen.add(id)
+  }
+  return true
+}

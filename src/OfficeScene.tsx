@@ -10,6 +10,7 @@ type OfficeSceneProps = {
   companyName?: string
   level?: 1 | 2 | 3
   employees?: string[] // names of the people on the team (level 2)
+  decor?: string[] // bought decorations (levels 2 and 3)
 }
 
 const assets = `${import.meta.env.BASE_URL}assets/`
@@ -73,6 +74,7 @@ export default function OfficeScene({
   companyName,
   level = 1,
   employees = [],
+  decor = [],
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -90,6 +92,7 @@ export default function OfficeScene({
         <div className={`office-scene__canvas level-${level}`}>
           {level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
+          {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
           <Workstation p={p} looks={[look]} papers={paperCount} />
           {deskPeople.map((people, d) => (
             <div key={d} className={`office-scene__layer office-scene__desk-${d + 2}`}>

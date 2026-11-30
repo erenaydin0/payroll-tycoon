@@ -6,7 +6,13 @@
  */
 
 import { resolveEvent, rollEvent } from './eventRules'
+import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
+import { calendarNote, monthName } from './calendar'
 import {
+  DECOR,
+  DECOR_REPUTATION_GAIN,
+  clampReputation,
+  type DecorId,
   FOUNDER_COURSE_WEEK_LOSS,
   HAPPY_HOUR_COST,
   HAPPY_HOUR_POINTS,
@@ -32,6 +38,8 @@ import {
   isLegacyPortfolio,
   lacksEventFields,
   lacksShopFields,
+  lacksCalendarFields,
+  upgradeCalendarFields,
   upgradeShopFields,
   employeeCapacity,
   upgradeEventFields,
@@ -206,6 +214,7 @@ export type GameAction =
   | { type: 'BUY_PERK'; perkId: PerkId }
   | { type: 'TRAIN'; target: string } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
+  | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'WORK_WEEK' }
   | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
   | { type: 'ACCEPT_CLIENT' }
@@ -380,6 +389,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'BUY_PERK':
     case 'TRAIN':
     case 'HAPPY_HOUR':
+    case 'BUY_DECOR':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
       return portfolioReducer(state, action)
@@ -640,7 +650,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           },
           'info',
           'NEXT_MONTH_STARTED',
-          `${upcoming}. ay başladı.${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''} Teklifleri incele, sonra haftayı çalış.`,
+          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''} Teklifleri incele, sonra haftayı çalış.`,
         )
       }
       if (state.phase !== 'report') {
@@ -686,7 +696,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -856,8 +866,26 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       )
     }
 
+    case 'BUY_DECOR': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Dekor yalnızca ayın ilk haftasında alınır.')
+      const item = DECOR[action.decorId]
+      if (!item) return rejected(state, 'UNKNOWN_DECOR', 'Böyle bir dekor yok.')
+      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Dekor için 2. seviye ofis gerekir.')
+      if (pf.decor.includes(item.id)) return rejected(state, 'DECOR_OWNED', `${item.label} zaten ofiste.`)
+      if (pf.reputation < item.reputation) return rejected(state, 'REPUTATION_LOW', `${item.label} için ${item.reputation} itibar gerekir.`)
+      const spent = spend(state, item.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(item.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, decor: [...pf.decor, item.id], oneOff: pf.oneOff + item.cost, reputation: clampReputation(pf.reputation + DECOR_REPUTATION_GAIN) } },
+        'success',
+        'DECOR_BOUGHT',
+        `${item.label} ofise kondu (${tl(item.cost)}). İtibar +${DECOR_REPUTATION_GAIN}.`,
+      )
+    }
+
     case 'HAPPY_HOUR': {
       if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Happy Hour yalnızca ayın ilk haftasında ayarlanır.')
+      if (pf.level < 2 || pf.employees.length === 0) return rejected(state, 'HAPPY_LOCKED', 'Happy Hour için 2. seviye ofis ve en az bir çalışan gerekir.')
       if (pf.capBonus > 0) return rejected(state, 'HAPPY_ACTIVE', 'Bu ay için Happy Hour zaten yapıldı.')
       const spent = spend(state, HAPPY_HOUR_COST)
       if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(HAPPY_HOUR_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
@@ -906,6 +934,15 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
       }
       const departed = closed.report.departed
+      const history = [...pf.history, closed.report].slice(-MAX_HISTORY)
+      const won = newlyEarned(pf.achievements, {
+        portfolio: { ...result.portfolio, clients: closed.survivors },
+        report: closed.report,
+        history,
+        cash: closed.report.endingCash,
+        reputation: closed.reputation,
+      })
+      const wonText = won.length > 0 ? ` Başarım: ${won.map((item) => item.title).join(', ')}.` : ''
       return withFeedback(
         {
           ...state,
@@ -914,7 +951,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           portfolio: {
             ...result.portfolio,
             clients: closed.survivors,
-            reputation: closed.reputation,
+            reputation: clampReputation(closed.reputation + ACHIEVEMENT_REPUTATION * won.length),
+            achievements: [...pf.achievements, ...won.map((item) => item.id)],
             priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
             collected: closed.report.income,
             history: [...pf.history, closed.report].slice(-MAX_HISTORY),
@@ -922,9 +960,9 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         },
         departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
         'MONTH_CLOSED',
-        departed.length > 0
+        (departed.length > 0
           ? `Ay kapandı. ${departed.map(nameOf).join(', ')} üst üste iki ay geciktiği için ayrıldı.`
-          : `Ay kapandı. ${events.length ? events.join('; ') + '. ' : ''}Giderler düşüldü.`,
+          : `Ay kapandı. ${events.length ? events.join('; ') + '. ' : ''}Giderler düşüldü.`) + wonText,
       )
     }
   }
@@ -974,6 +1012,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (isSafeInteger(value.month) && lacksCalendarFields(value.portfolio)) {
+    return { ...value, portfolio: upgradeCalendarFields(value.portfolio as Record<string, unknown>, value.month) }
   }
   if (lacksShopFields(value.portfolio)) {
     return { ...value, portfolio: upgradeShopFields(value.portfolio as Record<string, unknown>) }

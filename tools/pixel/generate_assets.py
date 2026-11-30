@@ -393,6 +393,53 @@ def cabinet():
     return cv
 
 
+# --------------------------------------------------------------------------- decor (levels 2 and 3)
+GOLD = {'g': hexc('#e8b83a'), 'G': hexc('#f6d46a'), 'd': hexc('#b98a1c')}
+DECOR_SPOTS = {
+    2: {'plant': (0.4, 3.3), 'frame': ('left', 3.0, 3.7), 'trophy': (5.2, 4.1)},
+    3: {'plant': (8.3, 4.2), 'frame': ('right', 0.2, 0.8), 'trophy': (4.7, 4.2)},
+}
+
+
+def decor(item):
+    cv = Canvas(W, H)
+    spot = DECOR_SPOTS[LEVEL][item]
+    if item == 'plant':
+        u, v = spot
+        box(cv, u, u + 0.5, v, v + 0.5, 0, 9, C['pot_d'], C['pot'], C['pot_d'], C['ink'])
+        px, py = P(u + 0.25, v + 0.25, 9)
+        cv.sprite(px - 9, py - 11, LEAF, {'L': C['leaf_l'], 'g': C['leaf'], 'G': C['leaf_d']})
+    elif item == 'frame':
+        side, a, b = spot
+        z0, z1 = 21, 33
+        if side == 'left':
+            quad(cv, [(0, a - .06, z0 - 1), (0, b + .06, z0 - 1), (0, b + .06, z1 + 1), (0, a - .06, z1 + 1)], C['wood_d'], C['ink'])
+            quad(cv, [(0, a, z0), (0, b, z0), (0, b, z1), (0, a, z1)], C['cream'])
+            quad(cv, [(0, a + .12, z0 + 6), (0, b - .12, z0 + 6), (0, b - .12, z0 + 7), (0, a + .12, z0 + 7)], C['ink'])
+            quad(cv, [(0, a + .12, z0 + 9), (0, b - .12, z0 + 9), (0, b - .12, z0 + 10), (0, a + .12, z0 + 10)], C['slate'])
+            cv.set(*P(0, (a + b) / 2, z0 + 3), C['coral'])
+        else:
+            quad(cv, [(a - .06, 0, z0 - 1), (b + .06, 0, z0 - 1), (b + .06, 0, z1 + 1), (a - .06, 0, z1 + 1)], C['wood_d'], C['ink'])
+            quad(cv, [(a, 0, z0), (b, 0, z0), (b, 0, z1), (a, 0, z1)], C['cream'])
+            quad(cv, [(a + .1, 0, z0 + 6), (b - .1, 0, z0 + 6), (b - .1, 0, z0 + 7), (a + .1, 0, z0 + 7)], C['ink'])
+            quad(cv, [(a + .1, 0, z0 + 9), (b - .1, 0, z0 + 9), (b - .1, 0, z0 + 10), (a + .1, 0, z0 + 10)], C['slate'])
+            cv.set(*P((a + b) / 2, 0, z0 + 3), C['coral'])
+    else:
+        u, v = spot
+        box(cv, u, u + 0.4, v, v + 0.4, 0, 7, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
+        px, py = P(u + 0.2, v + 0.2, 7)
+        cup = [
+            "dGggGd.",
+            "dgGgggd",
+            ".dgGgd.",
+            "..dgd..",
+            "...g...",
+            "..ddd..",
+        ]
+        cv.sprite(px - 3, py - 6, cup, GOLD)
+    return cv
+
+
 # --------------------------------------------------------------------------- founder
 FOUNDER_X, FOUNDER_Y = 125, 52
 SKINS = {1: '#f0b890', 2: '#d39a70', 3: '#9a6847'}
@@ -659,6 +706,9 @@ def main():
                 layers[f'PT_PIX_{prefix}Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
         for i in range(1, 6):
             layers[f'PT_PIX_{prefix}PaperStack_{i}_v001.png'] = papers(i)
+        if LEVEL >= 2:
+            for item in ('plant', 'frame', 'trophy'):
+                layers[f'PT_PIX_{prefix}Decor_{item}_v001.png'] = decor(item)
         return layers
 
     use_scene(1)

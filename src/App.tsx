@@ -10,6 +10,7 @@ import ProfileScreen from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
 import { OFFICE_NAMES } from './portfolio'
+import { monthName } from './calendar'
 import {
   COMPANY_NAME_MAX,
   FOUNDER_NAME_MAX,
@@ -246,8 +247,8 @@ export default function App() {
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' || toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
-  const topLabel = onboarding ? 'Kurulum' : pf ? `${state.month}. ay · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
-  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
+  const topLabel = onboarding ? 'Kurulum' : pf ? `${monthName(state.month)} · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
+  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${monthName(state.month).toLocaleUpperCase('tr-TR')} · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
   const restoreOptions = restorePoints.map((point, index) => ({
     value: index,
     label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}${point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}`,
@@ -275,7 +276,7 @@ export default function App() {
       {(tab === 'office' || onboarding) && (
         <main className="game-main">
           <section className="scene-column" aria-label="Ofis">
-            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={{ style: look.style, skin: look.skin }} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
           </section>
 
           <section className="task-panel" aria-label="Görev paneli">

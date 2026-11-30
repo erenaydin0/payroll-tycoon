@@ -99,7 +99,9 @@ describe('training and Happy Hour', () => {
   })
 
   it('Happy Hour adds points for one month only and cannot be doubled', () => {
-    const s = start(5_000_000)
+    expect(run(start(5_000_000), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // level 1
+    expect(run(start(5_000_000, 2), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // nobody to treat
+    const s = withTeam(start(5_000_000, 2))
     const on = run(s, { type: 'HAPPY_HOUR' })
     expect(on.portfolio!.capBonus).toBe(HAPPY_HOUR_POINTS)
     expect(on.cash).toBe(s.cash - HAPPY_HOUR_COST)

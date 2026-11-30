@@ -4,6 +4,7 @@ import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import Tips from './Tips'
+import { calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
 import {
   LATE_DISCOUNT_PERCENT,
@@ -57,6 +58,9 @@ function Plan({ state, dispatch, goClients }: Props) {
   return (
     <>
       <Tips tips={TIPS} />
+      {calendarNote(state.month) && (
+        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}.</small></div>
+      )}
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
@@ -140,6 +144,7 @@ function MonthReport({ state }: { state: GameState }) {
         <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
         <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
       </div>
+      {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
       <p className="screen-note">İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b></p>
       {report.goals.length > 0 && (
         <ul className="goal-list">
@@ -176,4 +181,23 @@ function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, 
     case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
     case 'noerror': return 'wait'
   }
+}
+
+function YearEnd({ report, history }: { report: { month: number }; history: Parameters<typeof yearSummary>[0] }) {
+  const y = yearSummary(history, report.month)
+  const grade = y.cleanMonths >= 11 && y.errorLines <= 2 ? 'A' : y.cleanMonths >= 9 ? 'B' : y.cleanMonths >= 6 ? 'C' : 'D'
+  return (
+    <div className="year-card">
+      <div className="year-head"><span>YIL SONU RAPORU · {Math.ceil(report.month / 12)}. YIL</span><strong aria-label={`Not ${grade}`}>{grade}</strong></div>
+      <div className="report-card">
+        <div><span>Yıllık gelir</span><strong>{formatMoney(y.income)}</strong></div>
+        <div><span>Yıllık gider</span><strong>− {formatMoney(y.expenses)}</strong></div>
+        <div className="report-total"><span>Yıllık net</span><strong>{y.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(y.net))}</strong></div>
+      </div>
+      <small>
+        {y.best && `En iyi ay ${monthName(y.best.month)} (${formatMoney(y.best.net)}). `}{y.worst && y.worst.month !== y.best?.month ? `En zayıf ay ${monthName(y.worst.month)}. ` : ''}
+        {y.cleanMonths}/{y.months} ay gecikmesiz, {y.errorLines} hatalı teslim. Not: {grade}.
+      </small>
+    </div>
+  )
 }
