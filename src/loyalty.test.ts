@@ -144,3 +144,33 @@ describe('employee stories', () => {
     expect(rollEvent(pf, 5, 2) === null || typeof rollEvent(pf, 5, 2)?.id === 'string').toBe(true)
   })
 })
+
+describe('events move client satisfaction', () => {
+  const pf = () => {
+    const s = atMonth(5)
+    return s.portfolio!
+  }
+  const urgent = (clientId: string) => ({ id: 'urgent' as const, clientId, employeeId: null, amount: 30_000 })
+
+  it('accepting an urgent job pleases the client, refusing it annoys them', () => {
+    const base = pf()
+    const id = base.clients[0].id
+    const before = base.clients[0].loyalty
+    const accepted = resolveEvent({ ...base, event: urgent(id) }, 'a', 5)!
+    const refused = resolveEvent({ ...base, event: urgent(id) }, 'b', 5)!
+    expect(accepted.portfolio.clients[0].loyalty).toBeGreaterThan(before)
+    expect(refused.portfolio.clients[0].loyalty).toBeLessThan(before)
+    expect(describeEvent({ ...urgent(id) }, base).choices[1].effects.join(' ')).toContain('memnuniyeti')
+  })
+
+  it('a discount calms a rival offer; legal action sours the relationship', () => {
+    const base = pf()
+    const id = base.clients[0].id
+    const rival = { id: 'rival' as const, clientId: id, employeeId: null, amount: 15_000 }
+    expect(resolveEvent({ ...base, event: rival }, 'a', 5)!.portfolio.clients[0].loyalty).toBeGreaterThan(base.clients[0].loyalty)
+    const paid = { ...base, clients: base.clients.map((c) => ({ ...c, settled: true, paid: 100_000 })) }
+    const collection = { id: 'collection' as const, clientId: id, employeeId: null, amount: 100_000 }
+    const out = resolveEvent({ ...paid, event: collection }, 'a', 5)!
+    expect(out.portfolio.clients[0].loyalty).toBeLessThan(base.clients[0].loyalty)
+  })
+})

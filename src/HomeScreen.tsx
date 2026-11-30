@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
@@ -6,7 +6,6 @@ import { coachTips } from './coach'
 import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary, riskText } from './PortfolioPanel'
 import { calendarNote, monthName } from './calendar'
 import { SEATS } from './portfolio'
-import { moraleBand } from './crew'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import type { Look } from './look'
@@ -33,6 +32,31 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
     else setSheet((current) => (current === 'report' ? null : current))
   }, [state.phase, state.month])
 
+  // A mood bubble pops up over a person for a few seconds when their morale just moved (event, course, tea, month end).
+  const [moods, setMoods] = useState<Record<string, 'low' | 'high'>>({})
+  const lastMorale = useRef<Record<string, number>>({})
+  const timers = useRef<number[]>([])
+  const employees = pf?.employees
+  useEffect(() => {
+    const fresh: Record<string, 'low' | 'high'> = {}
+    const seen: Record<string, number> = {}
+    for (const e of employees ?? []) {
+      seen[e.id] = e.morale
+      const before = lastMorale.current[e.id]
+      if (before !== undefined && Math.abs(e.morale - before) >= 3) fresh[e.name] = e.morale > before ? 'high' : 'low'
+    }
+    lastMorale.current = seen
+    const names = Object.keys(fresh)
+    if (names.length === 0) return
+    setMoods((current) => ({ ...current, ...fresh }))
+    timers.current.push(window.setTimeout(() => setMoods((current) => {
+      const next = { ...current }
+      for (const name of names) delete next[name]
+      return next
+    }), 3600))
+  }, [employees])
+  useEffect(() => () => { timers.current.forEach((id) => window.clearTimeout(id)) }, [])
+
   const summary = pf ? loadSummary(state) : null
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
   const note = calendarNote(state.month)
@@ -40,12 +64,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   const news = pf && firstWeek ? pf.offerIds.length : 0
   const negotiate = !!pf && firstWeek && state.month % 12 === 1
   const canHire = !!pf && firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
-  const moods: Record<string, 'low' | 'high'> = {}
-  for (const e of pf?.employees ?? []) {
-    const band = moraleBand(e.morale)
-    if (band === 'low') moods[e.name] = 'low'
-    else if (band === 'high') moods[e.name] = 'high'
-  }
   const modalOpen = blocked || sheet !== null
 
   return (

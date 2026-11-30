@@ -34,11 +34,11 @@ export interface GoalResult extends PortfolioGoal {
 }
 
 export const GOAL_REWARD: Record<GoalId, number> = {
-  ontime: 40_000,
-  load: 30_000,
-  cash: 40_000,
-  clients: 60_000,
-  noerror: 30_000,
+  ontime: 20_000,
+  load: 15_000,
+  cash: 20_000,
+  clients: 30_000,
+  noerror: 15_000,
 }
 
 export const GOAL_CASH_STEP = 300_000

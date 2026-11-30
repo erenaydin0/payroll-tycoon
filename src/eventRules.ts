@@ -40,6 +40,11 @@ const OUTAGE_WAIT_RISK = 3
 export const RIVAL_LOSS_PERCENT = 35
 export const RIVAL_LOSS_PERCENT_AFTER_LATE = 60
 export const RAISE_LOSS_PERCENT = 40
+export const URGENT_ACCEPT_SATISFACTION = 3
+export const URGENT_REFUSE_SATISFACTION = -8
+export const RIVAL_DISCOUNT_SATISFACTION = 5
+export const RIVAL_REFUSE_SATISFACTION = -8
+export const LEGAL_SATISFACTION = -10
 export const BIRTHDAY_COST = 50_000
 export const BIRTHDAY_CAPACITY = 2
 export const IDEA_COST = 80_000
@@ -140,8 +145,8 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Acil bordro',
         body: `${client?.name} bu hafta içinde ek bir bordro hazırlanmasını istiyor. Ek ücret ödemeye hazır.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK)] },
-          { id: 'b', label: 'Geri çevir', effects: ['Değişiklik yok'] },
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK), `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`] },
+          { id: 'b', label: 'Geri çevir', effects: [`Müşteri memnuniyeti ${URGENT_REFUSE_SATISFACTION}`] },
         ],
       }
     case 'sick':
@@ -170,8 +175,8 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Rakip teklifi',
         body: `${client?.name}, bir rakip ofisin daha düşük fiyat verdiğini söylüyor ve indirim istiyor.`,
         choices: [
-          { id: 'a', label: 'İndirim ver', effects: [`−${money(ev.amount)} bu ay`] },
-          { id: 'b', label: 'Reddet', effects: [`%${rivalLossPercent(pf, ev.clientId)} ihtimalle müşteri ayrılır`] },
+          { id: 'a', label: 'İndirim ver', effects: [`−${money(ev.amount)} bu ay`, `Müşteri memnuniyeti +${RIVAL_DISCOUNT_SATISFACTION}`] },
+          { id: 'b', label: 'Reddet', effects: [`%${rivalLossPercent(pf, ev.clientId)} ihtimalle müşteri ayrılır`, `Kalırsa memnuniyeti ${RIVAL_REFUSE_SATISFACTION}`] },
         ],
       }
     case 'referral':
@@ -190,7 +195,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Tahsilat sorunu',
         body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
         choices: [
-          { id: 'a', label: 'Hukuki takip', effects: [`−${money(LEGAL_COST)} masraf`, `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`, `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`] },
+          { id: 'a', label: 'Hukuki takip', effects: [`−${money(LEGAL_COST)} masraf`, `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`, `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`, `Müşteri memnuniyeti ${LEGAL_SATISFACTION}`] },
           { id: 'b', label: 'Anlaşmaya razı ol', effects: [`−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`] },
         ],
       }
@@ -280,13 +285,15 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
   /** Everyone as they were, except this person's morale shifts by `delta` (calm people take bad news lightly). */
+  /** The client's satisfaction moves by `delta` (0..100). */
+  const moodClient = (id: string | null, delta: number) => pf.clients.map((c) => (c.id === id ? { ...c, loyalty: Math.max(0, Math.min(100, c.loyalty + delta)) } : c))
   const moodOf = (id: string | undefined, delta: number) => pf.employees.map((e) => (e.id === id ? { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, delta)) } : e))
 
   switch (ev.id) {
     case 'urgent':
       return choice === 'a'
-        ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı.`, 'success')
-        : finish({}, 0, 'Acil işi geri çevirdin.', 'info')
+        ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
+        : finish({ clients: moodClient(ev.clientId, URGENT_REFUSE_SATISFACTION) }, 0, `Acil işi geri çevirdin; ${client?.name} biraz bozuldu.`, 'warning')
     case 'sick':
       return choice === 'a'
         ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${ev.amount}.`, 'info')
@@ -296,7 +303,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         ? finish({}, -OUTAGE_REPAIR_COST, `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
         : finish({ weekMod: mod(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
     case 'rival':
-      if (choice === 'a') return finish({}, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}).`, 'info')
+      if (choice === 'a') return finish({ clients: moodClient(ev.clientId, RIVAL_DISCOUNT_SATISFACTION) }, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}); memnuniyeti arttı.`, 'info')
       if (roll(rivalLossPercent(pf, ev.clientId))) {
         return finish(
           { clients: pf.clients.filter((c) => c.id !== ev.clientId), priorityId: pf.priorityId === ev.clientId ? null : pf.priorityId },
@@ -305,7 +312,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
           'warning',
         )
       }
-      return finish({}, 0, `${client?.name} indirim istemekten vazgeçti ve kaldı.`, 'success')
+      return finish({ clients: moodClient(ev.clientId, RIVAL_REFUSE_SATISFACTION) }, 0, `${client?.name} indirim istemekten vazgeçti ve kaldı, ama biraz kırıldı.`, 'success')
     case 'referral': {
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
       return finish({ clients: [...pf.clients, newClient(client)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
@@ -316,9 +323,9 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         const loss = Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000
         return finish({}, -loss, `${client.name} ile anlaşıldı (−${money(loss)}).`, 'warning')
       }
-      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({}, -LEGAL_COST, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(LEGAL_COST)} masraf).`, 'success')
+      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -LEGAL_COST, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(LEGAL_COST)} masraf).`, 'success')
       const loss = Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000
-      return finish({}, -(LEGAL_COST + loss), `Takip sonuç vermedi: −${money(LEGAL_COST + loss)}.`, 'warning')
+      return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -(LEGAL_COST + loss), `Takip sonuç vermedi: −${money(LEGAL_COST + loss)}.`, 'warning')
     }
     case 'rush':
       return choice === 'a'

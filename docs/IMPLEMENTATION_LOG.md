@@ -201,3 +201,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **İpuçları modal** oldu (`CoachModal`, `coach.ts`): ortada kart; başka sayfadan söz ediyorsa "… git" düğmesi o sekmeye geçirir. Etkinlik kartı, müşteri seçimi veya taşınma kutusu açıkken gösterilmez.
 - **Çalışan üstünde etkiler:** sahnede moralli (😊) ve moralsiz (😟) çalışanın başında balon; Ekip kartında moralin kapasite ve hata etkisi ile çay planı etiketi.
 - **Testler:** 134.
+
+## P10: geçici moral balonları, yarı yarıya hedef ödülleri, olaylarda müşteri memnuniyeti (1 Aralık 2026)
+
+- **Moral balonları artık kalıcı değil:** bir çalışanın morali en az 3 puan oynayınca (olay, kurs, çay, ay sonu) başında 😊/😟 balonu çıkar, yaklaşık 3,5 sn sonra yukarı süzülüp kaybolur (`HomeScreen`, `mood-pop` animasyonu; azaltılmış hareket tercihinde animasyonsuz).
+- **Aylık hedef ödülleri yarıya indi:** zamanında teslim 200 TL, doluluk 150 TL, kasa 200 TL, müşteri sayısı 300 TL, hatasız ay 150 TL.
+- **Olaylarda müşteri memnuniyeti:** Acil bordro kabul +3 / geri çevir −8; Rakip teklifi indirim +5 / reddet (müşteri kalırsa) −8; Tahsilat sorunu hukuki takip −10. Kartta "Müşteri memnuniyeti …" satırı olarak yazar.
+- **Testler:** 136.

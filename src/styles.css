@@ -430,3 +430,12 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .effect-low { background: #fff0e9; color: #9d4139; }
 .effect-high { background: #eff4df; color: #3c5a2a; }
 .effect-mid { background: #fff8e9; color: #7a5a22; }
+
+.mood-bubble { animation: mood-pop 3.5s ease-out forwards; font-size: 14px; }
+@keyframes mood-pop {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.5); }
+  12% { opacity: 1; transform: translate(-50%, -70%) scale(1.15); }
+  75% { opacity: 1; transform: translate(-50%, -90%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -130%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .mood-bubble { animation: none; } }
