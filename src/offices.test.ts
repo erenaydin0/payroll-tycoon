@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORRECT_DOCUMENT_ISSUE_ID,
-  CORRECT_NET,
   createInitialState,
   gameReducer,
   validateGameState,
@@ -30,18 +28,12 @@ function start(level: OfficeLevel, cash = 20_000_000): GameState {
   const s = run(
     createInitialState(),
     { type: 'ACCEPT_CLIENT' },
-    { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID },
-    { type: 'CALCULATE', net: CORRECT_NET },
-    { type: 'APPROVE_PAYROLL' },
-    { type: 'COLLECT_PAYMENT' },
-    { type: 'CLOSE_MONTH' },
-    { type: 'NEXT_MONTH' },
   )
   const portfolio = { ...createPortfolio(9, s.month, s.cash), level }
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio }
 }
 
-const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0 })
+const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 })
 
 describe('office seats and desks', () => {
   it('seats grow with the office; the first office seats nobody', () => {

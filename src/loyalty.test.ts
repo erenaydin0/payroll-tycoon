@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORRECT_DOCUMENT_ISSUE_ID,
-  CORRECT_NET,
   STARTER_IDS,
   createInitialState,
   gameReducer,
@@ -30,7 +28,7 @@ const week = (s: GameState) => gameReducer(s.portfolio?.event ? gameReducer(s, {
 function tutorial(starter?: string): GameState {
   const s0 = createInitialState()
   const s = starter ? run(s0, { type: 'SET_STARTER', catalogId: starter }) : s0
-  return run(s, { type: 'ACCEPT_CLIENT' }, { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID }, { type: 'CALCULATE', net: CORRECT_NET }, { type: 'APPROVE_PAYROLL' }, { type: 'COLLECT_PAYMENT' }, { type: 'CLOSE_MONTH' }, { type: 'NEXT_MONTH' })
+  return run(s, { type: 'ACCEPT_CLIENT' })
 }
 
 function atMonth(month: number, level: OfficeLevel = 2): GameState {

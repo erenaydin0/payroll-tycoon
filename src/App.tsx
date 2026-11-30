@@ -7,7 +7,7 @@ import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
 import StarterPick from './StarterPick'
-import CharacterCreator from './CharacterCreator'
+import SetupWizard from './SetupWizard'
 import { DEFAULT_LOOK, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
@@ -17,9 +17,6 @@ import { tl } from './format'
 import { OFFICE_NAMES } from './portfolio'
 import { monthName } from './calendar'
 import {
-  COMPANY_NAME_MAX,
-  FOUNDER_NAME_MAX,
-  PHASES,
   createInitialState,
   gameReducer,
   type GameState,
@@ -60,12 +57,7 @@ function appReducer(state: GameState, action: AppAction): GameState {
 
 function progressFor(state: GameState): number {
   if (state.portfolio) return state.phase === 'monthReport' ? 1 : 0.1 + ((state.portfolio.week - 1) / 4) * 0.8
-  if (state.phase === 'offer') return 0.08
-  if (state.phase === 'documents') return 0.22
-  if (state.phase === 'calculation') return 0.42
-  if (state.phase === 'approval') return 0.62
-  if (state.phase === 'collection') return state.invoice.paid ? 0.88 : 0.76
-  return 1
+  return 0.05
 }
 
 function meaningfulKey(state: GameState): string {
@@ -237,25 +229,20 @@ export default function App() {
 
   const look: Look = state.profile ? lookOf(state.profile) : draft
   const primary: { label: string; run: () => void } | null =
-    onboarding ? { label: 'Ofisi aç', run: () => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin, hair: draft.hair, outfit: draft.outfit, glasses: draft.glasses }) } :
+    onboarding ? null :
     state.portfolio ? (state.phase === 'week'
       ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => dispatch({ type: 'WORK_WEEK' }) }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
-    state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } :
-    state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => dispatch({ type: 'APPROVE_PAYROLL' }) } :
-    state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => dispatch({ type: 'COLLECT_PAYMENT' }) } :
-    state.phase === 'collection' ? { label: 'Ayı kapat', run: () => dispatch({ type: 'CLOSE_MONTH' }) } :
-    state.phase === 'report' ? { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) } : null
-  const step = (PHASES as readonly string[]).indexOf(state.phase) + 1
+    state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? `${monthName(state.month)} · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
-  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${monthName(state.month).toLocaleUpperCase('tr-TR')} · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`
+  const eyebrow = onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : pf ? `${state.month}. AY · ${monthName(state.month).toLocaleUpperCase('tr-TR')} · ${state.phase === 'week' ? `HAFTA ${pf.week}/4` : 'RAPOR'}` : 'İLK MÜŞTERİ'
   const restoreOptions = restorePoints.map((point, index) => ({
     value: index,
-    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}${point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}`,
+    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}`,
   }))
 
   return (
@@ -278,26 +265,25 @@ export default function App() {
 
       <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
 
-      {(tab === 'office' || onboarding) && (
+      {onboarding && (
+        <SetupWizard
+          draft={draft}
+          onChange={setDraft}
+          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin, hair: draft.hair, outfit: draft.outfit, glasses: draft.glasses })}
+        />
+      )}
+
+      {tab === 'office' && !onboarding && (
         <main className="game-main">
           <section className="scene-column" aria-label="Ofis">
-            <OfficeScene progress={progressFor(state)} completed={!onboarding && (state.phase === 'report' || state.phase === 'monthReport')} month={state.month} look={look} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
+            <OfficeScene progress={progressFor(state)} completed={!onboarding && state.phase === 'monthReport'} month={state.month} look={look} level={pf?.level ?? 1} employees={pf?.employees.map((e) => e.name) ?? []} decor={pf?.decor ?? []} tekin={pf?.tekin ?? false} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
           </section>
 
           <section className="task-panel" aria-label="Görev paneli">
             <div className="task-content">
               <span className="eyebrow">{eyebrow}</span>
-              {onboarding && <>
-                <h2>Ofisini kur</h2>
-                <p>Şirketine ad ver ve kurucunu seç. Yukarıda ofisin canlı görünür.</p>
-                <form className="setup-form" onSubmit={(event) => { event.preventDefault(); primary?.run() }}>
-                  <label className="field"><span>Şirket adı</span><input value={draft.company} maxLength={COMPANY_NAME_MAX} autoComplete="off" placeholder="Örn. Aydın Bordro" onChange={(event) => setDraft({ ...draft, company: event.target.value })} /></label>
-                  <label className="field"><span>Kurucu adı</span><input value={draft.founder} maxLength={FOUNDER_NAME_MAX} autoComplete="off" placeholder="Adın" onChange={(event) => setDraft({ ...draft, founder: event.target.value })} /></label>
-                  <CharacterCreator look={draft} onChange={(next) => setDraft({ ...draft, ...next })} />
-                </form>
-              </>}
               {!onboarding && pf && <PortfolioPanel state={state} dispatch={dispatch} goClients={() => setTab('clients')} goTeam={() => setTab('team')} />}
-              {!onboarding && !pf && <TutorialPanel state={state} dispatch={dispatch} />}
+              {!onboarding && !pf && <TutorialPanel state={state} />}
             </div>
             {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
           </section>

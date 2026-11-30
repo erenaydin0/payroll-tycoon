@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORRECT_DOCUMENT_ISSUE_ID,
-  CORRECT_NET,
   createInitialState,
   gameReducer,
   validateGameState,
@@ -54,12 +52,6 @@ function portfolioStart(): GameState {
   return run(
     createInitialState(),
     { type: 'ACCEPT_CLIENT' },
-    { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID },
-    { type: 'CALCULATE', net: CORRECT_NET },
-    { type: 'APPROVE_PAYROLL' },
-    { type: 'COLLECT_PAYMENT' },
-    { type: 'CLOSE_MONTH' },
-    { type: 'NEXT_MONTH' },
   )
 }
 
@@ -304,7 +296,7 @@ describe('office upgrade and hiring', () => {
     expect(report.rent).toBe(RENT[2])
     expect(report.moveCost).toBe(MOVE_COST)
     expect(report.salary).toBe(candidate.salary)
-    expect(report.capacity).toBe(FOUNDER_CAPACITY + candidate.capacity)
+    expect(report.capacity).toBe(capacityOf(hired.portfolio!))
     expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + FOUNDER_LIVING + candidate.salary + MOVE_COST))
     expect(validateGameState(closed).ok).toBe(true)
 
@@ -378,7 +370,7 @@ describe('employees', () => {
   })
 
   it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
-    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0 }
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
     let pf: Portfolio = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2, employees: [junior] }
     const caps: number[] = []
     for (let month = 3; month < 8; month += 1) {
@@ -387,7 +379,7 @@ describe('employees', () => {
     }
     expect(caps).toEqual([26, 29, 29, 32, 32])
 
-    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0 }
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }
     const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat']), level: 2 as const, employees: [tired] }
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
@@ -431,7 +423,7 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0 }] }
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }] }
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)

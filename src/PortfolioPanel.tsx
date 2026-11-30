@@ -21,6 +21,16 @@ import {
   workloadOf,
 } from './portfolio'
 
+const COACH_WEEK = [
+  { id: 'coach-job', title: 'İlk işin', text: 'Müşteri kartlarında iş puanı ve ödeme günü yazar. Kapasiten haftada kaç puan iş çıkarabildiğini gösterir; iş bitince ücret kasana girer.' },
+  { id: 'coach-work', title: 'Haftayı çalış', text: 'Aşağıdaki düğmeye bas: ekip o haftanın işini yapar. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
+  { id: 'coach-offers', title: 'Yeni müşteri', text: 'Müşteriler sekmesinde bu ayın teklifleri var. Kapasiteni aşmadan yeni müşteri alırsan gelirin büyür.' },
+] as const
+
+const COACH_AFTER = [
+  { id: 'coach-after', title: 'İlk teslim', text: 'Hafta bitti: teslim edilen iş para olarak kasaya girdi. Ay sonunda kira ve giderler düşülür; Finans sekmesinden bakabilirsin.' },
+] as const
+
 const TIPS = [
   { id: 'load', title: 'Doluluk çubuğu', text: 'İş yükünün ekip kapasitesine oranı. %85 altı rahat; üstünde verim ve hata payı kötüleşir.' },
   { id: 'calendar', title: 'Teslim takvimi', text: 'Her müşterinin bir ödeme günü var. Yığılan haftalara dikkat et; Müşteriler sekmesinden öncelik verebilirsin.' },
@@ -58,7 +68,7 @@ function Plan({ state, dispatch, goClients, goTeam }: Props) {
 
   return (
     <>
-      <Tips tips={TIPS} />
+      <Tips tips={[...(state.month === 2 && pf.week === 1 ? COACH_WEEK : []), ...(state.month === 2 && pf.week === 2 ? COACH_AFTER : []), ...TIPS]} />
       {calendarNote(state.month) && (
         <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}.</small></div>
       )}
@@ -117,6 +127,8 @@ function Plan({ state, dispatch, goClients, goTeam }: Props) {
   )
 }
 
+const COACH_REPORT = [{ id: 'coach-report', title: 'İlk ay raporu', text: 'Gelir, gider ve hedef bonusları burada. “Sonraki aya geç” ile yeni aya başla; her ay yeni teklifler ve hedefler gelir.' }] as const
+
 function MonthReport({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
@@ -126,6 +138,7 @@ function MonthReport({ state }: { state: GameState }) {
   const name = (id: string) => catalogEntry(id)?.name ?? id
   return (
     <>
+      <Tips tips={state.month === 2 ? COACH_REPORT : []} />
       <h2>{report.month}. ay tamamlandı</h2>
       <p>Doluluk %{percent}. Geç kalan işte tamamlanan kısım %{LATE_DISCOUNT_PERCENT} indirimle ödenir.</p>
       <div className="report-card">

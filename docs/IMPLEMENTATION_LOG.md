@@ -182,3 +182,13 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Çalışan görünümleri** artık addan türetilen ten, saç, kıyafet ve gözlükle çeşitlenir (hem sahnede hem listede).
 - **Küçük karakterler** (`Avatar`): Ekip sayfasında kurucu, her çalışan, işe alım adayları ve Tekin Abi için, Profil'de kurucu için baş-omuz portresi.
 - **Testler:** 122.
+
+## P8: kurulum sihirbazı, öğretici ayın kaldırılması, moral, özellikler ve çay molası (1 Aralık 2026)
+
+- **Kurulum sihirbazı** (`SetupWizard`): tam ekran, üç adım: hoş geldin (ofis çizimi ve oyun özeti), şirket ve kurucu adı, karakter tasarımı. Sonra Ofis ekranı ve tam ekran ilk müşteri seçimi.
+- **Öğretici ay kaldırıldı:** evrak, hesap fişi, onay ve tahsilat adımları (ve ilgili eylemler) tamamen silindi. Sözleşme kabul edilince gerçek portföy döngüsü Şubat'ta başlar; ilk ayda Ofis ekranında "İlk işin", "Haftayı çalış", "Yeni müşteri", "İlk teslim" ve "İlk ay raporu" koç kartları çıkar. Eski kayıtlar öğretici aşamasında kalmışsa doğrulamada otomatik olarak Şubat'ta, aynı müşteri ve kasayla gerçek portföye çevrilir. Eski durum alanları (`invoice`, `payroll`, `reports`) kayıtta ölü veri olarak durur.
+- **Çalışan morali** (`src/crew.ts`, `Employee.morale`, 0–100, başlangıç 60): ay sonunda zamanında teslim +3, gecikme −4; doluluk >%100 −4, >%85 −1, ≤%70 +1; ortak masa −1; çay molası ve Happy Hour +; neşeli iş arkadaşı +1. Moral çıktıyı (<20 → %70, <40 → %90, ≥75 → %105) ve hata payını etkiler. Olaylar (düğün izni, doğum günü, fikir, zam) morali oynatır; kurs +5.
+- **Kişilik özellikleri:** Titiz, Hızlı ama dalgın, Sakin, Hırslı, Neşeli (kapasite, hata payı ve moral kuralları değiştirir). Adaylarda ve çalışanlarda görünür.
+- **Çay molası** (Tekin Abi ile): Sık çay molası 300 TL (+2 moral, −2 kapasite) veya Çay saati 600 TL (+4 moral, −4 kapasite); bir ay geçerli, Ekip sayfasından ayın 1. haftasında seçilir.
+- **Kayıt:** çalışana `trait` ve `morale`, adaya `trait`, portföye `tea`; eski kayıtlar göçle uyumlu.
+- **Testler:** 130.

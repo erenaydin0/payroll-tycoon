@@ -1,64 +1,20 @@
-import {
-  CALCULATION_OPTIONS,
-  DOCUMENT_ISSUES,
-  FOUNDER_MONTHLY_EXPENSE,
-  MONTHLY_RENT,
-  PAYROLL_WORKSHEET,
-  formatMoney,
-  type GameAction,
-  type GameState,
-} from './game'
+import type { GameState } from './game'
+import { catalogEntry, feeFor } from './portfolio'
 import { tl } from './format'
+import { starterCatalogId } from './game'
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void }
-
-/** The guided first month: six short steps. Later months use the portfolio loop. */
-export default function TutorialPanel({ state, dispatch }: Props) {
+/** The only step left before the real game: the player has set up the company and now chooses the first client. */
+export default function TutorialPanel({ state }: { state: GameState }) {
+  const entry = catalogEntry(starterCatalogId(state.client.id))
   return (
     <>
-      {state.phase === 'offer' && <>
-        <h2>Ofisin hazır</h2>
-        <p>Bu ay ilk müşterinle bir çalışanın bordrosunu hazırlayacaksın. Önce kimle çalışacağını seç; ardından evrakı kontrol edip bordroyu hesaplarsın.</p>
-        <div className="contract-card"><div><span>SEÇİLİ MÜŞTERİ</span><strong>{state.client.name}</strong></div><div><span>İLK AY ÜCRETİ</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
-      </>}
-      {state.phase === 'documents' && <>
-        <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>
-        <div className="document-sheet"><strong>TESLİM FORMU</strong><span>Çalışan: {state.payroll.employeeName}</span><span>Ücret dönemi: {state.month}. ay</span><span className="signature-line">Çalışan imzası: <b>________________</b></span></div>
-        <div className="choice-list">{DOCUMENT_ISSUES.map((issue) => <button key={issue.id} className="choice-button" onClick={() => dispatch({ type: 'CHECK_DOCUMENTS', issueId: issue.id })}><span>{issue.label}</span><small>{issue.detail}</small></button>)}</div>
-      </>}
-      {state.phase === 'calculation' && <>
-        <h2>Net tutarı hesapla</h2><p>Fiş müşterinin çalışanına aittir; kasandan düşülmez.</p>
-        <div className="worksheet"><div><span>Temel ücret</span><b>{tl(PAYROLL_WORKSHEET.basePay)}</b></div><div><span>Ek ödeme</span><b>+ {tl(PAYROLL_WORKSHEET.bonus)}</b></div><div><span>Kesinti</span><b>− {tl(PAYROLL_WORKSHEET.deductions)}</b></div><div className="worksheet-total"><span>Net ücret hangisi?</span></div></div>
-        <div className="amount-choices">{CALCULATION_OPTIONS.map((amount) => <button key={amount} className="choice-button amount-choice" onClick={() => dispatch({ type: 'CALCULATE', net: amount })}>{tl(amount)}</button>)}</div>
-      </>}
-      {state.phase === 'approval' && <>
-        <h2>Teslim öncesi son kontrol</h2><p>Hesap fişi doğrulandı, eksik imza tamamlandı.</p>
-        <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
-      </>}
-      {state.phase === 'collection' && !state.invoice.paid && <>
-        <h2>Teslim tamamlandı</h2><p>{state.client.name} bordroyu aldı. Faturayı tahsil et.</p>
-        <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
-      </>}
-      {state.phase === 'collection' && state.invoice.paid && <>
-        <h2>Ödeme tahsil edildi</h2><p>Şimdi bu ayın kira ve kurucu giderlerini kapat.</p>
-        <div className="invoice-card paid"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>✓ Tahsil edildi · Kasa {formatMoney(state.cash)}</small></div>
-      </>}
-      {state.phase === 'report' && <>
-        <h2>{state.month}. ay tamamlandı</h2><p>Ofis giderleri bir kez düşüldü.</p>
-        <TutorialReport state={state} />
-      </>}
+      <h2>Ofisin hazır</h2>
+      <p>Küçük bir garajda başlıyorsun. İlk müşterini seç; sözleşmeyi imzalayınca ilk haftan başlar. Her hafta işi yap, ay sonunda parayı ve itibarı topla.</p>
+      <div className="contract-card">
+        <div><span>SEÇİLİ MÜŞTERİ</span><strong>{state.client.name}</strong></div>
+        {entry && <div><span>AYLIK BEDEL</span><strong>{tl(feeFor(entry, entry.payrolls))}</strong></div>}
+        {entry && <div><span>TESLİM</span><strong>{entry.payrolls} bordro · {entry.deadline}. hafta</strong></div>}
+      </div>
     </>
   )
-}
-
-function TutorialReport({ state }: { state: GameState }) {
-  const report = state.reports.find((item) => item.month === state.month)
-  if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
-  return <div className="report-card">
-    <div><span>Hizmet geliri</span><strong>+ {formatMoney(report.income)}</strong></div>
-    <div><span>Kira gideri</span><strong>− {formatMoney(MONTHLY_RENT)}</strong></div>
-    <div><span>Kurucu gideri</span><strong>− {formatMoney(FOUNDER_MONTHLY_EXPENSE)}</strong></div>
-    <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
-    <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
-  </div>
 }

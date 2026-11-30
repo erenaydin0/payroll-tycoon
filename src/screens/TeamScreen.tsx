@@ -22,6 +22,8 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
+import { MORALE_START, TEA_PLANS, TRAITS, moraleBand } from '../crew'
+import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 
@@ -66,6 +68,18 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
               {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
             </div>
+            {pf.tekin && (
+              <div className="tea-plan">
+                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekin Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ayın ilk haftasında yapılır.</p></HelpButton></strong>
+                {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
+                  <div className="tea-options">
+                    {TEA_PLANS.slice(1).map((plan, index) => (
+                      <button key={plan.label} type="button" className="chip" disabled={!firstWeek || state.cash < plan.cost || pf.employees.length === 0} onClick={() => dispatch({ type: 'SET_TEA', level: index + 1 })}>{plan.label} · {tl(plan.cost)} · +{plan.morale} moral, −{plan.capacity} kap.</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -83,10 +97,12 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
     <div className="client-card">
       <div className="member">
       <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} />
-      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
+      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       </div>
+      <div className={`morale morale-${moraleBand(employee.morale)}`} aria-label={`Moral ${employee.morale}`}>Moral <i><b style={{ width: `${employee.morale}%` }} /></i> {employee.morale}</div>
+      <small className="muted">{TRAITS[employee.trait].blurb}</small>
       <div className="client-actions">
-        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length >= 2 ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)} · {a.blurb}</small>
+        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length > DESKS[pf.level] ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
       </div>
     </div>
@@ -129,7 +145,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]
-          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0 }] })
+          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START }] })
           const after = utilizationPercent(workload, next)
           return (
             <div key={c.id} className="offer-card">
@@ -141,7 +157,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
               </div>
-              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0 }, false)}.</small>
+              <small className="muted"><b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>

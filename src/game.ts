@@ -9,6 +9,7 @@ import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
 import { isLookIndex, lookOf } from './look'
+import { MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
 import {
   DECOR,
   DECOR_REPUTATION_GAIN,
@@ -54,6 +55,8 @@ import {
   lacksCalendarFields,
   lacksLoyaltyFields,
   lacksGearField,
+  lacksMoraleFields,
+  upgradeMoraleFields,
   upgradeGearField,
   upgradeLoyaltyFields,
   upgradeCalendarFields,
@@ -250,12 +253,8 @@ export type GameAction =
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'SET_STARTER'; catalogId: string }
   | { type: 'HIRE_TEKIN' }
+  | { type: 'SET_TEA'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
-  | { type: 'CHECK_DOCUMENTS'; issueId: string }
-  | { type: 'CALCULATE'; net: number }
-  | { type: 'APPROVE_PAYROLL' }
-  | { type: 'COLLECT_PAYMENT' }
-  | { type: 'CLOSE_MONTH' }
   | { type: 'NEXT_MONTH' }
 
 export type GameStateValidation =
@@ -363,13 +362,6 @@ function rejected(
   return withFeedback(state, kind, code, message)
 }
 
-function rejectedWrongAnswer(
-  state: GameState,
-  code: string,
-  message: string,
-): GameState {
-  return withFeedback(state, 'error', code, message)
-}
 
 /** Trim, collapse whitespace, drop control characters and cap the length. */
 export function sanitizeName(value: unknown, max: number, fallback: string): string {
@@ -435,6 +427,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
     case 'HIRE_TEKIN':
+    case 'SET_TEA':
     case 'NEGOTIATE':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
@@ -453,235 +446,22 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case 'ACCEPT_CLIENT': {
-      if (state.phase !== 'offer') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Sözleşme şu anda kabul edilemez. Önce mevcut adımı tamamla.',
-        )
+      if (state.phase !== 'offer' || state.portfolio) {
+        return rejected(state, 'INVALID_PHASE', 'Sözleşme şu anda kabul edilemez.')
       }
+      // The guided payroll month is gone: the contract starts the real portfolio loop in February.
+      const month = 2
       return withFeedback(
-        { ...state, phase: 'documents' },
+        {
+          ...state,
+          month,
+          phase: 'week',
+          monthStartingCash: state.cash,
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), month, state.cash, starterCatalogId(state.client.id)),
+        },
         'success',
         'CONTRACT_ACCEPTED',
-        `${state.client.name} sözleşmesi kabul edildi. Evrak kontrolüne geç.`,
-      )
-    }
-
-    case 'CHECK_DOCUMENTS': {
-      if (state.phase !== 'documents') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Evrak kontrolü bu adımda yapılamaz. Önce mevcut adımı tamamla.',
-        )
-      }
-      if (typeof action.issueId !== 'string' || action.issueId.length === 0) {
-        return rejectedWrongAnswer(
-          state,
-          'INVALID_PAYLOAD',
-          'Geçersiz evrak seçimi. Eksik imza alanını kontrol et.',
-        )
-      }
-      if (action.issueId !== CORRECT_DOCUMENT_ISSUE_ID) {
-        return rejectedWrongAnswer(
-          state,
-          'WRONG_DOCUMENT',
-          'Seçilen sorun bu dosyada yok. Teslim formundaki eksik imzayı kontrol et.',
-        )
-      }
-      return withFeedback(
-        {
-          ...state,
-          phase: 'calculation',
-          payroll: {
-            ...state.payroll,
-            documentIssue: CORRECT_DOCUMENT_ISSUE_ID,
-          },
-        },
-        'success',
-        'DOCUMENTS_CHECKED',
-        'Eksik imza bulundu ve düzeltildi. Hesap fişine geç.',
-      )
-    }
-
-    case 'CALCULATE': {
-      if (state.phase !== 'calculation') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Hesap fişi bu adımda doldurulamaz. Önce mevcut adımı tamamla.',
-        )
-      }
-      if (!isSafeInteger(action.net)) {
-        return rejectedWrongAnswer(
-          state,
-          'INVALID_PAYLOAD',
-          'Geçersiz net tutar. Tam sayı bir tutar seç.',
-        )
-      }
-      if (action.net !== CORRECT_NET) {
-        return rejectedWrongAnswer(
-          state,
-          'WRONG_CALCULATION',
-          'Net tutar yanlış. Temel ücret + ek ödeme - kesinti hesabını yeniden kontrol et.',
-        )
-      }
-      return withFeedback(
-        {
-          ...state,
-          phase: 'approval',
-          payroll: { ...state.payroll, calculatedNet: CORRECT_NET },
-        },
-        'success',
-        'CALCULATION_CORRECT',
-        'Net 2.850,00 TL doğru. Teslim onayına geç.',
-      )
-    }
-
-    case 'APPROVE_PAYROLL': {
-      if (state.phase !== 'approval') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Teslim onayı bu adımda verilemez. Önce mevcut adımı tamamla.',
-        )
-      }
-      return withFeedback(
-        {
-          ...state,
-          phase: 'collection',
-          payroll: { ...state.payroll, approved: true },
-        },
-        'success',
-        'PAYROLL_APPROVED',
-        `Bordro teslim edildi. Şimdi ${state.client.name} faturasını tahsil et.`,
-      )
-    }
-
-    case 'COLLECT_PAYMENT': {
-      if (state.phase !== 'collection') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Tahsilat bu adımda yapılamaz. Önce onay aşamasını tamamla.',
-        )
-      }
-      if (state.invoice.paid) {
-        return rejected(
-          state,
-          'ALREADY_PAID',
-          'Fatura zaten tahsil edildi; ikinci kez para eklenmez.',
-        )
-      }
-      if (state.cash !== state.monthStartingCash) {
-        return rejected(
-          state,
-          'CASH_MISMATCH',
-          'Kasa tutarı ay başıyla uyuşmuyor. Kayıt doğrulanmalı.',
-        )
-      }
-      const collectedCash = safeAdd(
-        state.monthStartingCash,
-        state.invoice.amount,
-      )
-      if (collectedCash === null) {
-        return rejected(
-          state,
-          'AMOUNT_OVERFLOW',
-          'Tutar güvenli sayı sınırını aşıyor; tahsilat uygulanmadı.',
-        )
-      }
-      return withFeedback(
-        {
-          ...state,
-          cash: collectedCash,
-          invoice: { ...state.invoice, paid: true },
-        },
-        'success',
-        'PAYMENT_COLLECTED',
-        'Fatura tahsil edildi. Şimdi ayı kapatabilirsin.',
-      )
-    }
-
-    case 'CLOSE_MONTH': {
-      if (state.phase === 'report') {
-        return rejected(
-          state,
-          'ALREADY_CLOSED',
-          'Bu ay zaten kapatıldı; giderler yeniden düşülmez.',
-        )
-      }
-      if (state.phase !== 'collection') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Ay kapanışı için tahsil edilmiş fatura gerekir.',
-        )
-      }
-      if (state.reports.some((report) => report.month === state.month)) {
-        return rejected(
-          state,
-          'ALREADY_CLOSED',
-          'Bu ayın raporu zaten var; giderler yeniden düşülmez.',
-        )
-      }
-      if (!state.invoice.paid) {
-        return rejected(
-          state,
-          'PAYMENT_REQUIRED',
-          'Ayı kapatmadan önce faturayı tahsil et.',
-        )
-      }
-      const collectedCash = safeAdd(
-        state.monthStartingCash,
-        state.invoice.amount,
-      )
-      if (collectedCash === null) {
-        return rejected(
-          state,
-          'AMOUNT_OVERFLOW',
-          'Tutar güvenli sayı sınırını aşıyor; kapanış uygulanmadı.',
-        )
-      }
-      if (state.cash !== collectedCash) {
-        return rejected(
-          state,
-          'CASH_MISMATCH',
-          'Kasa tutarı beklenen tahsilatla uyuşmuyor. Kayıt doğrulanmalı.',
-        )
-      }
-      const net = safeSubtract(state.invoice.amount, MONTHLY_EXPENSES)
-      const endingCash = safeSubtract(state.cash, MONTHLY_EXPENSES)
-      if (net === null || endingCash === null) {
-        return rejected(
-          state,
-          'AMOUNT_OVERFLOW',
-          'Tutar güvenli sayı sınırını aşıyor; kapanış uygulanmadı.',
-        )
-      }
-      const report: MonthReport = {
-        month: state.month,
-        invoiceId: state.invoice.id,
-        payrollId: state.payroll.id,
-        income: state.invoice.amount,
-        rentExpense: MONTHLY_RENT,
-        founderExpense: FOUNDER_MONTHLY_EXPENSE,
-        expenses: MONTHLY_EXPENSES,
-        net,
-        startingCash: state.monthStartingCash,
-        endingCash,
-      }
-      return withFeedback(
-        {
-          ...state,
-          phase: 'report',
-          cash: endingCash,
-          reports: [...state.reports, report],
-        },
-        'success',
-        'MONTH_CLOSED',
-        'Ay kapatıldı. Kira ve kurucu gideri bir kez düşüldü.',
+        `${state.client.name} ile çalışmaya başladın. Önce haftanın işini gör, sonra “Haftayı çalış”a bas.`,
       )
     }
 
@@ -711,40 +491,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''} Teklifleri incele, sonra haftayı çalış.`,
         )
       }
-      if (state.phase !== 'report') {
-        return rejected(
-          state,
-          'INVALID_PHASE',
-          'Sonraki aya yalnızca kapanmış ay raporundan geçilir.',
-        )
-      }
-      if (!state.reports.some((report) => report.month === state.month)) {
-        return rejected(
-          state,
-          'REPORT_REQUIRED',
-          'Bu ayın kapanış raporu bulunamadı; sonraki aya geçilemez.',
-        )
-      }
-      const nextMonth = safeAdd(state.month, 1)
-      if (nextMonth === null || nextMonth < 1) {
-        return rejected(
-          state,
-          'MONTH_OVERFLOW',
-          'Dönem sınırı aşıldı; sonraki ay başlatılamadı.',
-        )
-      }
-      return withFeedback(
-        {
-          ...state,
-          month: nextMonth,
-          phase: 'week',
-          monthStartingCash: state.cash,
-          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), nextMonth, state.cash, starterCatalogId(state.client.id)),
-        },
-        'info',
-        'PORTFOLIO_STARTED',
-        `${nextMonth}. ay başladı. Artık birden fazla müşteri alabilirsin; kapasiteni ve haftaları yönet.`,
-      )
+      return rejected(state, 'INVALID_PHASE', 'Önce ilk müşteriyi seçip sözleşmeyi kabul et.')
     }
 
     default:
@@ -754,7 +501,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -835,7 +582,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       return update(
         {
           ...pf,
-          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0 }],
+          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START }],
           candidates: pf.candidates.filter((item) => item.id !== candidate.id),
         },
         'success',
@@ -934,7 +681,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         oneOff: pf.oneOff + cost,
         weekMod: pf.weekMod - loss,
         founderTrainings: founder ? taken + 1 : pf.founderTrainings,
-        employees: founder ? pf.employees : pf.employees.map((item) => (item.id === person!.id ? { ...item, trainings: item.trainings + 1, capacity: item.capacity + TRAINING_CAPACITY } : item)),
+        employees: founder ? pf.employees : pf.employees.map((item) => (item.id === person!.id ? { ...item, trainings: item.trainings + 1, capacity: item.capacity + TRAINING_CAPACITY, morale: clampMorale(item.morale + moraleShift(item.trait, MORALE_TRAINING_GAIN) + (item.trait === 'ambitious' ? MORALE_TRAINING_GAIN : 0)) } : item)),
       }
       return withFeedback(
         { ...state, cash: spent, portfolio: next },
@@ -972,6 +719,22 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         'success',
         'TEKIN_HIRED',
         `Tekin Abi işe başladı (tek seferlik ${tl(TEKIN_COST)}). İlk çayı o getirdi.`,
+      )
+    }
+
+    case 'SET_TEA': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Çay planı yalnızca ayın ilk haftasında yapılır.')
+      if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekin Abi işe alınmalı.')
+      if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
+      if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
+      const plan = TEA_PLANS[action.level]
+      const spent = spend(state, plan.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(plan.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + plan.cost } },
+        'success',
+        'TEA_SET',
+        `${plan.label}: Tekin Abi tepsiyi doldurdu (${tl(plan.cost)}). Bu ay kapasite −${plan.capacity}, ay sonunda herkese +${plan.morale} moral.`,
       )
     }
 
@@ -1064,6 +827,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
             ...result.portfolio,
             clients: closed.survivors,
             reputation: clampReputation(closed.reputation + ACHIEVEMENT_REPUTATION * won.length),
+            employees: closed.employees,
             achievements: [...pf.achievements, ...won.map((item) => item.id)],
             priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
             collected: closed.report.income,
@@ -1125,6 +889,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
   }
+  if (lacksMoraleFields(value.portfolio)) {
+    return { ...value, portfolio: upgradeMoraleFields(value.portfolio as Record<string, unknown>) }
+  }
   if (lacksGearField(value.portfolio)) {
     return { ...value, portfolio: upgradeGearField(value.portfolio as Record<string, unknown>) }
   }
@@ -1152,7 +919,33 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   return { ...value, portfolio: upgradeLegacyPortfolio(legacy, value.month, isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0) }
 }
 
+/** Saves from the removed guided first month become a fresh portfolio in February with the same client and cash. */
+function migrateGuidedMonth(value: Record<string, unknown>): Record<string, unknown> | null {
+  const phases = ['documents', 'calculation', 'approval', 'collection', 'report']
+  if (Object.prototype.hasOwnProperty.call(value, 'portfolio') || typeof value.phase !== 'string' || !phases.includes(value.phase)) return null
+  if (!isSafeInteger(value.cash)) return null
+  const client = isPlainObject(value.client) && typeof value.client.id === 'string' ? value.client : null
+  const starter = client && (STARTER_IDS as readonly string[]).includes(starterCatalogId(client.id as string)) ? starterCatalogId(client.id as string) : 'mavi-firin'
+  const company = isPlainObject(value.profile) && typeof value.profile.companyName === 'string' ? value.profile.companyName : ''
+  const picked = starterClient(starter)
+  return {
+    ...value,
+    month: 2,
+    phase: 'week',
+    monthStartingCash: value.cash,
+    client: picked,
+    reports: [],
+    invoice: { id: invoiceIdForMonth(2), amount: INVOICE_AMOUNT, paid: false },
+    payroll: { ...(isPlainObject(value.payroll) ? value.payroll : {}), id: payrollIdForMonth(2), employeeName: `${picked.name} Çalışanı`, documentIssue: null, calculatedNet: null, approved: false, worksheet: { ...PAYROLL_WORKSHEET } },
+    portfolio: createPortfolio(seedFromText(company), 2, value.cash, starter),
+  }
+}
+
 export function validateGameState(value: unknown): GameStateValidation {
+  if (isPlainObject(value)) {
+    const guided = migrateGuidedMonth(value)
+    if (guided) return validateGameState(guided)
+  }
   if (isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, 'portfolio')) {
     const migrated = migrateLegacy(value)
     if (migrated) return validateGameState(migrated)

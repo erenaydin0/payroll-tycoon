@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CORRECT_DOCUMENT_ISSUE_ID, CORRECT_NET, createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
+import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { ACHIEVEMENTS, newlyEarned } from './achievements'
 import { calendarMod, calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
 import { capacityOf, createPortfolio, startMonth } from './portfolio'
@@ -9,7 +9,7 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a
 const week = (s: GameState) => gameReducer(s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s, { type: 'WORK_WEEK' })
 
 function start(level: 1 | 2 | 3 = 2, cash = 20_000_000): GameState {
-  const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' }, { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID }, { type: 'CALCULATE', net: CORRECT_NET }, { type: 'APPROVE_PAYROLL' }, { type: 'COLLECT_PAYMENT' }, { type: 'CLOSE_MONTH' }, { type: 'NEXT_MONTH' })
+  const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: { ...createPortfolio(4, s.month, s.cash), level, reputation: 70 } }
 }
 

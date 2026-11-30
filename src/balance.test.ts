@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { CORRECT_DOCUMENT_ISSUE_ID, CORRECT_NET } from './game'
 import { SEATS, MAX_CLIENTS, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
 import { GEAR_COST, PERKS, PERK_IDS, desksOf, founderCourseCost } from './shop'
 
@@ -10,12 +9,6 @@ function start(seed: number): GameState {
   const s = run(
     createInitialState(),
     { type: 'ACCEPT_CLIENT' },
-    { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID },
-    { type: 'CALCULATE', net: CORRECT_NET },
-    { type: 'APPROVE_PAYROLL' },
-    { type: 'COLLECT_PAYMENT' },
-    { type: 'CLOSE_MONTH' },
-    { type: 'NEXT_MONTH' },
   )
   return { ...s, portfolio: createPortfolio(seed, s.month, s.cash) }
 }

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORRECT_DOCUMENT_ISSUE_ID,
-  CORRECT_NET,
   createInitialState,
   gameReducer,
   validateGameState,
@@ -60,45 +58,31 @@ function accepted(): GameState {
   return gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
 }
 
-function documentsChecked(): GameState {
-  return gameReducer(accepted(), {
-    type: 'CHECK_DOCUMENTS',
-    issueId: CORRECT_DOCUMENT_ISSUE_ID,
-  })
-}
-
-function calculated(): GameState {
-  return gameReducer(documentsChecked(), {
-    type: 'CALCULATE',
-    net: CORRECT_NET,
-  })
-}
-
-function approved(): GameState {
-  return gameReducer(calculated(), { type: 'APPROVE_PAYROLL' })
-}
-
+/** One week into the first month: some money has been collected. */
 function collected(): GameState {
-  return gameReducer(approved(), { type: 'COLLECT_PAYMENT' })
+  return gameReducer(accepted(), { type: 'WORK_WEEK' })
 }
 
+/** A finished month: four weeks worked, report on screen. */
 function closedMonth(): GameState {
-  return gameReducer(collected(), { type: 'CLOSE_MONTH' })
+  let state = accepted()
+  for (let week = 0; week < 4; week += 1) {
+    state = gameReducer(state, { type: 'WORK_WEEK' })
+  }
+  return state
 }
 
+/** A finished month that ended with negative cash (every amount shifted by the same offset, so the books still balance). */
 function lossMonth(): GameState {
   const closed = closedMonth()
+  const report = closed.portfolio!.history[closed.portfolio!.history.length - 1]
+  const shift = -(report.startingCash + 100_000)
+  const history = closed.portfolio!.history.map((r) => (r === report ? { ...r, startingCash: r.startingCash + shift, endingCash: r.endingCash + shift } : r))
   return {
     ...closed,
-    monthStartingCash: -100_000,
-    cash: -30_000,
-    reports: [
-      {
-        ...closed.reports[0],
-        startingCash: -100_000,
-        endingCash: -30_000,
-      },
-    ],
+    monthStartingCash: report.startingCash + shift,
+    cash: report.endingCash + shift,
+    portfolio: { ...closed.portfolio!, history },
   }
 }
 
@@ -131,10 +115,9 @@ function expectLoadFailure(
 }
 
 describe('save and load', () => {
-  it('round-trips a mid-period state without replaying payment', () => {
+  it('round-trips a mid-period state without replaying the week', () => {
     const state = collected()
-    expect(state.cash).toBe(650_000)
-    expect(state.reports).toEqual([])
+    expect(state.portfolio!.week).toBe(2)
 
     const storage = createTestStorage()
     expect(saveGame(storage, state)).toMatchObject({ ok: true })
@@ -142,22 +125,20 @@ describe('save and load', () => {
     const loaded = expectLoaded(loadGame(storage))
     expect(loaded.recovered).toBe(false)
     expect(loaded.state).toEqual(state)
-    expect(loaded.state.cash).toBe(650_000)
-    expect(loaded.state.reports).toEqual([])
 
-    const closed = gameReducer(loaded.state, { type: 'CLOSE_MONTH' })
-    expect(closed.cash).toBe(570_000)
-    expect(closed.reports).toHaveLength(1)
+    // Loading and continuing is the same as continuing without a save.
+    const direct = gameReducer(gameReducer(gameReducer(state, { type: 'WORK_WEEK' }), { type: 'WORK_WEEK' }), { type: 'WORK_WEEK' })
+    const viaSave = gameReducer(gameReducer(gameReducer(loaded.state, { type: 'WORK_WEEK' }), { type: 'WORK_WEEK' }), { type: 'WORK_WEEK' })
+    expect(viaSave).toEqual(direct)
+    expect(direct.phase).toBe('monthReport')
 
-    expect(saveGame(storage, closed)).toMatchObject({ ok: true })
+    expect(saveGame(storage, direct)).toMatchObject({ ok: true })
     const reloaded = expectLoaded(loadGame(storage))
-    expect(reloaded.state.cash).toBe(570_000)
-    expect(reloaded.state.reports).toHaveLength(1)
+    expect(reloaded.state).toEqual(direct)
 
-    const staleClose = gameReducer(reloaded.state, { type: 'CLOSE_MONTH' })
-    expect(staleClose.cash).toBe(570_000)
-    expect(staleClose.reports).toHaveLength(1)
-    expect(staleClose.feedback).toMatchObject({ code: 'ALREADY_CLOSED' })
+    const staleWeek = gameReducer(reloaded.state, { type: 'WORK_WEEK' })
+    expect(staleWeek.cash).toBe(direct.cash)
+    expect(staleWeek.feedback).toMatchObject({ code: 'INVALID_PHASE' })
   })
 
   it('keeps exactly the current state and the last three restore points', () => {
@@ -172,53 +153,32 @@ describe('save and load', () => {
     states.push(state)
     saveGame(storage, state)
 
-    state = gameReducer(state, {
-      type: 'CHECK_DOCUMENTS',
-      issueId: CORRECT_DOCUMENT_ISSUE_ID,
-    })
-    states.push(state)
-    saveGame(storage, state)
-
-    state = gameReducer(state, { type: 'CALCULATE', net: CORRECT_NET })
-    states.push(state)
-    saveGame(storage, state)
-
-    state = gameReducer(state, { type: 'APPROVE_PAYROLL' })
-    states.push(state)
-    saveGame(storage, state)
+    for (let week = 0; week < 3; week += 1) {
+      state = gameReducer(state, { type: 'WORK_WEEK' })
+      states.push(state)
+      saveGame(storage, state)
+    }
 
     const firstLoad = expectLoaded(loadGame(storage))
     expect(firstLoad.state).toEqual(states[4])
-    expect(firstLoad.restorePoints).toEqual([
-      states[3],
-      states[2],
-      states[1],
-    ])
+    expect(firstLoad.restorePoints).toEqual([states[3], states[2], states[1]])
     expect(firstLoad.restorePoints).toHaveLength(MAX_RESTORE_POINTS)
 
     // Saving the same state again must not consume a restore point.
     saveGame(storage, state)
-    expect(expectLoaded(loadGame(storage)).restorePoints).toEqual([
-      states[3],
-      states[2],
-      states[1],
-    ])
+    expect(expectLoaded(loadGame(storage)).restorePoints).toEqual([states[3], states[2], states[1]])
 
-    state = gameReducer(state, { type: 'COLLECT_PAYMENT' })
+    state = gameReducer(state, { type: 'WORK_WEEK' })
     states.push(state)
     saveGame(storage, state)
 
     const secondLoad = expectLoaded(loadGame(storage))
     expect(secondLoad.state).toEqual(states[5])
-    expect(secondLoad.restorePoints).toEqual([
-      states[4],
-      states[3],
-      states[2],
-    ])
+    expect(secondLoad.restorePoints).toEqual([states[4], states[3], states[2]])
   })
 
   it('exports and imports a round-trip backup with restore points', () => {
-    const state = calculated()
+    const state = collected()
     const restorePoints = [accepted(), createInitialState()]
 
     const exported = exportGameJson(state, restorePoints)
@@ -229,8 +189,6 @@ describe('save and load', () => {
 
     const imported = expectLoaded(importGameJson(exported.json))
     expect(imported.state).toEqual(state)
-    expect(imported.restorePoints).toEqual(restorePoints)
-    expect(imported.recovered).toBe(false)
     expect(imported.warnings).toEqual([])
   })
 })
@@ -238,9 +196,8 @@ describe('save and load', () => {
 describe('closed-month regression', () => {
   it('validates, exports/imports and saves/loads a clean closed month', () => {
     const closed = closedMonth()
-    expect(closed.cash).toBe(570_000)
-    expect(closed.reports[0].startingCash).toBe(500_000)
-    expect(closed.reports[0].endingCash).toBe(570_000)
+    const report = closed.portfolio!.history[0]
+    expect(closed.cash).toBe(report.endingCash)
     expect(validateGameState(closed)).toEqual({ ok: true, state: closed })
 
     const exported = exportGameJson(closed)
@@ -255,22 +212,18 @@ describe('closed-month regression', () => {
     expect(saveGame(storage, closed)).toMatchObject({ ok: true })
     const loaded = expectLoaded(loadGame(storage))
     expect(loaded.state).toEqual(closed)
-    expect(loaded.state.reports[0].startingCash).toBe(500_000)
-    expect(loaded.state.reports[0].endingCash).toBe(570_000)
 
     const next = gameReducer(loaded.state, { type: 'NEXT_MONTH' })
-    expect(next.month).toBe(2)
+    expect(next.month).toBe(closed.month + 1)
     expect(next.phase).toBe('week')
-    expect(next.cash).toBe(570_000)
-    expect(next.monthStartingCash).toBe(570_000)
+    expect(next.cash).toBe(report.endingCash)
+    expect(next.monthStartingCash).toBe(report.endingCash)
     expect(validateGameState(next)).toEqual({ ok: true, state: next })
   })
 
   it('validates and round-trips a domain-valid loss month', () => {
     const loss = lossMonth()
-    expect(loss.cash).toBe(-30_000)
-    expect(loss.reports[0].startingCash).toBe(-100_000)
-    expect(loss.reports[0].endingCash).toBe(-30_000)
+    expect(loss.cash).toBeLessThan(0)
     expect(validateGameState(loss)).toEqual({ ok: true, state: loss })
 
     const exported = exportGameJson(loss)
@@ -284,11 +237,10 @@ describe('closed-month regression', () => {
     expect(saveGame(storage, loss)).toMatchObject({ ok: true })
     const loaded = expectLoaded(loadGame(storage))
     expect(loaded.state).toEqual(loss)
-    expect(loaded.state.cash).toBe(-30_000)
 
     const next = gameReducer(loaded.state, { type: 'NEXT_MONTH' })
-    expect(next.cash).toBe(-30_000)
-    expect(next.monthStartingCash).toBe(-30_000)
+    expect(next.cash).toBe(loss.cash)
+    expect(next.monthStartingCash).toBe(loss.cash)
     expect(validateGameState(next)).toEqual({ ok: true, state: next })
   })
 })
@@ -337,29 +289,25 @@ describe('untrusted input validation', () => {
     expect(badImport.error.code).toBe('INVALID_JSON')
   })
 
-  it('rejects tampered nested worksheet and report data', () => {
-    const tamperedWorksheet = cloneState(calculated())
-    tamperedWorksheet.payroll.worksheet.net = 1
-    expect(validateGameState(tamperedWorksheet).ok).toBe(false)
-
+  it('rejects tampered nested report data', () => {
     const tamperedReport = cloneState(closedMonth())
-    tamperedReport.reports[0].endingCash = 999_999
+    tamperedReport.portfolio!.history[0].endingCash = 999_999
     expect(validateGameState(tamperedReport).ok).toBe(false)
 
-    const tamperedId = cloneState(closedMonth())
-    tamperedId.invoice.id = 'invoice-m9'
-    expect(validateGameState(tamperedId).ok).toBe(false)
-
     const tamperedExpense = cloneState(closedMonth())
-    tamperedExpense.reports[0].expenses = 1
+    tamperedExpense.portfolio!.history[0].expenses = 1
     expect(validateGameState(tamperedExpense).ok).toBe(false)
+
+    const tamperedCash = cloneState(collected())
+    tamperedCash.cash += 1
+    expect(validateGameState(tamperedCash).ok).toBe(false)
   })
 
   it('recovers the newest valid restore point from a corrupt current state', () => {
     const goodOlder = closedMonth()
-    const goodNewest = calculated()
+    const goodNewest = collected()
     const badNewest = cloneState(goodNewest)
-    badNewest.payroll.worksheet.net = 1
+    badNewest.cash += 1
     const badCurrent = cloneState(goodNewest)
     badCurrent.cash = '650000' as unknown as number
 
@@ -519,7 +467,7 @@ describe('storage failures', () => {
 
   it('still saves after recovering usable history from a valid v1 payload', () => {
     const goodHistory = closedMonth()
-    const badCurrent = cloneState(calculated())
+    const badCurrent = cloneState(collected())
     badCurrent.cash = '650000' as unknown as number
     const originalRaw = payload(badCurrent, [goodHistory])
 

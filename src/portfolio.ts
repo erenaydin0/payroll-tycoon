@@ -9,6 +9,20 @@
  */
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
+import {
+  MAX_TEA,
+  MORALE_START,
+  TEA_PLANS,
+  TRAITS,
+  TRAIT_IDS,
+  clampMorale,
+  isTraitId,
+  moraleErrorShift,
+  moraleFactorPercent,
+  moraleShift,
+  traitForName,
+  type TraitId,
+} from './crew'
 import { isValidAchievementList } from './achievements'
 import {
   GOAL_CASH_STEP,
@@ -156,11 +170,13 @@ export interface Candidate {
   archetype: ArchetypeId
   capacity: number
   salary: number
+  trait: TraitId
 }
 
 export interface Employee extends Candidate {
   tenure: number // months on the team
   trainings: number // courses taken (0..3)
+  morale: number // 0..100: slow-moving mood that scales output
 }
 
 export interface PortfolioClient {
@@ -233,6 +249,7 @@ export interface Portfolio {
   decor: DecorId[] // office decorations bought
   achievements: string[] // earned achievement ids
   tekin: boolean // Tekin Abi works here (hired for a one-off fee)
+  tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
 
@@ -302,12 +319,14 @@ export function newClient(entry: CatalogClient): PortfolioClient {
 // ---------------------------------------------------------- load and capacity
 /** Capacity of one employee: a second hire shares the desk and loses 5%. */
 export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'level'>, employee: Employee): number {
-  return portfolio.employees.length > DESKS[portfolio.level] ? Math.floor((employee.capacity * HOT_DESK_PERCENT) / 100) : employee.capacity
+  const base = employee.capacity + TRAITS[employee.trait].capacity
+  const desk = portfolio.employees.length > DESKS[portfolio.level] ? Math.floor((base * HOT_DESK_PERCENT) / 100) : base
+  return Math.max(0, Math.floor((desk * moraleFactorPercent(employee.morale)) / 100))
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length) + portfolio.capBonus + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
@@ -335,7 +354,7 @@ export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
 export function employeeErrorRate(employee: Employee, fatigued: boolean): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings)
+  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -357,7 +376,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -370,7 +389,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -401,7 +420,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'gear' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -502,7 +521,8 @@ export function candidatesFor(seed: number, month: number, takenNames: readonly 
     const spread = archetype.id === 'junior' ? 1 : 2
     const capacity = archetype.capacity + Math.floor(rand() * (spread * 2 + 1)) - spread
     const salary = roundTo(archetype.salary * (0.95 + rand() * 0.1), 5_000)
-    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary })
+    const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + i * 7) >>> 0)() * TRAIT_IDS.length)]
+    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary, trait })
   }
   return out
 }
@@ -558,6 +578,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     decor: [],
     achievements: [],
     tekin: false,
+    tea: 0,
     history: [],
   }
 }
@@ -636,6 +657,7 @@ export interface CloseResult {
   report: PortfolioReport
   survivors: PortfolioClient[]
   reputation: number // after this month
+  employees: Employee[] // with this month's morale change applied
 }
 
 export function closeMonth(
@@ -685,6 +707,7 @@ export function closeMonth(
   const net = income + portfolio.eventNet + goalBonus - penalty - expenses
   return {
     survivors,
+    employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
     reputation: clampReputation(portfolio.reputation + reputationDelta(lines, departed.length)),
     report: {
       month,
@@ -707,6 +730,17 @@ export function closeMonth(
       workload,
     },
   }
+}
+
+/** Month-end morale: lateness, load, tea breaks, crowded desks and cheerful colleagues move everyone a little. */
+export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number): Employee[] {
+  const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= 50).length
+  const crowded = portfolio.employees.length > DESKS[portfolio.level]
+  return portfolio.employees.map((e) => {
+    const bad = (anyLate ? -4 : 3) + (load > 100 ? -4 : load > 85 ? -1 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
+    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id)
+    return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
+  })
 }
 
 export interface PayrollChange {
@@ -756,6 +790,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       collected: 0,
       oneOff: 0,
       capBonus: 0,
+      tea: 0,
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
@@ -810,7 +845,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -820,7 +855,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!Array.isArray(value.employees) || value.employees.length > SEATS[value.level]) return bad('Ekip bilgisi geçersiz.')
     const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
-    if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'tenure', 'trainings'] : ['id', 'name', 'archetype', 'capacity', 'salary'])) return false
+    if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'])) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
     people.add(`${withTenure}:${raw.id}`)
     if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
@@ -829,7 +864,8 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     const growthAllowance = withTenure ? (raw.archetype === 'junior' ? 6 : 0) + TRAINING_CAPACITY * MAX_TRAININGS : 0
     if (!isInt(raw.capacity) || raw.capacity < range.capMin || raw.capacity > range.capMax + growthAllowance) return false
     if (!isInt(raw.salary) || raw.salary < range.salMin || raw.salary > Math.ceil(range.salMax * (withTenure ? 2 : 1))) return false
-    return !withTenure || (isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000 && isInt(raw.trainings) && raw.trainings >= 0 && raw.trainings <= MAX_TRAININGS)
+    if (!isTraitId(raw.trait)) return false
+    return !withTenure || (isInt(raw.morale) && raw.morale >= 0 && raw.morale <= 100 && isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000 && isInt(raw.trainings) && raw.trainings >= 0 && raw.trainings <= MAX_TRAININGS)
   }
   for (const raw of value.employees as unknown[]) if (!personCheck(raw, true)) return bad('Çalışan kaydı geçersiz.')
   if (!Array.isArray(value.candidates) || value.candidates.length > CANDIDATES_PER_MONTH) return bad('Aday listesi geçersiz.')
@@ -845,6 +881,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
   if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekin Abi durumu geçersiz.')
+  if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
   if (!isInt(value.riskBoost) || value.riskBoost < 0 || value.riskBoost > RISK_BOOST_MAX) return bad('Hata riski artışı geçersiz.')
@@ -992,6 +1029,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     decor: [],
     achievements: [],
     tekin: false,
+    tea: 0,
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id), base.reputation) }
@@ -1005,7 +1043,7 @@ export function hasStaffFlag(value: unknown): boolean {
 export function upgradeStaffFlag(value: Record<string, unknown>, month: number): Record<string, unknown> {
   const { staff, ...rest } = value
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
-  const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0 }
+  const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: MORALE_START }
   const employees = staff === 1 && value.level === 2 ? [legacyHire] : []
   return { ...rest, employees, candidates: candidatesFor(seed, month, employees.map((e) => e.name)) }
 }
@@ -1085,4 +1123,15 @@ export function upgradeGearField(value: Record<string, unknown>): Record<string,
   const perks = Array.isArray(value.perks) ? (value.perks as string[]) : []
   const founder = perks.includes('monitor') ? 2 : perks.includes('ergo') ? 1 : 0
   return { ...value, perks: perks.filter((id) => id !== 'ergo' && id !== 'monitor'), gear: { founder, d1: 0, d2: 0 } }
+}
+
+/** Portfolios from before traits, morale and tea breaks: every person gets a stable trait and neutral morale. */
+export function lacksMoraleFields(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'gear') && !Object.prototype.hasOwnProperty.call(value, 'tea')
+}
+
+export function upgradeMoraleFields(value: Record<string, unknown>): Record<string, unknown> {
+  const withTrait = (list: unknown, extra: Record<string, unknown>) =>
+    Array.isArray(list) ? (list as Record<string, unknown>[]).map((p) => ({ ...p, trait: traitForName(String(p.name)), ...extra })) : list
+  return { ...value, employees: withTrait(value.employees, { morale: MORALE_START }), candidates: withTrait(value.candidates, {}), tea: 0 }
 }

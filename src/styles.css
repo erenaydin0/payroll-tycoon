@@ -371,3 +371,26 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .member { display: flex; align-items: center; gap: 10px; }
 .member > div { flex: 1; min-width: 0; }
 .creator-swatches button { min-height: 0; min-width: 0; flex: none; aspect-ratio: 1; }
+
+/* Setup wizard (P8) */
+.wizard { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--cream); }
+.wizard-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px; }
+.wizard-spacer { width: 44px; height: 44px; }
+.wizard-dots { display: flex; gap: 8px; }
+.wizard-dots i { width: 28px; height: 6px; border-radius: 99px; background: #d0d6da; }
+.wizard-dots i.on { background: var(--slate); }
+.wizard-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 8px 18px 16px; }
+.wizard-body h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.15; }
+.wizard-body p { margin: 0; color: #43586a; font-size: 16px; }
+.wizard-art { max-width: 420px; width: 100%; justify-self: center; }
+.wizard-points { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--navy); }
+.wizard-foot { padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #ddd6c9; background: #fffdf8; }
+
+.morale { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; color: #43586a; }
+.morale i { display: inline-block; width: 70px; height: 6px; border-radius: 99px; background: #d8dee2; overflow: hidden; position: relative; }
+.morale i b { position: absolute; inset: 0 auto 0 0; background: var(--sage); }
+.morale-low i b { background: #b34c40; }
+.morale-mid i b { background: var(--coral); }
+.tea-plan { display: grid; gap: 6px; padding-top: 6px; border-top: 1px dashed #d9d2c7; }
+.tea-options { display: grid; gap: 6px; }
+.tea-options .chip { white-space: normal; text-align: left; min-height: 40px; }

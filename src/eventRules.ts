@@ -18,6 +18,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { minReputationFor } from './shop'
+import { clampMorale, moraleShift } from './crew'
 import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -278,6 +279,8 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
+  /** Everyone as they were, except this person's morale shifts by `delta` (calm people take bad news lightly). */
+  const moodOf = (id: string | undefined, delta: number) => pf.employees.map((e) => (e.id === id ? { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, delta)) } : e))
 
   switch (ev.id) {
     case 'urgent':
@@ -325,25 +328,25 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
       return finish({}, 0, choice === 'a' ? 'Tekin Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
     case 'wedding':
       return choice === 'a'
-        ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${ev.amount}; ekip bu karara sevindi.`, 'info')
-        : finish({ riskBoost: boost(WEDDING_RISK) }, 0, `${person?.name} küs çalışıyor. Hata riski arttı.`, 'warning')
+        ? finish({ weekMod: mod(ev.amount), employees: moodOf(person?.id, 10) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${ev.amount}; ekip bu karara sevindi.`, 'info')
+        : finish({ riskBoost: boost(WEDDING_RISK), employees: moodOf(person?.id, -8) }, 0, `${person?.name} küs çalışıyor. Hata riski arttı.`, 'warning')
     case 'birthday':
       return choice === 'a'
-        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + BIRTHDAY_CAPACITY) }, -ev.amount, `${person?.name} pastayı görünce çok sevindi (−${money(ev.amount)}). Bu hafta ekip daha hızlı.`, 'success')
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + BIRTHDAY_CAPACITY), employees: moodOf(person?.id, 8) }, -ev.amount, `${person?.name} pastayı görünce çok sevindi (−${money(ev.amount)}). Bu hafta ekip daha hızlı.`, 'success')
         : finish({}, 0, `${person?.name} yaş gününü sessizce geçirdi.`, 'info')
     case 'idea':
       return choice === 'a'
-        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY), employees: moodOf(person?.id, 6) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
         : finish({}, 0, 'Fikir rafa kalktı.', 'info')
     case 'raise':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (choice === 'a') {
-        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, salary: ev.amount } : e)) }, 0, `${person.name} zamla kaldı (${money(ev.amount)}/ay).`, 'success')
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, salary: ev.amount, morale: clampMorale(e.morale + moraleShift(e.trait, 10)) } : e)) }, 0, `${person.name} zamla kaldı (${money(ev.amount)}/ay).`, 'success')
       }
       if (roll(RAISE_LOSS_PERCENT)) {
         return finish({ employees: pf.employees.filter((e) => e.id !== person.id) }, 0, `${person.name} başka bir işe geçti.`, 'warning')
       }
-      return finish({}, 0, `${person.name} zam almadan kaldı.`, 'success')
+      return finish({ employees: moodOf(person.id, -10) }, 0, `${person.name} zam almadan kaldı, biraz küs.`, 'success')
   }
 }
 

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CORRECT_DOCUMENT_ISSUE_ID,
-  CORRECT_NET,
   createInitialState,
   gameReducer,
   validateGameState,
@@ -31,16 +29,10 @@ function portfolioStart(): GameState {
   return run(
     createInitialState(),
     { type: 'ACCEPT_CLIENT' },
-    { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID },
-    { type: 'CALCULATE', net: CORRECT_NET },
-    { type: 'APPROVE_PAYROLL' },
-    { type: 'COLLECT_PAYMENT' },
-    { type: 'CLOSE_MONTH' },
-    { type: 'NEXT_MONTH' },
   )
 }
 
-const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, ...over })
+const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, ...over })
 
 /** A portfolio in month 3, week 2 with history, two clients and one employee, no event yet. */
 function base(): Portfolio {
