@@ -46,6 +46,11 @@ export default function ClientsScreen({ state, dispatch }: Props) {
 
   const firstWeek = pf.week === 1
   const offers = firstWeek ? pf.offerIds.length : 0
+  // The client whose pay day is closest and who still has the most work left, when the weekly plan is already tight.
+  const tight = state.phase === 'week' ? weekPlan(pf).find((row) => row.risk) : undefined
+  const suggestion = tight && pf.priorityId === null
+    ? pf.clients.filter((c) => !c.settled && !c.late && catalogEntry(c.id)!.deadline === tight.week).sort((a, b) => b.remaining - a.remaining)[0]
+    : undefined
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
     <div className="screen">
@@ -56,6 +61,11 @@ export default function ClientsScreen({ state, dispatch }: Props) {
         </button>
       </header>
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ayın ilk haftasında yapılır.</p>}
+      {suggestion && (
+        <button type="button" className="home-hint hint-warn" onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: suggestion.id })}>
+          <span>Öneri: {catalogEntry(suggestion.id)!.name} gecikebilir</span><b>Öncelik ver ›</b>
+        </button>
+      )}
       {pf.clients.length > 0 && state.phase === 'week' && (
         <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu hafta işin ilk payı ona gider.'} <HelpButton title="Öncelik"><p>Haftalık kapasite önce öncelikli müşteriye, sonra ödeme günü en yakın olana dağıtılır. Ödeme günü kaçacak bir müşteriyi öne almak gecikmeyi (ve itibar kaybını) önler.</p><p>Öncelik her ay başında sıfırlanır.</p></HelpButton></p>
       )}

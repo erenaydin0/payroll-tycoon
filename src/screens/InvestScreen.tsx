@@ -23,6 +23,7 @@ import {
   GEAR_LEVEL,
   PERKS,
   PERK_IDS,
+  DESK_IDS,
   desksOf,
   type DeskId,
   REPUTATION_MAX,
@@ -78,7 +79,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
       </h3>
       <div className="card-list">
-        {desksOf(pf.level).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
+        {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}
       </div>
 
@@ -142,7 +143,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
 function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfolio; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
   const have = pf.gear[desk]
-  const sits = desk === 'founder' || pf.employees.length >= (desk === 'd1' ? 1 : 2)
+  const sits = desk === 'founder' || Math.min(pf.desks, pf.employees.length) >= DESK_IDS.indexOf(desk)
   const locked = pf.level < GEAR_LEVEL
   return (
     <div className={`invest-card${have === 2 ? ' is-owned' : ''}`}>

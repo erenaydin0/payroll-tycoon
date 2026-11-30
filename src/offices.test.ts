@@ -8,7 +8,8 @@ import {
 } from './game'
 import {
   CLIENT_CATALOG,
-  DESKS,
+  deskPieces,
+  sharedPeople,
   FOUNDER_CAPACITY,
   RENT,
   SEATS,
@@ -21,6 +22,7 @@ import {
   type Employee,
   type OfficeLevel,
 } from './portfolio'
+import { deskCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -38,32 +40,54 @@ const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, arch
 describe('office seats and desks', () => {
   it('seats grow with the office; the first office seats nobody', () => {
     expect([SEATS[1], SEATS[2], SEATS[3]]).toEqual([0, 2, 4])
-    expect(DESKS[3]).toBeGreaterThan(DESKS[2])
     const first = start(1)
     expect(run(first, { type: 'HIRE_EMPLOYEE', candidateId: first.portfolio!.candidates[0].id }).feedback?.code).toBe('LEVEL_REQUIRED')
   })
 
-  it('hiring stops at the seat count', () => {
+  it('a new office has no employee desks: buy one first, then two people may share it', () => {
     let s = start(2)
-    for (let i = 0; i < 3; i += 1) s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
+    expect(s.portfolio!.desks).toBe(0)
+    expect(run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id }).feedback?.code).toBe('NO_DESK')
+    s = run(s, { type: 'BUY_DESK' })
+    expect(s.portfolio!.desks).toBe(1)
+    expect(s.cash).toBe(start(2).cash - deskCost(0))
+    s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
+    s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
     expect(s.portfolio!.employees).toHaveLength(2)
-    expect(s.feedback?.code).toBe('TEAM_FULL')
-    let big = start(3)
-    for (let i = 0; i < 6; i += 1) big = run(big, { type: 'HIRE_EMPLOYEE', candidateId: big.portfolio!.candidates[0]?.id ?? 'x' })
-    expect(big.portfolio!.employees.length).toBeLessThanOrEqual(4)
-    expect(validateGameState(big).ok).toBe(true)
+    expect(run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0]?.id ?? 'x' }).feedback?.code).toBe('TEAM_FULL')
+    expect(validateGameState(s).ok).toBe(true)
   })
 
-  it('people only share desks once there are more of them than desks', () => {
+  it('the second office holds two desks, the modern one four; desks get pricier', () => {
+    let s = start(2)
+    s = run(s, { type: 'BUY_DESK' }, { type: 'BUY_DESK' })
+    expect(s.portfolio!.desks).toBe(2)
+    expect(run(s, { type: 'BUY_DESK' }).feedback?.code).toBe('DESKS_FULL')
+    let big = start(3)
+    for (let i = 0; i < 5; i += 1) big = run(big, { type: 'BUY_DESK' })
+    expect(big.portfolio!.desks).toBe(SEATS[3])
+    expect(deskCost(1)).toBeGreaterThan(deskCost(0))
+    expect(run(start(1), { type: 'BUY_DESK' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(start(2, 0), { type: 'BUY_DESK' }).feedback?.code).toBe('INSUFFICIENT_CASH')
+  })
+
+  it('only people beyond one-per-desk share, and they sit side by side on wide desks', () => {
     const pf = createPortfolio(1, 2, 0)
-    const l2 = { ...pf, level: 2 as const }
-    const l3 = { ...pf, level: 3 as const }
     const [a, b, c] = [person(1), person(2), person(3)]
-    expect(employeeCapacity({ ...l2, employees: [a] }, a)).toBe(34)
-    expect(employeeCapacity({ ...l2, employees: [a, b] }, a)).toBe(32)
-    expect(employeeCapacity({ ...l3, employees: [a, b] }, a)).toBe(34)
-    expect(employeeCapacity({ ...l3, employees: [a, b, c] }, a)).toBe(32)
-    expect(capacityOf({ ...l3, employees: [a, b] })).toBe(FOUNDER_CAPACITY + 68)
+    const at = (level: 2 | 3, desks: number, employees: Employee[]) => ({ ...pf, level, desks, employees })
+    expect(sharedPeople(1, 1)).toBe(0)
+    expect(sharedPeople(2, 1)).toBe(2)
+    expect(sharedPeople(3, 2)).toBe(2)
+    expect(sharedPeople(4, 2)).toBe(4)
+    expect(employeeCapacity(at(2, 1, [a]), a)).toBe(34)
+    expect(employeeCapacity(at(2, 1, [a, b]), a)).toBe(32)
+    expect(employeeCapacity(at(2, 2, [a, b]), a)).toBe(34)
+    expect(employeeCapacity(at(3, 2, [a, b, c]), c)).toBe(34) // the third person has a desk of their own
+    expect(employeeCapacity(at(3, 2, [a, b, c]), a)).toBe(32)
+    expect(capacityOf({ ...at(3, 2, [a, b]) })).toBe(FOUNDER_CAPACITY + 68)
+    expect(deskPieces(3, 2)).toEqual([{ span: 2, people: [0, 1] }, { span: 1, people: [2] }])
+    expect(deskPieces(1, 3)).toEqual([{ span: 1, people: [0] }, { span: 1, people: [] }, { span: 1, people: [] }])
+    expect(deskPieces(0, 0)).toEqual([])
   })
 })
 
@@ -95,7 +119,7 @@ describe('moving up', () => {
 
   it('a level 3 portfolio with four people validates; five do not', () => {
     const s = start(3)
-    const four = { ...s, portfolio: { ...s.portfolio!, employees: [1, 2, 3, 4].map(person) } }
+    const four = { ...s, portfolio: { ...s.portfolio!, desks: 2, employees: [1, 2, 3, 4].map(person) } }
     expect(validateGameState(four).ok).toBe(true)
     const five = { ...four, portfolio: { ...four.portfolio, employees: [1, 2, 3, 4, 5].map(person) } }
     expect(validateGameState(five).ok).toBe(false)

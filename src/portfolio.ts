@@ -98,7 +98,6 @@ export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
 export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4 } // employees each office can seat
-export const DESKS: Record<OfficeLevel, number> = { 1: 0, 2: 1, 3: 2 } // employee desks; more people than desks share (x0.95 each)
 export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis' }
 export const HOT_DESK_PERCENT = 95
 export const FATIGUE_LOAD_PERCENT = 85
@@ -243,6 +242,7 @@ export interface Portfolio {
   reputation: number // 0..100: unlocks bigger clients
   perks: PerkId[] // permanent office upgrades, in purchase order
   gear: Gear // chair and monitor level per desk
+  desks: number // employee desks bought (two people may share one)
   capBonus: number // Happy Hour capacity points this month
   founderTrainings: number // courses the founder took (0..3)
   monthMod: number // capacity points the calendar takes this month (0 or negative)
@@ -318,15 +318,34 @@ export function newClient(entry: CatalogClient): PortfolioClient {
 
 // ---------------------------------------------------------- load and capacity
 /** Capacity of one employee: a second hire shares the desk and loses 5%. */
-export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'level'>, employee: Employee): number {
+/** With `people` employees on `desks` desks, the first 2 × (people − desks) of them sit two to a desk. */
+export function sharedPeople(people: number, desks: number): number {
+  return Math.min(people, Math.max(0, 2 * (people - desks)))
+}
+
+/** Desk pieces in seating order: shared desks first, then single desks, then bought desks nobody uses yet. */
+export function deskPieces(people: number, desks: number): { span: 1 | 2; people: number[] }[] {
+  const doubles = Math.max(0, people - desks)
+  const pieces: { span: 1 | 2; people: number[] }[] = []
+  let next = 0
+  for (let i = 0; i < doubles; i += 1) { pieces.push({ span: 2, people: [next, next + 1] }); next += 2 }
+  while (next < people) { pieces.push({ span: 1, people: [next] }); next += 1 }
+  while (pieces.length < desks) pieces.push({ span: 1, people: [] })
+  return pieces
+}
+
+/** Capacity of one employee: a shared desk costs 5%, mood and traits scale the rest. */
+export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks'>, employee: Employee): number {
   const base = employee.capacity + TRAITS[employee.trait].capacity
-  const desk = portfolio.employees.length > DESKS[portfolio.level] ? Math.floor((base * HOT_DESK_PERCENT) / 100) : base
+  const index = portfolio.employees.findIndex((e) => e.id === employee.id)
+  const shares = index >= 0 && index < sharedPeople(portfolio.employees.length, portfolio.desks)
+  const desk = shares ? Math.floor((base * HOT_DESK_PERCENT) / 100) : base
   return Math.max(0, Math.floor((desk * moraleFactorPercent(employee.morale)) / 100))
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'>): number {
@@ -376,7 +395,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -389,7 +408,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'level' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -420,7 +439,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -572,6 +591,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     reputation: REPUTATION_START,
     perks: [],
     gear: { ...NO_GEAR },
+    desks: 0,
     capBonus: 0,
     founderTrainings: 0,
     monthMod: calendarMod(month),
@@ -735,8 +755,9 @@ export function closeMonth(
 /** Month-end morale: lateness, load, tea breaks, crowded desks and cheerful colleagues move everyone a little. */
 export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number): Employee[] {
   const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= 50).length
-  const crowded = portfolio.employees.length > DESKS[portfolio.level]
-  return portfolio.employees.map((e) => {
+  const shared = sharedPeople(portfolio.employees.length, portfolio.desks)
+  return portfolio.employees.map((e, index) => {
+    const crowded = index < shared
     const bad = (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
     const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id)
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
@@ -845,7 +866,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -875,7 +896,8 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.oneOff) || value.oneOff < 0) return bad('Tek seferlik gider geçersiz.')
   if (!isInt(value.reputation) || value.reputation < 0 || value.reputation > REPUTATION_MAX) return bad('İtibar değeri geçersiz.')
   if (!isValidPerkList(value.perks)) return bad('Ofis yatırımları geçersiz.')
-  if (!isValidGear(value.gear, level)) return bad('Masa ekipmanı geçersiz.')
+  if (!isInt(value.desks) || value.desks < 0 || value.desks > SEATS[level]) return bad('Masa sayısı geçersiz.')
+  if (!isValidGear(value.gear, value.desks)) return bad('Masa ekipmanı geçersiz.')
   if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_POINTS)) return bad('Happy Hour değeri geçersiz.')
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
@@ -1023,6 +1045,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     reputation: 30,
     perks: [],
     gear: { ...NO_GEAR },
+    desks: 0,
     capBonus: 0,
     founderTrainings: 0,
     monthMod: calendarMod(month),
@@ -1134,4 +1157,16 @@ export function upgradeMoraleFields(value: Record<string, unknown>): Record<stri
   const withTrait = (list: unknown, extra: Record<string, unknown>) =>
     Array.isArray(list) ? (list as Record<string, unknown>[]).map((p) => ({ ...p, trait: traitForName(String(p.name)), ...extra })) : list
   return { ...value, employees: withTrait(value.employees, { morale: MORALE_START }), candidates: withTrait(value.candidates, {}), tea: 0 }
+}
+
+/** Portfolios from before purchasable desks: the old free desks (1 at level 2, 2 at level 3) become bought ones. */
+export function lacksDesksField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'tea') && !Object.prototype.hasOwnProperty.call(value, 'desks')
+}
+
+export function upgradeDesksField(value: Record<string, unknown>): Record<string, unknown> {
+  const people = Array.isArray(value.employees) ? value.employees.length : 0
+  const old = value.level === 3 ? 2 : value.level === 2 ? 1 : 0
+  const gear = isObj(value.gear) ? value.gear : {}
+  return { ...value, desks: Math.max(old, Math.ceil(people / 2)), gear: { founder: 0, d1: 0, d2: 0, ...gear, d3: 0, d4: 0 } }
 }

@@ -22,8 +22,8 @@ export const PERKS: Record<PerkId, Perk> = {
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 
-// ---------------------------------------------------------------- per-desk gear
-export const DESK_IDS = ['founder', 'd1', 'd2'] as const
+// ---------------------------------------------------------------- desks and per-desk gear
+export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4'] as const
 export type DeskId = (typeof DESK_IDS)[number]
 export const GEAR_ITEMS = ['ergo', 'monitor'] as const
 export type GearItem = (typeof GEAR_ITEMS)[number]
@@ -36,26 +36,37 @@ export const GEAR_COST: Record<GearItem, number> = { ergo: 700_000, monitor: 1_4
 export const GEAR_CAPACITY: Record<GearItem, number> = { ergo: 3, monitor: 4 }
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
 
-export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası' }
-export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0 }
+export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası', d3: '3. çalışan masası', d4: '4. çalışan masası' }
+export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0 }
 
-/** Desks that exist in an office level (founder's plus the employee desks). */
-export function desksOf(level: 1 | 2 | 3): DeskId[] {
-  return level === 1 ? ['founder'] : level === 2 ? ['founder', 'd1'] : ['founder', 'd1', 'd2']
+/** Price of the next employee desk, given how many are already bought. Two people may share one desk. */
+export const DESK_COSTS = [800_000, 1_000_000, 1_200_000, 1_400_000] as const
+export const PEOPLE_PER_DESK = 2
+
+export function deskCost(owned: number): number {
+  return DESK_COSTS[Math.min(owned, DESK_COSTS.length - 1)]
+}
+
+/** The desks that exist: the founder's plus the employee desks bought so far. */
+export function desksOf(owned: number): DeskId[] {
+  return DESK_IDS.slice(0, 1 + Math.max(0, Math.min(owned, DESK_IDS.length - 1)))
 }
 
 /** Capacity from equipment: the founder's desk always counts; an employee desk counts once someone sits at it. */
-export function gearCapacity(gear: Gear, employeeCount: number): number {
+export function gearCapacity(gear: Gear, employeeCount: number, ownedDesks: number): number {
   const at = (n: number) => (n >= 1 ? GEAR_CAPACITY.ergo : 0) + (n >= 2 ? GEAR_CAPACITY.monitor : 0)
-  return at(gear.founder) + (employeeCount >= 1 ? at(gear.d1) : 0) + (employeeCount >= 2 ? at(gear.d2) : 0)
+  const occupied = Math.min(ownedDesks, employeeCount)
+  let sum = at(gear.founder)
+  for (let k = 1; k <= occupied; k += 1) sum += at(gear[DESK_IDS[k]])
+  return sum
 }
 
-export function isValidGear(value: unknown, level: 1 | 2 | 3): value is Gear {
+export function isValidGear(value: unknown, ownedDesks: number): value is Gear {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const keys = Object.keys(value)
   if (keys.length !== DESK_IDS.length || !DESK_IDS.every((id) => keys.includes(id))) return false
   const gear = value as Record<string, unknown>
-  const open = desksOf(level)
+  const open = desksOf(ownedDesks)
   return DESK_IDS.every((id) => Number.isInteger(gear[id]) && (gear[id] as number) >= 0 && (gear[id] as number) <= 2 && ((gear[id] as number) === 0 || open.includes(id)))
 }
 

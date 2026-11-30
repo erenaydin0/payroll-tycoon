@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
-import { GEAR_COST, PERKS, PERK_IDS, desksOf, founderCourseCost } from './shop'
+import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -19,6 +19,21 @@ const week = (s: GameState): GameState => {
 }
 
 type Policy = (s: GameState) => GameAction[]
+
+/** Buys a desk when the team has outgrown them, then hires: a new hire needs a place to sit. */
+const staff = (s: GameState, pick: (c: NonNullable<GameState['portfolio']>['candidates'][number]) => number): GameAction[] => {
+  const pf = s.portfolio!
+  if (pf.level < 2 || pf.employees.length >= SEATS[pf.level]) return []
+  const best = [...pf.candidates].sort((a, b) => pick(b) - pick(a))[0]
+  if (!best) return []
+  const out: GameAction[] = []
+  if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
+    if (pf.desks >= SEATS[pf.level] || s.cash < deskCost(pf.desks) + 1_000_000) return []
+    out.push({ type: 'BUY_DESK' })
+  }
+  out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id })
+  return out
+}
 
 const fill = (s: GameState, target: number): GameAction[] => {
   const pf = s.portfolio!
@@ -39,8 +54,8 @@ const shop = (s: GameState, buffer: number): GameAction[] => {
   let cash = s.cash
   const buy = (action: GameAction, cost: number) => { if (cash >= cost + buffer) { out.push(action); cash -= cost } }
   if (pf.level >= 2) {
-    for (const desk of desksOf(pf.level)) {
-      if (desk !== 'founder' && pf.employees.length < (desk === 'd1' ? 1 : 2)) continue
+    for (const desk of desksOf(pf.desks)) {
+      if (desk !== 'founder' && Math.min(pf.desks, pf.employees.length) < DESK_IDS.indexOf(desk)) continue
       if (pf.gear[desk] < 1) buy({ type: 'BUY_GEAR', desk, item: 'ergo' }, GEAR_COST.ergo)
       else if (pf.gear[desk] < 2) buy({ type: 'BUY_GEAR', desk, item: 'monitor' }, GEAR_COST.monitor)
     }
@@ -56,31 +71,20 @@ const shop = (s: GameState, buffer: number): GameAction[] => {
 const policies: Record<string, Policy> = {
   idle: () => [],
   careful: (s) => {
-    const pf = s.portfolio!
-    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
-    const hire: GameAction[] = pf.level >= 2 && pf.employees.length < SEATS[pf.level] && best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id }] : []
-    return [{ type: 'UPGRADE_OFFICE' }, ...hire, ...fill(s, 0.95)]
+    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...fill(s, 0.95)]
   },
   investor: (s) => {
-    const pf = s.portfolio!
-    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
-    const hire: GameAction[] = pf.level >= 2 && pf.employees.length < SEATS[pf.level] && best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id }] : []
-    return [{ type: 'UPGRADE_OFFICE' }, ...hire, ...shop(s, 1_500_000), ...fill(s, 0.95)]
+    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...shop(s, 1_500_000), ...fill(s, 0.95)]
   },
   /** Pushes the team past its limit: no tea, no raise talks, always full to the brim. */
   grinder: (s) => {
-    const pf = s.portfolio!
-    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
-    const hire: GameAction[] = pf.level >= 2 && pf.employees.length < SEATS[pf.level] && best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id }] : []
-    return [{ type: 'UPGRADE_OFFICE' }, ...hire, ...shop(s, 1_500_000), ...fill(s, 1.15)]
+    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...shop(s, 1_500_000), ...fill(s, 1.15)]
   },
   /** The investor who also looks after people: trait-aware hiring, Tekin Abi, tea breaks and January raise talks. */
   managed: (s) => {
     const pf = s.portfolio!
     const score = (c: (typeof pf.candidates)[number]) => (c.capacity / c.salary) * (c.trait === 'fast' ? 0.9 : c.trait === 'cheerful' || c.trait === 'steady' ? 1.05 : 1)
-    const best = [...pf.candidates].sort((a, b) => score(b) - score(a))[0]
-    const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }]
-    if (pf.level >= 2 && pf.employees.length < SEATS[pf.level] && best) out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id })
+    const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }, ...staff(s, score)]
     if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
     if (pf.tekin && pf.employees.length > 0) {
       const mood = pf.employees.reduce((n, e) => n + e.morale, 0) / pf.employees.length

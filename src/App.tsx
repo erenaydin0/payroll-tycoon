@@ -74,7 +74,7 @@ function meaningfulKey(state: GameState): string {
   })
 }
 
-const FEEDBACK_VISIBLE_MS = 7000
+const FEEDBACK_VISIBLE_MS = 3800
 
 export default function App() {
   const [boot] = useState(bootGame)
@@ -233,6 +233,8 @@ export default function App() {
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
+  // Payments and event money are booked when the month closes.
+  const pending = pf && state.phase === 'week' ? pf.collected + pf.eventNet : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
@@ -246,7 +248,7 @@ export default function App() {
     <div className="game-frame">
       <header className="topbar">
         <h1 className="visually-hidden">Payroll Tycoon</h1>
-        <div className="stat"><small>KASA</small><strong>{tl(state.cash)}</strong></div>
+        <div className="stat"><small>KASA{pending !== 0 && <em className="pending"> · {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))} ay sonu</em>}</small><strong>{tl(state.cash)}</strong></div>
         <div className="stat progress-box">
           <small>{topLabel}</small>
           <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${progress * 100}%` }} /></div>

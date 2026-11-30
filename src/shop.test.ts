@@ -7,7 +7,7 @@ import {
   type GameState,
 } from './game'
 import { capacityOf, createPortfolio, employeeErrorRate, FOUNDER_CAPACITY, offersFor, startMonth, type Employee } from './portfolio'
-import { GEAR_CAPACITY, GEAR_COST, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_OFFERS, PERKS, gearCapacity, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
+import { NO_GEAR, GEAR_CAPACITY, GEAR_COST, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_OFFERS, PERKS, gearCapacity, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -21,7 +21,7 @@ function start(cash = 0, level: 1 | 2 = 1): GameState {
 }
 
 const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
-const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: [worker] } })
+const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, desks: Math.max(1, s.portfolio!.desks), employees: [worker] } })
 
 describe('desk gear', () => {
   it('buying costs cash, counts as a one-off expense and adds capacity for that desk', () => {
@@ -38,11 +38,11 @@ describe('desk gear', () => {
 
   it('an employee desk only adds capacity once someone sits at it, so every new hire is extra spending', () => {
     const s = start(50_000_000, 2)
-    const equipped = run(s, { type: 'BUY_GEAR', desk: 'd1', item: 'ergo' }, { type: 'BUY_GEAR', desk: 'd1', item: 'monitor' })
+    const equipped = run(s, { type: 'BUY_DESK' }, { type: 'BUY_GEAR', desk: 'd1', item: 'ergo' }, { type: 'BUY_GEAR', desk: 'd1', item: 'monitor' })
     expect(capacityOf(equipped.portfolio!)).toBe(FOUNDER_CAPACITY)
     const seated = withTeam(equipped)
     expect(capacityOf(seated.portfolio!)).toBe(FOUNDER_CAPACITY + worker.capacity + GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor)
-    expect(gearCapacity({ founder: 2, d1: 2, d2: 2 }, 1)).toBe(2 * (GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor))
+    expect(gearCapacity({ ...NO_GEAR, founder: 2, d1: 2, d2: 2 }, 1, 2)).toBe(2 * (GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor))
   })
 
   it('refuses when poor, out of order, repeated, wrong level, missing desk or after week one', () => {
@@ -50,7 +50,7 @@ describe('desk gear', () => {
     expect(run(start(20_000_000), { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('LEVEL_REQUIRED')
     const rich = start(20_000_000, 2)
     expect(run(rich, { type: 'BUY_GEAR', desk: 'founder', item: 'monitor' }).feedback?.code).toBe('GEAR_ORDER')
-    expect(run(rich, { type: 'BUY_GEAR', desk: 'd2', item: 'ergo' }).feedback?.code).toBe('NO_SUCH_DESK')
+    expect(run(rich, { type: 'BUY_GEAR', desk: 'd1', item: 'ergo' }).feedback?.code).toBe('NO_SUCH_DESK') // bought desks only
     const owned = run(rich, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' })
     expect(run(owned, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('GEAR_OWNED')
     const later = run(rich, { type: 'WORK_WEEK' })
@@ -165,8 +165,8 @@ describe('older saves', () => {
     const base = JSON.parse(JSON.stringify(start(0, 1))) as { portfolio: Record<string, unknown> }
     const bad = (mutate: (p: Record<string, unknown>) => void) => { const c = JSON.parse(JSON.stringify(base)); mutate(c.portfolio); return validateGameState(c).ok }
     expect(bad((p) => { p.perks = ['nope'] })).toBe(false)
-    expect(bad((p) => { p.gear = { founder: 3, d1: 0, d2: 0 } })).toBe(false)
-    expect(bad((p) => { p.gear = { founder: 0, d1: 1, d2: 0 } })).toBe(false) // level 1 has no employee desk
+    expect(bad((p) => { p.gear = { founder: 3, d1: 0, d2: 0, d3: 0, d4: 0 } })).toBe(false)
+    expect(bad((p) => { p.gear = { founder: 0, d1: 1, d2: 0, d3: 0, d4: 0 } })).toBe(false) // no employee desk bought
         expect(bad((p) => { p.reputation = 101 })).toBe(false)
     expect(bad((p) => { p.capBonus = 9 })).toBe(false)
     expect(bad((p) => { p.founderTrainings = 4 })).toBe(false)

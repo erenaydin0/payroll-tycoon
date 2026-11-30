@@ -145,7 +145,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Acil bordro',
         body: `${client?.name} bu hafta içinde ek bir bordro hazırlanmasını istiyor. Ek ücret ödemeye hazır.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK), `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`] },
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret (ay sonunda)`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK), `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`] },
           { id: 'b', label: 'Geri çevir', effects: [`Müşteri memnuniyeti ${URGENT_REFUSE_SATISFACTION}`] },
         ],
       }
@@ -165,7 +165,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Bilgisayar arızası',
         body: 'Ofisteki bilgisayarlardan biri açılmıyor. Teknik servis hemen gelebilir.',
         choices: [
-          { id: 'a', label: 'Hemen onar', effects: [`−${money(ev.amount)}`] },
+          { id: 'a', label: 'Hemen onar', effects: [`−${money(ev.amount)} (ay sonunda)`] },
           { id: 'b', label: 'Bekle', effects: [weekLeft(OUTAGE_WAIT_LOSS), riskAfter(OUTAGE_WAIT_RISK)] },
         ],
       }
@@ -185,7 +185,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Tavsiye ile yeni müşteri',
         body: `${client?.name} (${client?.sector}) seni tavsiye üzerine buldu. Ödeme günü ${client?.deadline}. hafta; ay ortasında başlamak zor olabilir.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} imza primi`, `Portföye eklenir, ${client?.deadline}. hafta teslim`] },
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} imza primi (ay sonunda)`, `Portföye eklenir, ${client?.deadline}. hafta teslim`] },
           { id: 'b', label: 'Geç', effects: ['Değişiklik yok'] },
         ],
       }
@@ -195,7 +195,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Tahsilat sorunu',
         body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
         choices: [
-          { id: 'a', label: 'Hukuki takip', effects: [`−${money(LEGAL_COST)} masraf`, `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`, `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`, `Müşteri memnuniyeti ${LEGAL_SATISFACTION}`] },
+          { id: 'a', label: 'Hukuki takip', effects: [`−${money(LEGAL_COST)} masraf (ay sonunda)`, `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`, `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`, `Müşteri memnuniyeti ${LEGAL_SATISFACTION}`] },
           { id: 'b', label: 'Anlaşmaya razı ol', effects: [`−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`] },
         ],
       }
@@ -205,7 +205,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Bayram öncesi yoğunluk',
         body: 'Müşteriler bayramdan önce bordroların hazır olmasını istiyor; ofis telefonları susmuyor.',
         choices: [
-          { id: 'a', label: 'Fazla mesai yap', effects: [`Bu hafta kapasite +${ev.amount}`, `−${money(RUSH_COST)} mesai`, riskAfter(RUSH_RISK)] },
+          { id: 'a', label: 'Fazla mesai yap', effects: [`Bu hafta kapasite +${ev.amount}`, `−${money(RUSH_COST)} mesai (ay sonunda)`, riskAfter(RUSH_RISK)] },
           { id: 'b', label: 'Normal mesaide kal', effects: ['Değişiklik yok'] },
         ],
       }

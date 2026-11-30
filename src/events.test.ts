@@ -257,7 +257,7 @@ describe('events in the game loop', () => {
 
     const answered = run(waiting, { type: 'RESOLVE_EVENT', choice: 'a' })
     expect(answered.portfolio!.event).toBeNull()
-    expect(answered.cash).toBe(waiting.cash + answered.portfolio!.eventNet - waiting.portfolio!.eventNet)
+    expect(answered.cash).toBe(waiting.cash) // event money waits for month end
     expect(validateGameState(answered).ok).toBe(true)
     expect(run(answered, { type: 'RESOLVE_EVENT', choice: 'a' }).feedback).toMatchObject({ code: 'NO_EVENT' })
   })

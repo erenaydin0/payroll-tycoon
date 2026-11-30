@@ -7,7 +7,7 @@ const src = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 // The founder-sized sprite set draws a seated person on a 240x160 canvas; this window shows head and shoulders.
 const WINDOW = { x: 109, y: 58, w: 32, h: 40, canvasW: 240, canvasH: 160, headX: 117, headY: 59 }
 // Tekin Abi lives on the 280x190 canvas of the second office.
-const TEKIN = { x: 44, y: 71, w: 30, h: 36, canvasW: 280, canvasH: 190 }
+const TEKIN = { x: 24, y: 50, w: 36, h: 36, canvasW: 290, canvasH: 188 }
 
 type Props = { look?: Look; tekin?: boolean; scale?: number; label?: string }
 

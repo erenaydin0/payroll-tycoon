@@ -43,6 +43,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { loadGame, saveGame, type SaveStorage } from './save'
+import { deskCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) =>
   actions.reduce((current, action) => gameReducer(current, action), state)
@@ -141,7 +142,8 @@ describe('weekly work and collection', () => {
     const mavi = after.portfolio!.clients[0]
     expect(mavi.settled).toBe(true)
     expect(mavi.paid).toBe(150_000)
-    expect(after.cash).toBe(start.cash + 150_000)
+    expect(after.cash).toBe(start.cash) // payments are booked at month end
+    expect(after.portfolio!.collected).toBe(150_000)
     expect(validateGameState(after).ok).toBe(true)
     const closed = weeks(after, 3)
     const only = closed.portfolio!.history[0]
@@ -287,17 +289,18 @@ describe('office upgrade and hiring', () => {
     expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'UPGRADE_NOT_READY' }) // level 3 needs more
 
     const candidate = moved.portfolio!.candidates[0]
-    const hired = run(moved, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })
+    const withDesk = run(moved, { type: 'BUY_DESK' })
+    const hired = run(withDesk, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })
     expect(hired.portfolio!.employees.map((e) => e.name)).toEqual([candidate.name])
     expect(hired.portfolio!.candidates.some((c) => c.id === candidate.id)).toBe(false)
     expect(validateGameState(hired).ok).toBe(true)
     const closed = weeks(hired, 4)
     const report = closed.portfolio!.history.at(-1)!
     expect(report.rent).toBe(RENT[2])
-    expect(report.moveCost).toBe(MOVE_COST)
+    expect(report.moveCost).toBe(MOVE_COST + deskCost(0)) // moving plus the first desk
     expect(report.salary).toBe(candidate.salary)
     expect(report.capacity).toBe(capacityOf(hired.portfolio!))
-    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + FOUNDER_LIVING + candidate.salary + MOVE_COST))
+    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + FOUNDER_LIVING + candidate.salary + MOVE_COST + deskCost(0)))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
@@ -341,7 +344,7 @@ describe('employees', () => {
   })
 
   it('second hire shares the desk (x0.95 each), a third is refused', () => {
-    let state = l2()
+    let state = run(l2(), { type: 'BUY_DESK' })
     const [a, b, c] = state.portfolio!.candidates
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id })
     expect(capacityOf(state.portfolio!)).toBe(FOUNDER_CAPACITY + a.capacity)
@@ -355,7 +358,7 @@ describe('employees', () => {
   })
 
   it('firing costs a month of salary once and shows in the report', () => {
-    let state = l2()
+    let state = run(l2(), { type: 'BUY_DESK' })
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: state.portfolio!.candidates[0].id })
     const person = state.portfolio!.employees[0]
     const before = state.cash
@@ -364,7 +367,7 @@ describe('employees', () => {
     expect(state.cash).toBe(before - person.salary)
     expect(validateGameState(state).ok).toBe(true)
     const closed = weeks(state, 4)
-    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(MOVE_COST + person.salary)
+    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(MOVE_COST + deskCost(0) + person.salary)
     expect(validateGameState(closed).ok).toBe(true)
     expect(run(state, { type: 'FIRE_EMPLOYEE', employeeId: 'zzz' }).feedback).toMatchObject({ code: 'UNKNOWN_EMPLOYEE' })
   })

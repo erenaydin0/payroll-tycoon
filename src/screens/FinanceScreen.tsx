@@ -30,7 +30,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
           <h3 className="section-label">{closed ? `${state.month}. AY SONUCU` : `${state.month}. AY BEKLENTİSİ`}</h3>
           <div className="report-card">
             <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
-            <div><span>Şimdiye dek tahsil edilen</span><strong>{signedTl(pf.collected)}</strong></div>
+            <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
             {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
             <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
             <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>

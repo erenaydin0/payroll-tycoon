@@ -23,6 +23,8 @@ import {
   GEAR_LABEL,
   GEAR_LEVEL,
   desksOf,
+  deskCost,
+  PEOPLE_PER_DESK,
   FOUNDER_COURSE_WEEK_LOSS,
   HAPPY_HOUR_COST,
   HAPPY_HOUR_POINTS,
@@ -36,7 +38,6 @@ import {
 import {
   MAX_CLIENTS,
   SEATS,
-  DESKS,
   TEKIN_COST,
   MAX_RAISE,
   RAISE_ASKS,
@@ -55,6 +56,8 @@ import {
   lacksCalendarFields,
   lacksLoyaltyFields,
   lacksGearField,
+  lacksDesksField,
+  upgradeDesksField,
   lacksMoraleFields,
   upgradeMoraleFields,
   upgradeGearField,
@@ -245,6 +248,7 @@ export type GameAction =
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'BUY_PERK'; perkId: PerkId }
   | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
+  | { type: 'BUY_DESK' }
   | { type: 'TRAIN'; target: string } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
@@ -423,6 +427,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'UPGRADE_OFFICE':
     case 'BUY_PERK':
     case 'BUY_GEAR':
+    case 'BUY_DESK':
     case 'TRAIN':
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
@@ -501,7 +506,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -577,6 +582,9 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       if (pf.employees.length >= SEATS[pf.level]) {
         return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan oturabilir.`)
       }
+      if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
+        return rejected(state, 'NO_DESK', pf.desks >= SEATS[pf.level] ? 'Tüm masalar dolu.' : 'Önce bir masa almalısın; bir masaya en fazla iki kişi oturur.')
+      }
       const candidate = pf.candidates.find((item) => item.id === action.candidateId)
       if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
       return update(
@@ -587,7 +595,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         },
         'success',
         'EMPLOYEE_HIRED',
-        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length + 1 > DESKS[pf.level] ? 'Masalar yetmiyor: kişiler sırayla paylaşır, kapasiteleri %5 azalır.' : 'Kapasite arttı.'}`,
+        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length + 1 > pf.desks ? 'İki kişi bir masayı paylaşıyor: paylaşanların kapasitesi %5 azalır.' : 'Kapasite arttı.'}`,
       )
     }
 
@@ -645,11 +653,26 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       )
     }
 
+    case 'BUY_DESK': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Masa yalnızca ayın ilk haftasında alınır.')
+      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan masası için 2. seviye ofis gerekir.')
+      if (pf.desks >= SEATS[pf.level]) return rejected(state, 'DESKS_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan masası olur.`)
+      const cost = deskCost(pf.desks)
+      const spent = spend(state, cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, desks: pf.desks + 1, oneOff: pf.oneOff + cost } },
+        'success',
+        'DESK_BOUGHT',
+        `Yeni masa alındı (${tl(cost)}). Bir masaya en fazla iki kişi oturur.`,
+      )
+    }
+
     case 'BUY_GEAR': {
       if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Ekipman yalnızca ayın ilk haftasında alınır.')
       if (!(GEAR_ITEMS as readonly string[]).includes(action.item)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
-      if (!desksOf(pf.level).includes(action.desk)) return rejected(state, 'NO_SUCH_DESK', 'Bu ofiste böyle bir masa yok.')
+      if (!desksOf(pf.desks).includes(action.desk)) return rejected(state, 'NO_SUCH_DESK', 'Bu ofiste böyle bir masa yok.')
       const have = pf.gear[action.desk]
       const want = action.item === 'ergo' ? 1 : 2
       if (have >= want) return rejected(state, 'GEAR_OWNED', `${DESK_LABEL[action.desk]} için ${GEAR_LABEL[action.item]} zaten alındı.`)
@@ -775,33 +798,30 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     case 'RESOLVE_EVENT': {
       const outcome = resolveEvent(pf, action.choice, state.month)
       if (!outcome) return rejected(state, 'NO_EVENT', 'Yanıtlanacak bir olay kartı yok.')
-      const cash = safeAdd(state.cash, outcome.money)
-      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
-      return withFeedback({ ...state, cash, portfolio: outcome.portfolio }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
+      // Event money, like client payments, is booked at month end (it is tracked in portfolio.eventNet).
+      if (!Number.isSafeInteger(outcome.portfolio.eventNet)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback({ ...state, portfolio: outcome.portfolio }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
     }
 
     case 'WORK_WEEK': {
       if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
       const result = applyWeek(pf)
       const gained = result.portfolio.collected - pf.collected
-      const events: string[] = [
-        ...result.collectedNow.map((row) => `${nameOf(row.id)} teslim edildi (+${tl(row.paid)}${row.late ? ', gecikmeli' : ''})`),
-        ...result.newlyLate.map((id) => `${nameOf(id)} ödeme gününü kaçırdı`),
-      ]
-      const worked = result.done.map((row) => `${nameOf(row.id)} ${row.points}`).join(', ')
-      const cashNow = safeAdd(state.cash, gained)
-      if (cashNow === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; hafta işlenemedi.')
-      const summary = `${pf.week}. hafta bitti: ${worked || 'yapılacak iş yoktu'}.${events.length ? ` ${events.join('; ')}.` : ''}`
-      const kind: FeedbackKind = result.newlyLate.length > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
+      if (!Number.isSafeInteger(result.portfolio.collected)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; hafta işlenemedi.')
+      // Payments are booked at month end, so a week's toast stays short: what was delivered and what is still open.
+      const delivered = result.collectedNow.length
+      const late = result.newlyLate.length
+      const summary = `${pf.week}. hafta bitti` + (delivered ? ` · ${delivered} teslim (${tl(gained)} ay sonunda)` : '') + (late ? ` · ${late} gecikti` : '')
+      const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
       if (pf.week < WEEKS_PER_MONTH) {
         const nextWeek = pf.week + 1
         const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0 }
         const event = rollEvent(advanced, state.month, nextWeek)
         return withFeedback(
-          { ...state, cash: cashNow, portfolio: { ...advanced, event } },
+          { ...state, portfolio: { ...advanced, event } },
           kind,
           'WEEK_DONE',
-          event ? `${summary} Bir olay kartı seni bekliyor.` : summary,
+          event ? `${summary} · olay kartı var` : summary,
         )
       }
       const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash)
@@ -837,8 +857,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
         'MONTH_CLOSED',
         (departed.length > 0
-          ? `Ay kapandı. ${departed.map(nameOf).join(', ')} üst üste iki ay geciktiği için ayrıldı.`
-          : `Ay kapandı. ${events.length ? events.join('; ') + '. ' : ''}Giderler düşüldü.`) + wonText,
+          ? `Ay kapandı · ${departed.map(nameOf).join(', ')} ayrıldı`
+          : `Ay kapandı · net ${closed.report.net < 0 ? '−' : '+'}${tl(Math.abs(closed.report.net))}`) + wonText,
       )
     }
   }
@@ -888,6 +908,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksDesksField(value.portfolio)) {
+    return { ...value, portfolio: upgradeDesksField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksMoraleFields(value.portfolio)) {
     return { ...value, portfolio: upgradeMoraleFields(value.portfolio as Record<string, unknown>) }
@@ -1015,9 +1038,11 @@ export function validateGameState(value: unknown): GameStateValidation {
     const pf = checked.portfolio
     if (value.phase === 'week') {
       const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
+      // Income and event money wait for month end; saves from before that already had them in cash, so both are accepted.
+      const start = value.monthStartingCash as number
       if (
         paidSum !== pf.collected ||
-        value.cash !== (value.monthStartingCash as number) + pf.collected + pf.eventNet - pf.oneOff
+        (value.cash !== start - pf.oneOff && value.cash !== start + pf.collected + pf.eventNet - pf.oneOff)
       ) {
         return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }

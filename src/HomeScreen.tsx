@@ -76,6 +76,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           look={look}
           level={pf?.level ?? 1}
           employees={pf?.employees.map((e) => e.name) ?? []}
+          desks={pf?.desks ?? 0}
           moods={moods}
           decor={pf?.decor ?? []}
           tekin={pf?.tekin ?? false}

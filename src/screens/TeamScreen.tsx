@@ -4,7 +4,7 @@ import { signedTl, tl } from '../format'
 import { BackIcon, PlusIcon } from '../icons'
 import {
   ARCHETYPES,
-  DESKS,
+  sharedPeople,
   FOUNDER_CAPACITY,
   SEATS,
   TEKIN_COST,
@@ -23,6 +23,7 @@ import {
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
 import { MORALE_START, TEA_PLANS, TRAITS, moraleBand, moraleEffectText } from '../crew'
+import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
@@ -84,8 +85,17 @@ export default function TeamScreen({ state, dispatch }: Props) {
         )}
       </div>
       <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}${pf.employees.length > DESKS[pf.level] ? ` · ${DESKS[pf.level]} masayı paylaşıyorlar (×0,95)` : ''}`}
+        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
+      {pf.level >= 2 && (
+        <div className="client-card desk-card">
+          <div className="client-top"><div><strong>Çalışan masaları</strong><small>{pf.desks}/{SEATS[pf.level]} masa · {pf.employees.length}/{PEOPLE_PER_DESK * pf.desks} yer dolu · bir masada en fazla {PEOPLE_PER_DESK} kişi</small></div><span className="tag">{pf.desks >= SEATS[pf.level] ? 'Tamam' : tl(deskCost(pf.desks))}</span></div>
+          <div className="client-actions">
+            <small>{sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}</small>
+            {pf.desks < SEATS[pf.level] && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < deskCost(pf.desks)} onClick={() => dispatch({ type: 'BUY_DESK' })}>Masa al</button>}
+          </div>
+        </div>
+      )}
       {pf.level < 3 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
     </div>
   )
@@ -104,7 +114,7 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
       {pf.tea > 0 && <span className="effect-tag effect-mid">☕ {TEA_PLANS[pf.tea].label}: bu ay kapasite −{TEA_PLANS[pf.tea].capacity} (ekip), ay sonu +{TEA_PLANS[pf.tea].morale} moral</span>}
       <small className="muted">{TRAITS[employee.trait].blurb}</small>
       <div className="client-actions">
-        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.length > DESKS[pf.level] ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
+        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
       </div>
     </div>
@@ -143,6 +153,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
         ))}
       </div>
       {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
+      {pf.employees.length >= PEOPLE_PER_DESK * pf.desks && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
       {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
         {sorted.map((c) => {

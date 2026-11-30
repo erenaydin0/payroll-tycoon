@@ -208,3 +208,14 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Aylık hedef ödülleri yarıya indi:** zamanında teslim 200 TL, doluluk 150 TL, kasa 200 TL, müşteri sayısı 300 TL, hatasız ay 150 TL.
 - **Olaylarda müşteri memnuniyeti:** Acil bordro kabul +3 / geri çevir −8; Rakip teklifi indirim +5 / reddet (müşteri kalırsa) −8; Tahsilat sorunu hukuki takip −10. Kartta "Müşteri memnuniyeti …" satırı olarak yazar.
 - **Testler:** 136.
+
+## P11: satın alınan masalar, yan yana oturma, ay sonu ödemeleri, kısa toast'lar (1 Aralık 2026)
+
+- **Masalar paralı** (`portfolio.desks`, `BUY_DESK`): yeni ofiste çalışan masası yoktur; masa fiyatı 8.000 / 10.000 / 12.000 / 14.000 TL. 2. seviyede en çok 2, 3. seviyede en çok 4 masa. Bir masada **en fazla iki kişi** oturur; işe almak için yer (2 × masa) gerekir. Masa paylaşanların kapasitesi %5 düşer ve morali biraz bozulur (artık yalnızca paylaşanlar etkilenir, hepsi değil). Ekipman masa numarasına bağlıdır (kurucu + 4 çalışan masası); ekipman ancak alınmış ve dolu masada kapasiteye eklenir.
+- **Sahne yeniden kuruldu:** çalışanlar sırayla görünmek yerine masada **yan yana** oturur. Ofis bir "iş yeri sırası"na sahiptir (her yer 34 px, 17 px ileride): kurucu + 2 yer (2. seviye, 290×188) veya + 4 yer (3. seviye, 350×222); paylaşılan masa geniş masa çizimidir (`Desk_Wide`), boş alınmış masa boş görünür. Ofisler bu yüzden büyüdü; sahne kırpmadan sığacak şekilde yerleştirildi. Duvarlara yeni çerçeveler eklendi.
+- **Tekin Abi büyüdü:** 31 px'ten 46 px'e; yürüyüş yolu ve portre penceresi yenilendi (ayrıca 3. seviyede kendi sprite'ını kullanır).
+- **Ödemeler ve anlık seçim paraları ay sonunda hesaba geçer:** teslim edilen işin ücreti ve olay kartı gelir/giderleri hafta içinde kasaya yansımaz; üst çubukta "KASA · +X ay sonu" bekleyen tutar görünür. Satın almalar (masa, ekipman, kurs, maaş tazminatı) anında düşer. Eski kayıtlar (parası anında işlenmiş) olduğu gibi yüklenir.
+- **Toast'lar kısa ve görünür:** "2. hafta bitti · 1 teslim (1.500 TL ay sonunda) · olay kartı var" gibi; yüzen, renkli, daha büyük, 3,8 sn.
+- **Öneri:** teslim takvimi sıkışıkken Müşteriler sekmesi gecikebilecek müşteriye "Öncelik ver" önerir.
+- **Kayıt:** portföye `desks`, ekipmana `d3`/`d4`; eski kayıtlar göçle uyumlu (eski serbest masalar satın alınmış sayılır).
+- **Testler:** 137.

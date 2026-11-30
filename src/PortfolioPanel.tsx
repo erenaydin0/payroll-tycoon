@@ -169,7 +169,7 @@ export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfol
   switch (goal.id) {
     case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
     case 'load': return load >= 85 && load <= 100 ? 'ok' : 'fail'
-    case 'cash': return cash >= goal.target ? 'ok' : 'wait'
+    case 'cash': return cash + pf.collected + pf.eventNet >= goal.target ? 'ok' : 'wait'
     case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
     case 'noerror': return 'wait'
   }
