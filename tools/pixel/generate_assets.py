@@ -123,14 +123,15 @@ def room():
     quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['cream'], C['cream_dd'])
     quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
     quad(cv, [(0, v0, z1 - 6), (0, v1, z1 - 6), (0, v1, z1), (0, v0, z1)], C['sky_l'])
-    for (a, b, h) in ((0.95, 1.25, 12), (1.3, 1.7, 17), (1.75, 2.05, 10), (2.1, 2.55, 14)):
+    for (a, b, h) in ((0.95, 1.25, 11), (1.3, 1.7, 15), (1.75, 2.05, 9), (2.1, 2.55, 13)):
         quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
-        for wz in range(int(z0 + 3), int(z0 + h - 1), 4):
-            cv.set(*P(0, (a + b) / 2, wz), C['sky_l'])
-    cv.line(P(0, (v0 + v1) / 2, z0), P(0, (v0 + v1) / 2, z1), C['cream'])
-    cv.line(P(0, v0, (z0 + z1) / 2), P(0, v1, (z0 + z1) / 2), C['cream'])
-    for z in range(z1 - 7, z1, 2):  # blinds
-        quad(cv, [(0, v0 + .04, z), (0, v1 - .04, z), (0, v1 - .04, z + 1), (0, v0 + .04, z + 1)], C['cream_d'])
+    # a cloud and a sun glint keep the sky from looking empty
+    for (cu, cz, cw) in ((1.0, z1 - 9, 3), (1.12, z1 - 10, 5), (1.2, z1 - 11, 2)):
+        x, y = P(0, cu, cz)
+        cv.rect(x, y, cw, 1, C['white'])
+    cv.line(P(0, (v0 + v1) / 2, z0), P(0, (v0 + v1) / 2, z1), C['cream'])  # single mullion
+    quad(cv, [(0, v0 + .04, z1 - 4), (0, v1 - .04, z1 - 4), (0, v1 - .04, z1), (0, v0 + .04, z1)], C['cream_d'])  # rolled blind
+    cv.line(P(0, v0 + .04, z1 - 4), P(0, v1 - .04, z1 - 4), C['cream_dd'])
     box(cv, -0.2, 0.05, v0 - .2, v1 + .2, z0 - 5, z0 - 2, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])  # sill
 
     # door on left wall
@@ -189,44 +190,100 @@ def cabinet():
 
 # --------------------------------------------------------------------------- founder
 FOUNDER_X, FOUNDER_Y = 125, 52
+SKINS = {1: '#f0b890', 2: '#d39a70', 3: '#9a6847'}
+HAIR = {'m': ('#6b3f2a', '#8a5a3c'), 'f': ('#3d2a22', '#5e4234')}
 
 
-def founder():
+def skin_pal(skin):
+    base = hexc(SKINS[skin])
+    return {'s': base, 'd': shade(base, 0.84), 'k': shade(base, 0.93)}
+
+
+def chair():
     cv = Canvas(W, H)
     cx, top = FOUNDER_X, FOUNDER_Y
-    # chair back
     cv.poly([(cx - 12, top + 15), (cx + 12, top + 15), (cx + 12, top + 34), (cx - 12, top + 34)], C['slate'], C['ink'])
     cv.rect(cx - 11, top + 16, 22, 2, C['slate_l'])
-    # torso with sloped shoulders
+    return cv
+
+
+def torso(style):
+    cv = Canvas(W, H)
+    cx, top = FOUNDER_X, FOUNDER_Y
     cv.poly([(cx - 11, top + 28), (cx - 9, top + 23), (cx - 4, top + 21), (cx + 4, top + 21),
              (cx + 9, top + 23), (cx + 11, top + 28), (cx + 11, top + 38), (cx - 11, top + 38)], C['teal'], C['ink'])
     cv.rect(cx - 10, top + 25, 3, 12, C['teal_l'])
     cv.rect(cx + 7, top + 25, 3, 12, C['teal_d'])
     cv.line((cx - 7, top + 26), (cx - 7, top + 37), C['teal_d'])      # arm seams
     cv.line((cx + 6, top + 26), (cx + 6, top + 37), C['teal_d'])
-    cv.rect(cx - 1, top + 22, 2, 10, C['coral'])                       # tie
-    cv.rect(cx - 3, top + 21, 6, 1, C['cream'])                        # collar
-    cv.rect(cx - 2, top + 19, 4, 3, C['skin_d'])                       # neck
-    head = [
-        "...oooooooo...",
-        "..ohhhhhhhho..",
-        ".ohhhHHhhhhho.",
-        ".ohhhhhhhhhho.",
-        ".ohhssssssshho",
-        ".ohsssssssssso",
-        ".ohsseessseeso",
-        ".ohssssssssso.",
-        "..osssssppsso.",
-        "..ossssssssso.",
-        "...ossssssso..",
-        "....oooooooo..",
-    ]
-    pal = {'o': C['ink'], 'h': C['hair'], 'H': C['hair_l'], 's': C['skin'], 'e': C['ink'], 'p': C['coral_d']}
-    cv.sprite(cx - 7, top + 8, head, pal)
+    if style == 'm':
+        cv.rect(cx - 1, top + 22, 2, 10, C['coral'])                   # tie
+        cv.rect(cx - 3, top + 21, 6, 1, C['cream'])                    # collar
+    else:
+        cv.poly([(cx - 4, top + 21), (cx + 4, top + 21), (cx, top + 28)], C['cream'])   # open blouse
+        cv.rect(cx - 1, top + 27, 2, 2, C['coral'])                    # brooch
     return cv
 
 
-# --------------------------------------------------------------------------- desk (+ hands, calculator, mug)
+HEAD = {
+    'm': [
+        "...oooooooo...",
+        "..ohhhHHhhho..",
+        ".ohhhHHhhhhhho",
+        ".ohhhhhhhhhhho",
+        ".ohhsssssssdho",
+        ".ohsssssssssso",
+        ".ohssbbsssbbso",
+        ".ohsseessseeso",
+        "..oskssssskso.",
+        "..ossssspsssso",
+        "...ossssssso..",
+        "....oooooooo..",
+    ],
+    'f': [
+        "...oooooooo...",
+        "..ohhHHHhhho..",
+        ".ohhhHHhhhhhho",
+        "ohhhhhhhhhhhho",
+        "ohhhsssssssdho",
+        "ohhsssssssssho",
+        "ohhssbbsssbbho",
+        "ohhsseessseeho",
+        "ohhskssssskhho",
+        ".ohsssssppshho",
+        ".ohhsssssssho.",
+        "..ohhsssssho..",
+        "..ohhhoooohho.",
+        "...ohh....hho.",
+    ],
+}
+
+
+def head(style, skin):
+    cv = Canvas(W, H)
+    rows = HEAD[style]
+    # keep every row 14 wide so layers line up
+    rows = [r.ljust(14, '.')[:14] for r in rows]
+    pal = {'o': C['ink'], 'h': hexc(HAIR[style][0]), 'H': hexc(HAIR[style][1]), 'b': hexc(HAIR[style][0]),
+           'e': C['ink'], 'p': C['coral_d']}
+    sp = skin_pal(skin)
+    pal.update(sp)
+    cv.sprite(FOUNDER_X - 7, FOUNDER_Y + 8, rows, pal)
+    return cv
+
+
+def blink(skin):
+    """Overlay that closes the eyes (row 7 of the head sprite)."""
+    cv = Canvas(W, H)
+    sp = skin_pal(skin)
+    y = FOUNDER_Y + 8 + 7
+    for col in (5, 6, 10, 11):
+        cv.set(FOUNDER_X - 7 + col, y, sp['s'])
+        cv.set(FOUNDER_X - 7 + col, y + 1, sp['d'])
+    return cv
+
+
+# --------------------------------------------------------------------------- desk
 def desk():
     cv = Canvas(W, H)
     u0, u1, v0, v1, h = 1.0, 3.25, 1.75, 2.75, 16
@@ -244,11 +301,22 @@ def desk():
         for b in (2.24, 2.32):
             cv.set(*P(a, b, h + 2), C['cream'])
     box(cv, 2.9, 3.1, 1.95, 2.15, h, h + 4, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
-    for (hu, hv) in ((2.3, 1.95), (3.05, 1.95)):
+    return cv
+
+
+def hands(skin, frame):
+    """Two typing/writing frames. Frame b lifts the left hand and shifts the right one."""
+    cv = Canvas(W, H)
+    sp = skin_pal(skin)
+    h = 16
+    spots = {'a': [((2.3, 1.95), (0, 0)), ((3.05, 1.95), (0, 0))],
+             'b': [((2.3, 1.95), (-3, -1)), ((3.05, 1.95), (-1, 1))]}[frame]
+    for (hu, hv), (ox, oy) in spots:
         x, y = P(hu, hv, h)
-        cv.rect(x - 1, y - 1, 3, 2, C['skin'])
-        cv.rect(x - 1, y + 1, 3, 1, C['skin_d'])
-        cv.rect(x - 2, y - 3, 4, 3, C['teal'])
+        x, y = x + ox, y + oy
+        cv.rect(x - 2, y - 3, 4, 3, C['teal'])           # sleeve
+        cv.rect(x - 1, y - 1, 3, 2, sp['s'])
+        cv.rect(x - 1, y + 1, 3, 1, sp['d'])
     return cv
 
 
@@ -278,24 +346,38 @@ def main():
     layers = {
         'PT_PIX_Room_S1_v001.png': room(),
         'PT_PIX_Cabinet_Plant_v001.png': cabinet(),
-        'PT_PIX_Founder_Seated_v001.png': founder(),
+        'PT_PIX_Chair_v001.png': chair(),
         'PT_PIX_Desk_Basic_v001.png': desk(),
     }
+    for style in ('m', 'f'):
+        layers[f'PT_PIX_Torso_{style}_v001.png'] = torso(style)
+        for skin in SKINS:
+            layers[f'PT_PIX_Head_{style}{skin}_v001.png'] = head(style, skin)
+    for skin in SKINS:
+        layers[f'PT_PIX_Blink_{skin}_v001.png'] = blink(skin)
+        for frame in ('a', 'b'):
+            layers[f'PT_PIX_Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
     for i in range(1, 6):
         layers[f'PT_PIX_PaperStack_{i}_v001.png'] = papers(i)
     for name, cv in layers.items():
         cv.save(os.path.join(out, name), scale)
-    comp = Canvas(W, H)
-    for key in ('PT_PIX_Room_S1_v001.png', 'PT_PIX_Cabinet_Plant_v001.png', 'PT_PIX_Founder_Seated_v001.png',
-                'PT_PIX_Desk_Basic_v001.png', 'PT_PIX_PaperStack_3_v001.png'):
-        src = layers[key]
-        for y in range(H):
-            for x in range(W):
-                if src.px[y][x][3]:
-                    comp.px[y][x] = src.px[y][x]
+
+    def composite(style, skin, frame='a'):
+        comp = Canvas(W, H)
+        for key in ('PT_PIX_Room_S1_v001.png', 'PT_PIX_Cabinet_Plant_v001.png', 'PT_PIX_Chair_v001.png',
+                    f'PT_PIX_Torso_{style}_v001.png', f'PT_PIX_Head_{style}{skin}_v001.png',
+                    'PT_PIX_Desk_Basic_v001.png', f'PT_PIX_Hands_{skin}{frame}_v001.png', 'PT_PIX_PaperStack_3_v001.png'):
+            src = layers[key]
+            for y in range(H):
+                for x in range(W):
+                    if src.px[y][x][3]:
+                        comp.px[y][x] = src.px[y][x]
+        return comp
+
     prev = os.environ.get('PREVIEW')
     if prev:
-        comp.save(prev, 4)
+        composite('m', 1).save(prev, 4)
+        composite('f', 2, 'b').save(prev.replace('.png', '_f.png'), 4)
 
 
 if __name__ == '__main__':

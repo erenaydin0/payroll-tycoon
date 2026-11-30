@@ -2,18 +2,52 @@
   "source": {
     "method": "Procedurally drawn pixel art (tools/pixel/generate_assets.py), original work, no external assets",
     "date": "2026-11-30",
-    "style": "2:1 isometric pixel art, 240x160 native canvas, shared canvas for all layers"
+    "style": "2:1 isometric pixel art, 240x160 native canvas, shared canvas for all layers; the game crops it to 4:3 (x 20..220, y 12..162)"
   },
   "layerOrder": [
-    "PT_PIX_Room_S1_v001.png",
-    "PT_PIX_Cabinet_Plant_v001.png",
-    "PT_PIX_Founder_Seated_v001.png",
-    "PT_PIX_Desk_Basic_v001.png",
-    "PT_PIX_PaperStack_{1..5}_v001.png"
+    "Room_S1",
+    "Cabinet_Plant",
+    "Chair",
+    "(breath wrapper) Torso_{m|f} + Head_{m|f}{1..3} + Blink_{1..3}",
+    "Desk_Basic",
+    "Hands_{1..3}{a|b} (typing frames)",
+    "PaperStack_{1..5}"
   ],
   "assets": [
     {
+      "filename": "PT_PIX_Blink_1_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Blink_2_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Blink_3_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
       "filename": "PT_PIX_Cabinet_Plant_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Chair_v001.png",
       "dimensions": {
         "width": 240,
         "height": 160
@@ -29,7 +63,95 @@
       "version": "v001"
     },
     {
-      "filename": "PT_PIX_Founder_Seated_v001.png",
+      "filename": "PT_PIX_Hands_1a_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Hands_1b_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Hands_2a_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Hands_2b_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Hands_3a_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Hands_3b_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_f1_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_f2_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_f3_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_m1_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_m2_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Head_m3_v001.png",
       "dimensions": {
         "width": 240,
         "height": 160
@@ -78,6 +200,22 @@
     },
     {
       "filename": "PT_PIX_Room_S1_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Torso_f_v001.png",
+      "dimensions": {
+        "width": 240,
+        "height": 160
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_Torso_m_v001.png",
       "dimensions": {
         "width": 240,
         "height": 160

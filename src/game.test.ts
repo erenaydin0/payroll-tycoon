@@ -385,3 +385,50 @@ function startingReportSum(state: GameState): number {
   const report = state.reports[state.reports.length - 1]
   return report.startingCash + report.net
 }
+
+describe('founder profile', () => {
+  const setup = (over: Partial<Extract<GameAction, { type: 'SET_PROFILE' }>> = {}) =>
+    gameReducer(createInitialState(), {
+      type: 'SET_PROFILE',
+      companyName: 'Aydın Bordro',
+      founderName: 'Eren',
+      style: 'f',
+      skin: 2,
+      ...over,
+    })
+
+  it('stores a cleaned profile without touching money or phase', () => {
+    const base = createInitialState()
+    const state = setup({ companyName: '  Aydın \n  Bordro  ' })
+    expect(state.profile).toEqual({ companyName: 'Aydın Bordro', founderName: 'Eren', style: 'f', skin: 2 })
+    expect(state.cash).toBe(base.cash)
+    expect(state.phase).toBe('offer')
+    expect(validateGameState(state)).toEqual({ ok: true, state })
+  })
+
+  it('falls back to defaults and caps length for odd input', () => {
+    const state = setup({ companyName: '   ', founderName: 'x'.repeat(80), style: 'z' as never, skin: 9 as never })
+    expect(state.profile?.companyName).toBe('Bordro Ofisi')
+    expect(Array.from(state.profile!.founderName)).toHaveLength(18)
+    expect(state.profile?.style).toBe('m')
+    expect(state.profile?.skin).toBe(1)
+  })
+
+  it('keeps the profile across months and rejects corrupt profiles', () => {
+    let state = setup()
+    state = acceptClient(state)
+    state = chooseCorrectDocument(state)
+    state = calculateCorrectly(state)
+    state = gameReducer(state, { type: 'APPROVE_PAYROLL' })
+    state = gameReducer(state, { type: 'COLLECT_PAYMENT' })
+    state = gameReducer(state, { type: 'CLOSE_MONTH' })
+    state = gameReducer(state, { type: 'NEXT_MONTH' })
+    expect(state.profile?.companyName).toBe('Aydın Bordro')
+    const broken = { ...state, profile: { ...state.profile, skin: 7 } }
+    expect(validateGameState(broken).ok).toBe(false)
+  })
+
+  it('still accepts old saves that have no profile', () => {
+    expect(validateGameState(createInitialState()).ok).toBe(true)
+  })
+})

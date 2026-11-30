@@ -114,7 +114,25 @@ export interface MonthReport {
   endingCash: number
 }
 
+export const FOUNDER_STYLES = ['m', 'f'] as const
+export type FounderStyle = (typeof FOUNDER_STYLES)[number]
+export const FOUNDER_SKINS = [1, 2, 3] as const
+export type FounderSkin = (typeof FOUNDER_SKINS)[number]
+export const COMPANY_NAME_MAX = 24
+export const FOUNDER_NAME_MAX = 18
+export const DEFAULT_COMPANY_NAME = 'Bordro Ofisi'
+export const DEFAULT_FOUNDER_NAME = 'Kurucu'
+
+/** Player-chosen identity. Cosmetic only: it never affects money or phase rules. */
+export interface Profile {
+  companyName: string
+  founderName: string
+  style: FounderStyle
+  skin: FounderSkin
+}
+
 export interface GameState {
+  profile?: Profile
   month: number
   phase: Phase
   cash: number
@@ -127,6 +145,13 @@ export interface GameState {
 }
 
 export type GameAction =
+  | {
+      type: 'SET_PROFILE'
+      companyName: string
+      founderName: string
+      style: FounderStyle
+      skin: FounderSkin
+    }
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'CHECK_DOCUMENTS'; issueId: string }
   | { type: 'CALCULATE'; net: number }
@@ -151,6 +176,7 @@ const GAME_STATE_KEYS = [
   'feedback',
 ] as const
 
+const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
 const CLIENT_KEYS = ['id', 'name'] as const
 const INVOICE_KEYS = ['id', 'amount', 'paid'] as const
 const PAYROLL_KEYS = [
@@ -238,6 +264,15 @@ function rejectedWrongAnswer(
   return withFeedback(state, 'error', code, message)
 }
 
+/** Trim, collapse whitespace, drop control characters and cap the length. */
+export function sanitizeName(value: unknown, max: number, fallback: string): string {
+  if (typeof value !== 'string') return fallback
+  // eslint-disable-next-line no-control-regex
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
+  const cut = Array.from(cleaned).slice(0, max).join('').trim()
+  return cut.length > 0 ? cut : fallback
+}
+
 export function createInitialState(): GameState {
   return {
     month: 1,
@@ -269,6 +304,17 @@ export function createInitialState(): GameState {
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
+    case 'SET_PROFILE': {
+      const companyName = sanitizeName(action.companyName, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME)
+      const founderName = sanitizeName(action.founderName, FOUNDER_NAME_MAX, DEFAULT_FOUNDER_NAME)
+      const style: FounderStyle = FOUNDER_STYLES.includes(action.style) ? action.style : 'm'
+      const skin: FounderSkin = FOUNDER_SKINS.includes(action.skin) ? action.skin : 1
+      const next: GameState = { ...state, profile: { companyName, founderName, style, skin } }
+      return state.phase === 'offer' && state.month === 1
+        ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
+        : next
+    }
+
     case 'ACCEPT_CLIENT': {
       if (state.phase !== 'offer') {
         return rejected(
@@ -584,8 +630,33 @@ function invalid(reason: string): GameStateValidation {
  * game state, not a corrupt save.
  */
 export function validateGameState(value: unknown): GameStateValidation {
-  if (!isPlainObject(value) || !hasExactKeys(value, GAME_STATE_KEYS)) {
+  if (!isPlainObject(value)) {
     return invalid('Oyun durumu beklenen alanlara sahip değil.')
+  }
+  // `profile` is optional so saves from before the setup screen stay valid.
+  const hasProfile = Object.prototype.hasOwnProperty.call(value, 'profile')
+  const core = hasProfile
+    ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'profile'))
+    : value
+  if (!hasExactKeys(core, GAME_STATE_KEYS)) {
+    return invalid('Oyun durumu beklenen alanlara sahip değil.')
+  }
+  if (hasProfile) {
+    const profile = value.profile
+    if (
+      !isPlainObject(profile) ||
+      !hasExactKeys(profile, PROFILE_KEYS) ||
+      typeof profile.companyName !== 'string' ||
+      profile.companyName.length === 0 ||
+      Array.from(profile.companyName).length > COMPANY_NAME_MAX ||
+      typeof profile.founderName !== 'string' ||
+      profile.founderName.length === 0 ||
+      Array.from(profile.founderName).length > FOUNDER_NAME_MAX ||
+      !FOUNDER_STYLES.includes(profile.style as FounderStyle) ||
+      !FOUNDER_SKINS.includes(profile.skin as FounderSkin)
+    ) {
+      return invalid('Şirket veya kurucu bilgisi geçersiz.')
+    }
   }
   if (!isSafeInteger(value.month) || value.month < 1) {
     return invalid('Ay bilgisi geçerli bir pozitif tam sayı değil.')

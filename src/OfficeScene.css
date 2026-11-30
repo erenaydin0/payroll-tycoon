@@ -4,37 +4,110 @@
   color: #23364d;
 }
 
+/* 4:3 stage that crops the 240x160 sprite canvas to x 20..220, y 12..162. */
 .office-scene__stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   isolation: isolate;
   border-radius: 14px;
   background: #cfe0e3;
 }
 
+.office-scene__canvas {
+  position: absolute;
+  left: -10%;
+  top: -8%;
+  width: 120%;
+  height: 106.667%;
+}
+
 .office-scene__layer {
   position: absolute;
-  top: 0;
-  left: 50%;
+  inset: 0;
   z-index: 1;
   display: block;
-  width: auto;
+  width: 100%;
   height: 100%;
   max-width: none;
-  transform: translateX(-50%);
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
   user-select: none;
 }
 
+/* Wrapper for torso + head: lifts one sprite pixel (1/160 of the canvas) per breath. */
+.office-scene__breath { animation: scene-breathe 3.6s step-end infinite; }
+.office-scene__breath > .office-scene__layer { position: absolute; inset: 0; }
+.office-scene__blink { opacity: 0; animation: scene-blink 5.2s step-end infinite; }
+
+.office-scene__hands-a { animation: scene-hands-a 1.7s step-end infinite; }
+.office-scene__hands-b { opacity: 0; animation: scene-hands-b 1.7s step-end infinite; }
+
+.office-scene__stage.is-done .office-scene__hands-a { opacity: 1; animation: none; }
+.office-scene__stage.is-done .office-scene__hands-b { opacity: 0; animation: none; }
+
+@keyframes scene-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-0.625%); }
+}
+@keyframes scene-blink {
+  0%, 100% { opacity: 0; }
+  92% { opacity: 1; }
+  96% { opacity: 0; }
+}
+@keyframes scene-hands-a {
+  0% { opacity: 1; }
+  22% { opacity: 0; }
+  40% { opacity: 1; }
+  52% { opacity: 0; }
+  76% { opacity: 1; }
+}
+@keyframes scene-hands-b {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  40% { opacity: 0; }
+  52% { opacity: 1; }
+  76% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-scene__breath,
+  .office-scene__blink,
+  .office-scene__hands-a,
+  .office-scene__hands-b { animation: none !important; }
+  .office-scene__hands-a { opacity: 1; }
+  .office-scene__hands-b { opacity: 0; }
+}
+
+.office-scene__plate {
+  position: absolute;
+  z-index: 4;
+  left: 8px;
+  top: 8px;
+  max-width: 62%;
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 2px solid #1a2838;
+  border-radius: 3px;
+  background: #24364b;
+  color: #f3eee5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #1a283855;
+}
+
 .office-scene__stamp {
   position: absolute;
   z-index: 5;
   left: 30%;
-  top: 72%;
+  bottom: 10%;
   padding: .35em .6em;
   border: 2px solid #b74338;
   border-radius: 4px;
@@ -51,4 +124,3 @@
   font-size: .9rem;
   color: #52647a;
 }
-

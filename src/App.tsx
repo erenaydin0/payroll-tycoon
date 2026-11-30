@@ -4,13 +4,17 @@ import {
   CALCULATION_OPTIONS,
   CLIENT,
   DOCUMENT_ISSUES,
+  COMPANY_NAME_MAX,
   FOUNDER_MONTHLY_EXPENSE,
+  FOUNDER_NAME_MAX,
   MONTHLY_RENT,
   PAYROLL_WORKSHEET,
   PHASES,
   createInitialState,
   formatMoney,
   gameReducer,
+  type FounderSkin,
+  type FounderStyle,
   type GameState,
 } from './game'
 import {
@@ -67,6 +71,7 @@ function meaningfulKey(state: GameState): string {
     calculatedNet: state.payroll.calculatedNet,
     approved: state.payroll.approved,
     reports: state.reports,
+    profile: state.profile,
   })
 }
 
@@ -78,6 +83,7 @@ export default function App() {
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importMessage, setImportMessage] = useState('')
+  const [draft, setDraft] = useState<{ company: string; founder: string; style: FounderStyle; skin: FounderSkin }>({ company: '', founder: '', style: 'f', skin: 1 })
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -192,7 +198,10 @@ export default function App() {
     setMenuOpen(false)
   }
 
+  const onboarding = !state.profile
+  const look = state.profile ?? draft
   const primary: { label: string; run: () => void } | null =
+    onboarding ? { label: 'Ofisi aç', run: () => action({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin }) } :
     state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => action({ type: 'ACCEPT_CLIENT' }) } :
     state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => action({ type: 'APPROVE_PAYROLL' }) } :
     state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => action({ type: 'COLLECT_PAYMENT' }) } :
@@ -206,8 +215,8 @@ export default function App() {
         <h1 className="visually-hidden">Payroll Tycoon</h1>
         <div className="stat"><small>KASA</small><strong>{shortMoney(state.cash)}</strong></div>
         <div className="stat progress-box">
-          <small>{state.month}. ay · {phaseText[state.phase]}</small>
-          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressFor(state) * 100)}><span style={{ width: `${progressFor(state) * 100}%` }} /></div>
+          <small>{onboarding ? 'Kurulum' : `${state.month}. ay · ${phaseText[state.phase]}`}</small>
+          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={onboarding ? 0 : Math.round(progressFor(state) * 100)}><span style={{ width: `${onboarding ? 0 : progressFor(state) * 100}%` }} /></div>
         </div>
         <button className="menu-button" aria-label="Menü" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><span aria-hidden="true">☰</span></button>
       </header>
@@ -216,41 +225,59 @@ export default function App() {
 
       <main className="game-main">
         <section className="scene-column" aria-label="Ofis">
-          <OfficeScene progress={progressFor(state)} completed={state.phase === 'report'} month={state.month} />
+          <OfficeScene progress={progressFor(state)} completed={!onboarding && state.phase === 'report'} month={state.month} look={{ style: look.style, skin: look.skin }} companyName={state.profile?.companyName ?? (draft.company.trim() || undefined)} />
         </section>
 
         <section className="task-panel" aria-label="Görev paneli">
           <div className="task-content">
-            <span className="eyebrow">ADIM {step}/{PHASES.length} · {phaseText[state.phase].toUpperCase()}</span>
-            {state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
-            {state.phase === 'offer' && <>
+            <span className="eyebrow">{onboarding ? 'YENİ OYUN · ŞİRKETİNİ KUR' : `ADIM ${step}/${PHASES.length} · ${phaseText[state.phase].toUpperCase()}`}</span>
+            {onboarding && <>
+              <h2>Ofisini kur</h2>
+              <p>Şirketine ad ver ve kurucunu seç. Yukarıda ofisin canlı görünür.</p>
+              <form className="setup-form" onSubmit={(event) => { event.preventDefault(); primary?.run() }}>
+                <label className="field"><span>Şirket adı</span><input value={draft.company} maxLength={COMPANY_NAME_MAX} autoComplete="off" placeholder="Örn. Aydın Bordro" onChange={(event) => setDraft({ ...draft, company: event.target.value })} /></label>
+                <label className="field"><span>Kurucu adı</span><input value={draft.founder} maxLength={FOUNDER_NAME_MAX} autoComplete="off" placeholder="Adın" onChange={(event) => setDraft({ ...draft, founder: event.target.value })} /></label>
+                <fieldset className="field"><legend>Kurucu</legend>
+                  <div className="segmented" role="radiogroup" aria-label="Kurucu">
+                    {([['f', 'Kadın'], ['m', 'Erkek']] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={draft.style === value} onClick={() => setDraft({ ...draft, style: value })}>{label}</button>)}
+                  </div>
+                </fieldset>
+                <fieldset className="field"><legend>Ten rengi</legend>
+                  <div className="swatches" role="radiogroup" aria-label="Ten rengi">
+                    {([[1, '#f0b890', 'Açık'], [2, '#d39a70', 'Orta'], [3, '#9a6847', 'Koyu']] as const).map(([value, color, label]) => <button key={value} type="button" role="radio" aria-checked={draft.skin === value} aria-label={`${label} ten`} onClick={() => setDraft({ ...draft, skin: value })}><span style={{ background: color }} /></button>)}
+                  </div>
+                </fieldset>
+              </form>
+            </>}
+            {!onboarding && state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
+            {!onboarding && state.phase === 'offer' && <>
               <h2>Mavi Fırın ile çalışmaya başla</h2>
               <p>Bu ay bir çalışanın bordrosu hazırlanacak. Teslim sonrası fatura tahsil edilir.</p>
               <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{CLIENT.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
             </>}
-            {state.phase === 'documents' && <>
+            {!onboarding && state.phase === 'documents' && <>
               <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>
               <div className="document-sheet"><strong>TESLİM FORMU</strong><span>Çalışan: {state.payroll.employeeName}</span><span>Ücret dönemi: {state.month}. ay</span><span className="signature-line">Çalışan imzası: <b>________________</b></span></div>
               <div className="choice-list">{DOCUMENT_ISSUES.map((issue) => <button key={issue.id} className="choice-button" onClick={() => action({ type: 'CHECK_DOCUMENTS', issueId: issue.id })}><span>{issue.label}</span><small>{issue.detail}</small></button>)}</div>
             </>}
-            {state.phase === 'calculation' && <>
+            {!onboarding && state.phase === 'calculation' && <>
               <h2>Net tutarı hesapla</h2><p>Fiş müşterinin çalışanına aittir; kasandan düşülmez.</p>
               <div className="worksheet"><div><span>Temel ücret</span><b>{shortMoney(PAYROLL_WORKSHEET.basePay)}</b></div><div><span>Ek ödeme</span><b>+ {shortMoney(PAYROLL_WORKSHEET.bonus)}</b></div><div><span>Kesinti</span><b>− {shortMoney(PAYROLL_WORKSHEET.deductions)}</b></div><div className="worksheet-total"><span>Net ücret hangisi?</span></div></div>
               <div className="amount-choices">{CALCULATION_OPTIONS.map((amount) => <button key={amount} className="choice-button amount-choice" onClick={() => action({ type: 'CALCULATE', net: amount })}>{shortMoney(amount)}</button>)}</div>
             </>}
-            {state.phase === 'approval' && <>
+            {!onboarding && state.phase === 'approval' && <>
               <h2>Teslim öncesi son kontrol</h2><p>Hesap fişi doğrulandı, eksik imza tamamlandı.</p>
               <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
             </>}
-            {state.phase === 'collection' && !state.invoice.paid && <>
+            {!onboarding && state.phase === 'collection' && !state.invoice.paid && <>
               <h2>Teslim tamamlandı</h2><p>{CLIENT.name} bordroyu aldı. Faturayı tahsil et.</p>
               <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
             </>}
-            {state.phase === 'collection' && state.invoice.paid && <>
+            {!onboarding && state.phase === 'collection' && state.invoice.paid && <>
               <h2>Ödeme tahsil edildi</h2><p>Şimdi bu ayın kira ve kurucu giderlerini kapat.</p>
               <div className="invoice-card paid"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>✓ Tahsil edildi · Kasa {formatMoney(state.cash)}</small></div>
             </>}
-            {state.phase === 'report' && <>
+            {!onboarding && state.phase === 'report' && <>
               <h2>{state.month}. ay tamamlandı</h2><p>Ofis giderleri bir kez düşüldü.</p>
               <ReportCard state={state} />
             </>}
@@ -277,7 +304,7 @@ export default function App() {
           </select>
           {importMessage && <p role="status">{importMessage}</p>}
         </section>
-        <p className="sheet-foot">Payroll Tycoon · Tek kurucu, tek müşteri</p>
+        <p className="sheet-foot">{state.profile ? `${state.profile.companyName} · ${state.profile.founderName}` : 'Payroll Tycoon'}</p>
       </Sheet>}
     </div>
   )

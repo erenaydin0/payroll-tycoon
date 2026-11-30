@@ -19,3 +19,10 @@ python3 tools/pixel/generate_assets.py public/assets
 
 ## Sonraki
 Çalışan, Tekin Abi, S2 odası ve ikonlar aynı betiğe eklenir. Karakter animasyonu için çok kareli sprite sayfası gerekir.
+
+## Cila ve animasyon (30 Kasım 2026)
+
+- Sahne 4:3'e kırpıldı (tuval x 20..220, y 12..162) ve dikeyde ekran genişliğini doldurur.
+- Kurucu katmanlara ayrıldı: sandalye, gövde (`m`/`f`), kafa (`m`/`f` × 3 ten), göz kırpma, eller (3 ten × a/b kare). Pencere sadeleştirildi (tek ara çıta, sarılı perde, bulut).
+- Animasyonlar yalnızca CSS: nefes (3,6 sn, 1 piksel), göz kırpma (5,2 sn), yazma (eller a/b, 1,7 sn). Ay raporu ekranında eller durur. `prefers-reduced-motion` ile hepsi kapanır.
+- Kurulum ekranı: şirket adı, kurucu adı, kadın/erkek, ten rengi. `GameState.profile` isteğe bağlıdır; eski kayıtlar geçerli kalır ve ilk açılışta kurulumu görür.
