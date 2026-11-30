@@ -1,0 +1,49 @@
+# Payroll Tycoon uygulama ve kontrol kaydı
+
+Tarih: 30 Kasım 2026. Yönetici uygulama kodu yazmaz; aşağıdaki kaynak değişiklikleri uygulayıcı modellere atanmıştır.
+
+## PT P0 01 MiMo proje iskeleti
+
+MiMo, React/TypeScript/Vite iskeletini, başlangıç ekranını ve CSS yön davranışını oluşturdu. Yönetici kaynakları inceledi, `npm run typecheck` ve `npm run build` komutlarını ayrıca çalıştırdı; ikisi de başarılı. Yerel Vite adresi HTTP 200 döndürdü. Git başlangıç doküman kaydı `e0d89d9`, iskelet ve sprite kaydı `7b024a4`.
+
+Tarayıcı boyutu kontrolü: 390×844'te yataya çevirme ekranı, 844×390'da oyun çerçevesi görüldü. Bunlar gerçek iPhone/Android cihaz testi değildir. Bu kontrol anında ekran statikti, oyun döngüsü henüz bağlanmamıştı.
+
+## Görsel üretim
+
+Yönetici yerleşik ImageGen ile beş PNG üretti ve RGBA/alfa kontrollerini yaptı. İstemler, dosyalar ve P0 bileşik sprite sadeleştirmeleri `ART_ASSETS_v0.1.md` içinde kayıtlıdır. Uygulama entegrasyonunu, MiMo oturumu durdurulduktan sonra Luna tamamladı.
+
+## PT P0 02 DeepSeek oyun ve kayıt modülleri
+
+DeepSeek saf TypeScript oyun kuralları, yerel kayıt/kurtarma, JSON içe/dışa aktarma ve 26 test oluşturdu. Yönetici kapalı ay doğrulamasındaki ay başı/ay sonu kasa karşılaştırmasını incelemede yakaladı ve DeepSeek'e regresyon testiyle düzelttirdi. Yönetici `npm test`, `npm run typecheck` ve `npm run build` çalıştırdı; 26 test ve iki kontrol geçti. Kaynak kaydı `252ccd8`.
+
+Luna ikinci görüş olarak bozuk sürüm alanlarının yüklemede reddedildiği halde kaydetmede üzerine yazılabildiğini bildirdi. Bu dar düzeltme ve üç ek test PT-P0-04-REVIEW göreviyle DeepSeek'e verildi ve tamamlandı. Yönetici 29 testi, TypeScript kontrolünü ve derlemeyi ayrıca doğruladı. Kaynak kaydı `1acf0bf`.
+
+## PT P0 03A Luna ofis bileşeni
+
+MiMo bu görevde kapsam dışı geçici raster işleme aracı hazırlamaya yöneldiği için yönetici oturumu durdurdu. Kullanıcının yetkilendirdiği Luna görevi devralıp yalnızca OfficeScene.tsx, OfficeScene.css ve asset manifest dosyalarını oluşturdu. Orijinal PNG'ler değiştirilmedi. Root bu kaynakların yazarı değildir.
+
+## PT P0 03B Luna oynanabilir arayüz
+
+MiMo'nun yeni entegrasyon oturumu dosya değişikliği üretmeden uzayan planlama aşamasında kaldı. Yönetici oturumun durduğunu doğruladı ve aynı dosyaları Luna'ya devretti. Luna, oyun reducer'ını kullanan App arayüzünü, mobil CSS düzenini, kayıt menüsünü ve README'yi yazdı. Yönetici uygulama kodu yazmadı.
+
+Yönetici incelemesinde kurtarma ekranındaki dosya seçicinin bağlı olmaması, geçerli yedeğin bozuk kayıt üzerine yüklenememesi ve kurtarma uyarısının ölümcül hata gibi sunulması bulundu; Luna'ya düzelttirildi. Son incelemede yedek değişiminin önce bellekte hazırlanıp tek localStorage yazımıyla yapılması, içe aktarma hatasının kurtarma ekranında görünmesi ve iki farklı tahsilat noktasının etiketlerinin ayrılması istendi ve Luna tamamladı. Dosya seçici gizli ve klavye sırasının dışında tutuldu.
+
+## Tarayıcı kabul kontrolü
+
+Yönetici yerel tarayıcıda şu akışı gerçekten tamamladı: müşteri kabulü → yanlış evrak seçimi ve düzeltme → yanlış hesap seçimi ve düzeltme → bordro onayı → fatura tahsilatı → ay kapanışı → sonraki ay. Başlangıç kasa 5.000, hizmet geliri 1.500, kira 350, kurucu gideri 450, dönem sonucu 700 ve kapanış kasa 5.700 oyun birimi olarak görüldü.
+
+Onay aşamasında sayfa yenilendi ve aynı aşamadan devam etti. Son üç kurtarma noktasından tahsil edilmiş fatura durumuna dönüldü; kasa 6.500, sonraki kapanışta 5.700 ve ikinci aya geçildiğinde yine 5.700 olarak görüldü. Yenileme veya kurtarma çift gelir üretmedi. Konsolda hata/uyarı görülmedi.
+
+844×390 ve 667×375 yatay boyutlarında görev paneli içinde kaydırma, 390×844 dikey boyutunda çevirme uyarısı kontrol edildi. 844×390'da ölçülen düğmeler 44–48 CSS px yüksekliğindeydi. Küçük yatay düzende bulunan sayfa yüksekliği taşmasını Luna düzeltti. Son ölçümde 844×390 ve 667×375 için belgenin genişlik/yüksekliği tam görünüm boyutuna eşitti; sayfa taşması yoktu ve görev paneli içeride kaydırılabiliyordu. Fiziksel telefon, çentik, dokunma ve 30 FPS hedefi doğrulanmadı.
+
+İlk JSON indirme olayı bekleyişinde tarayıcı otomasyonu yanıt vermedi. Bağlantı yenilenip olay ve tıklama birlikte başlatılınca dosya aktarımı çalıştı. Yönetici 2. ay kaydını gerçek dosya olarak indirdi, uygulamanın dosya seçicisiyle tekrar yükledi ve yenileme sonrasında 2. ay, 5.700 kasa ve aynı üç kurtarma noktasını gördü. Oyun yedeği olmayan bir JSON seçildiğinde “Kayıt sürümü eksik. Kayıt yüklenmedi.” mesajı gösterildi ve mevcut oyun değişmedi. Bozuk/uyumsuz yerel kayıt ve yazma hataları modül testleriyle doğrulandı; bu durumları tarayıcı deposuna elle enjekte ederek test etmedik.
+
+## Sınırlar
+
+İlk oynanabilir P0; tek kurucu, tek müşteri ve rehberli ay döngüsü. Sonraki ay aynı örnek dosyayı yeni kimliklerle başlatır. Gerçek zamanlı iş yükü, büyüme, yürüme, PWA kurulumu ve mağaza paketi bu teslimde yoktur. 4–7 dakika ilk ay süresi henüz kullanıcı oyun testiyle ölçülmedi.
+
+Luna, kullanıcı tarafından yetkilendirilen yedek uygulayıcı olarak sahne ve ekran entegrasyonunu tamamlamış ve bağımsız kayıt incelemesi yapmıştır. DeepSeek oyun/kayıt modüllerini ve testlerini, MiMo ilk proje iskeletini yazmıştır. Yönetici kapsam, görevler, görseller, inceleme, test ve yerel sürüm kayıtlarını yönetmiştir.
+
+## Son bağımsız kontroller
+
+Son kaynak değişikliklerinden sonra yönetici `npm test` (2 dosya, 29 test), `npm run typecheck`, `npm run build` ve `git diff --check` çalıştırdı; hepsi başarılı. Üç kaynak belgenin Downloads kopyalarıyla SHA-256 eşitliği tekrar kontrol edildi; değişmediler. Uygulama yalnızca yerelde çalıştırıldı, uzaktaki depoya veya yayına gönderilmedi.

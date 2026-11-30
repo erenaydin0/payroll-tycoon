@@ -1,0 +1,518 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Europe/Istanbul",
+  "opencode_version": "2.4.2",
+  "authenticated_integrations": false,
+  "inventory": [
+    {
+      "id": "opencode/big-pickle",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 200000,
+        "input": 160000,
+        "output": 32000
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/deepseek-v4.1-flash-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 200000,
+        "output": 32000
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/seaglass-alpha-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/tidepool-alpha-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/hy4-flash-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 1048576,
+        "input": 983040,
+        "output": 65536
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/iceman-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "context": 262144,
+        "output": 131072
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/flint-40b-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 262144,
+        "output": 65536
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/nemotron-3.5-super-vl-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 1048576,
+        "input": 1048576,
+        "output": 131072
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/beam-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 1048576,
+        "output": 131072
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/mimo-v2.6-flash-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 200000,
+        "output": 32000
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "opencode/nemotron-3.5-lightning-free",
+      "capabilities": {
+        "tools": true,
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ],
+        "temperature": true
+      },
+      "limits": {
+        "context": 262144,
+        "output": 262144
+      },
+      "reported_cost": [
+        {
+          "input": 0,
+          "output": 0,
+          "cache": {
+            "read": 0,
+            "write": 0
+          }
+        }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "route": "stateless_text_generation",
+      "client_seconds": 0.23,
+      "error": {
+        "_tag": "ProviderRequestError",
+        "reason": "rate_limit",
+        "status": 429,
+        "message": "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go"
+      }
+    },
+    {
+      "model": "opencode/mimo-v2.6-flash-free",
+      "route": "stateless_text_generation",
+      "client_seconds": 0.08,
+      "error": {
+        "_tag": "ModelNotFoundError",
+        "message": "Model not found: opencode/mimo-v2.6-flash-free",
+        "modelID": "mimo-v2.6-flash-free"
+      }
+    },
+    {
+      "model": "opencode/big-pickle",
+      "route": "stateless_text_generation",
+      "client_seconds": 0.24,
+      "error": {
+        "_tag": "ProviderRequestError",
+        "reason": "rate_limit",
+        "status": 429,
+        "message": "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go"
+      }
+    },
+    {
+      "model": "opencode/beam-free",
+      "route": "stateless_text_generation",
+      "client_seconds": 0.3,
+      "error": {
+        "_tag": "ProviderRequestError",
+        "reason": "rate_limit",
+        "status": 429,
+        "message": "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go"
+      }
+    },
+    {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "route": "opencode_run_isolated_temp_directory",
+      "status": "client_timeout_45s",
+      "client_seconds": 45.01
+    },
+    {
+      "model": "opencode/mimo-v2.6-flash-free",
+      "route": "opencode_run_isolated_temp_directory",
+      "status": "client_timeout_45s",
+      "client_seconds": 45.01
+    }
+  ],
+  "quality_comparison_completed": true,
+  "project_implementation_started": false,
+  "quality_comparison_scope": "Two native CLI responses on one synthetic finance function and three UI decisions; not a full repository or universal benchmark.",
+  "native_session_outcomes": [
+    {
+      "model": "opencode/mimo-v2.6-flash-free",
+      "session": "ses_dd31fd73fffeCGr6d1LKwiOSqQ",
+      "outcome": "succeeded",
+      "model_output_seconds": 73.24,
+      "tool_calls": 0,
+      "interrupt_check": false
+    },
+    {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "session": "ses_dd31ff257ffe4vqmY0QCKZfiD0",
+      "outcome": "succeeded",
+      "model_output_seconds": 235.19,
+      "tool_calls": 0,
+      "interrupt_check": false
+    }
+  ],
+  "checks": [
+    {
+      "model": "mimo",
+      "jsonValid": true,
+      "uiDecisions": 3,
+      "checks": [
+        {
+          "name": "example_cash_1700",
+          "passed": true
+        },
+        {
+          "name": "paid_flag_and_single_closed_month",
+          "passed": true
+        },
+        {
+          "name": "repeat_is_idempotent",
+          "passed": true
+        },
+        {
+          "name": "already_paid_not_paid_twice",
+          "passed": true
+        },
+        {
+          "name": "unapproved_rejected",
+          "passed": true
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": true
+        },
+        {
+          "name": "negative_amount_rejected",
+          "passed": true
+        },
+        {
+          "name": "fractional_cost_rejected",
+          "passed": true
+        },
+        {
+          "name": "unsafe_cash_rejected",
+          "passed": true
+        },
+        {
+          "name": "loss_allowed",
+          "passed": true
+        },
+        {
+          "name": "unsafe_result_rejected",
+          "passed": true
+        },
+        {
+          "name": "month_unchanged",
+          "passed": true
+        },
+        {
+          "name": "closed_loss_remains_idempotent",
+          "passed": false,
+          "message": "cash must be a nonnegative safe integer"
+        }
+      ],
+      "rawJavaScriptValid": true,
+      "passed": 12,
+      "total": 13
+    },
+    {
+      "model": "deepseek",
+      "jsonValid": true,
+      "uiDecisions": 3,
+      "checks": [
+        {
+          "name": "example_cash_1700",
+          "passed": true
+        },
+        {
+          "name": "paid_flag_and_single_closed_month",
+          "passed": true
+        },
+        {
+          "name": "repeat_is_idempotent",
+          "passed": true
+        },
+        {
+          "name": "already_paid_not_paid_twice",
+          "passed": true
+        },
+        {
+          "name": "unapproved_rejected",
+          "passed": true
+        },
+        {
+          "name": "no_input_mutation",
+          "passed": true
+        },
+        {
+          "name": "negative_amount_rejected",
+          "passed": true
+        },
+        {
+          "name": "fractional_cost_rejected",
+          "passed": true
+        },
+        {
+          "name": "unsafe_cash_rejected",
+          "passed": true
+        },
+        {
+          "name": "loss_allowed",
+          "passed": true
+        },
+        {
+          "name": "unsafe_result_rejected",
+          "passed": true
+        },
+        {
+          "name": "month_unchanged",
+          "passed": true
+        },
+        {
+          "name": "closed_loss_remains_idempotent",
+          "passed": true
+        }
+      ],
+      "rawJavaScriptValid": true,
+      "passed": 13,
+      "total": 13
+    }
+  ]
+}
