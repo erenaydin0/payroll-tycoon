@@ -17,8 +17,8 @@ export const PHASES = [
 export type Phase = (typeof PHASES)[number]
 
 export const CURRENCY = {
-  code: 'OYB',
-  name: 'oyun birimi',
+  code: 'TRY',
+  name: 'TL',
   minorUnitsPerMajor: 100,
 } as const
 
@@ -352,7 +352,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         'success',
         'CALCULATION_CORRECT',
-        'Net 2.850,00 oyun birimi doğru. Teslim onayına geç.',
+        'Net 2.850,00 TL doğru. Teslim onayına geç.',
       )
     }
 
@@ -825,7 +825,7 @@ export function validateGameState(value: unknown): GameStateValidation {
 }
 
 /**
- * Small display helper. 570000 -> "5.700,00 oyun birimi".
+ * Small display helper. 570000 -> "5.700,00 TL".
  */
 export function formatMoney(minorUnits: number): string {
   if (!Number.isSafeInteger(minorUnits)) {

@@ -7,6 +7,7 @@ import {
   FOUNDER_MONTHLY_EXPENSE,
   MONTHLY_RENT,
   PAYROLL_WORKSHEET,
+  PHASES,
   createInitialState,
   formatMoney,
   gameReducer,
@@ -21,7 +22,6 @@ import {
   type SaveStorage,
 } from './save'
 
-type Area = 'musteri' | 'bordro' | 'finans'
 type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
 function bootGame(): BootState {
@@ -74,10 +74,9 @@ export default function App() {
   const [boot] = useState(bootGame)
   const [state, dispatch] = useReducer(appReducer, boot.state)
   const [restorePoints, setRestorePoints] = useState(boot.restorePoints)
-  const [activeArea, setActiveArea] = useState<Area>('musteri')
   const [saveMessage, setSaveMessage] = useState(boot.issue ?? 'Oyun hazır.')
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
-  const [saveOpen, setSaveOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [importMessage, setImportMessage] = useState('')
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -106,15 +105,7 @@ export default function App() {
     }
   }, [state, boot.fresh])
 
-  useEffect(() => {
-    if (state.phase === 'offer') setActiveArea('musteri')
-    else if (state.phase === 'documents' || state.phase === 'calculation' || state.phase === 'approval') setActiveArea('bordro')
-    else setActiveArea('finans')
-  }, [state.phase])
-
   const action = (value: Parameters<typeof gameReducer>[1]) => dispatch(value)
-  const taskArea: Area = state.phase === 'offer' ? 'musteri' :
-    ['documents', 'calculation', 'approval'].includes(state.phase) ? 'bordro' : 'finans'
   const phaseText: Record<GameState['phase'], string> = {
     offer: 'Sözleşme', documents: 'Evrak kontrolü', calculation: 'Hesap fişi',
     approval: 'Son kontrol', collection: 'Tahsilat', report: 'Ay raporu',
@@ -184,7 +175,7 @@ export default function App() {
       setRecoveryRequired(false)
       lastSavedKey.current = meaningfulKey(result.state)
       dispatch({ type: 'LOAD_STATE', state: result.state })
-      setSaveOpen(false)
+      setMenuOpen(false)
     } catch {
       setImportMessage('Yedek yüklenemedi. Mevcut kayıt korundu; dosyayı ve depolama alanını kontrol et.')
     }
@@ -198,97 +189,119 @@ export default function App() {
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
     dispatch({ type: 'LOAD_STATE', state: stateToRestore })
-    setSaveOpen(false)
+    setMenuOpen(false)
   }
 
+  const primary: { label: string; run: () => void } | null =
+    state.phase === 'offer' ? { label: 'Müşteriyi kabul et', run: () => action({ type: 'ACCEPT_CLIENT' }) } :
+    state.phase === 'approval' ? { label: 'Bordroyu onayla', run: () => action({ type: 'APPROVE_PAYROLL' }) } :
+    state.phase === 'collection' && !state.invoice.paid ? { label: 'Ödemeyi tahsil et', run: () => action({ type: 'COLLECT_PAYMENT' }) } :
+    state.phase === 'collection' ? { label: 'Ayı kapat', run: () => action({ type: 'CLOSE_MONTH' }) } :
+    state.phase === 'report' ? { label: 'Sonraki aya geç', run: () => action({ type: 'NEXT_MONTH' }) } : null
+  const step = PHASES.indexOf(state.phase) + 1
+
   return (
-    <>
-      <div className="game-frame">
-        <header className="topbar">
-          <div className="brand-block"><h1 className="brand">Payroll Tycoon</h1><span>Tek kurucu · tek müşteri</span></div>
-          <div className="top-metrics">
-            <div><small>KASA</small><strong>{formatMoney(state.cash)}</strong></div>
-            <div><small>DÖNEM</small><strong>{state.month}. ay</strong></div>
-            <div className="progress-box"><small>{phaseText[state.phase]}</small><div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressFor(state) * 100)}><span style={{ width: `${progressFor(state) * 100}%` }} /></div></div>
-          </div>
-          <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
-          <div className="save-menu-wrap">
-            <button className="quiet-button" aria-expanded={saveOpen} onClick={() => setSaveOpen(!saveOpen)}>Kayıt ▾</button>
-            {saveOpen && <div className="save-menu">
-              <button onClick={downloadBackup}>JSON yedeği indir</button>
-              <button onClick={() => fileInput.current?.click()}>JSON yedeği yükle</button>
-              <label htmlFor="restore-point">Kurtarma noktası</label>
-              <select id="restore-point" defaultValue="" onChange={(event) => { const selected = restorePoints[Number(event.target.value)]; if (selected) restore(selected) }}>
-                <option value="">Bir kayıt seç…</option>
-                {restorePoints.map((point, index) => <option value={index} key={`${point.month}-${point.phase}-${index}`}>{point.month}. ay · {phaseText[point.phase]}{point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}</option>)}
-              </select>
-              {importMessage && <p role="status">{importMessage}</p>}
-            </div>}
-          </div>
-        </header>
+    <div className="game-frame">
+      <header className="topbar">
+        <h1 className="visually-hidden">Payroll Tycoon</h1>
+        <div className="stat"><small>KASA</small><strong>{shortMoney(state.cash)}</strong></div>
+        <div className="stat progress-box">
+          <small>{state.month}. ay · {phaseText[state.phase]}</small>
+          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressFor(state) * 100)}><span style={{ width: `${progressFor(state) * 100}%` }} /></div>
+        </div>
+        <button className="menu-button" aria-label="Menü" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}><span aria-hidden="true">☰</span></button>
+      </header>
 
-        <main className="game-main">
-          <section className="scene-column" aria-label="Ofis ve dönem özeti">
-            <OfficeScene progress={progressFor(state)} completed={state.phase === 'report'} month={state.month} />
-            <div className="scene-summary"><span><i className="status-dot" />{CLIENT.name} dosyası</span><span>{state.invoice.paid ? 'Fatura tahsil edildi' : 'Tek fatura · ' + formatMoney(state.invoice.amount)}</span></div>
-            <p className="save-status" role="status">{saveMessage}</p>
-          </section>
+      <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
 
-          <section className="task-panel" aria-label="Görev paneli">
-            <div className="panel-heading"><div><span className="eyebrow">BU AYIN GÖREVİ</span><h2>{phaseText[state.phase]}</h2></div><span className="month-chip">{state.month}. AY</span></div>
-            <nav className="area-tabs" aria-label="Bölümler">
-              {([{ id: 'musteri', title: 'Müşteri' }, { id: 'bordro', title: 'Bordro' }, { id: 'finans', title: 'Finans' }] as const).map((area) => <button key={area.id} className={activeArea === area.id ? 'area-tab active' : 'area-tab'} aria-current={activeArea === area.id ? 'page' : undefined} onClick={() => setActiveArea(area.id)}>{area.title}</button>)}
-            </nav>
-            <div className="task-content">
-              {activeArea !== taskArea ? <InactiveArea area={activeArea} state={state} /> : <>
-                {state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
-                {state.phase === 'offer' && <>
-                  <h3>Mavi Fırın ile çalışmaya başla</h3>
-                  <p>Bu ay bir çalışanın bordrosu hazırlanacak. Dosyayı teslim ettiğinde müşterinin faturası tahsil edilebilir.</p>
-                  <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{CLIENT.name}</strong></div><div><span>AYLIK HİZMET BEDELİ</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro dosyası</strong></div></div>
-                  <button className="primary-button" onClick={() => action({ type: 'ACCEPT_CLIENT' })}>Müşteriyi kabul et</button>
-                </>}
-                {state.phase === 'documents' && <>
-                  <h3>Dosyadaki eksikliği bul</h3><p>İşe giriş ve teslim evraklarını kontrol et. Dikkat: bu örnekte bir imza alanı boş bırakılmış.</p>
-                  <div className="document-sheet"><strong>TESLİM FORMU</strong><span>Çalışan: {state.payroll.employeeName}</span><span>Ücret dönemi: {state.month}. ay</span><span className="signature-line">Çalışan imzası: <b>________________</b></span><small>Dosya kontrol listesi · 3 alan</small></div>
-                  <div className="choice-list">{DOCUMENT_ISSUES.map((issue) => <button key={issue.id} className="choice-button" onClick={() => action({ type: 'CHECK_DOCUMENTS', issueId: issue.id })}><span>{issue.label}</span><small>{issue.detail}</small></button>)}</div>
-                </>}
-                {state.phase === 'calculation' && <>
-                  <h3>Net tutarı hesapla</h3><p>Bu fiş müşterinin çalışanına aittir; şirketinin kasasından ayrıca düşülmez.</p>
-                  <div className="worksheet"><div><span>Temel ücret</span><b>{formatMoney(PAYROLL_WORKSHEET.basePay)}</b></div><div><span>Ek ödeme</span><b>+ {formatMoney(PAYROLL_WORKSHEET.bonus)}</b></div><div><span>Kesinti</span><b>− {formatMoney(PAYROLL_WORKSHEET.deductions)}</b></div><div className="worksheet-total"><span>Net ücret hangisi?</span></div></div>
-                  <div className="amount-choices">{CALCULATION_OPTIONS.map((amount) => <button key={amount} className="choice-button amount-choice" onClick={() => action({ type: 'CALCULATE', net: amount })}>{formatMoney(amount)}</button>)}</div>
-                </>}
-                {state.phase === 'approval' && <>
-                  <h3>Teslim öncesi son kontrol</h3><p>Hesap fişi doğrulandı, eksik imza tamamlandı. Bordroyu müşteriye teslim edebilirsin.</p>
-                  <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
-                  <button className="primary-button" onClick={() => action({ type: 'APPROVE_PAYROLL' })}>Bordroyu onayla</button>
-                </>}
-                {state.phase === 'collection' && !state.invoice.paid && <>
-                  <h3>Teslim tamamlandı</h3><p>{CLIENT.name} bordroyu aldı. Hizmet faturasını tahsil ederek ay sonu hesabına geç.</p>
-                  <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
-                  <button className="primary-button" onClick={() => action({ type: 'COLLECT_PAYMENT' })}>Ödemeyi tahsil et</button>
-                </>}
-                {state.phase === 'collection' && state.invoice.paid && <>
-                  <h3>Ödeme tahsil edildi</h3><p>Müşteri ödemesi kasaya eklendi. Bu ayın kira ve kurucu giderlerini kapat.</p>
-                  <div className="invoice-card paid"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>✓ Tahsil edildi · Kasa {formatMoney(state.cash)}</small></div>
-                  <button className="primary-button" onClick={() => action({ type: 'CLOSE_MONTH' })}>Ayı kapat</button>
-                </>}
-                {state.phase === 'report' && <>
-                  <h3>{state.month}. ay tamamlandı</h3><p>Ofis giderleri bir kez düşüldü. Dönem raporunu incele.</p>
-                  <ReportCard state={state} />
-                  <button className="primary-button" onClick={() => action({ type: 'NEXT_MONTH' })}>Sonraki aya geç</button>
-                </>}
-              </>}
-            </div>
-            {recoveryRequired && <div className="recovery-callout" role="alert"><strong>Kayıt yüklenemedi</strong><p>Eski veriler korunuyor. Yedeğini yükleyebilir veya açıkça yeni oyun başlatabilirsin.</p>{importMessage && <p className="import-error" role="status">{importMessage}</p>}<button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button><button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button></div>}
-          </section>
-        </main>
-      </div>
-    </>
+      <main className="game-main">
+        <section className="scene-column" aria-label="Ofis">
+          <OfficeScene progress={progressFor(state)} completed={state.phase === 'report'} month={state.month} />
+        </section>
+
+        <section className="task-panel" aria-label="Görev paneli">
+          <div className="task-content">
+            <span className="eyebrow">ADIM {step}/{PHASES.length} · {phaseText[state.phase].toUpperCase()}</span>
+            {state.feedback && <p className={`feedback feedback-${state.feedback.kind}`} role="status">{state.feedback.message}</p>}
+            {state.phase === 'offer' && <>
+              <h2>Mavi Fırın ile çalışmaya başla</h2>
+              <p>Bu ay bir çalışanın bordrosu hazırlanacak. Teslim sonrası fatura tahsil edilir.</p>
+              <div className="contract-card"><div><span>MÜŞTERİ</span><strong>{CLIENT.name}</strong></div><div><span>AYLIK BEDEL</span><strong>{formatMoney(state.invoice.amount)}</strong></div><div><span>TESLİM</span><strong>Ay sonu · 1 bordro</strong></div></div>
+            </>}
+            {state.phase === 'documents' && <>
+              <h2>Dosyadaki eksikliği bul</h2><p>Bu örnekte bir alan boş bırakılmış.</p>
+              <div className="document-sheet"><strong>TESLİM FORMU</strong><span>Çalışan: {state.payroll.employeeName}</span><span>Ücret dönemi: {state.month}. ay</span><span className="signature-line">Çalışan imzası: <b>________________</b></span></div>
+              <div className="choice-list">{DOCUMENT_ISSUES.map((issue) => <button key={issue.id} className="choice-button" onClick={() => action({ type: 'CHECK_DOCUMENTS', issueId: issue.id })}><span>{issue.label}</span><small>{issue.detail}</small></button>)}</div>
+            </>}
+            {state.phase === 'calculation' && <>
+              <h2>Net tutarı hesapla</h2><p>Fiş müşterinin çalışanına aittir; kasandan düşülmez.</p>
+              <div className="worksheet"><div><span>Temel ücret</span><b>{shortMoney(PAYROLL_WORKSHEET.basePay)}</b></div><div><span>Ek ödeme</span><b>+ {shortMoney(PAYROLL_WORKSHEET.bonus)}</b></div><div><span>Kesinti</span><b>− {shortMoney(PAYROLL_WORKSHEET.deductions)}</b></div><div className="worksheet-total"><span>Net ücret hangisi?</span></div></div>
+              <div className="amount-choices">{CALCULATION_OPTIONS.map((amount) => <button key={amount} className="choice-button amount-choice" onClick={() => action({ type: 'CALCULATE', net: amount })}>{shortMoney(amount)}</button>)}</div>
+            </>}
+            {state.phase === 'approval' && <>
+              <h2>Teslim öncesi son kontrol</h2><p>Hesap fişi doğrulandı, eksik imza tamamlandı.</p>
+              <div className="approval-card"><strong>{state.payroll.employeeName}</strong><span>Net ücret: {formatMoney(state.payroll.calculatedNet ?? PAYROLL_WORKSHEET.net)}</span><span>Evrak: İmza tamamlandı</span></div>
+            </>}
+            {state.phase === 'collection' && !state.invoice.paid && <>
+              <h2>Teslim tamamlandı</h2><p>{CLIENT.name} bordroyu aldı. Faturayı tahsil et.</p>
+              <div className="invoice-card"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>Durum: Ödeme bekleniyor</small></div>
+            </>}
+            {state.phase === 'collection' && state.invoice.paid && <>
+              <h2>Ödeme tahsil edildi</h2><p>Şimdi bu ayın kira ve kurucu giderlerini kapat.</p>
+              <div className="invoice-card paid"><span>FATURA · {state.invoice.id}</span><strong>{formatMoney(state.invoice.amount)}</strong><small>✓ Tahsil edildi · Kasa {formatMoney(state.cash)}</small></div>
+            </>}
+            {state.phase === 'report' && <>
+              <h2>{state.month}. ay tamamlandı</h2><p>Ofis giderleri bir kez düşüldü.</p>
+              <ReportCard state={state} />
+            </>}
+          </div>
+          {primary && <div className="task-footer"><button className="primary-button" onClick={primary.run}>{primary.label}</button></div>}
+          {recoveryRequired && <div className="recovery-callout" role="alert"><strong>Kayıt yüklenemedi</strong><p>Eski veriler korunuyor. Yedeğini yükleyebilir veya açıkça yeni oyun başlatabilirsin.</p>{importMessage && <p className="import-error" role="status">{importMessage}</p>}<button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button><button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button></div>}
+        </section>
+      </main>
+
+      {menuOpen && <Sheet title="Menü" onClose={() => setMenuOpen(false)}>
+        <section className="sheet-section">
+          <h3>Dosyalar</h3>
+          {([{ id: 'musteri', title: 'Müşteri' }, { id: 'bordro', title: 'Bordro' }, { id: 'finans', title: 'Finans' }] as const).map((area) => <details key={area.id}><summary>{area.title}</summary><InactiveArea area={area.id} state={state} /></details>)}
+        </section>
+        <section className="sheet-section">
+          <h3>Kayıt</h3>
+          <p className="save-status" role="status">{saveMessage}</p>
+          <button onClick={downloadBackup}>JSON yedeği indir</button>
+          <button onClick={() => fileInput.current?.click()}>JSON yedeği yükle</button>
+          <label htmlFor="restore-point">Kurtarma noktası</label>
+          <select id="restore-point" defaultValue="" onChange={(event) => { const selected = restorePoints[Number(event.target.value)]; if (selected) restore(selected) }}>
+            <option value="">Bir kayıt seç…</option>
+            {restorePoints.map((point, index) => <option value={index} key={`${point.month}-${point.phase}-${index}`}>{point.month}. ay · {phaseText[point.phase]}{point.phase === 'collection' ? (point.invoice.paid ? ' · ödendi' : ' · ödeme bekliyor') : ''}</option>)}
+          </select>
+          {importMessage && <p role="status">{importMessage}</p>}
+        </section>
+        <p className="sheet-foot">Payroll Tycoon · Tek kurucu, tek müşteri</p>
+      </Sheet>}
+    </div>
   )
 }
 
-function InactiveArea({ area, state }: { area: Area; state: GameState }) {
+function shortMoney(minorUnits: number): string {
+  return formatMoney(minorUnits).replace(/,00 TL$/, ' TL')
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+      <div className="sheet-head"><h2>{title}</h2><button className="sheet-close" aria-label="Kapat" onClick={onClose}>✕</button></div>
+      <div className="sheet-body">{children}</div>
+    </div>
+  </div>
+}
+
+function InactiveArea({ area, state }: { area: 'musteri' | 'bordro' | 'finans'; state: GameState }) {
   if (area === 'musteri') return <><h3>Müşteri dosyası</h3><p>{CLIENT.name} · Tek çalışan için aylık bordro hazırlığı.</p><div className="mini-card"><span>Bu ayın faturası</span><strong>{formatMoney(state.invoice.amount)}</strong><small>{state.invoice.paid ? 'Tahsil edildi' : 'Henüz tahsil edilmedi'}</small></div></>
   if (area === 'bordro') return <><h3>Bordro dosyası</h3><p>{state.payroll.employeeName}</p><div className="mini-card"><span>İşlem durumu</span><strong>{state.payroll.approved ? 'Onaylandı' : state.payroll.calculatedNet ? 'Hesaplandı' : state.payroll.documentIssue ? 'Evrak kontrol edildi' : 'Henüz başlamadı'}</strong><small>Ücret fişi müşterinin çalışanı içindir.</small></div></>
   return <><h3>Finans özeti</h3><p>Şirket kasası ve tamamlanan dönemler.</p><div className="mini-card"><span>Güncel kasa</span><strong>{formatMoney(state.cash)}</strong><small>{state.reports.length} dönem raporu hazır</small></div></>

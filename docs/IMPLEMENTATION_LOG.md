@@ -53,3 +53,7 @@ Son kaynak değişikliklerinden sonra yönetici `npm test` (2 dosya, 29 test), `
 Karar: dikey öncelikli, yatay ve masaüstü de destekli. Dönüş uyarısı kaldırıldı; CSS dikey tek sütunu varsayılan alır, `min-aspect-ratio: 1/1` ile iki sütunlu yatay düzene geçer. Kayıt menüsü dikeyde alt sayfa, ana eylem düğmeleri panelin altında sabit. Kurtarma, yedek yükleme ve yeni oyun `window.location.reload()` yerine `LOAD_STATE` ile yerinde çalışır. Asset yolları `BASE_URL` kullanır.
 
 Tarayıcıda 390×844, 360×640 ve 844×390 boyutlarında yatay taşma yoktu; 360×640'ta görev paneli yalnızca ~230px yüksekliğinde ve içeride kaydırılıyor. Fiziksel cihaz, çentik, klavye ve dokunma doğrulanmadı.
+
+## Para birimi TL (30 Kasım 2026)
+
+Görünen para birimi kurgusal "oyun birimi" yerine TL oldu (`5.700,00 TL`). Tutarlar yine en küçük birimle (kuruş) tam sayı saklanır; kayıtlar etkilenmez. Önceki kayıtlardaki 30 Kasım tarihli "oyun birimi" ifadeleri o günkü tarayıcı kontrolünü anlatır. Hâlâ kurgusal bordro örneğidir, gerçek vergi/SGK hesabı değildir.

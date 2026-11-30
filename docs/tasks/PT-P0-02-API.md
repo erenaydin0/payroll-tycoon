@@ -8,7 +8,7 @@ writes to storage and never mutates its input.
 
 | Export | Value / meaning |
 | --- | --- |
-| `CURRENCY` | `{ code: 'OYB', name: 'oyun birimi', minorUnitsPerMajor: 100 }` |
+| `CURRENCY` | `{ code: 'TRY', name: 'TL', minorUnitsPerMajor: 100 }` |
 | `CLIENT` | `{ id: 'client-mavi-firin', name: 'Mavi Fırın' }` |
 | `INVOICE_AMOUNT` | `150000` smallest units |
 | `MONTHLY_RENT` | `35000` |
@@ -27,7 +27,7 @@ payment from the player. The first clean month goes from `500000` to `570000`
 cash (invoice `+150000`, rent/founder expenses `-80000`).
 
 `formatMoney(minorUnits)` returns a Turkish display string such as
-`5.700,00 oyun birimi`. It does no domain calculation.
+`5.700,00 TL`. It does no domain calculation.
 
 ## State (`GameState`)
 

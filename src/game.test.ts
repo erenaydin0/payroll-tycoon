@@ -100,8 +100,8 @@ describe('initial state', () => {
   })
 
   it('formats minor units for the Turkish UI', () => {
-    expect(formatMoney(570_000)).toBe('5.700,00 oyun birimi')
-    expect(formatMoney(-30_000)).toBe('-300,00 oyun birimi')
+    expect(formatMoney(570_000)).toBe('5.700,00 TL')
+    expect(formatMoney(-30_000)).toBe('-300,00 TL')
     expect(formatMoney(Number.NaN)).toBe('Geçersiz tutar')
   })
 })
