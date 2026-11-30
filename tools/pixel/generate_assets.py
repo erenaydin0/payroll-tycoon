@@ -196,90 +196,108 @@ HAIR = {'m': ('#6b3f2a', '#8a5a3c'), 'f': ('#3d2a22', '#5e4234')}
 
 def skin_pal(skin):
     base = hexc(SKINS[skin])
-    return {'s': base, 'd': shade(base, 0.84), 'k': shade(base, 0.93)}
+    r, g, bl, al = base
+    cr, cg, cb, _ = C['coral']
+    blush = (int(r * .8 + cr * .2), int(g * .8 + cg * .2), int(bl * .8 + cb * .2), 255)
+    return {'s': base, 'd': shade(base, 0.84), 'k': blush}
+
+
+HEAD_X, HEAD_Y = FOUNDER_X - 8, FOUNDER_Y + 7   # head sprite origin (16 wide)
+EYE_ROW, EYE_COLS = 6, (5, 6, 9, 10)
 
 
 def chair():
     cv = Canvas(W, H)
     cx, top = FOUNDER_X, FOUNDER_Y
-    cv.poly([(cx - 12, top + 15), (cx + 12, top + 15), (cx + 12, top + 34), (cx - 12, top + 34)], C['slate'], C['ink'])
-    cv.rect(cx - 11, top + 16, 22, 2, C['slate_l'])
+    cv.poly([(cx - 15, top + 13), (cx + 15, top + 13), (cx + 15, top + 36), (cx - 15, top + 36)], C['slate'], C['ink'])
+    cv.rect(cx - 14, top + 14, 28, 2, C['slate_l'])
     return cv
+
+
+SHOULDER_L = (FOUNDER_X - 11, FOUNDER_Y + 27)
+SHOULDER_R = (FOUNDER_X + 11, FOUNDER_Y + 27)
 
 
 def torso(style):
     cv = Canvas(W, H)
     cx, top = FOUNDER_X, FOUNDER_Y
-    cv.poly([(cx - 11, top + 28), (cx - 9, top + 23), (cx - 4, top + 21), (cx + 4, top + 21),
-             (cx + 9, top + 23), (cx + 11, top + 28), (cx + 11, top + 38), (cx - 11, top + 38)], C['teal'], C['ink'])
-    cv.rect(cx - 10, top + 25, 3, 12, C['teal_l'])
-    cv.rect(cx + 7, top + 25, 3, 12, C['teal_d'])
-    cv.line((cx - 7, top + 26), (cx - 7, top + 37), C['teal_d'])      # arm seams
-    cv.line((cx + 6, top + 26), (cx + 6, top + 37), C['teal_d'])
+    cv.poly([(cx - 6, top + 21), (cx + 6, top + 21), (cx + 12, top + 24), (cx + 14, top + 30), (cx + 14, top + 44),
+             (cx - 14, top + 44), (cx - 14, top + 30), (cx - 12, top + 24)], C['teal'], C['ink'])
+    cv.rect(cx - 13, top + 27, 3, 16, C['teal_l'])
+    cv.rect(cx + 10, top + 27, 3, 16, C['teal_d'])
     if style == 'm':
-        cv.rect(cx - 1, top + 22, 2, 10, C['coral'])                   # tie
-        cv.rect(cx - 3, top + 21, 6, 1, C['cream'])                    # collar
+        cv.rect(cx - 1, top + 23, 3, 13, C['coral_d'])                   # tie
+        cv.rect(cx - 5, top + 21, 3, 2, C['cream'])                    # collar
+        cv.rect(cx + 3, top + 21, 3, 2, C['cream'])
     else:
-        cv.poly([(cx - 4, top + 21), (cx + 4, top + 21), (cx, top + 28)], C['cream'])   # open blouse
-        cv.rect(cx - 1, top + 27, 2, 2, C['coral'])                    # brooch
+        cv.poly([(cx - 5, top + 21), (cx + 5, top + 21), (cx, top + 30)], C['cream'])   # open blouse
+        cv.rect(cx - 1, top + 29, 3, 2, C['coral'])                    # brooch
     return cv
 
 
+def _rows(spec):
+    rows = []
+    for left, mid, right in spec:
+        assert len(left) == 3 and len(mid) == 10 and len(right) == 3, (left, mid, right)
+        rows.append(left + mid + right)
+    return rows
+
+
 HEAD = {
-    'm': [
-        "...oooooooo...",
-        "..ohhhHHhhho..",
-        ".ohhhHHhhhhhho",
-        ".ohhhhhhhhhhho",
-        ".ohhsssssssdho",
-        ".ohsssssssssso",
-        ".ohssbbsssbbso",
-        ".ohsseessseeso",
-        "..oskssssskso.",
-        "..ossssspsssso",
-        "...ossssssso..",
-        "....oooooooo..",
-    ],
-    'f': [
-        "...oooooooo...",
-        "..ohhHHHhhho..",
-        ".ohhhHHhhhhhho",
-        "ohhhhhhhhhhhho",
-        "ohhhsssssssdho",
-        "ohhsssssssssho",
-        "ohhssbbsssbbho",
-        "ohhsseessseeho",
-        "ohhskssssskhho",
-        ".ohsssssppshho",
-        ".ohhsssssssho.",
-        "..ohhsssssho..",
-        "..ohhhoooohho.",
-        "...ohh....hho.",
-    ],
+    'm': _rows([
+        ("...", ".oooooooo.", "..."),
+        ("...", "ohhHHhhhho", "..."),
+        ("..o", "hhhhhhhhhh", "o.."),
+        ("..o", "hhsssssshh", "o.."),
+        ("..o", "hssssssssh", "o.."),
+        ("..o", "ssbbssbbss", "o.."),
+        (".do", "sseesseess", "od."),
+        (".do", "skssssssks", "od."),
+        (".do", "ssssssssss", "od."),
+        ("..o", "ssssppssss", "o.."),
+        ("..o", "ssssssssss", "o.."),
+        ("...", "osssssssso", "..."),
+        ("...", ".oooooooo.", "..."),
+        ("...", "..dddddd..", "..."),
+        ("...", "..dssssd..", "..."),
+    ]),
+    'f': _rows([
+        ("...", "oooooooooo", "..."),
+        (".oh", "hhHHhhhhhh", "ho."),
+        (".oh", "hhhhhhhhhh", "ho."),
+        (".oh", "hhsssssshh", "ho."),
+        (".oh", "hssssssssh", "ho."),
+        (".oh", "ssbbssbbss", "ho."),
+        (".oh", "sseesseess", "ho."),
+        (".oh", "skssssssks", "ho."),
+        (".oh", "ssssssssss", "ho."),
+        (".oh", "ssssppssss", "ho."),
+        (".oh", "ssssssssss", "ho."),
+        (".oh", "osssssssso", "ho."),
+        (".oh", "hooooooooh", "ho."),
+        (".oh", "hhdssssdhh", "ho."),
+        ("..o", "hhdssssdhh", "o.."),
+        (".oh", "hh......hh", "ho."),
+        ("..o", "hh......hh", "o.."),
+    ]),
 }
 
 
 def head(style, skin):
     cv = Canvas(W, H)
-    rows = HEAD[style]
-    # keep every row 14 wide so layers line up
-    rows = [r.ljust(14, '.')[:14] for r in rows]
     pal = {'o': C['ink'], 'h': hexc(HAIR[style][0]), 'H': hexc(HAIR[style][1]), 'b': hexc(HAIR[style][0]),
            'e': C['ink'], 'p': C['coral_d']}
-    sp = skin_pal(skin)
-    pal.update(sp)
-    cv.sprite(FOUNDER_X - 7, FOUNDER_Y + 8, rows, pal)
+    pal.update(skin_pal(skin))
+    cv.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
     return cv
 
 
 def blink(skin):
-    """Overlay that closes the eyes (row 7 of the head sprite)."""
+    """Overlay that closes the eyes."""
     cv = Canvas(W, H)
     sp = skin_pal(skin)
-    y = FOUNDER_Y + 8 + 7
-    for col in (5, 6, 10, 11):
-        cv.set(FOUNDER_X - 7 + col, y, sp['s'])
-        cv.set(FOUNDER_X - 7 + col, y + 1, sp['d'])
+    for col in EYE_COLS:
+        cv.set(HEAD_X + col, HEAD_Y + EYE_ROW, sp['d'])
     return cv
 
 
@@ -305,18 +323,22 @@ def desk():
 
 
 def hands(skin, frame):
-    """Two typing/writing frames. Frame b lifts the left hand and shifts the right one."""
+    """Two typing/writing frames. Forearms run from the shoulders to the hands so nothing floats."""
     cv = Canvas(W, H)
     sp = skin_pal(skin)
     h = 16
-    spots = {'a': [((2.3, 1.95), (0, 0)), ((3.05, 1.95), (0, 0))],
-             'b': [((2.3, 1.95), (-3, -1)), ((3.05, 1.95), (-1, 1))]}[frame]
-    for (hu, hv), (ox, oy) in spots:
+    spots = {'a': [((2.3, 1.95), (0, 0), SHOULDER_L), ((3.05, 1.95), (0, 0), SHOULDER_R)],
+             'b': [((2.3, 1.95), (-3, -1), SHOULDER_L), ((3.05, 1.95), (-1, 1), SHOULDER_R)]}[frame]
+    for (hu, hv), (ox, oy), (sx, sy) in spots:
         x, y = P(hu, hv, h)
         x, y = x + ox, y + oy
-        cv.rect(x - 2, y - 3, 4, 3, C['teal'])           # sleeve
-        cv.rect(x - 1, y - 1, 3, 2, sp['s'])
-        cv.rect(x - 1, y + 1, 3, 1, sp['d'])
+        # sleeve: 5 px wide band from shoulder to wrist
+        cv.poly([(sx - 2, sy), (sx + 2, sy), (x + 2, y - 2), (x - 2, y - 2)], C['teal'])
+        cv.line((sx - 3, sy), (x - 3, y - 2), C['teal_d'])
+        cv.line((sx + 3, sy), (x + 3, y - 2), C['teal_l'] if sx < FOUNDER_X else C['teal_d'])
+        cv.rect(x - 2, y - 2, 5, 2, C['teal_d'])                       # cuff
+        cv.rect(x - 1, y, 3, 2, sp['s'])
+        cv.rect(x - 1, y + 2, 3, 1, sp['d'])
     return cv
 
 
