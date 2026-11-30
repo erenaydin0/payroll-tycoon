@@ -7,6 +7,17 @@
 
 import { resolveEvent, rollEvent } from './eventRules'
 import {
+  FOUNDER_COURSE_WEEK_LOSS,
+  HAPPY_HOUR_COST,
+  HAPPY_HOUR_POINTS,
+  MAX_TRAININGS,
+  PERKS,
+  TRAINING_CAPACITY,
+  founderCourseCost,
+  trainingCost,
+  type PerkId,
+} from './shop'
+import {
   MAX_CLIENTS,
   MAX_EMPLOYEES,
   MAX_HISTORY,
@@ -19,6 +30,9 @@ import {
   hasStaffFlag,
   isLegacyPortfolio,
   lacksEventFields,
+  lacksShopFields,
+  upgradeShopFields,
+  employeeCapacity,
   upgradeEventFields,
   newClient,
   seedFromText,
@@ -188,6 +202,9 @@ export type GameAction =
   | { type: 'HIRE_EMPLOYEE'; candidateId: string }
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
+  | { type: 'BUY_PERK'; perkId: PerkId }
+  | { type: 'TRAIN'; target: string } // 'founder' or an employee id
+  | { type: 'HAPPY_HOUR' }
   | { type: 'WORK_WEEK' }
   | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
   | { type: 'ACCEPT_CLIENT' }
@@ -359,6 +376,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
+    case 'BUY_PERK':
+    case 'TRAIN':
+    case 'HAPPY_HOUR':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
       return portfolioReducer(state, action)
@@ -665,10 +685,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'TRAIN' | 'HAPPY_HOUR' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
+
+/** Cash after paying `cost`, or the rejection code when the purchase cannot go through. */
+function spend(state: GameState, cost: number): number | 'INSUFFICIENT_CASH' | 'AMOUNT_OVERFLOW' {
+  if (state.cash < cost) return 'INSUFFICIENT_CASH'
+  const cash = safeSubtract(state.cash, cost)
+  return cash === null ? 'AMOUNT_OVERFLOW' : cash
+}
 
 function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -739,7 +766,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       return update(
         {
           ...pf,
-          employees: [...pf.employees, { ...candidate, tenure: 0 }],
+          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0 }],
           candidates: pf.candidates.filter((item) => item.id !== candidate.id),
         },
         'success',
@@ -776,10 +803,66 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const cash = safeSubtract(state.cash, MOVE_COST)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level: 2, oneOff: MOVE_COST } },
+        { ...state, cash, portfolio: { ...pf, level: 2, oneOff: pf.oneOff + MOVE_COST } },
         'success',
         'OFFICE_UPGRADED',
         `Yeni ofise taşındınız! Taşınma bedeli ${tl(MOVE_COST)}. Tekin Abi ilk çayı getirdi.`,
+      )
+    }
+
+    case 'BUY_PERK': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Yatırımlar yalnızca ayın ilk haftasında yapılır.')
+      const perk = PERKS[action.perkId]
+      if (!perk) return rejected(state, 'UNKNOWN_PERK', 'Böyle bir yatırım yok.')
+      if (pf.perks.includes(perk.id)) return rejected(state, 'PERK_OWNED', `${perk.label} zaten alındı.`)
+      if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için 2. seviye ofis gerekir.`)
+      if (perk.requires && !pf.perks.includes(perk.requires)) return rejected(state, 'PERK_ORDER', `Önce ${PERKS[perk.requires].label} almalısın.`)
+      const spent = spend(state, perk.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(perk.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, perks: [...pf.perks, perk.id], oneOff: pf.oneOff + perk.cost } },
+        'success',
+        'PERK_BOUGHT',
+        `${perk.label} alındı (${tl(perk.cost)}).`,
+      )
+    }
+
+    case 'TRAIN': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Eğitim yalnızca ayın ilk haftasında planlanır.')
+      const founder = action.target === 'founder'
+      const person = founder ? null : pf.employees.find((item) => item.id === action.target)
+      if (!founder && !person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
+      const taken = founder ? pf.founderTrainings : person!.trainings
+      if (taken >= MAX_TRAININGS) return rejected(state, 'TRAINING_MAX', 'Bu kişi alabileceği tüm eğitimleri aldı.')
+      const cost = founder ? founderCourseCost(taken) : trainingCost(person!.salary, taken)
+      const loss = founder ? FOUNDER_COURSE_WEEK_LOSS : Math.floor(employeeCapacity(pf, person!) / WEEKS_PER_MONTH)
+      const spent = spend(state, cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const next: Portfolio = {
+        ...pf,
+        oneOff: pf.oneOff + cost,
+        weekMod: pf.weekMod - loss,
+        founderTrainings: founder ? taken + 1 : pf.founderTrainings,
+        employees: founder ? pf.employees : pf.employees.map((item) => (item.id === person!.id ? { ...item, trainings: item.trainings + 1, capacity: item.capacity + TRAINING_CAPACITY } : item)),
+      }
+      return withFeedback(
+        { ...state, cash: spent, portfolio: next },
+        'success',
+        'TRAINING_DONE',
+        `${founder ? 'Kurucu' : person!.name} eğitime katıldı (${tl(cost)}). Bu hafta ${loss} puan iş çıkmaz; kapasite +${TRAINING_CAPACITY}, hata payı düşer.`,
+      )
+    }
+
+    case 'HAPPY_HOUR': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Happy Hour yalnızca ayın ilk haftasında ayarlanır.')
+      if (pf.capBonus > 0) return rejected(state, 'HAPPY_ACTIVE', 'Bu ay için Happy Hour zaten yapıldı.')
+      const spent = spend(state, HAPPY_HOUR_COST)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(HAPPY_HOUR_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_POINTS, oneOff: pf.oneOff + HAPPY_HOUR_COST } },
+        'success',
+        'HAPPY_HOUR',
+        `Happy Hour: börek ve çay ısmarlandı (${tl(HAPPY_HOUR_COST)}). Bu ay +${HAPPY_HOUR_POINTS} kapasite.`,
       )
     }
 
@@ -815,7 +898,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           event ? `${summary} Bir olay kartı seni bekliyor.` : summary,
         )
       }
-      const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash, FOUNDER_MONTHLY_EXPENSE)
+      const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash)
       if (!Number.isSafeInteger(closed.report.endingCash)) {
         return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
       }
@@ -828,6 +911,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           portfolio: {
             ...result.portfolio,
             clients: closed.survivors,
+            reputation: closed.reputation,
             priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
             collected: closed.report.income,
             history: [...pf.history, closed.report].slice(-MAX_HISTORY),
@@ -887,6 +971,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksShopFields(value.portfolio)) {
+    return { ...value, portfolio: upgradeShopFields(value.portfolio as Record<string, unknown>) }
   }
   if (!isLegacyPortfolio(value.portfolio) || !isSafeInteger(value.month)) return null
   const legacy = value.portfolio as Record<string, unknown>

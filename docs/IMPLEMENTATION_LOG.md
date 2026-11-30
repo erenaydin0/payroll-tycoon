@@ -108,3 +108,15 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Rapor ve kayıt:** rapor satırlarına `penalty`, rapora `eventNet`, `goalBonus`, `goals`, `penalty` eklendi; net = gelir + olay + hedef bonusu − hata telafisi − giderler. Hafta içi kasa = ay başı + tahsilat + olay − tek seferlik gider. Olay öncesi sürümlerin kayıtları doğrulamada otomatik göç eder.
 - **Arayüz:** olay kartı kapatılamayan bir alt sayfa. Bildirime dokununca ilgili sekmeye gidilir (yeni teklifler → Müşteriler, ay kapanışı → Finans). "?" yardım simgeleri hata riski ve hedeflerde.
 - **Testler:** 72.
+
+## P2: itibar, yatırım ve zorlaşan ekonomi (1 Aralık 2026)
+
+- **İtibar** (`src/shop.ts`): 0–100, yeni oyunda 12. Ay sonunda gecikmesiz +5 (gecikme başına −3), hatasız +3 (hata başına −2), ayrılan müşteri −5. Müşteri teklifleri büyüklüğe göre kilitlidir: 7+ bordro 12, 10+ bordro 25, 14+ bordro 40 itibar ister. Ay raporunda "İtibar ±N → değer" satırı görünür.
+- **Yatırım sekmesi** (beşinci alt sekme): Kalıcı yatırımlar (Ergonomik koltuk 10.000 TL +3, Çift monitör 20.000 TL +4, Bordro yazılımı 45.000 TL +6 [2. seviye], Satış köşesi 30.000 TL ek teklif [2. seviye]); eğitim (kurucu ve çalışanlar, 3 kurs: hata payı −2, kapasite +2, kurs haftasında o kişi çalışamaz, fiyat her kursta artar); Happy Hour (1.000 TL, bu ay kapasite +3). Hepsi ayın 1. haftasında; harcama kasadan düşer ve ay raporunda "Tek seferlik gider" olur. Yetersiz kasa reddedilir.
+- **Zorlaşan ekonomi:** kurucu yaşam gideri 450 → 700 TL (portföy aylarında), kira ve yaşam gideri her üç ayda %5 artar (`priceIndexPercent`), aylık hedef ödülleri ≈ %40 kısıldı (400/300/400/600/300 TL), kurucu hata tabanı %4 → %2. Taşınma, yatırım ve işten çıkarma aynı "tek seferlik gider" sayacını paylaşır (`oneOff` artık 1. seviyede de kullanılır).
+- **İpuçları** (`src/Tips.tsx`): Ofis ekranında üç ilk açılış kartı (doluluk, teslim takvimi, yatırım); "Anladım" ile kapanır, tarayıcıda hatırlanır.
+- **Kayıt:** `portfolio`ya `reputation`, `perks`, `capBonus`, `founderTrainings`; çalışana `trainings`. Eski kayıtlar doğrulamada tarafsız değerlerle (itibar 30, yatırım yok) göç eder.
+- **Denge simülasyonu** (`src/balance.test.ts`): 200 tohum × 3 politika (boş, dikkatli, yatırımcı) 6/12/24 ay; kasa yüzdelikleri, 2. seviyeye geçiş oranı, itibar ve iflas sayısı yazdırılır. Koruyucu testler: yatırımcı 6 ayda nadiren, 24 ayda çoğunlukla 2. seviyeye geçer; boş oynamak dikkatli oynamaktan kötü; mantıklı oyuncu iflas etmez.
+- **Bilinen ölçüm** (200 tohum, medyan): yatırımcı politika 12. ayda ≈ 42.000 TL, 24. ayda ≈ 113.000 TL kasa; 2. seviyeye geçen oran 12 ayda %51, 24 ayda %79. Yatırım yapmayan "dikkatli" politika 24 ayda yalnızca %27 geçer: kapasite yatırımı 5 müşteriyi taşımanın ana yolu. "Boş" politika (hiçbir şey yapmaz, olaylarda hep ilk seçenek) 24 ayda hâlâ ≈ 86.000 TL biriktirir, çünkü olay geliri, hedef bonusu ve tavsiye müşterisi gelir; bu bir sonraki ayar turunda ele alınabilir.
+- **Yapılmadı:** 3. seviye ofis (yeni çizim gerekir), Playwright taşma testleri, gerçek telefonda deneme.
+- **Testler:** 87.

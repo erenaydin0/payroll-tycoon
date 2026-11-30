@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FOUNDER_LIVING } from './portfolio'
 import {
   CORRECT_DOCUMENT_ISSUE_ID,
   CORRECT_NET,
@@ -169,8 +170,8 @@ describe('complete month', () => {
     expect(state.phase).toBe('monthReport')
     const first = state.portfolio!.history[0]
     expect(first.income).toBe(150_000)
-    expect(first.expenses).toBe(MONTHLY_EXPENSES)
-    expect(state.cash).toBe(570_000 + first.income + first.goalBonus - first.penalty - MONTHLY_EXPENSES)
+    expect(first.expenses).toBe(35_000 + FOUNDER_LIVING)
+    expect(state.cash).toBe(570_000 + first.income + first.goalBonus - first.penalty - (35_000 + FOUNDER_LIVING))
     expect(state.portfolio?.history).toHaveLength(1)
     expect(validateGameState(state).ok).toBe(true)
   })

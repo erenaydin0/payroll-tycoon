@@ -40,7 +40,7 @@ function portfolioStart(): GameState {
   )
 }
 
-const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, ...over })
+const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, ...over })
 
 /** A portfolio in month 3, week 2 with history, two clients and one employee, no event yet. */
 function base(): Portfolio {
@@ -66,7 +66,7 @@ const event = (id: PendingEvent['id'], over: Partial<PendingEvent> = {}): Pendin
 describe('error rate and experience', () => {
   it('falls with experience and rises with load', () => {
     expect(founderErrorRate(0)).toBeGreaterThan(founderErrorRate(6))
-    expect(founderErrorRate(100)).toBe(4)
+    expect(founderErrorRate(100)).toBe(2)
     expect(employeeErrorRate(emp({ archetype: 'junior', tenure: 0 }), false)).toBeGreaterThan(employeeErrorRate(emp({ archetype: 'junior', tenure: 6 }), false))
     expect(employeeErrorRate(emp({ archetype: 'expert' }), false)).toBeLessThan(employeeErrorRate(emp({ archetype: 'junior' }), false))
     expect(employeeErrorRate(emp({ archetype: 'tired' }), true)).toBe(employeeErrorRate(emp({ archetype: 'tired' }), false) + 4)
@@ -82,7 +82,7 @@ describe('error rate and experience', () => {
     let pf: Portfolio = { ...base(), week: 4, riskBoost: 40 }
     pf = { ...pf, clients: pf.clients.map((c) => ({ ...c, remaining: 0, settled: true, paid: 150_000 })), collected: 300_000 }
     const results = []
-    for (let month = 3; month < 40; month += 1) results.push(closeMonth(pf, month, 1_000_000, 45_000).report)
+    for (let month = 3; month < 40; month += 1) results.push(closeMonth(pf, month, 1_000_000).report)
     const withError = results.filter((r) => r.penalty > 0)
     expect(withError.length).toBeGreaterThan(0)
     expect(results.some((r) => r.penalty === 0)).toBe(true)
@@ -90,7 +90,7 @@ describe('error rate and experience', () => {
       expect(r.net).toBe(r.income + r.eventNet + r.goalBonus - r.penalty - r.expenses)
       for (const line of r.lines) if (line.penalty > 0) expect(line.penalty).toBe(errorPenalty(line.fee))
     }
-    expect(closeMonth(pf, 5, 0, 0)).toEqual(closeMonth(pf, 5, 0, 0))
+    expect(closeMonth(pf, 5, 0)).toEqual(closeMonth(pf, 5, 0))
   })
 })
 
@@ -114,7 +114,7 @@ describe('goals', () => {
       clients: base().clients.map((c) => ({ ...c, remaining: 0, settled: true, paid: 100_000 })),
       collected: 200_000,
     }
-    const report = closeMonth({ ...pf, riskBoost: 0 }, 3, 1_000_000, 45_000).report
+    const report = closeMonth({ ...pf, riskBoost: 0 }, 3, 1_000_000).report
     const met = report.goals.filter((g) => g.met)
     expect(report.goalBonus).toBe(met.reduce((sum, g) => sum + GOAL_REWARD[g.id], 0))
     expect(report.goals.find((g) => g.id === 'ontime')!.met).toBe(true)

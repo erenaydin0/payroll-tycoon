@@ -143,7 +143,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
       <p className="screen-note">Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.</p>
-      {pf.offerIds.length === 0 && <p className="empty-note">Bu ay başka teklif yok.</p>}
+      {pf.offerIds.length === 0 && <p className="empty-note">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</p>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
@@ -207,7 +207,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]
-          const next = capacityOf({ employees: [...pf.employees, { ...c, tenure: 0 }] })
+          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0 }] })
           const after = utilizationPercent(workload, next)
           return (
             <div key={c.id} className="offer-card">
@@ -216,7 +216,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
               </div>
-              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0 }, false)}.</small>
+              <small className="muted">{a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0 }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>

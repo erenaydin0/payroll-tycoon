@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react'
-import { ClientsIcon, FinanceIcon, OfficeIcon, ProfileIcon } from './icons'
+import { ClientsIcon, FinanceIcon, InvestIcon, OfficeIcon, ProfileIcon } from './icons'
 
-export type TabId = 'office' | 'clients' | 'finance' | 'profile'
+export type TabId = 'office' | 'clients' | 'finance' | 'invest' | 'profile'
 
 const TABS: { id: TabId; label: string; icon: () => ReactElement }[] = [
   { id: 'office', label: 'Ofis', icon: OfficeIcon },
   { id: 'clients', label: 'Müşteriler', icon: ClientsIcon },
   { id: 'finance', label: 'Finans', icon: FinanceIcon },
+  { id: 'invest', label: 'Yatırım', icon: InvestIcon },
   { id: 'profile', label: 'Profil', icon: ProfileIcon },
 ]
 

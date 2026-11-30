@@ -14,6 +14,9 @@ export const FinanceIcon = (): ReactElement => (
 export const ProfileIcon = (): ReactElement => (
   <svg {...base}><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.6-3.8 3.6-6 7.5-6s6.9 2.2 7.5 6" /></svg>
 )
+export const InvestIcon = (): ReactElement => (
+  <svg {...base}><path d="M4 19l5-6 4 3 7-9" /><path d="M15 7h5v5" /></svg>
+)
 export const BackIcon = (): ReactElement => (
   <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
 )

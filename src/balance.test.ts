@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
+import { CORRECT_DOCUMENT_ISSUE_ID, CORRECT_NET } from './game'
+import { catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { PERKS, PERK_IDS } from './shop'
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+
+function start(seed: number): GameState {
+  const s = run(
+    createInitialState(),
+    { type: 'ACCEPT_CLIENT' },
+    { type: 'CHECK_DOCUMENTS', issueId: CORRECT_DOCUMENT_ISSUE_ID },
+    { type: 'CALCULATE', net: CORRECT_NET },
+    { type: 'APPROVE_PAYROLL' },
+    { type: 'COLLECT_PAYMENT' },
+    { type: 'CLOSE_MONTH' },
+    { type: 'NEXT_MONTH' },
+  )
+  return { ...s, portfolio: createPortfolio(seed, s.month, s.cash) }
+}
+
+const week = (s: GameState): GameState => {
+  const r = s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s
+  return gameReducer(r, { type: 'WORK_WEEK' })
+}
+
+type Policy = (s: GameState) => GameAction[]
+
+const fill = (s: GameState, target: number): GameAction[] => {
+  const pf = s.portfolio!
+  let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
+  const cap = capacityOf(pf)
+  const out: GameAction[] = []
+  let count = pf.clients.length
+  for (const id of [...pf.offerIds].sort((a, b) => workloadFor(catalogEntry(a)!, catalogEntry(a)!.payrolls) - workloadFor(catalogEntry(b)!, catalogEntry(b)!.payrolls))) {
+    const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
+    if (load + w <= cap * target && count < (pf.level === 2 ? 9 : 6)) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w; count += 1 }
+  }
+  return out
+}
+
+const shop = (s: GameState, buffer: number): GameAction[] => {
+  const pf = s.portfolio!
+  const out: GameAction[] = []
+  let cash = s.cash
+  for (const id of PERK_IDS) {
+    const perk = PERKS[id]
+    if (!pf.perks.includes(id) && pf.level >= perk.level && (!perk.requires || pf.perks.includes(perk.requires)) && cash >= perk.cost + buffer) {
+      out.push({ type: 'BUY_PERK', perkId: id }); cash -= perk.cost
+    }
+  }
+  return out
+}
+
+const policies: Record<string, Policy> = {
+  idle: () => [],
+  careful: (s) => {
+    const pf = s.portfolio!
+    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
+    const hire: GameAction[] = pf.level === 2 && pf.employees.length < 2 && best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id }] : []
+    return [{ type: 'UPGRADE_OFFICE' }, ...hire, ...fill(s, 0.95)]
+  },
+  investor: (s) => {
+    const pf = s.portfolio!
+    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
+    const hire: GameAction[] = pf.level === 2 && pf.employees.length < 2 && best ? [{ type: 'HIRE_EMPLOYEE', candidateId: best.id }] : []
+    return [{ type: 'UPGRADE_OFFICE' }, ...hire, ...shop(s, 1_500_000), ...fill(s, 0.95)]
+  },
+}
+
+function play(policy: Policy, seed: number, months: number) {
+  let s = start(seed)
+  let level2At = 0
+  let low = s.cash
+  for (let m = 0; m < months; m += 1) {
+    s = run(s, ...policy(s))
+    if (!level2At && s.portfolio!.level === 2) level2At = s.month
+    for (let w = 0; w < 4; w += 1) s = week(s)
+    if (!validateGameState(s).ok) throw new Error(`invalid state seed ${seed} month ${s.month}`)
+    low = Math.min(low, s.cash)
+    s = run(s, { type: 'NEXT_MONTH' })
+  }
+  return { cash: s.cash, level2At, low, rep: s.portfolio!.reputation, clients: s.portfolio!.clients.length }
+}
+
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+const say = (text: string) => (globalThis as unknown as { process: { stderr: { write(s: string): void } } }).process.stderr.write(text + '\n')
+
+describe('balance report (informational)', () => {
+  it('prints policy outcomes over many seeds', () => {
+    const seeds = Array.from({ length: 200 }, (_, i) => i * 37 + 5)
+    for (const [name, policy] of Object.entries(policies)) {
+      for (const months of [6, 12, 24]) {
+        const rows = seeds.map((seed) => play(policy, seed, months))
+        const sorted = [...rows].sort((a, b) => a.cash - b.cash)
+        const pct = (p: number) => Math.round(sorted[Math.floor((rows.length * p) / 100)].cash / 100)
+        const reached = rows.filter((r) => r.level2At > 0)
+        say(
+          `${name.padEnd(9)} ${String(months).padStart(2)}m  cash p10/med/p90 ${pct(10)} / ${pct(50)} / ${pct(90)} TL` +
+            `  level2 ${reached.length}/${rows.length} med month ${reached.length ? median(reached.map((r) => r.level2At)) : '-'}` +
+            `  rep med ${median(rows.map((r) => r.rep))}  clients med ${median(rows.map((r) => r.clients))}  negative ${rows.filter((r) => r.low < 0).length}`,
+        )
+      }
+    }
+  })
+})
+
+describe('economy guard rails', () => {
+  const seeds = Array.from({ length: 60 }, (_, i) => i * 53 + 11)
+
+  it('investing play reaches the second office for most players within two years, but rarely in half a year', () => {
+    const early = seeds.filter((seed) => { const r = play(policies.investor, seed, 6); return r.level2At > 0 }).length
+    const late = seeds.filter((seed) => play(policies.investor, seed, 24).level2At > 0).length
+    expect(early).toBeLessThan(seeds.length * 0.4)
+    expect(late).toBeGreaterThan(seeds.length * 0.6)
+  })
+
+  it('doing nothing stays poor compared with working the portfolio', () => {
+    const med = (policy: Policy) => median(seeds.map((seed) => play(policy, seed, 12).cash))
+    expect(med(policies.careful)).toBeGreaterThan(med(policies.idle))
+  })
+
+  it('nobody goes bankrupt by playing sensibly', () => {
+    for (const seed of seeds) expect(play(policies.investor, seed, 24).low).toBeGreaterThan(-500_000)
+  })
+})

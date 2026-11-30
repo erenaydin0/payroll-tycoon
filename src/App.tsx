@@ -7,6 +7,7 @@ import BottomNav, { type TabId } from './BottomNav'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
+import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
 import {
   COMPANY_NAME_MAX,
@@ -307,6 +308,7 @@ export default function App() {
 
       {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
+      {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'profile' && (
         <ProfileScreen
           state={state}

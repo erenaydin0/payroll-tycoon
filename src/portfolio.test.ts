@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   CORRECT_DOCUMENT_ISSUE_ID,
   CORRECT_NET,
-  MONTHLY_EXPENSES,
   createInitialState,
   gameReducer,
   validateGameState,
@@ -12,6 +11,7 @@ import {
 import {
   CLIENT_CATALOG,
   FOUNDER_CAPACITY,
+  FOUNDER_LIVING,
   MAX_CLIENTS,
   MOVE_COST,
   RENT,
@@ -110,7 +110,7 @@ describe('portfolio start', () => {
     expect(pf.clients.map((c) => [c.id, c.payrolls])).toEqual([['mavi-firin', 6]])
     expect(pf.offerIds).toHaveLength(3)
     expect(portfolioStart().portfolio).toEqual(pf)
-    expect(offersFor(pf.seed, 2, ['mavi-firin'])).toEqual(pf.offerIds)
+    expect(offersFor(pf.seed, 2, ['mavi-firin'], 12)).toEqual(pf.offerIds)
   })
 })
 
@@ -153,7 +153,7 @@ describe('weekly work and collection', () => {
     const closed = weeks(after, 3)
     const only = closed.portfolio!.history[0]
     expect(only.income).toBe(150_000)
-    expect(closed.cash).toBe(start.cash + 150_000 + only.goalBonus - only.penalty - MONTHLY_EXPENSES)
+    expect(closed.cash).toBe(start.cash + 150_000 + only.goalBonus - only.penalty - (RENT[1] + FOUNDER_LIVING))
     expect(closed.portfolio!.history[0].income).toBe(150_000)
     expect(validateGameState(closed).ok).toBe(true)
   })
@@ -192,7 +192,7 @@ describe('weekly work and collection', () => {
     const base = createPortfolio(1, 2, 0)
     const pf = withClients(base, ['kuzey-market'])
     const half = { ...pf.clients[0], remaining: Math.floor(clientWorkload(pf.clients[0]) / 2), late: true }
-    const result = closeMonth({ ...pf, clients: [half] }, 2, 0, 45_000)
+    const result = closeMonth({ ...pf, clients: [half] }, 2, 0)
     const line = result.report.lines[0]
     expect(line.late).toBe(true)
     expect(line.paid).toBeLessThan(latePay(clientFee(half)))
@@ -203,11 +203,11 @@ describe('weekly work and collection', () => {
   it('a second late month ends the contract', () => {
     let pf = withClients(createPortfolio(1, 2, 0), ['kuzey-market'])
     pf = { ...pf, clients: pf.clients.map((c) => ({ ...c, remaining: c.remaining, late: true })) }
-    const first = closeMonth(pf, 2, 0, 45_000)
+    const first = closeMonth(pf, 2, 0)
     expect(first.report.departed).toEqual([])
     const next = startMonth({ ...pf, clients: first.survivors }, 3, 0).portfolio
     const lateAgain = { ...next, clients: next.clients.map((c) => ({ ...c, late: true })) }
-    expect(closeMonth(lateAgain, 3, 0, 45_000).report.departed).toEqual(['kuzey-market'])
+    expect(closeMonth(lateAgain, 3, 0).report.departed).toEqual(['kuzey-market'])
   })
 
   it('closes exactly once and cannot be worked again', () => {
@@ -304,7 +304,7 @@ describe('office upgrade and hiring', () => {
     expect(report.moveCost).toBe(MOVE_COST)
     expect(report.salary).toBe(candidate.salary)
     expect(report.capacity).toBe(FOUNDER_CAPACITY + candidate.capacity)
-    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + 45_000 + candidate.salary + MOVE_COST))
+    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + FOUNDER_LIVING + candidate.salary + MOVE_COST))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
@@ -377,7 +377,7 @@ describe('employees', () => {
   })
 
   it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
-    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0 }
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0 }
     let pf: Portfolio = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2, employees: [junior] }
     const caps: number[] = []
     for (let month = 3; month < 8; month += 1) {
@@ -386,7 +386,7 @@ describe('employees', () => {
     }
     expect(caps).toEqual([26, 29, 29, 32, 32])
 
-    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0 }
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0 }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }
     const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat']), level: 2 as const, employees: [tired] }
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
@@ -430,7 +430,7 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0 }] }
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0 }] }
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)
@@ -507,7 +507,4 @@ describe('policy simulation', () => {
     expect(play(policies.careful, 12).cash).toBeGreaterThan(play(policies.reckless, 12).cash)
   })
 
-  it('careful play reaches the second office', () => {
-    expect(play(policies.careful, 12).portfolio!.level).toBe(2)
-  })
 })

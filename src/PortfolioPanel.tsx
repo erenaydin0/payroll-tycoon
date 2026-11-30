@@ -2,6 +2,8 @@ import { formatMoney, type GameAction, type GameState } from './game'
 import { tl } from './format'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
+import { reputationDelta } from './shop'
+import Tips from './Tips'
 import {
   LATE_DISCOUNT_PERCENT,
   MOVE_COST,
@@ -20,6 +22,12 @@ import {
   weekPlan,
   workloadOf,
 } from './portfolio'
+
+const TIPS = [
+  { id: 'load', title: 'Doluluk çubuğu', text: 'İş yükünün ekip kapasitesine oranı. %85 altı rahat; üstünde verim ve hata payı kötüleşir.' },
+  { id: 'calendar', title: 'Teslim takvimi', text: 'Her müşterinin bir ödeme günü var. Yığılan haftalara dikkat et; Müşteriler sekmesinden öncelik verebilirsin.' },
+  { id: 'invest', title: 'Yatırım sekmesi', text: 'Kasan birikince ekipman, eğitim ve Happy Hour ile kapasiteni büyüt. İtibarın arttıkça büyük müşteriler teklif gönderir.' },
+] as const
 
 const riskText = { low: 'düşük', mid: 'orta', high: 'yüksek' } as const
 
@@ -52,6 +60,7 @@ function Plan({ state, dispatch, goClients }: Props) {
 
   return (
     <>
+      <Tips tips={TIPS} />
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
@@ -123,6 +132,7 @@ function MonthReport({ state }: { state: GameState }) {
   const report = pf.history[pf.history.length - 1]
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
   const percent = utilizationPercent(report.workload, report.capacity)
+  const repChange = reputationDelta(report.lines, report.departed.length)
   const name = (id: string) => catalogEntry(id)?.name ?? id
   return (
     <>
@@ -145,6 +155,7 @@ function MonthReport({ state }: { state: GameState }) {
         <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
         <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
       </div>
+      <p className="screen-note">İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b></p>
       {report.goals.length > 0 && (
         <ul className="goal-list">
           {report.goals.map((goal) => (
