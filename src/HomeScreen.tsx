@@ -10,6 +10,9 @@ import { INTERN_CAPACITY, INTERN_PAY, TEA_PLANS, TRAITS, mentorships, moraleEffe
 import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
+import { CITIES } from './branch'
+
+const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import type { Look } from './look'
@@ -30,7 +33,7 @@ type Sheet = null | 'details' | 'goals' | 'report' | 'person' | 'delivery'
 export default function HomeScreen({ state, dispatch, look, primary, go, progress, blocked }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
-  const [view, setView] = useState<'payroll' | 'dev'>('payroll')
+  const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
   const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>(null)
   // The month report opens by itself once, when a month closes.
@@ -64,6 +67,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   }, [employees])
   useEffect(() => () => { timers.current.forEach((id) => window.clearTimeout(id)) }, [])
 
+  const views: ('payroll' | 'dev' | 'branch')[] = pf?.branch ? ['payroll', 'dev', 'branch'] : ['payroll', 'dev']
   const summary = pf ? loadSummary(state) : null
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
   const note = calendarNote(state.month)
@@ -90,8 +94,9 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           month={state.month}
           look={look}
           level={pf?.level ?? 1}
-          view={view}
+          view={views.includes(view) ? view : 'payroll'}
           devs={pf?.dev.team.map((d) => ({ id: d.id, name: d.name })) ?? []}
+          branchStaff={pf?.branch ? [{ id: pf.branch.manager.id, name: pf.branch.manager.name }, ...BRANCH_STAFF.slice(0, Math.min(5, Math.ceil(pf.branch.clients / 3))).map((name) => ({ id: name, name }))] : []}
           employees={pf?.employees.map((e) => e.name) ?? []}
           employeeIds={pf?.employees.map((e) => e.id) ?? []}
           desks={pf?.desks ?? 0}
@@ -103,7 +108,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           founderName={state.profile?.founderName}
           goksel={pf?.goksel ?? false}
           intern={(pf?.intern ?? 0) > 0}
-          onPersonActivate={view === 'dev' ? undefined : (id) => { setActivePersonId(id); setSheet('person') }}
+          onPersonActivate={view !== 'payroll' ? undefined : (id) => { setActivePersonId(id); setSheet('person') }}
           deliveryCue={deliveryTarget ? {
             label: `${deliveryAtRisk ? 'Teslim riski' : 'Sıradaki'} · ${catalogEntry(deliveryTarget.id)?.name ?? deliveryTarget.id}`,
             atRisk: deliveryAtRisk,
@@ -113,10 +118,10 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         />
         {pf && pf.level >= 5 && (
           <>
-            <button type="button" className="scene-arrow scene-arrow--left" onClick={() => setView(view === 'dev' ? 'payroll' : 'dev')} aria-label={view === 'dev' ? 'Bordro ofisine geç' : 'Yazılım ofisine geç'}>‹</button>
-            <button type="button" className="scene-arrow scene-arrow--right" onClick={() => setView(view === 'dev' ? 'payroll' : 'dev')} aria-label={view === 'dev' ? 'Bordro ofisine geç' : 'Yazılım ofisine geç'}>›</button>
+            <button type="button" className="scene-arrow scene-arrow--left" onClick={() => setView(views[(views.indexOf(view) + views.length - 1) % views.length])} aria-label="Önceki ofis">‹</button>
+            <button type="button" className="scene-arrow scene-arrow--right" onClick={() => setView(views[(views.indexOf(view) + 1) % views.length])} aria-label="Sonraki ofis">›</button>
             <button type="button" className="scene-view-chip" onClick={() => go('team')}>
-              {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : 'Bordro ofisi'}
+              {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : view === 'branch' && pf.branch ? `${CITIES[pf.branch.city].label} şubesi · ${pf.branch.clients} müşteri` : 'Bordro ofisi'}
             </button>
           </>
         )}

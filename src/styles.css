@@ -405,6 +405,9 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .scene-arrow--left { left: 0; }
 .scene-arrow--right { right: 0; }
 .scene-view-chip { position: absolute; top: 4px; left: 50%; z-index: 6; transform: translateX(-50%); min-height: 32px; padding: 0 14px; border: 0; border-radius: 99px; background: #24364bd9; color: var(--cream); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.branch-panel { display: grid; gap: 10px; margin-top: 8px; }
+.city-card { text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.city-card.is-picked { outline: 3px solid var(--teal); }
 .dev-panel { display: grid; gap: 10px; margin-top: 8px; }
 .fab-goals { position: absolute; right: 4px; bottom: 6px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--navy); color: var(--cream); font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px #17273a55; }
 .home-bottom { flex: 0 0 auto; display: grid; gap: 8px; width: min(100%, 560px); margin: 0 auto; }

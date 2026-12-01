@@ -8,6 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
+import { BRANCH_COST, BRANCH_MIN_REPUTATION, CITIES, CITY_IDS, PROBLEMS, managerCandidatesFor, managerSalary, managerTitle, newBranch, type CityId } from './branch'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from './lateGame'
 import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, programDone, type ModuleId, devCandidatesFor, devSalary, devTitle } from './dev'
 import { isLookIndex, lookOf } from './look'
@@ -61,6 +62,8 @@ import {
   lacksLevelField,
   lacksDevField,
   lacksDevModules,
+  lacksBranchField,
+  upgradeBranchField,
   lacksLateField,
   upgradeLateField,
   upgradeDevModules,
@@ -274,6 +277,9 @@ export type GameAction =
   | { type: 'START_PROGRAM' }
   | { type: 'START_MODULE'; moduleId: ModuleId }
   | { type: 'BUY_LATE'; itemId: string }
+  | { type: 'OPEN_BRANCH'; cityId: string; candidateId: string }
+  | { type: 'SET_MANAGER'; candidateId: string }
+  | { type: 'FIX_BRANCH' }
   | { type: 'SET_TEA'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'NEXT_MONTH' }
@@ -454,6 +460,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'START_PROGRAM':
     case 'START_MODULE':
     case 'BUY_LATE':
+    case 'OPEN_BRANCH':
+    case 'SET_MANAGER':
+    case 'FIX_BRANCH':
     case 'SET_TEA':
     case 'NEGOTIATE':
     case 'WORK_WEEK':
@@ -531,7 +540,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'BUY_LATE' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'BUY_LATE' | 'OPEN_BRANCH' | 'SET_MANAGER' | 'FIX_BRANCH' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -720,6 +729,55 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         'success',
         'MODULE_STARTED',
         `${spec.label} geliştirmesi başladı (${tl(spec.cost)}).`,
+      )
+    }
+
+    case 'OPEN_BRANCH': {
+      if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Şube ofisi için 5. seviye ofis gerekir.')
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Şube yalnızca ayın ilk haftasında açılır.')
+      if (pf.branch) return rejected(state, 'BRANCH_OPEN', 'Şube ofisi zaten açık.')
+      if (!(CITY_IDS as readonly string[]).includes(action.cityId)) return rejected(state, 'UNKNOWN_CITY', 'Böyle bir şehir yok.')
+      if (pf.reputation < BRANCH_MIN_REPUTATION) return rejected(state, 'REPUTATION_LOW', `Şube için ${BRANCH_MIN_REPUTATION} itibar gerekir.`)
+      const manager = managerCandidatesFor(pf.seed, state.month).find((c) => c.id === action.candidateId)
+      if (!manager) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu müdür adayı artık listede yok.')
+      const spent = spend(state, BRANCH_COST)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(BRANCH_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const city = CITIES[action.cityId as CityId]
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, branch: newBranch(action.cityId as CityId, manager, state.month), oneOff: pf.oneOff + BRANCH_COST } },
+        'success',
+        'BRANCH_OPENED',
+        `${city.label} şubesi açıldı (${tl(BRANCH_COST)}). Müdür: ${manager.name}. Şubenin sonucu her ay raporuna yazılır.`,
+      )
+    }
+
+    case 'SET_MANAGER': {
+      if (!pf.branch) return rejected(state, 'NO_BRANCH', 'Önce şubeyi aç.')
+      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'Müdür değişikliği yalnızca ayın ilk haftasında yapılır.')
+      const manager = managerCandidatesFor(pf.seed, state.month).find((c) => c.id === action.candidateId)
+      if (!manager) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu müdür adayı artık listede yok.')
+      if (manager.id === pf.branch.manager.id) return rejected(state, 'SAME_MANAGER', 'Bu kişi zaten şube müdürü.')
+      const severance = managerSalary(pf.branch.manager)
+      const cash = safeSubtract(state.cash, severance)
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash, portfolio: { ...pf, branch: { ...pf.branch, manager: { id: manager.id, name: manager.name, level: manager.level, tenure: 0 } }, oneOff: pf.oneOff + severance } },
+        'success',
+        'MANAGER_CHANGED',
+        `${manager.name} (${managerTitle(manager.level)}) şube müdürü oldu. Eski müdüre bir aylık maaş (${tl(severance)}) tazminat ödendi.`,
+      )
+    }
+
+    case 'FIX_BRANCH': {
+      if (!pf.branch || !pf.branch.problem) return rejected(state, 'NO_PROBLEM', 'Şubede çözülecek bir sorun yok.')
+      const problem = PROBLEMS[pf.branch.problem]
+      const spent = spend(state, problem.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(problem.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, branch: { ...pf.branch, problem: null, health: Math.min(100, pf.branch.health + 5) }, oneOff: pf.oneOff + problem.cost } },
+        'success',
+        'BRANCH_FIXED',
+        `${problem.label} çözüldü (${tl(problem.cost)}).`,
       )
     }
 
@@ -1023,6 +1081,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksBranchField(value.portfolio)) {
+    return { ...value, portfolio: upgradeBranchField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksLateField(value.portfolio)) {
     return { ...value, portfolio: upgradeLateField(value.portfolio as Record<string, unknown>) }

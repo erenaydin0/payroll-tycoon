@@ -5,6 +5,7 @@ import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import { calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
+import { CITIES, branchResult } from './branch'
 import {
   LATE_DISCOUNT_PERCENT,
   capacityOf,
@@ -129,7 +130,7 @@ export function MonthReport({ state }: { state: GameState }) {
         {report.lines.filter((line) => line.penalty > 0).map((line) => (
           <div key={`e-${line.clientId}`}><span>Hata telafisi <small className="muted">{name(line.clientId)}</small></span><strong>− {formatMoney(line.penalty)}</strong></div>
         ))}
-        {report.eventNet !== 0 && <div><span>{pf.dev.started ? 'Olay ve lisans' : 'Olay etkisi'}</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
+        {report.eventNet !== 0 && <div><span>{pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi'}</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
         {report.goalBonus > 0 && <div><span>Hedef bonusu <small className="muted">{report.goals.filter((g) => g.met).length}/{report.goals.length}</small></span><strong>+ {formatMoney(report.goalBonus)}</strong></div>}
         <div><span>Kira</span><strong>− {formatMoney(report.rent)}</strong></div>
         <div><span>Kurucu gideri</span><strong>− {formatMoney(report.founder)}</strong></div>
@@ -138,6 +139,7 @@ export function MonthReport({ state }: { state: GameState }) {
         <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
         <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
       </div>
+      {pf.branch && <p className="screen-note">{CITIES[pf.branch.city].label} şubesi: {branchResult(pf.branch, report.month).net < 0 ? '−' : '+'} {formatMoney(Math.abs(branchResult(pf.branch, report.month).net))} (yukarıdaki satıra dahil).</p>}
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
       <p className="screen-note">İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b></p>
       {report.goals.length > 0 && (

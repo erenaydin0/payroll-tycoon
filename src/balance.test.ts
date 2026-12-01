@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
@@ -245,6 +246,22 @@ const withLate: Policy = (s) => {
     const reserve = pf.level < 5 ? UPGRADES[(pf.level + 1) as 2 | 3 | 4 | 5].cash : 8_000_000 // keep saving for the next office
     if (cash >= item.cost + reserve) { out.push({ type: 'BUY_LATE', itemId: item.id }); cash -= item.cost }
   }
+  if (pf.level >= 5 && !pf.branch && pf.reputation >= 80 && cash >= BRANCH_COST + 10_000_000) {
+    const best = [...managerCandidatesFor(pf.seed, s.month)].sort((a, b) => b.level - a.level)[0]
+    if (best) out.push({ type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: best.id })
+  }
+  if (pf.branch?.problem && cash > PROBLEMS[pf.branch.problem].cost + 6_000_000) out.push({ type: 'FIX_BRANCH' })
+  return [...withDevs(s), ...out]
+}
+
+const withBranch: Policy = (s) => {
+  const pf = s.portfolio!
+  const out: GameAction[] = []
+  if (pf.level >= 5 && !pf.branch && pf.reputation >= 80 && s.cash >= BRANCH_COST + 10_000_000) {
+    const best = [...managerCandidatesFor(pf.seed, s.month)].sort((a, b) => b.level - a.level)[0]
+    if (best) out.push({ type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: best.id })
+  }
+  if (pf.branch?.problem && s.cash > PROBLEMS[pf.branch.problem].cost + 6_000_000) out.push({ type: 'FIX_BRANCH' })
   return [...withDevs(s), ...out]
 }
 
@@ -262,14 +279,14 @@ function playLong(policy: Policy, seed: number, months: number) {
     low = Math.min(low, s.cash)
     s = run(s, { type: 'NEXT_MONTH' })
   }
-  return { at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 describe('long game report (informational)', () => {
   it('prints when the top floors open', () => {
     const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
     for (const months of [60, 96]) {
-      for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs], ['withLate', withLate]] as const) {
+      for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs], ['withLate', withLate], ['withBranch', withBranch]] as const) {
         const rows = seeds.map((seed) => playLong(policy, seed, months))
         const reach = (l: number) => rows.filter((r) => r.at[l] > 0)
         const medAt = (l: number) => (reach(l).length ? median(reach(l).map((r) => r.at[l])) : '-')

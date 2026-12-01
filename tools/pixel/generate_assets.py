@@ -5,6 +5,7 @@ Run:  python3 tools/pixel/generate_assets.py [outdir] [export_scale]
 Set PREVIEW=/path/preview.png to also write a 4x composite preview.
 All layers share one canvas size so the game stacks them with inset:0.
 """
+import copy
 import os
 import random
 import sys
@@ -963,12 +964,21 @@ def main():
     l4['PT_PIX_S4_Tekin_b_v001.png'] = tekin('b')
     # level 5: the software office reuses the top floor's furniture; only the room turns into a dark, screen-lit floor
     l5 = {name.replace('PT_PIX_S4_', 'PT_PIX_S5_'): cv for name, cv in l4.items() if 'Tekin' not in name and 'Intern' not in name and 'Decor' not in name}
+    l5['PT_PIX_S5_Room_v001.png'] = copy.deepcopy(l5['PT_PIX_S5_Room_v001.png'])  # recolour a copy, never the top floor's own room
     dark = l5['PT_PIX_S5_Room_v001.png']
     for row in dark.px:
         for x, (r, g, b, al) in enumerate(row):
             if al:
                 row[x] = (int(r * .42 + 8), int(g * .46 + 14), int(b * .62 + 36), al)
-    for name, cv in {**l1, **l2, **l3, **l4, **l5}.items():
+    # the branch office: the same furniture on a warm, sandy floor
+    l6 = {name.replace('PT_PIX_S4_', 'PT_PIX_S6_'): cv for name, cv in l4.items() if 'Tekin' not in name and 'Intern' not in name and 'Decor' not in name}
+    l6['PT_PIX_S6_Room_v001.png'] = copy.deepcopy(l6['PT_PIX_S6_Room_v001.png'])
+    warm = l6['PT_PIX_S6_Room_v001.png']
+    for row in warm.px:
+        for x, (r, g, b, al) in enumerate(row):
+            if al:
+                row[x] = (min(255, int(r * 1.04 + 22)), min(255, int(g * .98 + 10)), int(b * .8), al)
+    for name, cv in {**l1, **l2, **l3, **l4, **l5, **l6}.items():
         cv.save(os.path.join(out, name), scale)
 
     def blit(comp, src, dx=0, dy=0):

@@ -9,6 +9,7 @@
  */
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
+import { advanceBranch, branchResult, isValidBranch, type Branch } from './branch'
 import { NO_LATE, fairBonus, isValidLate, nextRival, rivalLoss, type LateState } from './lateGame'
 import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_ERROR, advanceDev, devLicence, devSalaryTotal, isValidDevOffice, moduleTotals, programDone, type DevOffice } from './dev'
 import {
@@ -342,6 +343,7 @@ export interface Portfolio {
   intern: number // months of the yearly internship still to run (0 = none)
   dev: DevOffice // level 5: the software office and the payroll program project
   late: LateState // late-game spending history and the rival's pressure
+  branch: Branch | null // level 5: the branch office in another city
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
@@ -764,6 +766,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     intern: 0,
     dev: NO_DEV,
     late: NO_LATE,
+    branch: null,
     tea: 0,
     history: [],
   }
@@ -863,7 +866,7 @@ export function closeMonth(
   const expenses = rent + founderExpense + salary + moveCost
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
-  const extra = portfolio.eventNet + devLicence(portfolio.dev) // event money plus the program's licence income
+  const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
   const beforeBonus = startingCash + income + extra - penalty - expenses
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
@@ -967,6 +970,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       intern: Math.max(0, portfolio.intern - 1),
       dev: advanceDev(portfolio.dev),
       late: { ...portfolio.late, rival: nextRival(portfolio.late.rival, portfolio.level) },
+      branch: portfolio.branch ? advanceBranch(portfolio.branch, portfolio.seed, month) : null,
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
@@ -1021,7 +1025,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -1063,6 +1067,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')
   if (!isValidDevOffice(value.dev, level)) return bad('Yazılım ofisi bilgisi geçersiz.')
   if (!isValidLate(value.late, level)) return bad('Geç oyun kaydı geçersiz.')
+  if (!isValidBranch(value.branch, level)) return bad('Şube ofisi bilgisi geçersiz.')
   if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
@@ -1216,6 +1221,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     intern: 0,
     dev: NO_DEV,
     late: NO_LATE,
+    branch: null,
     tea: 0,
     history: [],
   }
@@ -1382,4 +1388,13 @@ export function lacksLateField(value: unknown): boolean {
 
 export function upgradeLateField(value: Record<string, unknown>): Record<string, unknown> {
   return { ...value, late: NO_LATE }
+}
+
+/** Portfolios from before the branch office. */
+export function lacksBranchField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'late') && !Object.prototype.hasOwnProperty.call(value, 'branch')
+}
+
+export function upgradeBranchField(value: Record<string, unknown>): Record<string, unknown> {
+  return { ...value, branch: null }
 }

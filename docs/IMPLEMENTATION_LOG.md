@@ -298,3 +298,14 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Rakip "Atlas Bordro" → "Kartal Bordro" (Atlas Tekstil ile karışmasın).
 - Etkisi (simülasyon, "managed"): 3. seviye ay 25, 4. seviye ay 42, 5. seviye ay 58 (önceden 22/33/43). Büyük müşteriler kapasiteyi gerçekten zorluyor; 96. ayda kasa ~580.000 TL (önceden ~1 milyon): para birikimi sorunu hafifledi.
 - Test uyarlamaları: müşteri havuzu büyüyünce 24. ayda itibar herkeste 100'e doyuyor; aşırı yük testleri 12. aya ve daha gevşek eşiğe çekildi (müşteri üst sınırı kapasiteden önce doluyor).
+
+## P24 — Şube ofisi
+- `src/branch.ts`, `portfolio.branch: Branch | null` (göç: `lacksBranchField`), eylemler `OPEN_BRANCH`, `SET_MANAGER`, `FIX_BRANCH`; Ekip ekranında `BranchPanel`.
+- Açılış: 5. seviye, 80 itibar, 300.000 TL, ayın ilk haftası. Beş şehir (İzmir, Ankara, Bursa, Antalya, Gaziantep): müşteri üst sınırı, müşteri başı gelir ve kira farklı; Antalya mevsimsel (yazın +%30, kışın −%30).
+- Oyuncu şubeyi oynamaz: şehir ve müdür seçer. Müdür seviyesi (1–5) büyüme hızını ve kaliteyi belirler (seviye 3'te +1, 5'te +2 müşteri/ay). Kalite %35'in altına inerse şube müşteri kaybeder; gelir kaliteyle %70–100 arasında ölçeklenir.
+- Aylık net sonuç (gelir − kira − personel − müdür maaşı) ay raporunda "Olay, lisans ve şube" satırına ve ayrı bir nota yazılır (`closeMonth` içinde `extra`).
+- Şubede ~%18 ihtimalle ayda bir sorun (Personel krizi, Müşteri şikâyeti, Denetim notu); çözülmezse kalite her ay 8 puan düşer. "Müdahale et" 30.000–50.000 TL.
+- Sahne: oklarla üçüncü ofis (sıcak kum zeminli `S6_` oda; müdür ve müşteri sayısına göre en çok 5 çalışan).
+- Hata düzeltmesi: `S5_` odayı boyarken 4. seviyenin kendi odası da koyulaşıyordu (aynı nesne); artık kopya boyanıyor, 4. seviye ve 5. seviye bordro ofisi tekrar açık renkli.
+- Simülasyon (144. ay, 100 tohum): şube açan oyuncuda ortanca kasa +%16 (752.000 vs 649.000 TL), geri ödeme yaklaşık 36–40 ay.
+- Açık nokta: savunmasız (kampanyasız) simülasyonda 144. ayda %15 oyun bir ara negatif kasaya düşüyor (rakip baskısı 100, müşteri kaybı).

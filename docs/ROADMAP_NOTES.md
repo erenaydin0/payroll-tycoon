@@ -20,9 +20,9 @@ Bu dosya, oyun sahibinin ileride kullanılmak üzere verdiği kararları saklar.
 - Kalıcı yatırımlar (koltuk, monitör, satış köşesi) 2. seviyede; Basit Bordro Programı 3. seviyede.
 
 ## Geç oyun: sıra (kullanıcı kararı, 2026-12)
-Sırayla yapılacak: 1) yazılım projeleri (izin modülü, fazla mesai modülü dahil), 2) yıllık ofis organizasyonları, 3) fuar ve etkinlik harcamaları (gerçek İK ve bordro etkinlik adlarıyla), 4) rakip firma baskısı, 5) **şube ofisi — EN SONA bırakıldı, henüz yapılmayacak.**
+Sırayla yapılacak: 1) yazılım projeleri (izin modülü, fazla mesai modülü dahil), 2) yıllık ofis organizasyonları, 3) fuar ve etkinlik harcamaları (gerçek İK ve bordro etkinlik adlarıyla), 4) rakip firma baskısı, 5) şube ofisi (yapıldı).
 
-### Şube ofisi (en son)
+### Şube ofisi (YAPILDI, bkz. IMPLEMENTATION_LOG P24)
 - İkinci bir bordro ofisi: başka şehir, kendi müşteri havuzu, kendi müdürü. Ekranda ofisler arası oklarla geçiş (5. seviyedeki ‹ › altyapısı var).
 - Büyük yatırım (örn. 300.000 TL) ister. Şubeyi oyuncu doğrudan yönetmez: müdür seçilir, aylık sonuç raporu gelir, ara sıra "şubede sorun var" olayı çıkar.
 - Gerekir: yeni kayıt alanları, ikinci portföy mantığı, yeni sahne çizimi.
