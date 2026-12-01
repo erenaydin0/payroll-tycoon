@@ -25,6 +25,7 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
+import DevPanel from './DevPanel'
 import { titleOf, INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, START_LEVEL, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
 import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
@@ -115,6 +116,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         </div>
       )}
       {pf.level < 3 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
+      {pf.level >= 5 && <DevPanel state={state} dispatch={dispatch} />}
     </div>
   )
 }

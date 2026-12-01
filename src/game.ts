@@ -8,6 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
+import { DEV_MAX, PROGRAM_COST, devCandidatesFor, devSalary, devTitle } from './dev'
 import { isLookIndex, lookOf } from './look'
 import { START_LEVEL, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
 import {
@@ -57,6 +58,8 @@ import {
   lacksLoyaltyFields,
   lacksGearField,
   lacksLevelField,
+  lacksDevField,
+  upgradeDevField,
   upgradeLevelField,
   lacksGokselField,
   upgradeGokselField,
@@ -261,6 +264,9 @@ export type GameAction =
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'SET_STARTER'; catalogId: string }
   | { type: 'HIRE_TEKIN' }
+  | { type: 'HIRE_DEV'; candidateId: string }
+  | { type: 'FIRE_DEV'; devId: string }
+  | { type: 'START_PROGRAM' }
   | { type: 'SET_TEA'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'NEXT_MONTH' }
@@ -436,6 +442,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
     case 'HIRE_TEKIN':
+    case 'HIRE_DEV':
+    case 'FIRE_DEV':
+    case 'START_PROGRAM':
     case 'SET_TEA':
     case 'NEGOTIATE':
     case 'WORK_WEEK':
@@ -513,7 +522,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -626,7 +635,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'UPGRADE_OFFICE': {
       if (pf.week !== 1) return rejected(state, 'MOVE_CLOSED', 'Taşınma yalnızca ayın ilk haftasında yapılır.')
-      if (pf.level >= 4) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
+      if (pf.level >= 5) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
       const status = upgradeStatus(pf, state.cash)
       const spec = status.spec!
       if (!status.ready) {
@@ -639,7 +648,50 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : ' Göksel Bey ayrı masasında işe başladı.'}`,
+        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : level === 4 ? ' Göksel Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
+      )
+    }
+
+    case 'HIRE_DEV': {
+      if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Yazılımcı için 5. seviye ofis gerekir.')
+      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ayın ilk haftasında yapılır.')
+      if (pf.dev.team.length >= DEV_MAX) return rejected(state, 'TEAM_FULL', `Yazılım ofisinde en fazla ${DEV_MAX} kişi oturur.`)
+      const candidate = devCandidatesFor(pf.seed, state.month, pf.dev.team.map((d) => d.id)).find((c) => c.id === action.candidateId)
+      if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
+      return update(
+        { ...pf, dev: { ...pf.dev, team: [...pf.dev.team, { id: candidate.id, name: candidate.name, level: candidate.level, tenure: 0 }] } },
+        'success',
+        'DEV_HIRED',
+        `${candidate.name} (${devTitle(candidate.level)}) yazılım ofisine katıldı: ${tl(devSalary(candidate))}/ay.`,
+      )
+    }
+
+    case 'FIRE_DEV': {
+      if (pf.week !== 1) return rejected(state, 'FIRE_CLOSED', 'İşten çıkarma yalnızca ayın ilk haftasında yapılır.')
+      const dev = pf.dev.team.find((d) => d.id === action.devId)
+      if (!dev) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi yazılım ofisinde değil.')
+      const cash = safeSubtract(state.cash, devSalary(dev))
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash, portfolio: { ...pf, dev: { ...pf.dev, team: pf.dev.team.filter((d) => d.id !== dev.id) }, oneOff: pf.oneOff + devSalary(dev) } },
+        'warning',
+        'DEV_LEFT',
+        `${dev.name} ile yollar ayrıldı. Bir aylık maaş (${tl(devSalary(dev))}) kıdem tazminatı olarak ödendi.`,
+      )
+    }
+
+    case 'START_PROGRAM': {
+      if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Kendi programımız için 5. seviye ofis gerekir.')
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Proje yalnızca ayın ilk haftasında başlatılır.')
+      if (pf.dev.started) return rejected(state, 'PROGRAM_STARTED', 'Program projesi zaten başladı.')
+      if (pf.dev.team.length === 0) return rejected(state, 'NO_DEVS', 'Projeyi yürütecek en az bir yazılımcı gerekir.')
+      const spent = spend(state, PROGRAM_COST)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(PROGRAM_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, dev: { ...pf.dev, started: true }, oneOff: pf.oneOff + PROGRAM_COST } },
+        'success',
+        'PROGRAM_STARTED',
+        `Kendi bordro programımızın geliştirmesi başladı (${tl(PROGRAM_COST)}).`,
       )
     }
 
@@ -916,6 +968,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksDevField(value.portfolio)) {
+    return { ...value, portfolio: upgradeDevField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksLevelField(value.portfolio)) {
     return { ...value, portfolio: upgradeLevelField(value.portfolio as Record<string, unknown>) }

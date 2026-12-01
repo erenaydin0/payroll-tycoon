@@ -110,7 +110,7 @@ describe('moving up', () => {
     expect(run(s, { type: 'UPGRADE_OFFICE' }).feedback?.code).toBe('UPGRADE_NOT_READY')
     expect(upgradeStatus({ ...s.portfolio!, reputation: 100 }, s.cash).reputationOk).toBe(true)
     expect(upgradeStatus(start(3).portfolio!, 99_999_999).target).toBe(4)
-    expect(upgradeStatus(start(4).portfolio!, 99_999_999).target).toBeNull()
+    expect(upgradeStatus(start(5).portfolio!, 99_999_999).target).toBeNull()
   })
 
   it('the top floor brings Goksel Bey with a fixed salary and simpler files', () => {

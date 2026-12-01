@@ -7,6 +7,8 @@ import { DESK_IDS, type DeskId, type Gear } from './shop'
 import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
+/** The headquarters (level 5) is drawn like the top floor; only the software office has art of its own. */
+type ArtLevel = 1 | 2 | 3 | 4
 
 type OfficeSceneProps = {
   progress: number
@@ -16,6 +18,8 @@ type OfficeSceneProps = {
   companyName?: string
   founderName?: string
   level?: OfficeLevel
+  view?: 'payroll' | 'dev' // level 5 has a second office: the software floor
+  devs?: { id: string; name: string }[] // programmers sitting in the software office
   goksel?: boolean
   intern?: boolean // the yearly student intern wanders between the desks (levels 3 and 4)
   employees?: string[] // names of the people on the team (levels 2 and 3)
@@ -36,13 +40,13 @@ const img = (name: string, className = '') => (
 )
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
-const HEAD_ORIGIN: Record<OfficeLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 } }
-const CANVAS: Record<OfficeLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 } }
+const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 } }
+const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 } }
 /** Where Tekin Abi's feet touch the floor (y), per level. */
-const TEKIN_FEET: Record<OfficeLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
+const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: OfficeLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high' }
+type Person = { p: string; level: ArtLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high' }
 
 const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
@@ -75,7 +79,7 @@ function AtDesk({ p, look, papers }: Person) {
 }
 
 /** A layer moved to a work position (tile offsets turned into a percentage of the canvas). */
-function At({ pos, level, children }: { pos: Pos; level: OfficeLevel; children: React.ReactNode }) {
+function At({ pos, level, children }: { pos: Pos; level: ArtLevel; children: React.ReactNode }) {
   const { x, y } = pixelOffset(pos)
   return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
 }
@@ -91,7 +95,9 @@ export default function OfficeScene({
   founderName,
   goksel = false,
   intern = false,
-  level = 1,
+  level: officeLevel = 1,
+  view = 'payroll',
+  devs = [],
   employees = [],
   employeeIds = [],
   desks = 0,
@@ -103,15 +109,21 @@ export default function OfficeScene({
   deliveryCue,
   caption = true,
 }: OfficeSceneProps) {
+  const level = Math.min(officeLevel, 4) as ArtLevel
+  const devView = view === 'dev' && officeLevel >= 5
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
-  const p = level === 4 ? 'S4_' : level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
+  const p = devView ? 'S5_' : level === 4 ? 'S4_' : level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
   const employeePapers = Math.max(1, Math.min(5, paperCount - 1))
   const layout = LAYOUT[level]
 
   // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
-  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
-  if (level >= 2) {
+  const groups: Group[] = devView ? [] : [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
+  if (devView) {
+    devs.slice(0, layout.seats.length).forEach((dev, i) => {
+      groups.push({ pos: layout.seats[i], desk: 'Basic', deskId: 'founder', people: [{ pos: layout.seats[i], person: { p, level, look: employeeLook(dev.name), papers: employeePapers, id: dev.id, name: dev.name } }] })
+    })
+  } else if (level >= 2) {
     let seat = 0
     let pieceIndex = 0
     for (const piece of deskPieces(employees.length, desks)) {
@@ -126,10 +138,10 @@ export default function OfficeScene({
     }
   }
   const gokselPos = LAYOUT[level].goksel
-  if (goksel && gokselPos) {
+  if (!devView && goksel && gokselPos) {
     groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Göksel Bey' } }] })
   }
-  const gearAt = (group: Group) => (level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
+  const gearAt = (group: Group) => (!devView && level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
 
   return (
@@ -139,9 +151,9 @@ export default function OfficeScene({
     >
       <div className={`office-scene__stage${completed ? ' is-done' : ''}`}>
         <div className={`office-scene__canvas level-${level}`}>
-          {level === 4 ? img('S4_Room') : level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
+          {devView ? img('S5_Room') : level === 4 ? img('S4_Room') : level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
-          {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
+          {!devView && level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
@@ -165,7 +177,7 @@ export default function OfficeScene({
               >i</button>
             </At>
           }))}
-          {level >= 2 && tekin && (
+          {!devView && level >= 2 && tekin && (
             <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
               <div className="office-scene__layer office-scene__tekin-flip">
                 {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
@@ -175,7 +187,7 @@ export default function OfficeScene({
               {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}>i</button>}
             </div>
           )}
-          {intern && (level === 3 || level === 4) && (() => {
+          {!devView && intern && (level === 3 || level === 4) && (() => {
             const path = INTERN_PATH[level]
             const a = offsetFromDoor(level, path.base)
             const b = offsetFromDoor(level, path.far)

@@ -9,7 +9,7 @@ Bu dosya, oyun sahibinin ileride kullanılmak üzere verdiği kararları saklar.
 - **Her ay sabit bir gideri** olur (maaş benzeri, kapasite katkısı yok).
 - Not: 4. seviye ofisin tasarımı da önceki üçünden farklı olmalı ("kötü ofisten iyi ofise" çizgisi).
 
-## Seviye 5: Kendi bordro programımız ve yazılım departmanı
+## Seviye 5: Kendi bordro programımız ve yazılım departmanı (YAPILDI, bkz. IMPLEMENTATION_LOG P18)
 - "Kendi bordro programımız" **5. seviyede** ve **yazılım departmanıyla birlikte** açılır.
 - **Yazılımcıların da seviyesi olur** (çalışan arketiplerine benzer, ayrı bir meslek ağacı).
 - Program geliştirme **zamanlı bir projedir**; yazılımcılar bu süreyi **kısaltır** (daha çok ve daha üst seviye yazılımcı = daha kısa süre).

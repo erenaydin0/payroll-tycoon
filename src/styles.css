@@ -401,6 +401,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .home { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px 12px 10px; }
 .home-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
 .home-stage .office-scene { width: min(100%, calc((100dvh - 330px) * 1.3333), 560px); }
+.scene-arrow { position: absolute; top: 50%; z-index: 6; width: 40px; height: 56px; margin-top: -28px; border: 0; border-radius: 12px; background: #24364bcc; color: var(--cream); font-size: 30px; font-weight: 800; line-height: 1; }
+.scene-arrow--left { left: 0; }
+.scene-arrow--right { right: 0; }
+.scene-view-chip { position: absolute; top: 4px; left: 50%; z-index: 6; transform: translateX(-50%); min-height: 32px; padding: 0 14px; border: 0; border-radius: 99px; background: #24364bd9; color: var(--cream); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.dev-panel { display: grid; gap: 10px; margin-top: 8px; }
 .fab-goals { position: absolute; right: 4px; bottom: 6px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--navy); color: var(--cream); font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px #17273a55; }
 .home-bottom { flex: 0 0 auto; display: grid; gap: 8px; width: min(100%, 560px); margin: 0 auto; }
 .status-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

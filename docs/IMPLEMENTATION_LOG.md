@@ -259,3 +259,12 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Ergonomik koltuk: arkalığı uzun, belde renkli şeritli ve kolçaklı koltuk (`Chair_Ergo`). Çift monitör: masaya ikinci ekran (`Gear_Monitor`, kurucu masasında `Gear_MonitorExec`).
 - Temel masa artık tek ekranla gelir (3. ve 4. seviyede önceden iki ekran vardı); ikinci ekran satın alınca eklenir. Ekranlar mevcut ekranlar kadar alçak, kimseyi örtmez.
 - Ekipman masa başına: iki kişilik masada ikisinin önünde de görünür. Göksel Bey'in masası etkilenmez.
+
+## P18 — 5. seviye: Genel merkez, yazılım ofisi, kendi bordro programı
+- `OfficeLevel` 5 oldu ("Genel merkez"): 13 müşteri, 250.000 TL kasa, 100.000 TL taşınma, 85 itibar. Bordro ofisi 4. seviye sanatını kullanır.
+- Yazılım ofisi (`src/dev.ts`): `portfolio.dev = { team, points, started }`. Yazılımcılar 5 kademe (Stajyer yazılımcı … Mimar), maaş ve aylık proje puanı seviyeye bağlı, 8 ayda bir otomatik terfi. Aylık 3 aday tohumdan türetilir (saklanmaz). En çok 6 kişi.
+- Proje: başlatma 25.000 TL, 90 puan; bitince kapasite +15 (satın alınan Basit Bordro Programı'nın +3'ünün yerine geçer), hata payı −3, aylık bakım 1.500 TL. Maaşlar bitene kadar ödenir.
+- Eylemler: `HIRE_DEV`, `FIRE_DEV` (bir aylık tazminat), `START_PROGRAM`; hepsi ayın ilk haftasında.
+- Ekran: sahnenin iki yanında ‹ › okları, bordro ofisi ⇄ yazılım ofisi (`S5_` koyu oda; mobilya 4. seviyeyle aynı). Ekip ekranında "Yazılım ofisi" paneli (`DevPanel`).
+- Kayıt: eksik `dev` alanı için göç (`lacksDevField`).
+- Ölçülmedi: 4. ve 5. seviyeye ulaşma süresi simülasyonda yok; yazılımcı morali yok.

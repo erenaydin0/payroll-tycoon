@@ -961,7 +961,14 @@ def main():
     l4 = build('S4_')
     l4['PT_PIX_S4_Tekin_a_v001.png'] = tekin('a')
     l4['PT_PIX_S4_Tekin_b_v001.png'] = tekin('b')
-    for name, cv in {**l1, **l2, **l3, **l4}.items():
+    # level 5: the software office reuses the top floor's furniture; only the room turns into a dark, screen-lit floor
+    l5 = {name.replace('PT_PIX_S4_', 'PT_PIX_S5_'): cv for name, cv in l4.items() if 'Tekin' not in name and 'Intern' not in name and 'Decor' not in name}
+    dark = l5['PT_PIX_S5_Room_v001.png']
+    for row in dark.px:
+        for x, (r, g, b, al) in enumerate(row):
+            if al:
+                row[x] = (int(r * .42 + 8), int(g * .46 + 14), int(b * .62 + 36), al)
+    for name, cv in {**l1, **l2, **l3, **l4, **l5}.items():
         cv.save(os.path.join(out, name), scale)
 
     def blit(comp, src, dx=0, dy=0):
