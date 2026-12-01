@@ -75,7 +75,7 @@ describe('level 5: software office', () => {
     const base = s.portfolio!
     const done = { ...base, dev: { team: [], points: PROGRAM_POINTS, started: true } }
     expect(capacityOf(done) - capacityOf(base)).toBe(PROGRAM_CAPACITY)
-    expect(teamErrorRate({ ...done, clients: base.clients })).toBeLessThanOrEqual(teamErrorRate(base))
+    expect(teamErrorRate(base) - teamErrorRate(done)).toBeGreaterThanOrEqual(Math.min(PROGRAM_ERROR, teamErrorRate(base) - 1))
     expect(salaryTotal(done)).toBe(PROGRAM_MAINTENANCE)
     const owned = { ...base, perks: ['software' as const] }
     expect(capacityOf({ ...owned, dev: done.dev }) - capacityOf(owned)).toBe(PROGRAM_CAPACITY - 3)
