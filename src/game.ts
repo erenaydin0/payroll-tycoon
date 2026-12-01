@@ -8,7 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
-import { DEV_MAX, PROGRAM_COST, devCandidatesFor, devSalary, devTitle } from './dev'
+import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, programDone, type ModuleId, devCandidatesFor, devSalary, devTitle } from './dev'
 import { isLookIndex, lookOf } from './look'
 import { START_LEVEL, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
 import {
@@ -59,6 +59,8 @@ import {
   lacksGearField,
   lacksLevelField,
   lacksDevField,
+  lacksDevModules,
+  upgradeDevModules,
   upgradeDevField,
   upgradeLevelField,
   lacksGokselField,
@@ -267,6 +269,7 @@ export type GameAction =
   | { type: 'HIRE_DEV'; candidateId: string }
   | { type: 'FIRE_DEV'; devId: string }
   | { type: 'START_PROGRAM' }
+  | { type: 'START_MODULE'; moduleId: ModuleId }
   | { type: 'SET_TEA'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'NEXT_MONTH' }
@@ -445,6 +448,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'HIRE_DEV':
     case 'FIRE_DEV':
     case 'START_PROGRAM':
+    case 'START_MODULE':
     case 'SET_TEA':
     case 'NEGOTIATE':
     case 'WORK_WEEK':
@@ -522,7 +526,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -692,6 +696,25 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         'success',
         'PROGRAM_STARTED',
         `Kendi bordro programımızın geliştirmesi başladı (${tl(PROGRAM_COST)}).`,
+      )
+    }
+
+    case 'START_MODULE': {
+      if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Modül geliştirmek için 5. seviye ofis gerekir.')
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Proje yalnızca ayın ilk haftasında başlatılır.')
+      if (!(MODULE_IDS as readonly string[]).includes(action.moduleId)) return rejected(state, 'UNKNOWN_MODULE', 'Böyle bir modül yok.')
+      const spec = MODULES[action.moduleId]
+      if (!programDone(pf.dev)) return rejected(state, 'PROGRAM_FIRST', 'Önce kendi bordro programımız bitmeli.')
+      if (pf.dev.modules.includes(action.moduleId)) return rejected(state, 'MODULE_DONE', `${spec.label} zaten hazır.`)
+      if (pf.dev.module) return rejected(state, 'MODULE_BUSY', 'Ekip şu anda başka bir modül üzerinde çalışıyor.')
+      if (pf.dev.team.length === 0) return rejected(state, 'NO_DEVS', 'Projeyi yürütecek en az bir yazılımcı gerekir.')
+      const spent = spend(state, spec.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(spec.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, dev: { ...pf.dev, module: { id: action.moduleId, points: 0 } }, oneOff: pf.oneOff + spec.cost } },
+        'success',
+        'MODULE_STARTED',
+        `${spec.label} geliştirmesi başladı (${tl(spec.cost)}).`,
       )
     }
 
@@ -968,6 +991,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksDevModules(value.portfolio)) {
+    return { ...value, portfolio: upgradeDevModules(value.portfolio as Record<string, unknown>) }
   }
   if (lacksDevField(value.portfolio)) {
     return { ...value, portfolio: upgradeDevField(value.portfolio as Record<string, unknown>) }

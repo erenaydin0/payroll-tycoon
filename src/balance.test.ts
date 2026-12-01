@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
-import { PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
+import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -221,7 +221,11 @@ const withDevs: Policy = (s) => {
     const open = devCandidatesFor(pf.seed, s.month, pf.dev.team.map((d) => d.id)).sort((a, b) => b.level / devSalary(b) - a.level / devSalary(a))
     const want = pf.dev.started ? 3 : 2
     if (pf.dev.team.length < want && open[0] && s.cash > 6_000_000) out.push({ type: 'HIRE_DEV', candidateId: open[0].id })
-    if (programDone(pf.dev) && pf.week === 1) for (const d of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: d.id })
+    if (programDone(pf.dev) && pf.week === 1 && !pf.dev.module) {
+      const next = MODULE_IDS.find((id) => !pf.dev.modules.includes(id))
+      if (next && s.cash > MODULES[next].cost + 6_000_000) out.push({ type: 'START_MODULE', moduleId: next })
+      else if (!next) for (const d of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: d.id })
+    }
     if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > PROGRAM_COST + 6_000_000) out.push({ type: 'START_PROGRAM' })
   }
   return [...policies.managed(s), ...out]

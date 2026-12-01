@@ -5,6 +5,8 @@ import HelpButton from '../HelpButton'
 import { employeeLook } from '../look'
 import {
   DEV_MAX,
+  MODULES,
+  MODULE_IDS,
   DEV_MAX_LEVEL,
   DEV_PROMOTION_MONTHS,
   PROGRAM_CAPACITY,
@@ -18,6 +20,7 @@ import {
   devSalary,
   devTitle,
   monthsLeft,
+  moduleMonthsLeft,
   programDone,
   teamPoints,
 } from '../dev'
@@ -57,6 +60,27 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
         )}
       </div>
 
+      {done && (
+        <>
+          <h3 className="section-label">MODÜL PROJELERİ</h3>
+          {MODULE_IDS.map((id) => {
+            const spec = MODULES[id]
+            const ready = dev.modules.includes(id)
+            const running = dev.module?.id === id
+            const effects = [spec.capacity > 0 ? `kapasite +${spec.capacity}` : '', spec.error > 0 ? `hata payı −${spec.error}` : '', spec.licence > 0 ? `lisans +${tl(spec.licence)}/ay` : '', spec.loyalty > 0 ? `memnuniyet +${spec.loyalty}/ay` : ''].filter(Boolean).join(', ')
+            return (
+              <div key={id} className="client-card">
+                <div className="client-top"><div><strong>{spec.label}</strong><small>{ready ? 'Hazır' : running ? 'Geliştiriliyor' : `${spec.points} puan`}</small></div><span className={`tag${ready ? ' tag-ok' : ''}`}>{ready ? 'Hazır' : running ? `%${Math.round((dev.module!.points / spec.points) * 100)}` : tl(spec.cost)}</span></div>
+                {running && <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={spec.points} aria-valuenow={dev.module!.points}><span style={{ width: `${(dev.module!.points / spec.points) * 100}%` }} /></div>}
+                <small className="muted">{spec.blurb} Etki: {effects}.{spec.maintenance > 0 ? ` Bakım ${tl(spec.maintenance)}/ay.` : ''}{running ? ` Yaklaşık ${moduleMonthsLeft(dev) ?? '?'} ay kaldı.` : ''}</small>
+                {!ready && !running && <div className="client-actions"><small>{dev.module ? 'Ekip başka bir modülde.' : 'Ayın ilk haftasında başlar.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!dev.module || dev.team.length === 0 || state.cash < spec.cost} onClick={() => dispatch({ type: 'START_MODULE', moduleId: id })}>Başlat · {tl(spec.cost)}</button></div>}
+              </div>
+            )
+          })}
+        </>
+      )}
+
+      <h3 className="section-label">YAZILIMCILAR</h3>
       {dev.team.map((d) => (
         <div key={d.id} className="client-card">
           <div className="member">

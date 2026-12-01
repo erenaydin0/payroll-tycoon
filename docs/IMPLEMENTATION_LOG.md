@@ -274,3 +274,8 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - İlk sürümde program bedavaya yakın değildi: kapasite artışı işe yaramıyordu (müşteri sayısı ve katalog sınırlı), bakım gideri yüzünden program kasayı düşürüyordu (96. ayda −180.000 TL).
 - Düzeltme: program bitince başka ofislere lisans geliri ayda 10.000 TL (ay sonu raporunda "Olay ve lisans" satırında), kapasite +25, hata −3, bakım 1.500 TL. Yazılımcılar bitince çıkarılırsa 60. ayda kasa %8 geride, 96. ayda %12 önde: geri ödeme yaklaşık 70.-80. ay.
 - Açık nokta: geç oyunda kasa birikiyor (96. ayda medyan ~1,1 milyon TL) ve harcanacak yer az.
+
+## P20 — Yazılım modül projeleri
+- Program bitince beş modül, sırayla (aynı anda tek proje): İzin Modülü, Fazla Mesai Modülü, Müşteri Portalı, Mobil Uygulama, Yapay Zeka Asistanı. Her biri başlatma bedeli, puan, etki (kapasite / hata / lisans geliri / memnuniyet) ve bazıları aylık bakım taşır (`MODULES`, `src/dev.ts`).
+- `START_MODULE` eylemi; `dev` alanı `modules` ve `module` ile genişledi (göç: `lacksDevModules`).
+- Simülasyon (96. ay): modüllerle kasa ortancası ~%8 önde, 60. ayda geride: yatırım uzun vadede geri dönüyor.

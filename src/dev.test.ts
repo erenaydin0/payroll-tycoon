@@ -3,6 +3,9 @@ import { createInitialState, gameReducer, validateGameState, type GameAction, ty
 import { capacityOf, createPortfolio, salaryTotal, teamErrorRate, upgradeStatus, UPGRADES } from './portfolio'
 import {
   DEV_MAX,
+  MODULES,
+  devLicence,
+  moduleTotals,
   DEV_PROMOTION_MONTHS,
   NO_DEV,
   PROGRAM_CAPACITY,
@@ -73,7 +76,7 @@ describe('level 5: software office', () => {
   it('a finished program adds capacity, cuts errors, costs upkeep and replaces the bought software', () => {
     const s = hq()
     const base = s.portfolio!
-    const done = { ...base, dev: { team: [], points: PROGRAM_POINTS, started: true } }
+    const done = { ...base, dev: { ...NO_DEV, points: PROGRAM_POINTS, started: true } }
     expect(capacityOf(done) - capacityOf(base)).toBe(PROGRAM_CAPACITY)
     expect(teamErrorRate(base) - teamErrorRate(done)).toBeGreaterThanOrEqual(Math.min(PROGRAM_ERROR, teamErrorRate(base) - 1))
     expect(salaryTotal(done)).toBe(PROGRAM_MAINTENANCE)
@@ -99,7 +102,36 @@ describe('level 5: software office', () => {
     delete old.portfolio.dev
     const migrated = validateGameState(old)
     expect(migrated.ok).toBe(true)
-    expect(isValidDevOffice({ team: new Array(DEV_MAX + 1).fill({ id: 'x', name: 'x', level: 1, tenure: 0 }), points: 0, started: false }, 5)).toBe(false)
-    expect(isValidDevOffice({ team: [{ id: 'x', name: 'x', level: 1, tenure: 0 }], points: 0, started: false }, 4)).toBe(false)
+    expect(isValidDevOffice({ ...NO_DEV, team: new Array(DEV_MAX + 1).fill({ id: 'x', name: 'x', level: 1, tenure: 0 }) }, 5)).toBe(false)
+    expect(isValidDevOffice({ ...NO_DEV, team: [{ id: 'x', name: 'x', level: 1, tenure: 0 }] }, 4)).toBe(false)
+  })
+
+  it('modules wait for the program, run one at a time and add their effects', () => {
+    let s = hq()
+    const c = devCandidatesFor(s.portfolio!.seed, s.month, [])[0]
+    s = run(s, { type: 'HIRE_DEV', candidateId: c.id })
+    expect(run(s, { type: 'START_MODULE', moduleId: 'leave' }).feedback?.code).toBe('PROGRAM_FIRST')
+    s = { ...s, portfolio: { ...s.portfolio!, dev: { ...s.portfolio!.dev, points: PROGRAM_POINTS, started: true } } }
+    const cash = s.cash
+    s = run(s, { type: 'START_MODULE', moduleId: 'leave' })
+    expect(s.cash).toBe(cash - MODULES.leave.cost)
+    expect(run(s, { type: 'START_MODULE', moduleId: 'overtime' }).feedback?.code).toBe('MODULE_BUSY')
+    let dev = s.portfolio!.dev
+    for (let i = 0; i < 60 && dev.module; i += 1) dev = advanceDev(dev)
+    expect(dev.modules).toEqual(['leave'])
+    const base = { ...s.portfolio!, dev: { ...s.portfolio!.dev, module: null, modules: [] } }
+    const withModule = { ...base, dev }
+    expect(capacityOf(withModule) - capacityOf(base)).toBe(MODULES.leave.capacity)
+    expect(moduleTotals({ modules: ['mobile', 'portal'] }).licence).toBe(MODULES.mobile.licence)
+    expect(devLicence({ ...NO_DEV, points: PROGRAM_POINTS, modules: ['mobile'] })).toBeGreaterThan(devLicence({ ...NO_DEV, points: PROGRAM_POINTS }))
+    expect(validateGameState(JSON.parse(JSON.stringify({ ...s, portfolio: withModule }))).ok).toBe(true)
+  })
+
+  it('old saves without modules are upgraded', () => {
+    const s = hq()
+    const old = JSON.parse(JSON.stringify(s)) as { portfolio: { dev: Record<string, unknown> } }
+    delete old.portfolio.dev.modules
+    delete old.portfolio.dev.module
+    expect(validateGameState(old).ok).toBe(true)
   })
 })

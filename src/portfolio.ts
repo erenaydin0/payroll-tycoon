@@ -9,7 +9,7 @@
  */
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
-import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_LICENCE, PROGRAM_ERROR, advanceDev, devSalaryTotal, isValidDevOffice, programDone, type DevOffice } from './dev'
+import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_ERROR, advanceDev, devLicence, devSalaryTotal, isValidDevOffice, moduleTotals, programDone, type DevOffice } from './dev'
 import {
   INTERN_CAPACITY,
   INTERN_PAY,
@@ -373,7 +373,7 @@ export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks
 
 /** The finished own payroll program replaces the bought Basit Bordro Programı: only the difference is new. */
 export function programBonus(portfolio: Pick<Portfolio, 'dev' | 'perks'>): number {
-  return programDone(portfolio.dev) ? PROGRAM_CAPACITY - (portfolio.perks.includes('software') ? PERKS.software.capacity : 0) : 0
+  return (programDone(portfolio.dev) ? PROGRAM_CAPACITY - (portfolio.perks.includes('software') ? PERKS.software.capacity : 0) : 0) + moduleTotals(portfolio.dev).capacity
 }
 
 /** Nominal monthly capacity: founder plus employees. */
@@ -438,7 +438,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
     weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued, mentored.has(employee.id))
   }
   const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : 0))
+  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
@@ -774,7 +774,7 @@ export function closeMonth(
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
-    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2))
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty))
     if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
     else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
   }
@@ -787,7 +787,7 @@ export function closeMonth(
   const expenses = rent + founderExpense + salary + moveCost
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
-  const extra = portfolio.eventNet + (programDone(portfolio.dev) ? PROGRAM_LICENCE : 0) // event money plus the program's licence income
+  const extra = portfolio.eventNet + devLicence(portfolio.dev) // event money plus the program's licence income
   const beforeBonus = startingCash + income + extra - penalty - expenses
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
@@ -1285,4 +1285,13 @@ export function lacksDevField(value: unknown): boolean {
 
 export function upgradeDevField(value: Record<string, unknown>): Record<string, unknown> {
   return { ...value, dev: NO_DEV }
+}
+
+/** Portfolios whose software office predates follow-up modules. */
+export function lacksDevModules(value: unknown): boolean {
+  return isObj(value) && isObj(value.dev) && !Object.prototype.hasOwnProperty.call(value.dev, 'modules')
+}
+
+export function upgradeDevModules(value: Record<string, unknown>): Record<string, unknown> {
+  return { ...value, dev: { ...(value.dev as Record<string, unknown>), modules: [], module: null } }
 }
