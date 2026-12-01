@@ -245,3 +245,15 @@ describe('mentoring', () => {
     expect(nextEmployees(taught, false, 60)[1].morale).toBe(nextEmployees(lone, false, 60)[0].morale + MENTEE_MORALE)
   })
 })
+
+describe('seniority titles', () => {
+  it('replace level numbers with five titles', async () => {
+    const { LEVEL_TITLES, MAX_LEVEL, MENTOR_LEVEL, titleOf } = await import('./crew')
+    expect(LEVEL_TITLES).toHaveLength(MAX_LEVEL)
+    expect(titleOf(1)).toBe('Asistan')
+    expect(titleOf(MENTOR_LEVEL)).toBe('Usta')
+    expect(titleOf(0)).toBe('Asistan')
+    expect(titleOf(9)).toBe('Usta')
+    expect(new Set(LEVEL_TITLES).size).toBe(MAX_LEVEL)
+  })
+})

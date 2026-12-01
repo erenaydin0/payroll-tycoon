@@ -86,6 +86,11 @@ export function moraleEffectText(morale: number): string {
 
 // ---------------------------------------------------------------- employee levels (1..5)
 export const MAX_LEVEL = 5
+/** Seniority titles shown instead of level numbers (1..5). */
+export const LEVEL_TITLES = ['Asistan', 'Uzman', 'Kıdemli', 'Takım lideri', 'Usta'] as const
+export function titleOf(level: number): string {
+  return LEVEL_TITLES[Math.max(1, Math.min(MAX_LEVEL, level)) - 1]
+}
 /** Where each kind of hire starts: a fresh graduate at 1, an experienced expert at 3. */
 export const START_LEVEL: Record<string, number> = { junior: 1, steady: 2, expert: 3, tired: 2 }
 export const PROMOTION_MONTHS = 6 // months on the team needed for each step up

@@ -18,7 +18,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { minReputationFor } from './shop'
-import { INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -301,7 +301,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         title: 'Terfi zamanı',
         body: `${person?.name} ${person?.tenure} aydır ekipte ve işini iyi yapıyor; terfi bekliyor.`,
         choices: [
-          { id: 'a', label: 'Terfi ver', effects: [`Seviye ${person?.level} → ${(person?.level ?? 0) + 1}`, `Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`, `Kapasite +${PROMOTION_CAPACITY}, hata payı −${PROMOTION_ERROR}`, `Moral +${PROMOTION_MORALE}`] },
+          { id: 'a', label: 'Terfi ver', effects: [`Unvan: ${titleOf(person?.level ?? 1)} → ${titleOf((person?.level ?? 1) + 1)}`, `Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`, `Kapasite +${PROMOTION_CAPACITY}, hata payı −${PROMOTION_ERROR}`, `Moral +${PROMOTION_MORALE}`] },
           { id: 'b', label: 'Şimdilik olmaz', effects: [`Moral −${PROMOTION_MORALE}`] },
         ],
       }
@@ -425,7 +425,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     case 'promotion': {
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (choice === 'a') {
-        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: seviye ${person.level + 1}, maaş ${money(ev.amount)}.`, 'success')
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(ev.amount)}.`, 'success')
       }
       return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')
     }

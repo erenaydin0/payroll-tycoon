@@ -247,5 +247,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 ## P15: gezen stajyer ve mentorluk (1 Aralık 2026)
 
 - **Stajyerin masası/koltuğu yok:** sahnede (3. ve 4. seviye) koridorda durur, yaklaşık 48 sn'de bir kısa bir tur atıp masalara yardıma gider (`office-scene__intern`, azaltılmış hareket tercihinde yürümez). Sprite 36 px: Tekin Abi'den (46 px) ve personelden küçük, genç; kapüşonlu, sırt çantalı, defterli (`Intern_a/b`). Başında "Stajyer" etiketi var. Yol, `layout.ts` içindeki `INTERN_PATH` (iki sıra masa arasındaki koridor).
-- **Mentorluk (5. seviye çalışan):** her 5. seviye çalışan, ekipteki en düşük seviyeli (mentor olmayan) kişiye mentorluk yapar. Mentee: kapasite +2, hata payı −1, aylık +1 moral, terfiye 6 yerine 4 ayda uygun. Mentor: kapasite −2. Masa yerine bağlı değildir. Ekip kartında "Mentoru: …" / "Mentorluk veriyor: …" etiketleri.
+- **Mentorluk (Usta):** her 5. seviye çalışan, ekipteki en düşük seviyeli (mentor olmayan) kişiye mentorluk yapar. Mentee: kapasite +2, hata payı −1, aylık +1 moral, terfiye 6 yerine 4 ayda uygun. Mentor: kapasite −2. Masa yerine bağlı değildir. Ekip kartında "Mentoru: …" / "Mentorluk veriyor: …" etiketleri.
 - **Testler:** 152.
+
+## P16: kıdem unvanları (1 Aralık 2026)
+
+- Çalışan seviyeleri artık numara yerine unvanla gösterilir: 1 Asistan, 2 Uzman, 3 Kıdemli, 4 Takım lideri, 5 **Usta** (`LEVEL_TITLES`, `titleOf`). Ekip kartında "Kıdemli ★★★☆☆", terfi kartında "Unvan: Uzman → Kıdemli", terfi mesajında yeni unvan yazar; işe alım adayında başlangıç unvanı görünür. Mentorluğu yalnızca "Usta" yapar. Kayıt biçimi değişmedi (`level` 1–5).
+- **Testler:** 153.
