@@ -15,6 +15,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport' || state.phase === 'report'
+  const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
 
   const history = pf
     ? [...pf.history].reverse().map((r) => ({ month: r.month, net: r.net, cash: r.endingCash }))
@@ -28,15 +29,28 @@ export default function FinanceScreen({ state }: { state: GameState }) {
       {pf && (
         <>
           <h3 className="section-label">{closed ? `${state.month}. AY SONUCU` : `${state.month}. AY BEKLENTİSİ`}</h3>
-          <div className="report-card">
-            <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
-            <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
-            {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
-            <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
-            <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
-            {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
-            <div className="report-total"><span>Beklenen net</span><strong>{signedTl(expected + pf.eventNet - fixed)}</strong></div>
-          </div>
+          {closed && !report ? <p className="empty-note">Bu ayın kayıtlı finans raporu bulunamadı.</p> : <div className="report-card">
+            {report ? <>
+              <div><span>Gerçekleşen gelir</span><strong>{signedTl(report.income)}</strong></div>
+              {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(report.eventNet)}</strong></div>}
+              {report.goalBonus !== 0 && <div><span>Hedef bonusu</span><strong>{signedTl(report.goalBonus)}</strong></div>}
+              {report.penalty !== 0 && <div><span>Hata telafileri</span><strong>{signedTl(-report.penalty)}</strong></div>}
+              <div><span>Kira</span><strong>{signedTl(-report.rent)}</strong></div>
+              <div><span>Kurucu gideri</span><strong>{signedTl(-report.founder)}</strong></div>
+              {report.salary > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-report.salary)}</strong></div>}
+              {report.moveCost > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-report.moveCost)}</strong></div>}
+              <div className="report-total"><span>Gerçekleşen net</span><strong>{signedTl(report.net)}</strong></div>
+            </> : <>
+              <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
+              <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
+              {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
+              <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
+              <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
+              {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
+              {pf.oneOff > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-pf.oneOff)}</strong></div>}
+              <div className="report-total"><span>Tahmini net</span><strong>{signedTl(expected + pf.eventNet - fixed - pf.oneOff)}</strong></div>
+            </>}
+          </div>}
           {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her üç ayda +%5).</p>}
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
             <p className="feedback feedback-warning">Gelirinin %{share}'i tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>

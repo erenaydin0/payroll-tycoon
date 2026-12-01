@@ -24,6 +24,7 @@ import {
   exportGameJson,
   importGameJson,
   loadGame,
+  replaceWithFreshGame,
   saveGame,
   type SaveStorage,
 } from './save'
@@ -141,21 +142,25 @@ export default function App() {
 
   function startFreshGame() {
     try {
-      window.localStorage.removeItem(SAVE_STORAGE_KEY)
       const fresh = createInitialState()
-      const saved = saveGame(window.localStorage, fresh)
-      if (!saved.ok) { setSaveMessage(saved.error.message); return }
+      const saved = replaceWithFreshGame(window.localStorage, fresh)
+      if (!saved.ok) { setSaveMessage(saved.error.message); setImportMessage(saved.error.message); return }
       setRestorePoints(saved.restorePoints)
       setRecoveryRequired(false)
       setImportMessage('')
       setSaveMessage('Yeni oyun başlatıldı.')
+      setPicking(false)
+      setMovedIn(0)
+      setToast(null)
       lastSavedKey.current = meaningfulKey(fresh)
       lastLevel.current = 1
       setDraft({ company: '', founder: '', ...DEFAULT_LOOK })
       setTab('office')
       dispatch({ type: 'LOAD_STATE', state: fresh })
     } catch {
-      setSaveMessage('Eski kayıt korunuyor. Yerel kayıt alanı değiştirilemedi.')
+      const message = 'Eski kayıt korunuyor. Yerel kayıt alanı değiştirilemedi.'
+      setSaveMessage(message)
+      setImportMessage(message)
     }
   }
 

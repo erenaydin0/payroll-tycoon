@@ -11,6 +11,7 @@ import {
   exportGameJson,
   importGameJson,
   loadGame,
+  replaceWithFreshGame,
   saveGame,
   type LoadResult,
   type SaveStorage,
@@ -350,6 +351,29 @@ describe('untrusted input validation', () => {
 })
 
 describe('storage failures', () => {
+  it('replaces a save for a fresh game with one write and preserves it if that write fails', () => {
+    const previous = closedMonth()
+    const fresh = createInitialState()
+    const storage = createTestStorage()
+    saveGame(storage, previous)
+    const rawBefore = storage.raw()
+
+    storage.failWrite()
+    expect(replaceWithFreshGame(storage, fresh)).toMatchObject({
+      ok: false,
+      error: { code: 'STORAGE_WRITE_FAILED' },
+    })
+    expect(storage.raw()).toBe(rawBefore)
+
+    const workingStorage = createTestStorage()
+    saveGame(workingStorage, previous)
+    expect(replaceWithFreshGame(workingStorage, fresh)).toEqual({
+      ok: true,
+      restorePoints: [],
+    })
+    expect(expectLoaded(loadGame(workingStorage)).state).toEqual(fresh)
+  })
+
   it('reports a missing save without writing anything', () => {
     const storage = createTestStorage()
     const failure = expectLoadFailure(loadGame(storage))

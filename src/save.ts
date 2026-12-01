@@ -408,6 +408,27 @@ export function saveGame(
   return { ok: true, restorePoints: history }
 }
 
+/** Replace the current save with a validated new game in one storage write. */
+export function replaceWithFreshGame(
+  storage: SaveStorage,
+  state: GameState,
+): SaveResult {
+  const exported = exportGameJson(state)
+  if (!exported.ok) return { ok: false, error: exported.error }
+  try {
+    storage.setItem(SAVE_STORAGE_KEY, exported.json)
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: 'STORAGE_WRITE_FAILED',
+        message: 'Yeni oyun kaydedilemedi; önceki kayıt korunuyor.',
+      },
+    }
+  }
+  return { ok: true, restorePoints: [] }
+}
+
 /**
  * Create a player-downloadable JSON backup. Invalid restore points are
  * rejected instead of being silently written into the backup.
