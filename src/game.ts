@@ -8,6 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
+import { applyToTeam, lateItem, monthsUntil } from './lateGame'
 import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, programDone, type ModuleId, devCandidatesFor, devSalary, devTitle } from './dev'
 import { isLookIndex, lookOf } from './look'
 import { START_LEVEL, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
@@ -60,6 +61,8 @@ import {
   lacksLevelField,
   lacksDevField,
   lacksDevModules,
+  lacksLateField,
+  upgradeLateField,
   upgradeDevModules,
   upgradeDevField,
   upgradeLevelField,
@@ -270,6 +273,7 @@ export type GameAction =
   | { type: 'FIRE_DEV'; devId: string }
   | { type: 'START_PROGRAM' }
   | { type: 'START_MODULE'; moduleId: ModuleId }
+  | { type: 'BUY_LATE'; itemId: string }
   | { type: 'SET_TEA'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'NEXT_MONTH' }
@@ -449,6 +453,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FIRE_DEV':
     case 'START_PROGRAM':
     case 'START_MODULE':
+    case 'BUY_LATE':
     case 'SET_TEA':
     case 'NEGOTIATE':
     case 'WORK_WEEK':
@@ -526,7 +531,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
 type PortfolioAction = Extract<
   GameAction,
-  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
+  { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'SET_PRIORITY' | 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_GEAR' | 'BUY_DESK' | 'TRAIN' | 'HAPPY_HOUR' | 'BUY_DECOR' | 'HIRE_TEKIN' | 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'BUY_LATE' | 'SET_TEA' | 'NEGOTIATE' | 'WORK_WEEK' | 'RESOLVE_EVENT' }
 >
 
 const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
@@ -715,6 +720,32 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         'success',
         'MODULE_STARTED',
         `${spec.label} geliştirmesi başladı (${tl(spec.cost)}).`,
+      )
+    }
+
+    case 'BUY_LATE': {
+      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Bu harcamalar yalnızca ayın ilk haftasında yapılır.')
+      const item = lateItem(action.itemId)
+      if (!item) return rejected(state, 'UNKNOWN_ITEM', 'Böyle bir harcama yok.')
+      if (pf.level < item.level) return rejected(state, 'LEVEL_REQUIRED', `${item.label} için ${item.level}. seviye ofis gerekir.`)
+      const wait = monthsUntil(pf.late, item, state.month)
+      if (wait > 0) return rejected(state, 'COOLDOWN', `${item.label} için ${wait} ay beklemelisin.`)
+      if (item.kind === 'party' && pf.employees.length === 0) return rejected(state, 'NO_TEAM', 'Önce ekibini kur.')
+      const spent = spend(state, item.cost)
+      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(item.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const next: Portfolio = {
+        ...pf,
+        oneOff: pf.oneOff + item.cost,
+        employees: applyToTeam(pf.employees, item),
+        reputation: item.reputation ? clampReputation(pf.reputation + item.reputation) : pf.reputation,
+        clients: item.loyalty ? pf.clients.map((c) => ({ ...c, loyalty: Math.min(100, c.loyalty + item.loyalty!) })) : pf.clients,
+        late: { last: { ...pf.late.last, [item.id]: state.month }, rival: Math.max(0, pf.late.rival - (item.rival ?? 0)) },
+      }
+      return withFeedback(
+        { ...state, cash: spent, portfolio: next },
+        'success',
+        'LATE_BOUGHT',
+        `${item.label} tamam (${tl(item.cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ' Rakibin baskısı hafifledi.' : ' Ekip memnun.'}`,
       )
     }
 
@@ -991,6 +1022,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksLateField(value.portfolio)) {
+    return { ...value, portfolio: upgradeLateField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksDevModules(value.portfolio)) {
     return { ...value, portfolio: upgradeDevModules(value.portfolio as Record<string, unknown>) }

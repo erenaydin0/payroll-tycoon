@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { LATE_ITEMS, monthsUntil } from './lateGame'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
@@ -231,6 +232,20 @@ const withDevs: Policy = (s) => {
   return [...policies.managed(s), ...out]
 }
 
+const withLate: Policy = (s) => {
+  const pf = s.portfolio!
+  const out: GameAction[] = []
+  let cash = s.cash
+  for (const item of LATE_ITEMS) {
+    if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0) continue
+    if (item.kind === 'rival' && pf.late.rival < 30) continue
+    if (item.kind === 'party' && pf.employees.length === 0) continue
+    const reserve = pf.level < 5 ? UPGRADES[(pf.level + 1) as 2 | 3 | 4 | 5].cash : 8_000_000 // keep saving for the next office
+    if (cash >= item.cost + reserve) { out.push({ type: 'BUY_LATE', itemId: item.id }); cash -= item.cost }
+  }
+  return [...withDevs(s), ...out]
+}
+
 function playLong(policy: Policy, seed: number, months: number) {
   let s = start(seed)
   const at = { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number>
@@ -241,23 +256,23 @@ function playLong(policy: Policy, seed: number, months: number) {
     for (const l of [2, 3, 4, 5]) if (!at[l] && s.portfolio!.level >= l) at[l] = s.month
     if (!programAt && programDone(s.portfolio!.dev)) programAt = s.month
     for (let w = 0; w < 4; w += 1) s = week(s)
-    if (!validateGameState(s).ok) throw new Error(`invalid state seed ${seed} month ${s.month}`)
+    { const v = validateGameState(s); if (!v.ok) throw new Error(`invalid state seed ${seed} month ${s.month}: ${v.reason}`) }
     low = Math.min(low, s.cash)
     s = run(s, { type: 'NEXT_MONTH' })
   }
-  return { at, programAt, low, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 describe('long game report (informational)', () => {
   it('prints when the top floors open', () => {
     const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
     for (const months of [60, 96]) {
-      for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs]] as const) {
+      for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs], ['withLate', withLate]] as const) {
         const rows = seeds.map((seed) => playLong(policy, seed, months))
         const reach = (l: number) => rows.filter((r) => r.at[l] > 0)
         const medAt = (l: number) => (reach(l).length ? median(reach(l).map((r) => r.at[l])) : '-')
         const sorted = [...rows].sort((a, b) => a.cash - b.cash)
-        say(`${name.padEnd(8)} ${String(months).padStart(2)}m  L3 ${reach(3).length} (m${medAt(3)})  L4 ${reach(4).length} (m${medAt(4)})  L5 ${reach(5).length} (m${medAt(5)})  program ${rows.filter((r) => r.programAt > 0).length}  cash p10/med/p90 ${Math.round(sorted[10].cash / 100)} / ${Math.round(sorted[50].cash / 100)} / ${Math.round(sorted[90].cash / 100)} TL  negative ${rows.filter((r) => r.low < 0).length}  rep med ${median(rows.map((r) => r.reputation))}`)
+        say(`${name.padEnd(8)} ${String(months).padStart(2)}m  L3 ${reach(3).length} (m${medAt(3)})  L4 ${reach(4).length} (m${medAt(4)})  L5 ${reach(5).length} (m${medAt(5)})  program ${rows.filter((r) => r.programAt > 0).length}  cash p10/med/p90 ${Math.round(sorted[10].cash / 100)} / ${Math.round(sorted[50].cash / 100)} / ${Math.round(sorted[90].cash / 100)} TL  negative ${rows.filter((r) => r.low < 0).length}  rep med ${median(rows.map((r) => r.reputation))}  loyalty ${median(rows.map((r) => r.loyalty))}  rival ${median(rows.map((r) => r.rival))}`)
       }
     }
   }, 300_000)

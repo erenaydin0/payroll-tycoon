@@ -9,6 +9,7 @@
  */
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
+import { NO_LATE, fairBonus, isValidLate, nextRival, rivalLoss, type LateState } from './lateGame'
 import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_ERROR, advanceDev, devLicence, devSalaryTotal, isValidDevOffice, moduleTotals, programDone, type DevOffice } from './dev'
 import {
   INTERN_CAPACITY,
@@ -275,6 +276,7 @@ export interface Portfolio {
   goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
   intern: number // months of the yearly internship still to run (0 = none)
   dev: DevOffice // level 5: the software office and the payroll program project
+  late: LateState // late-game spending history and the rival's pressure
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
@@ -588,6 +590,7 @@ export function offersFor(
   perks: readonly PerkId[] = [],
   level: OfficeLevel = 2,
   satisfaction = 50,
+  extra = 0,
 ): string[] {
   const rand = mulberry32((seed * 7919 + month * 104_729) >>> 0)
   const pool = CLIENT_CATALOG
@@ -597,7 +600,7 @@ export function offersFor(
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  const selected = pool.slice(0, offerCountFor(reputation, perks, level, rand(), satisfaction))
+  const selected = pool.slice(0, Math.min(MAX_OFFERS, offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
   if (month === 3 && selected.length > 0) {
     // The second played month is the first deliberate portfolio comparison:
     // keep two eligible offers with different deadlines on the board.
@@ -688,6 +691,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     goksel: false,
     intern: 0,
     dev: NO_DEV,
+    late: NO_LATE,
     tea: 0,
     history: [],
   }
@@ -774,7 +778,7 @@ export function closeMonth(
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
-    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty))
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty - rivalLoss(portfolio.late)))
     if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
     else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
   }
@@ -883,13 +887,14 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       week: 1,
       priorityId: null,
       clients,
-      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients)),
+      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
       collected: 0,
       oneOff: 0,
       capBonus: 0,
       tea: 0,
       intern: Math.max(0, portfolio.intern - 1),
       dev: advanceDev(portfolio.dev),
+      late: { ...portfolio.late, rival: nextRival(portfolio.late.rival, portfolio.level) },
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
@@ -944,7 +949,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -985,6 +990,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Göksel Bey durumu geçersiz.')
   if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')
   if (!isValidDevOffice(value.dev, level)) return bad('Yazılım ofisi bilgisi geçersiz.')
+  if (!isValidLate(value.late, level)) return bad('Geç oyun kaydı geçersiz.')
   if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
@@ -1137,6 +1143,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     goksel: false,
     intern: 0,
     dev: NO_DEV,
+    late: NO_LATE,
     tea: 0,
     history: [],
   }
@@ -1294,4 +1301,13 @@ export function lacksDevModules(value: unknown): boolean {
 
 export function upgradeDevModules(value: Record<string, unknown>): Record<string, unknown> {
   return { ...value, dev: { ...(value.dev as Record<string, unknown>), modules: [], module: null } }
+}
+
+/** Portfolios from before late-game spending. */
+export function lacksLateField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'dev') && !Object.prototype.hasOwnProperty.call(value, 'late')
+}
+
+export function upgradeLateField(value: Record<string, unknown>): Record<string, unknown> {
+  return { ...value, late: NO_LATE }
 }

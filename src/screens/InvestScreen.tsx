@@ -1,5 +1,6 @@
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
+import LateSection from './LateSection'
 import HelpButton from '../HelpButton'
 import {
   ARCHETYPES,
@@ -136,6 +137,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
           <button type="button" className="chip chip-solid" disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onClick={() => dispatch({ type: 'HAPPY_HOUR' })}>{pf.capBonus > 0 ? 'Yapıldı' : 'Ayarla'}</button>
         </div>
       </div>
+      <LateSection state={state} dispatch={dispatch} />
       <p className="screen-note">Ekip kapasitesi şu an {capacityOf(pf)}.</p>
     </div>
   )

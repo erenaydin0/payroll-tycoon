@@ -279,3 +279,11 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Program bitince beş modül, sırayla (aynı anda tek proje): İzin Modülü, Fazla Mesai Modülü, Müşteri Portalı, Mobil Uygulama, Yapay Zeka Asistanı. Her biri başlatma bedeli, puan, etki (kapasite / hata / lisans geliri / memnuniyet) ve bazıları aylık bakım taşır (`MODULES`, `src/dev.ts`).
 - `START_MODULE` eylemi; `dev` alanı `modules` ve `module` ile genişledi (göç: `lacksDevModules`).
 - Simülasyon (96. ay): modüllerle kasa ortancası ~%8 önde, 60. ayda geride: yatırım uzun vadede geri dönüyor.
+
+## P21 — Geç oyun harcamaları: organizasyonlar, fuarlar, rakip
+- `src/lateGame.ts`, `portfolio.late = { last, rival }` (göç: `lacksLateField`), eylem `BUY_LATE`, Yatırım ekranında `LateSection`.
+- Ofis organizasyonları (12 ay bekleme): Yılbaşı partisi (moral +8), Takım gezisi (+15), Eğitim kampı (herkese bir kurs).
+- Fuarlar (gerçek etkinlik adları; etki: itibar, tüm müşterilerde memnuniyet, ertesi ay +1 teklif): Türkiye Bordro Derneği toplantısı, Türk İş Güvenliği ve Sağlığı Fuarı, SAP HR Connect, İK Zirvesi (Kariyer.net), New HR Summit, CHRO Summit, ACE (CIPP).
+- Rakip "Atlas Bordro": 4. seviyeden itibaren her ay baskı +3; baskı 30'u geçince her müşteri ayda 1 memnuniyet puanı kaybeder (en çok 3). "Müşteri bağlılık kampanyası" baskıyı 30 düşürür.
+- Teklif sayısı üst sınırı (6) fuar bonusunda da korunuyor (simülasyonun yakaladığı hata).
+- Simülasyon (96. ay): hiç savunma yapılmazsa müşteri memnuniyeti ~42'ye iniyor; her şeyi satın alan oyuncu kasayı ~1 milyondan ~150.000 TL'ye düşürüyor ama 5. seviyeye zamanında (43. ay) ulaşıyor ve memnuniyet ~99.
