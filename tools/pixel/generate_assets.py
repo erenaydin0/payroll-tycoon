@@ -680,10 +680,44 @@ def desk(span=1):
                 for b in (2.24, 2.32):
                     cv.set(*P(a, b, h + 2), C['cream'])
         else:
-            for (a0, a1) in ((1.32 + d, 1.64 + d), (1.7 + d, 2.02 + d)):
+            for (a0, a1) in ((1.32 + d, 1.64 + d),):
                 box(cv, a0, a1, 2.1, 2.45, h, h + 4, C['ink'], C['navy'], C['ink'], C['ink'])
                 quad(cv, [(a0 + .04, 2.1, h + 1), (a1 - .04, 2.1, h + 1), (a1 - .04, 2.1, h + 3), (a0 + .04, 2.1, h + 3)], C['teal_l'])
         box(cv, 2.7 + d, 2.9 + d, 1.95, 2.15, h, h + 4, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
+    return cv
+
+
+def gear_monitor():
+    """Second screen bought with the equipment: sits beside the first one, as low as it so nobody is hidden."""
+    cv = Canvas(W, H)
+    h = 16
+    if LEVEL == 2:
+        box(cv, 1.93, 2.38, 2.05, 2.4, h, h + 2, C['ink'], C['navy'], C['ink'], C['ink'])
+        quad(cv, [(1.98, 2.1, h + 2), (2.33, 2.1, h + 2), (2.33, 2.18, h + 2), (1.98, 2.18, h + 2)], C['sage'])
+    else:
+        box(cv, 1.7, 2.02, 2.1, 2.45, h, h + 4, C['ink'], C['navy'], C['ink'], C['ink'])
+        quad(cv, [(1.74, 2.1, h + 1), (1.98, 2.1, h + 1), (1.98, 2.1, h + 3), (1.74, 2.1, h + 3)], C['teal_l'])
+    return cv
+
+
+def gear_monitor_exec():
+    """Second screen on the founder's executive desk, next to the big one."""
+    cv = Canvas(W, H)
+    h = 16
+    box(cv, 2.32, 2.72, 2.1, 2.45, h, h + 5, C['ink'], C['navy'], C['ink'], C['ink'])
+    quad(cv, [(2.36, 2.1, h + 1), (2.68, 2.1, h + 1), (2.68, 2.1, h + 4), (2.36, 2.1, h + 4)], C['teal_l'])
+    return cv
+
+
+def chair_ergo():
+    """Ergonomic chair: a taller backrest with a bright lumbar band and side arms. Stays behind the person."""
+    cv = chair()
+    cx, top = FOUNDER_X, FOUNDER_Y
+    accent = {1: C['mint'], 2: C['sage'], 3: C['cream'], 4: C['teal_l']}[LEVEL]
+    cv.poly([(cx - 15, top + 8), (cx + 15, top + 8), (cx + 15, top + 13), (cx - 15, top + 13)], C['slate_d'], C['ink'])
+    cv.rect(cx - 13, top + 25, 26, 3, accent)
+    cv.rect(cx - 18, top + 22, 3, 9, C['ink'])
+    cv.rect(cx + 15, top + 22, 3, 9, C['ink'])
     return cv
 
 
@@ -886,7 +920,11 @@ def main():
         }
         if LEVEL >= 2:
             layers[f'PT_PIX_{prefix}Desk_Wide_v001.png'] = desk(2)
+        if LEVEL >= 2:
+            layers[f'PT_PIX_{prefix}Gear_Monitor_v001.png'] = gear_monitor()
+            layers[f'PT_PIX_{prefix}Chair_Ergo_v001.png'] = chair_ergo()
         if LEVEL >= 3:
+            layers[f'PT_PIX_{prefix}Gear_MonitorExec_v001.png'] = gear_monitor_exec()
             layers[f'PT_PIX_{prefix}Desk_Exec_v001.png'] = desk_exec()
         if LEVEL >= 4:
             layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'] = desk_analyst()

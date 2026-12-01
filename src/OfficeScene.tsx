@@ -3,6 +3,7 @@ import './OfficeScene.css'
 import { TintedLayer, type Tint } from './recolor'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, type Look } from './look'
 import { deskPieces, type OfficeLevel } from './portfolio'
+import { DESK_IDS, type DeskId, type Gear } from './shop'
 import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
@@ -20,6 +21,7 @@ type OfficeSceneProps = {
   employees?: string[] // names of the people on the team (levels 2 and 3)
   employeeIds?: string[] // stable save IDs aligned with employees
   desks?: number // employee desks bought
+  gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
   decor?: string[] // bought decorations (levels 2 and 3)
   tekin?: boolean // Tekin Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
@@ -78,7 +80,7 @@ function At({ pos, level, children }: { pos: Pos; level: OfficeLevel; children: 
   return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
 }
 
-type Group = { pos: Pos; desk: string; people: { pos: Pos; person: Person }[] }
+type Group = { pos: Pos; desk: string; deskId: DeskId; people: { pos: Pos; person: Person }[] }
 
 export default function OfficeScene({
   progress,
@@ -93,6 +95,7 @@ export default function OfficeScene({
   employees = [],
   employeeIds = [],
   desks = 0,
+  gear,
   decor = [],
   tekin = false,
   moods = {},
@@ -107,11 +110,13 @@ export default function OfficeScene({
   const layout = LAYOUT[level]
 
   // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
-  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
+  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
   if (level >= 2) {
     let seat = 0
+    let pieceIndex = 0
     for (const piece of deskPieces(employees.length, desks)) {
-      const group: Group = { pos: layout.seats[seat], desk: piece.span === 2 ? 'Wide' : 'Basic', people: [] }
+      const group: Group = { pos: layout.seats[seat], desk: piece.span === 2 ? 'Wide' : 'Basic', deskId: DESK_IDS[Math.min(pieceIndex + 1, DESK_IDS.length - 1)], people: [] }
+      pieceIndex += 1
       for (const index of piece.people) {
         const name = employees[index]
         group.people.push({ pos: layout.seats[seat + (index - piece.people[0])], person: { p, level, look: employeeLook(name), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
@@ -122,8 +127,9 @@ export default function OfficeScene({
   }
   const gokselPos = LAYOUT[level].goksel
   if (goksel && gokselPos) {
-    groups.push({ pos: gokselPos, desk: 'Analyst', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Göksel Bey' } }] })
+    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Göksel Bey' } }] })
   }
+  const gearAt = (group: Group) => (level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
 
   return (
@@ -138,9 +144,10 @@ export default function OfficeScene({
           {level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
-              {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair`)}</At>)}
+              {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} /></At>)}
               <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
+              {gearAt(group) >= 2 && group.people.map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
             </div>
           ))}

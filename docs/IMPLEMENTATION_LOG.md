@@ -254,3 +254,8 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 
 - Çalışan seviyeleri artık numara yerine unvanla gösterilir: 1 Asistan, 2 Uzman, 3 Kıdemli, 4 Takım lideri, 5 **Usta** (`LEVEL_TITLES`, `titleOf`). Ekip kartında "Kıdemli ★★★☆☆", terfi kartında "Unvan: Uzman → Kıdemli", terfi mesajında yeni unvan yazar; işe alım adayında başlangıç unvanı görünür. Mentorluğu yalnızca "Usta" yapar. Kayıt biçimi değişmedi (`level` 1–5).
 - **Testler:** 153.
+
+## P17 — Ekipman sahnede görünür
+- Ergonomik koltuk: arkalığı uzun, belde renkli şeritli ve kolçaklı koltuk (`Chair_Ergo`). Çift monitör: masaya ikinci ekran (`Gear_Monitor`, kurucu masasında `Gear_MonitorExec`).
+- Temel masa artık tek ekranla gelir (3. ve 4. seviyede önceden iki ekran vardı); ikinci ekran satın alınca eklenir. Ekranlar mevcut ekranlar kadar alçak, kimseyi örtmez.
+- Ekipman masa başına: iki kişilik masada ikisinin önünde de görünür. Göksel Bey'in masası etkilenmez.
