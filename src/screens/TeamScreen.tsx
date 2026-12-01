@@ -25,7 +25,7 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
-import { MORALE_START, TEA_PLANS, TRAITS, moraleBand, moraleEffectText } from '../crew'
+import { INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MORALE_START, START_LEVEL, TEA_PLANS, TRAITS, eligibleForPromotion, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
 import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
@@ -90,6 +90,12 @@ export default function TeamScreen({ state, dispatch }: Props) {
       <p className="screen-note">
         {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
+      {pf.intern > 0 && (
+        <div className="client-card">
+          <div className="client-top"><div><strong>Stajyer</strong><small>{pf.intern} ay daha çalışacak · kapasite +{INTERN_CAPACITY}</small></div><span className="tag tag-ok">{tl(INTERN_PAY)}/ay</span></div>
+          <small className="muted">Yılda bir gelen öğrenci stajyer. Staj bitince ayrılır; bir sonraki yıl yeni bir başvuru gelir.</small>
+        </div>
+      )}
       {pf.goksel && (
         <div className="client-card">
           <div className="member">
@@ -119,12 +125,13 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
     <div className="client-card">
       <div className="member">
       <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} />
-      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
+      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small>
+          <span className="level-row" aria-label={`Seviye ${employee.level} / ${MAX_LEVEL}`}><b>Seviye {employee.level}</b> {'★'.repeat(employee.level)}{'☆'.repeat(MAX_LEVEL - employee.level)}</span></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       </div>
       <div className={`morale morale-${moraleBand(employee.morale)}`} aria-label={`Moral ${employee.morale}`}>Moral <i><b style={{ width: `${employee.morale}%` }} /></i> {employee.morale}</div>
       {moraleEffectText(employee.morale) && <span className={`effect-tag effect-${moraleBand(employee.morale)}`}>{moraleEffectText(employee.morale)}</span>}
       {pf.tea > 0 && <span className="effect-tag effect-mid">☕ {TEA_PLANS[pf.tea].label}: bu ay kapasite −{TEA_PLANS[pf.tea].capacity} (ekip), ay sonu +{TEA_PLANS[pf.tea].morale} moral</span>}
-      <small className="muted">{TRAITS[employee.trait].blurb}</small>
+      <small className="muted">{TRAITS[employee.trait].blurb} {employee.level >= MAX_LEVEL ? 'En üst seviyede.' : eligibleForPromotion(employee) ? 'Terfi bekliyor: yakında bir kart gelebilir.' : employee.morale < 50 && monthsToPromotion(employee) === 0 ? 'Terfi için morali yükselmeli.' : `Terfiye ${monthsToPromotion(employee)} ay var.`}</small>
       <div className="client-actions">
         <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
@@ -170,7 +177,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]
-          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START }] })
+          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }] })
           const after = utilizationPercent(workload, next)
           return (
             <div key={c.id} className="offer-card">
@@ -182,7 +189,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
               </div>
-              <small className="muted"><b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START }, false)}.</small>
+              <small className="muted"><b>Başlangıç seviyesi {START_LEVEL[c.archetype] ?? 1}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>

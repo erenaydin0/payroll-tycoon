@@ -235,3 +235,11 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Göksel Bey:** gözlüklü analist, 4. seviyeye geçince otomatik katılır ve ayrı bir konumda (ön sol) üç ekranlı kendi masasında oturur (`Desk_Analyst`). Bordro karmaşıklığını azaltır: kapasite +8 puan eşdeğeri, hata payı −2; her ay sabit 4.000 TL maaş (giderlerde "çalışan maaşları" içinde). Ekip sayfasında kartı var, sahnede isim etiketiyle görünür.
 - **Kayıt:** portföye `goksel`, ekipman tablosuna `d5`/`d6`; eski kayıtlar göçle uyumlu. Yeni başarım "Yönetim katı".
 - **Testler:** 144.
+
+## P14: müşteri ziyareti, çalışan seviyeleri ve yıllık stajyer (1 Aralık 2026)
+
+- **Müşteri ziyareti** (2. seviyeden itibaren; yaklaşık beş ayda bir, ayın 3. haftası, tohumdan deterministik): büyük bir müşteri ofisi görmeye gelir. İzlenim puanı = ofis seviyesi × 10 + dekor × 6 + ekipman × 2 + itibar ÷ 4 + ekip morali ÷ 5 (isim etiketleri sayılmaz). "Çok iyi" (≥55): müşteri memnuniyeti +15 ve itibar +3; "iyi" (≥32): +6; "zayıf": −6. "Çay ve sunumla ağırla" 500 TL (ay sonunda) izlenime +15 puan ekler; "kısa görüşme" ücretsizdir.
+- **Çalışan seviyeleri (1–5):** işe alım başlangıç seviyesi: yeni mezun 1, dengeli ve yorulan 2, deneyimli 3. Her 6 ay kıdemde (ve moral ≥50) terfiye uygun olur; "Terfi zamanı" kartı: seviye +1, maaş +%12, kapasite +3, hata payı −1, moral +10; reddedersek moral −10. Ekip kartında yıldızlı seviye ve "terfiye N ay var" yazar.
+- **Yıllık stajyer** (3. seviyeden itibaren): her yıl, takvimin Ocak–Ekim aralığında tohumdan seçilen bir ayın 2. haftasında "Stajyer başvurusu" gelir (en geç Ekim, böylece 3 ay Aralık'ta biter). Kabul: 3 ay boyunca kapasite +4, aylık 600 TL (giderlerde). Yılda bir kez, aynı anda bir stajyer.
+- **Kayıt:** çalışana `level`, portföye `intern`; eski kayıtlar göçle uyumlu.
+- **Testler:** 149.

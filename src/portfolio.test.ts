@@ -373,7 +373,7 @@ describe('employees', () => {
   })
 
   it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
-    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2 }
     let pf: Portfolio = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2, employees: [junior] }
     const caps: number[] = []
     for (let month = 3; month < 8; month += 1) {
@@ -382,7 +382,7 @@ describe('employees', () => {
     }
     expect(caps).toEqual([26, 29, 29, 32, 32])
 
-    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2 }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }
     const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat']), level: 2 as const, employees: [tired] }
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
@@ -426,7 +426,7 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }] }
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2 }] }
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)

@@ -9,7 +9,7 @@ import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
 import { isLookIndex, lookOf } from './look'
-import { MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
+import { START_LEVEL, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
 import {
   DECOR,
   DECOR_REPUTATION_GAIN,
@@ -56,6 +56,8 @@ import {
   lacksCalendarFields,
   lacksLoyaltyFields,
   lacksGearField,
+  lacksLevelField,
+  upgradeLevelField,
   lacksGokselField,
   upgradeGokselField,
   lacksDesksField,
@@ -592,7 +594,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       return update(
         {
           ...pf,
-          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START }],
+          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1 }],
           candidates: pf.candidates.filter((item) => item.id !== candidate.id),
         },
         'success',
@@ -910,6 +912,9 @@ function migrateLegacy(value: Record<string, unknown>): Record<string, unknown> 
   if (isSafeInteger(value.month) && lacksEventFields(value.portfolio)) {
     const cash = isSafeInteger(value.monthStartingCash) ? value.monthStartingCash : 0
     return { ...value, portfolio: upgradeEventFields(value.portfolio as Record<string, unknown>, value.month, cash) }
+  }
+  if (lacksLevelField(value.portfolio)) {
+    return { ...value, portfolio: upgradeLevelField(value.portfolio as Record<string, unknown>) }
   }
   if (lacksGokselField(value.portfolio)) {
     return { ...value, portfolio: upgradeGokselField(value.portfolio as Record<string, unknown>) }

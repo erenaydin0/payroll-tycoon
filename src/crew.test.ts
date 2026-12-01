@@ -11,7 +11,7 @@ function start(level: 2 | 3 = 2): GameState {
   return { ...s, cash: s.cash + 20_000_000, monthStartingCash: s.monthStartingCash + 20_000_000, portfolio: { ...createPortfolio(5, s.month, s.cash), level } }
 }
 
-const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, ...over })
+const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, level: 2, ...over })
 const team = (s: GameState, ...people: Employee[]): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: people } })
 
 describe('morale', () => {
@@ -118,5 +118,93 @@ describe('events change moods', () => {
     expect(resolveEvent(pf, 'a', 5)!.portfolio.employees[0].morale).toBeGreaterThan(MORALE_START)
     const raise = { ...pf, event: { id: 'raise' as const, clientId: null, employeeId: 'e1', amount: 130_000 } }
     expect(resolveEvent(raise, 'a', 5)!.portfolio.employees[0].morale).toBeGreaterThan(MORALE_START)
+  })
+})
+
+describe('levels, visits and the yearly intern', () => {
+  it('promotion needs time, mood and room to grow, and a yes lifts level, pay, capacity and mood', async () => {
+    const { eligibleForPromotion, monthsToPromotion, MAX_LEVEL, PROMOTION_CAPACITY } = await import('./crew')
+    const fresh = person({ tenure: 2 })
+    expect(eligibleForPromotion(fresh)).toBe(false)
+    expect(monthsToPromotion(fresh)).toBe(4)
+    expect(eligibleForPromotion(person({ tenure: 6, morale: 40 }))).toBe(false)
+    const ready = person({ tenure: 6, morale: 70 })
+    expect(eligibleForPromotion(ready)).toBe(true)
+    expect(eligibleForPromotion({ ...ready, level: MAX_LEVEL, tenure: 99 })).toBe(false)
+    const pf = { ...team(start(), ready).portfolio!, event: { id: 'promotion' as const, clientId: null, employeeId: 'e1', amount: 135_000 } }
+    const out = resolveEvent(pf, 'a', 5)!.portfolio.employees[0]
+    expect(out.level).toBe(ready.level + 1)
+    expect(out.salary).toBe(135_000)
+    expect(out.capacity).toBe(ready.capacity + PROMOTION_CAPACITY)
+    expect(out.morale).toBeGreaterThan(ready.morale)
+    expect(resolveEvent(pf, 'b', 5)!.portfolio.employees[0].morale).toBeLessThan(ready.morale)
+    expect(validateGameState({ ...start(), portfolio: { ...pf, event: null, employees: [out] } }).ok).toBe(true)
+  })
+
+  it('every promotion makes a person a little less error-prone', () => {
+    const pf = { ...createPortfolio(1, 3, 0), level: 2 as const, desks: 1 }
+    const base = person({ level: 2 })
+    expect(employeeErrorRate({ ...base, level: 3 }, false)).toBeLessThan(employeeErrorRate(base, false))
+    expect(pf.level).toBe(2)
+  })
+
+  it('the intern arrives once a year, never after October, only from the modern office', async () => {
+    const { internMonthIndex } = await import('./crew')
+    const { rollEvent } = await import('./eventRules')
+    for (let seed = 0; seed < 60; seed += 1) {
+      for (let year = 0; year < 3; year += 1) {
+        const idx = internMonthIndex(seed, 1 + year * 12)
+        expect(idx).toBeGreaterThanOrEqual(0)
+        expect(idx).toBeLessThanOrEqual(9)
+        const month = 1 + year * 12 + idx
+        const pf = { ...createPortfolio(seed, month, 0), level: 3 as const, history: [{} as never] }
+        expect(rollEvent(pf, month, 2)?.id).toBe('intern')
+        expect(rollEvent({ ...pf, level: 2 }, month, 2)?.id).not.toBe('intern')
+        expect(rollEvent({ ...pf, intern: 2 }, month, 2)?.id).not.toBe('intern')
+        const other = 1 + year * 12 + ((idx + 1) % 12)
+        expect(rollEvent(pf, other, 2)?.id).not.toBe('intern')
+      }
+    }
+  })
+
+  it('an intern adds capacity and a small wage for three months, then leaves', async () => {
+    const { INTERN_CAPACITY, INTERN_PAY, INTERN_MONTHS } = await import('./crew')
+    const { salaryTotal, startMonth } = await import('./portfolio')
+    const base = { ...createPortfolio(2, 10, 0), level: 3 as const }
+    const pf = { ...base, event: { id: 'intern' as const, clientId: null, employeeId: null, amount: INTERN_PAY } }
+    const taken = resolveEvent(pf, 'a', 10)!.portfolio
+    expect(taken.intern).toBe(INTERN_MONTHS)
+    expect(capacityOf(taken)).toBe(capacityOf(base) + INTERN_CAPACITY)
+    expect(salaryTotal(taken)).toBe(salaryTotal(base) + INTERN_PAY)
+    expect(resolveEvent(pf, 'b', 10)!.portfolio.intern).toBe(0)
+    let p = taken
+    const left: number[] = []
+    for (let m = 11; m < 15; m += 1) { p = startMonth(p, m, 0).portfolio; left.push(p.intern) }
+    expect(left).toEqual([2, 1, 0, 0])
+    expect(validateGameState({ ...start(), portfolio: { ...taken, level: 3 } }).ok).toBe(true)
+  })
+
+  it('a big-client visit follows the look of the office, and hosting lifts it', async () => {
+    const { officeImpression, impressionBand, rollEvent } = await import('./eventRules')
+    const bare = { ...createPortfolio(4, 5, 0), level: 2 as const }
+    const lovely = { ...bare, level: 3 as const, decor: ['plant', 'frame', 'trophy'] as ('plant' | 'frame' | 'trophy')[], reputation: 70 }
+    expect(officeImpression(lovely)).toBeGreaterThan(officeImpression(bare))
+    expect(impressionBand(officeImpression(lovely))).toBe('great')
+    const id = bare.clients[0].id
+    const visit = { id: 'visit' as const, clientId: id, employeeId: null, amount: 50_000 }
+    const hosted = resolveEvent({ ...lovely, event: visit }, 'a', 5)!
+    expect(hosted.money).toBe(-50_000)
+    expect(hosted.portfolio.clients[0].loyalty).toBeGreaterThan(lovely.clients[0].loyalty)
+    const poor = { ...bare, reputation: 0, employees: [person({ morale: 10 })] }
+    expect(resolveEvent({ ...poor, event: visit }, 'b', 5)!.portfolio.clients[0].loyalty).toBeLessThan(poor.clients[0].loyalty)
+    // visits are rare: roughly one month in five, and only in week 3
+    let visits = 0
+    for (let month = 2; month < 62; month += 1) {
+      const pf = { ...bare, history: [{} as never] }
+      if (rollEvent(pf, month, 3)?.id === 'visit') visits += 1
+      expect(rollEvent(pf, month, 2)?.id).not.toBe('visit')
+    }
+    expect(visits).toBeGreaterThanOrEqual(8)
+    expect(visits).toBeLessThanOrEqual(22)
   })
 })

@@ -3,7 +3,7 @@
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern'] as const
 export type EventId = (typeof EVENT_IDS)[number]
 
 /** An unanswered event card. Stored in the save so a reload shows the same card. */

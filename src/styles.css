@@ -450,3 +450,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .toast .toast-go { color: #fff; }
 .pending { font-style: normal; color: #b7c77b; text-transform: none; letter-spacing: 0; }
 @keyframes toast-in { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.level-row { font-size: 13px; color: #7a5a22; }
+.level-row b { color: var(--navy); }

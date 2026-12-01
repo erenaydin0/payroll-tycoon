@@ -18,7 +18,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { minReputationFor } from './shop'
-import { clampMorale, moraleShift } from './crew'
+import { INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, moraleShift } from './crew'
 import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -45,6 +45,8 @@ export const URGENT_REFUSE_SATISFACTION = -8
 export const RIVAL_DISCOUNT_SATISFACTION = 5
 export const RIVAL_REFUSE_SATISFACTION = -8
 export const LEGAL_SATISFACTION = -10
+export const VISIT_HOSTING_COST = 50_000
+export const VISIT_HOSTING_BONUS = 15
 export const BIRTHDAY_COST = 50_000
 export const BIRTHDAY_CAPACITY = 2
 export const IDEA_COST = 80_000
@@ -56,11 +58,35 @@ export function rivalLossPercent(pf: Portfolio, clientId: string | null): number
   return client && client.lateStreak > 0 ? RIVAL_LOSS_PERCENT_AFTER_LATE : RIVAL_LOSS_PERCENT
 }
 
+/**
+ * How the office looks to a visitor: the office level, decor, equipment, reputation and the team's mood.
+ * (Names over heads do not count, they are only a label.)
+ */
+export function officeImpression(pf: Portfolio): number {
+  const gearItems = Object.values(pf.gear).reduce((n, g) => n + g, 0)
+  const mood = pf.employees.length ? Math.round(pf.employees.reduce((n, e) => n + e.morale, 0) / pf.employees.length / 5) : 8
+  return pf.level * 10 + pf.decor.length * 6 + gearItems * 2 + Math.floor(pf.reputation / 4) + mood
+}
+
+export type ImpressionBand = 'great' | 'fine' | 'weak'
+export function impressionBand(score: number): ImpressionBand {
+  return score >= 55 ? 'great' : score >= 32 ? 'fine' : 'weak'
+}
+const impressionText = { great: 'çok iyi', fine: 'iyi', weak: 'zayıf' } as const
+const VISIT_LOYALTY = { great: 15, fine: 6, weak: -6 } as const
+
 /** Maybe draw a card for `week` (2..4). Returns null when none is due. */
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.event !== null || week < 2 || week > 4) return null
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
   const rand = mulberry32((pf.seed * 997 + month * 131 + week * 17) >>> 0)
+  // Scheduled cards: the yearly internship request (never later than October) and an occasional big-client visit.
+  if (week === 2 && pf.level >= INTERN_MIN_LEVEL && pf.intern === 0 && (month - 1) % 12 === internMonthIndex(pf.seed, month)) {
+    return { id: 'intern', clientId: null, employeeId: null, amount: INTERN_PAY }
+  }
+  if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
+    return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
+  }
   if (rand() * 100 >= EVENT_CHANCE_PERCENT) return null
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
@@ -90,6 +116,13 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     })
     options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: BIRTHDAY_COST }))
     options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: IDEA_COST }))
+    const ready = pf.employees.filter(eligibleForPromotion)
+    if (ready.length > 0) {
+      options.push(() => {
+        const e = pick(ready)
+        return { id: 'promotion', clientId: null, employeeId: e.id, amount: Math.round((e.salary * (100 + PROMOTION_RAISE_PERCENT)) / 100 / 5_000) * 5_000 }
+      })
+    }
     const raisable = pf.employees.filter((e) => e.salary <= ARCHETYPES[e.archetype].salary * 1.3)
     if (raisable.length > 0) {
       options.push(() => {
@@ -249,6 +282,38 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
           { id: 'b', label: 'Şimdilik kalsın', effects: ['Değişiklik yok'] },
         ],
       }
+    case 'visit': {
+      const score = officeImpression(pf)
+      return {
+        id: ev.id,
+        title: 'Müşteri ziyareti',
+        body: `${client?.name} yetkilileri ofisinizi görmek istiyor. Ofisin şu anki izlenimi: ${impressionText[impressionBand(score)]}.`,
+        choices: [
+          { id: 'a', label: 'Çay ve sunumla ağırla', effects: [`−${money(ev.amount)} (ay sonunda)`, `İzlenim: ${impressionText[impressionBand(score + VISIT_HOSTING_BONUS)]}`, `Müşteri memnuniyeti ${VISIT_LOYALTY[impressionBand(score + VISIT_HOSTING_BONUS)] > 0 ? '+' : ''}${VISIT_LOYALTY[impressionBand(score + VISIT_HOSTING_BONUS)]}`] },
+          { id: 'b', label: 'Kısa bir görüşme yap', effects: [`İzlenim: ${impressionText[impressionBand(score)]}`, `Müşteri memnuniyeti ${VISIT_LOYALTY[impressionBand(score)] > 0 ? '+' : ''}${VISIT_LOYALTY[impressionBand(score)]}`] },
+        ],
+      }
+    }
+    case 'promotion':
+      return {
+        id: ev.id,
+        title: 'Terfi zamanı',
+        body: `${person?.name} ${person?.tenure} aydır ekipte ve işini iyi yapıyor; terfi bekliyor.`,
+        choices: [
+          { id: 'a', label: 'Terfi ver', effects: [`Seviye ${person?.level} → ${(person?.level ?? 0) + 1}`, `Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`, `Kapasite +${PROMOTION_CAPACITY}, hata payı −${PROMOTION_ERROR}`, `Moral +${PROMOTION_MORALE}`] },
+          { id: 'b', label: 'Şimdilik olmaz', effects: [`Moral −${PROMOTION_MORALE}`] },
+        ],
+      }
+    case 'intern':
+      return {
+        id: ev.id,
+        title: 'Stajyer başvurusu',
+        body: '“Merhaba, işletme bölümü 3. sınıf öğrencisiyim. Yaz boyunca bir muhasebe ofisinde staj yapmak istiyorum; sizde çalışabilir miyim?”',
+        choices: [
+          { id: 'a', label: `Stajyer al (${INTERN_MONTHS} ay)`, effects: [`Aylık ${money(ev.amount)} (ay sonunda)`, `Kapasite +${INTERN_CAPACITY}`, `${INTERN_MONTHS} ay çalışır`] },
+          { id: 'b', label: 'Bu yıl olmaz', effects: ['Değişiklik yok'] },
+        ],
+      }
     case 'raise':
       return {
         id: ev.id,
@@ -345,6 +410,28 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
       return choice === 'a'
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY), employees: moodOf(person?.id, 6) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
         : finish({}, 0, 'Fikir rafa kalktı.', 'info')
+    case 'visit': {
+      const hosted = choice === 'a'
+      const band = impressionBand(officeImpression(pf) + (hosted ? VISIT_HOSTING_BONUS : 0))
+      const delta = VISIT_LOYALTY[band]
+      return finish(
+        { clients: moodClient(ev.clientId, delta), reputation: band === 'great' ? Math.min(100, pf.reputation + 3) : pf.reputation },
+        hosted ? -ev.amount : 0,
+        `${client?.name} ofisi ${impressionText[band]} buldu${delta > 0 ? ` (memnuniyet +${delta}${band === 'great' ? ', itibar +3' : ''})` : ` (memnuniyet ${delta})`}.`,
+        band === 'weak' ? 'warning' : 'success',
+      )
+    }
+    case 'promotion': {
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
+      if (choice === 'a') {
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: seviye ${person.level + 1}, maaş ${money(ev.amount)}.`, 'success')
+      }
+      return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')
+    }
+    case 'intern':
+      return choice === 'a'
+        ? finish({ intern: INTERN_MONTHS }, 0, `Stajyer işe başladı: ${INTERN_MONTHS} ay çalışacak, aylık ${money(INTERN_PAY)}.`, 'success')
+        : finish({}, 0, 'Stajyere bu yıl yer olmadığını yazdın.', 'info')
     case 'raise':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (choice === 'a') {

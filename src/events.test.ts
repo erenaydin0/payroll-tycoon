@@ -32,7 +32,7 @@ function portfolioStart(): GameState {
   )
 }
 
-const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, ...over })
+const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, ...over })
 
 /** A portfolio in month 3, week 2 with history, two clients and one employee, no event yet. */
 function base(): Portfolio {
@@ -125,7 +125,8 @@ describe('event cards', () => {
   })
 
   it('is deterministic, covers every event and only draws eligible ones', () => {
-    const pf = { ...base(), tekin: true }
+    const b0 = base()
+    const pf = { ...b0, level: 3 as const, tekin: true, employees: b0.employees.map((e) => ({ ...e, tenure: 12, morale: 70 })) }
     const seen = new Set<string>()
     let drawn = 0
     for (let seed = 0; seed < 400; seed += 1) {
@@ -148,7 +149,7 @@ describe('event cards', () => {
     const solo = { ...pf, employees: [] }
     for (let seed = 0; seed < 200; seed += 1) {
       const ev = rollEvent({ ...solo, seed }, 3, 2)
-      if (ev) expect(['sick', 'raise', 'wedding', 'birthday', 'idea']).not.toContain(ev.id)
+      if (ev) expect(['sick', 'raise', 'wedding', 'birthday', 'idea', 'promotion']).not.toContain(ev.id)
     }
   })
 

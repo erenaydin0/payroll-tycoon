@@ -10,6 +10,12 @@
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
 import {
+  INTERN_CAPACITY,
+  INTERN_PAY,
+  MAX_LEVEL,
+  PROMOTION_ERROR,
+  START_LEVEL,
+  promotionsOf,
   MAX_TEA,
   MORALE_START,
   TEA_PLANS,
@@ -184,6 +190,7 @@ export interface Employee extends Candidate {
   tenure: number // months on the team
   trainings: number // courses taken (0..3)
   morale: number // 0..100: slow-moving mood that scales output
+  level: number // 1..5: grows with promotions
 }
 
 export interface PortfolioClient {
@@ -258,6 +265,7 @@ export interface Portfolio {
   achievements: string[] // earned achievement ids
   tekin: boolean // Tekin Abi works here (hired for a one-off fee)
   goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
+  intern: number // months of the yearly internship still to run (0 = none)
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
@@ -353,12 +361,12 @@ export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'intern' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
 }
 
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean }): number {
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.goksel ? GOKSEL_SALARY : 0)
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; intern?: number }): number {
+  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.goksel ? GOKSEL_SALARY : 0) + ((portfolio.intern ?? 0) > 0 ? INTERN_PAY : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
@@ -382,7 +390,7 @@ export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
 export function employeeErrorRate(employee: Employee, fatigued: boolean): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
+  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings - PROMOTION_ERROR * promotionsOf(employee) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -404,7 +412,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -417,7 +425,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'intern' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
 }
 
@@ -448,7 +456,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'intern' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -608,6 +616,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     achievements: [],
     tekin: false,
     goksel: false,
+    intern: 0,
     tea: 0,
     history: [],
   }
@@ -822,6 +831,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       oneOff: 0,
       capBonus: 0,
       tea: 0,
+      intern: Math.max(0, portfolio.intern - 1),
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
@@ -876,7 +886,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'tea', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -886,16 +896,17 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!Array.isArray(value.employees) || value.employees.length > SEATS[value.level]) return bad('Ekip bilgisi geçersiz.')
     const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
-    if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'])) return false
+    if (!isObj(raw) || !exactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'])) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
     people.add(`${withTenure}:${raw.id}`)
     if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
     if (typeof raw.archetype !== 'string' || !(raw.archetype in ARCHETYPES)) return false
     const range = candidateRange(raw.archetype as ArchetypeId)
-    const growthAllowance = withTenure ? (raw.archetype === 'junior' ? 6 : 0) + TRAINING_CAPACITY * MAX_TRAININGS : 0
+    const growthAllowance = withTenure ? (raw.archetype === 'junior' ? 6 : 0) + TRAINING_CAPACITY * MAX_TRAININGS + 3 * 4 : 0
     if (!isInt(raw.capacity) || raw.capacity < range.capMin || raw.capacity > range.capMax + growthAllowance) return false
     if (!isInt(raw.salary) || raw.salary < range.salMin || raw.salary > Math.ceil(range.salMax * (withTenure ? 2 : 1))) return false
     if (!isTraitId(raw.trait)) return false
+    if (withTenure && (!isInt(raw.level) || raw.level < 1 || raw.level > MAX_LEVEL)) return false
     return !withTenure || (isInt(raw.morale) && raw.morale >= 0 && raw.morale <= 100 && isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000 && isInt(raw.trainings) && raw.trainings >= 0 && raw.trainings <= MAX_TRAININGS)
   }
   for (const raw of value.employees as unknown[]) if (!personCheck(raw, true)) return bad('Çalışan kaydı geçersiz.')
@@ -914,6 +925,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
   if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekin Abi durumu geçersiz.')
   if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Göksel Bey durumu geçersiz.')
+  if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')
   if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
@@ -1064,6 +1076,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     achievements: [],
     tekin: false,
     goksel: false,
+    intern: 0,
     tea: 0,
     history: [],
   }
@@ -1078,7 +1091,7 @@ export function hasStaffFlag(value: unknown): boolean {
 export function upgradeStaffFlag(value: Record<string, unknown>, month: number): Record<string, unknown> {
   const { staff, ...rest } = value
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
-  const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: MORALE_START }
+  const legacyHire: Employee = { id: 'e-legacy', name: 'Operasyon uzmanı', archetype: 'steady', capacity: 34, salary: 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: MORALE_START, level: 2 }
   const employees = staff === 1 && value.level === 2 ? [legacyHire] : []
   return { ...rest, employees, candidates: candidatesFor(seed, month, employees.map((e) => e.name)) }
 }
@@ -1191,4 +1204,16 @@ export function lacksGokselField(value: unknown): boolean {
 export function upgradeGokselField(value: Record<string, unknown>): Record<string, unknown> {
   const gear = isObj(value.gear) ? value.gear : {}
   return { ...value, goksel: false, gear: { ...gear, d5: 0, d6: 0 } }
+}
+
+/** Portfolios from before levels and internships: everyone starts at their archetype's level, no intern. */
+export function lacksLevelField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'goksel') && !Object.prototype.hasOwnProperty.call(value, 'intern')
+}
+
+export function upgradeLevelField(value: Record<string, unknown>): Record<string, unknown> {
+  const employees = Array.isArray(value.employees)
+    ? (value.employees as Record<string, unknown>[]).map((e) => ({ ...e, level: START_LEVEL[String(e.archetype)] ?? 1 }))
+    : value.employees
+  return { ...value, employees, intern: 0 }
 }

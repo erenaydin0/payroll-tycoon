@@ -83,3 +83,47 @@ export function moraleEffectText(morale: number): string {
   const parts = [f !== 0 ? `kapasite ${f > 0 ? '+' : '−'}%${Math.abs(f)}` : '', e !== 0 ? `hata payı ${e > 0 ? '+' : '−'}${Math.abs(e)}` : ''].filter(Boolean)
   return parts.length ? `Moral ${morale < 40 ? 'düşük' : 'yüksek'}: ${parts.join(', ')}` : ''
 }
+
+// ---------------------------------------------------------------- employee levels (1..5)
+export const MAX_LEVEL = 5
+/** Where each kind of hire starts: a fresh graduate at 1, an experienced expert at 3. */
+export const START_LEVEL: Record<string, number> = { junior: 1, steady: 2, expert: 3, tired: 2 }
+export const PROMOTION_MONTHS = 6 // months on the team needed for each step up
+export const PROMOTION_RAISE_PERCENT = 12
+export const PROMOTION_CAPACITY = 3
+export const PROMOTION_ERROR = 1
+export const PROMOTION_MORALE = 10
+
+export function promotionsOf(employee: { level: number; archetype: string }): number {
+  return Math.max(0, employee.level - (START_LEVEL[employee.archetype] ?? 1))
+}
+
+/** Ready for the next level: long enough on the team since the last step, in a good mood and not yet at the top. */
+export function eligibleForPromotion(employee: { level: number; archetype: string; tenure: number; morale: number }): boolean {
+  return employee.level < MAX_LEVEL && employee.tenure >= PROMOTION_MONTHS * (promotionsOf(employee) + 1) && employee.morale >= 50
+}
+
+export function monthsToPromotion(employee: { level: number; archetype: string; tenure: number }): number {
+  return Math.max(0, PROMOTION_MONTHS * (promotionsOf(employee) + 1) - employee.tenure)
+}
+
+// ---------------------------------------------------------------- yearly intern (from the modern office on)
+export const INTERN_MONTHS = 3
+export const INTERN_PAY = 60_000 // kuruş per month
+export const INTERN_CAPACITY = 4
+export const INTERN_MIN_LEVEL = 3
+
+/**
+ * The calendar month (0 = January .. 9 = October) in which this year's intern asks for a place.
+ * It is never later than October so the internship fits inside the year.
+ */
+export function internMonthIndex(seed: number, month: number): number {
+  const year = Math.floor((month - 1) / 12)
+  return (seed * 3 + year * 7) % 10
+}
+
+/** Visits happen about every fifth month, at a seed-chosen offset. */
+export const VISIT_EVERY = 5
+export function isVisitMonth(seed: number, month: number): boolean {
+  return (seed + month) % VISIT_EVERY === 0
+}

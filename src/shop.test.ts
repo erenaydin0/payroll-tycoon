@@ -20,7 +20,7 @@ function start(cash = 0, level: 1 | 2 = 1): GameState {
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio }
 }
 
-const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60 }
+const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2 }
 const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, desks: Math.max(1, s.portfolio!.desks), employees: [worker] } })
 
 describe('desk gear', () => {
