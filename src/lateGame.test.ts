@@ -15,7 +15,7 @@ function hq(level: OfficeLevel, cash = 90_000_000): GameState {
 describe('late-game spending', () => {
   it('fairs carry real event names', () => {
     const names = LATE_ITEMS.filter((i) => i.kind === 'fair').map((i) => i.label).join('|')
-    for (const name of ['New HR Summit', 'CHRO Summit', 'SAP HR Connect', 'Kariyer.net', 'Bordro Derneği']) expect(names).toContain(name)
+    for (const name of ['New HR Summit', 'CHRO Summit', 'SAP HR Connect', 'Kariyer.net', 'Bordro Derneği', 'GPA', 'Global İnsan Kaynakları']) expect(names).toContain(name)
   })
 
   it('a party lifts morale, costs money and waits a year', () => {

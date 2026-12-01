@@ -33,7 +33,9 @@ export const LATE_ITEMS: LateItem[] = [
   { id: 'sap-hr-connect', kind: 'fair', label: 'SAP HR Connect', blurb: 'İK yöneticilerinin ve yazılım ortaklarının buluşması; kurumsal bağlantılar.', cost: 10_000_000, level: 4, cooldown: 12, reputation: 6, loyalty: 5 },
   { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 15_000_000, level: 4, cooldown: 12, reputation: 8, loyalty: 6 },
   { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 20_000_000, level: 4, cooldown: 12, reputation: 10, loyalty: 6 },
+  { id: 'global-ik-zirvesi', kind: 'fair', label: 'Global İnsan Kaynakları Zirvesi ve Fuarı', blurb: 'İK ve bordro sektörünün geniş katılımlı zirvesi ve fuarı.', cost: 12_000_000, level: 4, cooldown: 12, reputation: 7, loyalty: 5 },
   { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 30_000_000, level: 5, cooldown: 12, reputation: 12, loyalty: 8 },
+  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni. Türkiye Bordro Derneği de bu çatıyla bağlantılı.', cost: 40_000_000, level: 5, cooldown: 12, reputation: 14, loyalty: 9 },
   { id: 'ace', kind: 'fair', label: 'ACE (CIPP, Birleşik Krallık)', blurb: 'Avrupa\'nın en büyük bordro konferansı ve fuarı. Yurt dışı vitrini.', cost: 50_000_000, level: 5, cooldown: 12, reputation: 15, loyalty: 10 },
 
   { id: 'campaign', kind: 'rival', label: 'Müşteri bağlılık kampanyası', blurb: 'Hediye paketleri ve özel indirim günleri: rakibin baskısı hafifler.', cost: 5_000_000, level: 4, cooldown: 3, rival: 30 },

@@ -28,4 +28,4 @@ Sırayla yapılacak: 1) yazılım projeleri (izin modülü, fazla mesai modülü
 - Gerekir: yeni kayıt alanları, ikinci portföy mantığı, yeni sahne çizimi.
 
 ### Fuar adları (araştırıldı, gerçek etkinlikler)
-Türkiye Bordro Derneği toplantısı, Türk İş Güvenliği ve Sağlığı Fuarı (ÇSGB), SAP HR Connect, İK Zirvesi (Kariyer.net / MCT), New HR Summit (Crenvo HR), CHRO Summit, ACE (CIPP, Birleşik Krallık bordro konferansı). Tarihler oyunda kullanılmaz, yalnızca adlar.
+Türkiye Bordro Derneği toplantısı, Türk İş Güvenliği ve Sağlığı Fuarı (ÇSGB), SAP HR Connect, İK Zirvesi (Kariyer.net / MCT), New HR Summit (Crenvo HR), CHRO Summit, ACE (CIPP, Birleşik Krallık bordro konferansı), GPA (Global Payroll Association; zirve, sempozyum, Global Payroll Awards), Global İnsan Kaynakları Zirvesi ve Fuarı. Tarihler oyunda kullanılmaz, yalnızca adlar.
