@@ -1398,3 +1398,18 @@ export function lacksBranchField(value: unknown): boolean {
 export function upgradeBranchField(value: Record<string, unknown>): Record<string, unknown> {
   return { ...value, branch: null }
 }
+
+// ---------------------------------------------------------------- bankruptcy
+export const BANKRUPTCY_MONTHS = 3 // month ends in a row with a negative balance
+export const BANKRUPTCY_FROM_MONTH = 7 // the first months are a learning phase
+
+/** How many of the latest month ends in a row closed with a negative balance. */
+export function debtMonths(history: readonly Pick<PortfolioReport, 'month' | 'endingCash'>[]): number {
+  let n = 0
+  for (let i = history.length - 1; i >= 0 && history[i].endingCash < 0 && history[i].month >= BANKRUPTCY_FROM_MONTH; i -= 1) n += 1
+  return n
+}
+
+export function isBankrupt(portfolio: Pick<Portfolio, 'history'>): boolean {
+  return debtMonths(portfolio.history) >= BANKRUPTCY_MONTHS
+}

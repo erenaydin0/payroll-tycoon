@@ -12,7 +12,7 @@ import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
-import { OFFICE_NAMES } from './portfolio'
+import { OFFICE_NAMES, isBankrupt } from './portfolio'
 import { monthName } from './calendar'
 import {
   createInitialState,
@@ -303,6 +303,21 @@ export default function App() {
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 
       {!onboarding && pf?.event && <EventModal state={state} dispatch={dispatch} />}
+
+      {!onboarding && pf && isBankrupt(pf) && (
+        <div className="sheet-backdrop event-backdrop">
+          <div className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label="İflas">
+            <div className="event-head"><span className="eyebrow">OYUN BİTTİ</span><h2>Şirket iflas etti</h2></div>
+            <div className="sheet-body">
+              <p className="event-body">Üç ay üst üste eksi bakiyeyle kapattın; bankalar kredi vermedi, çalışanlar maaşlarını alamadı. {state.profile?.companyName ?? 'Şirket'} {state.month - 1} ay ayakta kaldı, ulaştığın ofis: {OFFICE_NAMES[pf.level]}.</p>
+              <div className="event-choices">
+                <button type="button" className="event-choice" onClick={startFreshGame}><strong>Yeni oyun başlat</strong><ul><li>Sıfırdan, yeni bir garaj ofisle</li></ul></button>
+                <button type="button" className="event-choice" onClick={() => fileInput.current?.click()}><strong>Yedeği yükle</strong><ul><li>Daha önce indirdiğin bir kayıtla devam et</li></ul></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {recoveryRequired && (
         <div className="recovery-callout" role="alert">

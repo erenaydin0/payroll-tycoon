@@ -63,6 +63,7 @@ import {
   lacksDevField,
   lacksDevModules,
   lacksBranchField,
+  isBankrupt,
   upgradeBranchField,
   lacksLateField,
   upgradeLateField,
@@ -429,6 +430,8 @@ export function createInitialState(): GameState {
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  // Three month ends in a row in the red: the company is bankrupt and nothing more can be done but start again.
+  if (state.portfolio && isBankrupt(state.portfolio)) return rejected(state, 'BANKRUPT', 'Şirket iflas etti. Yeni bir oyun başlatabilirsin.')
   switch (action.type) {
     case 'SET_PROFILE': {
       const companyName = sanitizeName(action.companyName, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME)

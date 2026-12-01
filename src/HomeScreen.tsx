@@ -11,6 +11,7 @@ import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACIT
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
+import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
 
 const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
 import type { TabId } from './BottomNav'
@@ -140,6 +141,11 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
               <button type="button" className={`status-chip chip-risk-${summary.riskBand}`} onClick={() => setSheet('details')}><small>Hata riski</small><b>%{summary.risk} · {riskText[summary.riskBand]}</b></button>
               <button type="button" className="status-chip" onClick={() => setSheet(state.phase === 'monthReport' ? 'report' : 'details')}><small>{monthName(state.month)}</small><b>{state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}</b></button>
             </div>
+            {state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0) && (
+              <button type="button" className="home-hint hint-warn" onClick={() => go('finance')}>
+                {debtMonths(pf.history) > 0 ? `⚠ Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : '⚠ Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.'} <b>Finans ›</b>
+              </button>
+            )}
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
             {(news > 0 || negotiate) && <button type="button" className="home-hint" onClick={() => go('clients')}>{[news > 0 ? state.month === 3 ? `${news} teklifi teslim yüküyle karşılaştır` : `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')} <b>Müşteriler ›</b></button>}
             {canHire && news === 0 && !negotiate && <button type="button" className="home-hint" onClick={() => go('team')}>İşe alım açık <b>Ekip ›</b></button>}

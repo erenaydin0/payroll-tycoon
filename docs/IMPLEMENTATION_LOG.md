@@ -309,3 +309,9 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Hata düzeltmesi: `S5_` odayı boyarken 4. seviyenin kendi odası da koyulaşıyordu (aynı nesne); artık kopya boyanıyor, 4. seviye ve 5. seviye bordro ofisi tekrar açık renkli.
 - Simülasyon (144. ay, 100 tohum): şube açan oyuncuda ortanca kasa +%16 (752.000 vs 649.000 TL), geri ödeme yaklaşık 36–40 ay.
 - Açık nokta: savunmasız (kampanyasız) simülasyonda 144. ayda %15 oyun bir ara negatif kasaya düşüyor (rakip baskısı 100, müşteri kaybı).
+
+## P25 — İflas (kaybetme durumu)
+- Kasa eksiye düşebilir. Ay sonunu üst üste 3 kez eksi bakiyeyle kapatırsan şirket iflas eder (`BANKRUPTCY_MONTHS`); ilk 6 ay öğrenme dönemi sayılır (`BANKRUPTCY_FROM_MONTH = 7`). Sayaç yeni alan gerektirmez: son raporların `endingCash` değerinden türetilir (`debtMonths`, `isBankrupt`), kayıt biçimi değişmedi.
+- İflasta `gameReducer` her eylemi `BANKRUPT` koduyla reddeder; App "Şirket iflas etti" ekranını açar (yeni oyun / yedeği yükle).
+- Ana ekranda uyarı: kasa eksiye düşünce ve borç sayacı sürerken "iflas edersin" çubuğu (Finans'a götürür).
+- Simülasyon (200 tohum): hiçbir şey yapmayan oyuncu 24. ayda %6,5 iflas ediyor; makul oyun (careful, investor, grinder, managed) 24. ayda 0, 96. ayda ~0. Geç oyunda (144. ay) her şeyi satın alan ve rakibe karşı savunmasız oyuncu: yazılımcılı %15, fuar harcamalı %37 iflas ediyor — 5. seviyenin "daha zor yönetim" tarafı.

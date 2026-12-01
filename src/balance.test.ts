@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { isBankrupt, UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
@@ -115,7 +115,9 @@ function play(policy: Policy, seed: number, months: number) {
   let tea = 0
   let offers = 0
   let events = 0
+  let bankrupt = false
   for (let m = 0; m < months; m += 1) {
+    if (isBankrupt(s.portfolio!)) { bankrupt = true; break }
     offers += s.portfolio!.offerIds.length
     s = run(s, ...policy(s))
     if (s.portfolio!.tea > 0) tea += 1
@@ -130,7 +132,7 @@ function play(policy: Policy, seed: number, months: number) {
   }
   const clients = s.portfolio!.clients
   return {
-    cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
+    bankrupt, cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
     mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
     raise: clients.length ? clients.reduce((n, c) => n + c.raise, 0) / clients.length : 0, loyalty: averageLoyalty(clients),
   }
@@ -152,7 +154,7 @@ describe('balance report (informational)', () => {
           `${name.padEnd(9)} ${String(months).padStart(2)}m  cash p10/med/p90 ${pct(10)} / ${pct(50)} / ${pct(90)} TL` +
             `  level2 ${reached.length}/${rows.length} med month ${reached.length ? median(reached.map((r) => r.level2At)) : '-'}` +
             `  rep med ${median(rows.map((r) => r.rep))}  clients med ${median(rows.map((r) => r.clients))}  level3 ${rows.filter((r) => r.level3At > 0).length}/${rows.length}  negative ${rows.filter((r) => r.low < 0).length}` +
-            `  | mood ${median(rows.filter((r) => r.mood >= 0).map((r) => Math.round(r.mood)) || [0])}  sad ${Math.round(100 * (rows.reduce((n, r) => n + r.sadShare, 0) / rows.length))}%  tea ${median(rows.map((r) => r.teaMonths))}m  offers/mo ${(rows.reduce((n, r) => n + r.offersPerMonth, 0) / rows.length).toFixed(1)}  loyalty ${median(rows.map((r) => r.loyalty))}  events/mo ${(rows.reduce((n, r) => n + r.eventsPerMonth, 0) / rows.length).toFixed(2)}  achv ${median(rows.map((r) => r.achievements))}  raise ${(rows.reduce((n, r) => n + r.raise, 0) / rows.length).toFixed(1)}%`,
+            `  | mood ${median(rows.filter((r) => r.mood >= 0).map((r) => Math.round(r.mood)) || [0])}  sad ${Math.round(100 * (rows.reduce((n, r) => n + r.sadShare, 0) / rows.length))}%  tea ${median(rows.map((r) => r.teaMonths))}m  offers/mo ${(rows.reduce((n, r) => n + r.offersPerMonth, 0) / rows.length).toFixed(1)}  loyalty ${median(rows.map((r) => r.loyalty))}  events/mo ${(rows.reduce((n, r) => n + r.eventsPerMonth, 0) / rows.length).toFixed(2)}  bankrupt ${rows.filter((r) => r.bankrupt).length}  achv ${median(rows.map((r) => r.achievements))}  raise ${(rows.reduce((n, r) => n + r.raise, 0) / rows.length).toFixed(1)}%`,
         )
       }
     }
@@ -270,7 +272,9 @@ function playLong(policy: Policy, seed: number, months: number) {
   const at = { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number>
   let programAt = 0
   let low = s.cash
+  let bankruptAt = 0
   for (let m = 0; m < months; m += 1) {
+    if (isBankrupt(s.portfolio!)) { bankruptAt = bankruptAt || s.month; break }
     s = run(s, ...policy(s))
     for (const l of [2, 3, 4, 5]) if (!at[l] && s.portfolio!.level >= l) at[l] = s.month
     if (!programAt && programDone(s.portfolio!.dev)) programAt = s.month
@@ -279,20 +283,20 @@ function playLong(policy: Policy, seed: number, months: number) {
     low = Math.min(low, s.cash)
     s = run(s, { type: 'NEXT_MONTH' })
   }
-  return { at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { bankruptAt, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 describe('long game report (informational)', () => {
   it('prints when the top floors open', () => {
     const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
-    for (const months of [60, 96]) {
+    for (const months of [96, 144]) {
       for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs], ['withLate', withLate], ['withBranch', withBranch]] as const) {
         const rows = seeds.map((seed) => playLong(policy, seed, months))
         const reach = (l: number) => rows.filter((r) => r.at[l] > 0)
         const medAt = (l: number) => (reach(l).length ? median(reach(l).map((r) => r.at[l])) : '-')
         const sorted = [...rows].sort((a, b) => a.cash - b.cash)
-        say(`${name.padEnd(8)} ${String(months).padStart(2)}m  L3 ${reach(3).length} (m${medAt(3)})  L4 ${reach(4).length} (m${medAt(4)})  L5 ${reach(5).length} (m${medAt(5)})  program ${rows.filter((r) => r.programAt > 0).length}  cash p10/med/p90 ${Math.round(sorted[10].cash / 100)} / ${Math.round(sorted[50].cash / 100)} / ${Math.round(sorted[90].cash / 100)} TL  negative ${rows.filter((r) => r.low < 0).length}  rep med ${median(rows.map((r) => r.reputation))}  loyalty ${median(rows.map((r) => r.loyalty))}  rival ${median(rows.map((r) => r.rival))}`)
+        say(`${name.padEnd(8)} ${String(months).padStart(2)}m  L3 ${reach(3).length} (m${medAt(3)})  L4 ${reach(4).length} (m${medAt(4)})  L5 ${reach(5).length} (m${medAt(5)})  program ${rows.filter((r) => r.programAt > 0).length}  cash p10/med/p90 ${Math.round(sorted[10].cash / 100)} / ${Math.round(sorted[50].cash / 100)} / ${Math.round(sorted[90].cash / 100)} TL  negative ${rows.filter((r) => r.low < 0).length}  rep med ${median(rows.map((r) => r.reputation))}  loyalty ${median(rows.map((r) => r.loyalty))}  rival ${median(rows.map((r) => r.rival))}  bankrupt ${rows.filter((r) => r.bankruptAt > 0).length}`)
       }
     }
-  }, 300_000)
+  }, 900_000)
 })
