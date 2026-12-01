@@ -208,3 +208,40 @@ describe('levels, visits and the yearly intern', () => {
     expect(visits).toBeLessThanOrEqual(22)
   })
 })
+
+describe('mentoring', () => {
+  it('a level 5 employee teaches the least experienced colleague and nobody else', async () => {
+    const { mentorships, MENTEE_CAPACITY, MENTOR_CAPACITY, MENTEE_ERROR, MENTEE_PROMOTION_MONTHS, PROMOTION_MONTHS, eligibleForPromotion, monthsToPromotion } = await import('./crew')
+    const master = person({ id: 'm', level: 5 })
+    const junior = person({ id: 'j', level: 1 })
+    const mid = person({ id: 'k', level: 3 })
+    expect(mentorships([junior, mid]).size).toBe(0)
+    const pairs = mentorships([master, mid, junior])
+    expect(pairs.get('j')).toBe('m')
+    expect(pairs.has('k')).toBe(false)
+    expect(mentorships([master, person({ id: 'm2', level: 5 }), junior, mid]).size).toBe(2)
+
+    const pf = { ...createPortfolio(1, 3, 0), level: 3 as const, desks: 3 }
+    const plain = { ...pf, employees: [person({ id: 'j', level: 1 }), person({ id: 'k', level: 3 })] }
+    const taught = { ...pf, employees: [master, junior, mid] }
+    expect(employeeCapacity(taught, junior)).toBe(employeeCapacity(plain, plain.employees[0]) + MENTEE_CAPACITY)
+    expect(employeeCapacity(taught, master)).toBe(34 - MENTOR_CAPACITY)
+    expect(employeeCapacity(taught, mid)).toBe(34)
+    const steady = person({ level: 2, tenure: 0 })
+    expect(employeeErrorRate(steady, false, true)).toBe(employeeErrorRate(steady, false) - MENTEE_ERROR)
+    // taught people become promotable sooner
+    const e = person({ level: 2, tenure: MENTEE_PROMOTION_MONTHS, morale: 70 })
+    expect(eligibleForPromotion(e)).toBe(false)
+    expect(eligibleForPromotion(e, true)).toBe(true)
+    expect(monthsToPromotion(person({ level: 2, tenure: 0 }), true)).toBe(MENTEE_PROMOTION_MONTHS)
+    expect(monthsToPromotion(person({ level: 2, tenure: 0 }))).toBe(PROMOTION_MONTHS)
+  })
+
+  it('the student gets a little morale every month', async () => {
+    const { MENTEE_MORALE } = await import('./crew')
+    const base = { ...createPortfolio(1, 3, 0), level: 3 as const, desks: 2 }
+    const taught = { ...base, employees: [person({ id: 'm', level: 5 }), person({ id: 'j', level: 1 })] }
+    const lone = { ...base, employees: [person({ id: 'j', level: 1 })] }
+    expect(nextEmployees(taught, false, 60)[1].morale).toBe(nextEmployees(lone, false, 60)[0].morale + MENTEE_MORALE)
+  })
+})

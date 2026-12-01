@@ -3,7 +3,7 @@ import './OfficeScene.css'
 import { TintedLayer, type Tint } from './recolor'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, type Look } from './look'
 import { deskPieces, type OfficeLevel } from './portfolio'
-import { LAYOUT, depthOf, pixelOffset, type Pos } from './layout'
+import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
 
@@ -16,6 +16,7 @@ type OfficeSceneProps = {
   founderName?: string
   level?: OfficeLevel
   goksel?: boolean
+  intern?: boolean // the yearly student intern wanders between the desks (levels 3 and 4)
   employees?: string[] // names of the people on the team (levels 2 and 3)
   desks?: number // employee desks bought
   decor?: string[] // bought decorations (levels 2 and 3)
@@ -84,6 +85,7 @@ export default function OfficeScene({
   companyName,
   founderName,
   goksel = false,
+  intern = false,
   level = 1,
   employees = [],
   desks = 0,
@@ -145,6 +147,23 @@ export default function OfficeScene({
               <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] - 48) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
             </div>
           )}
+          {intern && (level === 3 || level === 4) && (() => {
+            const path = INTERN_PATH[level]
+            const a = offsetFromDoor(level, path.base)
+            const b = offsetFromDoor(level, path.far)
+            const { w, h } = CANVAS[level]
+            const pct = (v: number, of: number) => `${(v / of) * 100}%`
+            const vars = { '--ax': pct(a.x, w), '--ay': pct(a.y, h), '--bx': pct(b.x, w), '--by': pct(b.y, h) } as React.CSSProperties
+            return (
+              <div className="office-scene__layer office-scene__intern" style={vars} title="Stajyer">
+                <div className="office-scene__layer office-scene__intern-flip" style={{ transformOrigin: `${pct(35, w)} ${pct(TEKIN_FEET[level], h)}` }}>
+                  {img(`${p}Intern_a`, 'office-scene__tekin-a')}
+                  {img(`${p}Intern_b`, 'office-scene__tekin-b')}
+                </div>
+                <span className="name-tag" style={{ left: pct(35, w), top: pct(TEKIN_FEET[level] - 40, h) }}>Stajyer</span>
+              </div>
+            )
+          })()}
         </div>
         {companyName && <span className="office-scene__plate">{companyName}</span>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}

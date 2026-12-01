@@ -176,3 +176,18 @@
   76%, 84% { transform: translate(0, 0); }
   100% { transform: translate(0, 0); }
 }
+
+/* The intern: idle in the aisle most of the time, now and then a short walk to help someone (about 48 s per cycle). */
+.office-scene__intern { animation: scene-intern 48s linear infinite; }
+.office-scene__intern-flip { animation: scene-intern-flip 48s linear infinite; }
+@keyframes scene-intern {
+  0%, 40% { transform: translate(var(--ax), var(--ay)); }
+  50%, 54% { transform: translate(var(--bx), var(--by)); }
+  64%, 100% { transform: translate(var(--ax), var(--ay)); }
+}
+@keyframes scene-intern-flip {
+  0%, 52% { transform: scaleX(1); }
+  52.01%, 64% { transform: scaleX(-1); }
+  64.01%, 100% { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) { .office-scene__intern, .office-scene__intern-flip { animation: none !important; } .office-scene__intern { transform: translate(var(--ax), var(--ay)); } }

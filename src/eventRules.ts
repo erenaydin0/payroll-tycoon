@@ -18,7 +18,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { minReputationFor } from './shop'
-import { INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, moraleShift } from './crew'
+import { INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -116,7 +116,8 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     })
     options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: BIRTHDAY_COST }))
     options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: IDEA_COST }))
-    const ready = pf.employees.filter(eligibleForPromotion)
+    const mentees = mentorships(pf.employees)
+    const ready = pf.employees.filter((e) => eligibleForPromotion(e, mentees.has(e.id)))
     if (ready.length > 0) {
       options.push(() => {
         const e = pick(ready)

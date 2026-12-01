@@ -25,7 +25,7 @@ import {
 } from '../portfolio'
 import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
-import { INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MORALE_START, START_LEVEL, TEA_PLANS, TRAITS, eligibleForPromotion, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
+import { INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, START_LEVEL, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
 import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import Avatar from '../Avatar'
@@ -121,6 +121,9 @@ export default function TeamScreen({ state, dispatch }: Props) {
 
 function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Employee; onFire?: () => void }) {
   const a = ARCHETYPES[employee.archetype]
+  const pairs = mentorships(pf.employees)
+  const mentored = pairs.has(employee.id)
+  const firstWord = (name?: string) => (name ?? '').split(' ')[0]
   return (
     <div className="client-card">
       <div className="member">
@@ -128,10 +131,12 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
       <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small>
           <span className="level-row" aria-label={`Seviye ${employee.level} / ${MAX_LEVEL}`}><b>Seviye {employee.level}</b> {'★'.repeat(employee.level)}{'☆'.repeat(MAX_LEVEL - employee.level)}</span></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       </div>
+      {pairs.has(employee.id) && <span className="effect-tag effect-high">Mentoru: {firstWord(pf.employees.find((e) => e.id === pairs.get(employee.id))?.name)} · kapasite +{MENTEE_CAPACITY}, hata payı −{MENTEE_ERROR}</span>}
+      {Array.from(pairs.values()).includes(employee.id) && <span className="effect-tag effect-mid">Mentorluk veriyor: {firstWord(pf.employees.find((e) => pairs.get(e.id) === employee.id)?.name)} · kapasite −{MENTOR_CAPACITY}</span>}
       <div className={`morale morale-${moraleBand(employee.morale)}`} aria-label={`Moral ${employee.morale}`}>Moral <i><b style={{ width: `${employee.morale}%` }} /></i> {employee.morale}</div>
       {moraleEffectText(employee.morale) && <span className={`effect-tag effect-${moraleBand(employee.morale)}`}>{moraleEffectText(employee.morale)}</span>}
       {pf.tea > 0 && <span className="effect-tag effect-mid">☕ {TEA_PLANS[pf.tea].label}: bu ay kapasite −{TEA_PLANS[pf.tea].capacity} (ekip), ay sonu +{TEA_PLANS[pf.tea].morale} moral</span>}
-      <small className="muted">{TRAITS[employee.trait].blurb} {employee.level >= MAX_LEVEL ? 'En üst seviyede.' : eligibleForPromotion(employee) ? 'Terfi bekliyor: yakında bir kart gelebilir.' : employee.morale < 50 && monthsToPromotion(employee) === 0 ? 'Terfi için morali yükselmeli.' : `Terfiye ${monthsToPromotion(employee)} ay var.`}</small>
+      <small className="muted">{TRAITS[employee.trait].blurb} {employee.level >= MAX_LEVEL ? 'En üst seviyede.' : eligibleForPromotion(employee, mentored) ? 'Terfi bekliyor: yakında bir kart gelebilir.' : employee.morale < 50 && monthsToPromotion(employee, mentored) === 0 ? 'Terfi için morali yükselmeli.' : `Terfiye ${monthsToPromotion(employee, mentored)} ay var.`}</small>
       <div className="client-actions">
         <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
         {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}

@@ -99,12 +99,13 @@ export function promotionsOf(employee: { level: number; archetype: string }): nu
 }
 
 /** Ready for the next level: long enough on the team since the last step, in a good mood and not yet at the top. */
-export function eligibleForPromotion(employee: { level: number; archetype: string; tenure: number; morale: number }): boolean {
-  return employee.level < MAX_LEVEL && employee.tenure >= PROMOTION_MONTHS * (promotionsOf(employee) + 1) && employee.morale >= 50
+export function eligibleForPromotion(employee: { level: number; archetype: string; tenure: number; morale: number }, mentored = false): boolean {
+  const step = mentored ? MENTEE_PROMOTION_MONTHS : PROMOTION_MONTHS
+  return employee.level < MAX_LEVEL && employee.tenure >= step * (promotionsOf(employee) + 1) && employee.morale >= 50
 }
 
-export function monthsToPromotion(employee: { level: number; archetype: string; tenure: number }): number {
-  return Math.max(0, PROMOTION_MONTHS * (promotionsOf(employee) + 1) - employee.tenure)
+export function monthsToPromotion(employee: { level: number; archetype: string; tenure: number }, mentored = false): number {
+  return Math.max(0, (mentored ? MENTEE_PROMOTION_MONTHS : PROMOTION_MONTHS) * (promotionsOf(employee) + 1) - employee.tenure)
 }
 
 // ---------------------------------------------------------------- yearly intern (from the modern office on)
@@ -126,4 +127,24 @@ export function internMonthIndex(seed: number, month: number): number {
 export const VISIT_EVERY = 5
 export function isVisitMonth(seed: number, month: number): boolean {
   return (seed + month) % VISIT_EVERY === 0
+}
+
+// ---------------------------------------------------------------- mentoring (a level 5 employee teaches the least experienced colleague)
+export const MENTOR_LEVEL = 5
+export const MENTEE_CAPACITY = 2
+export const MENTOR_CAPACITY = 2 // the mentor's time spent teaching
+export const MENTEE_ERROR = 1
+export const MENTEE_MORALE = 1 // extra morale per month
+export const MENTEE_PROMOTION_MONTHS = 4 // instead of PROMOTION_MONTHS
+
+/** Mentee id -> mentor id. Each mentor takes the lowest-level colleague who is not already a mentor or mentored (ties: earlier hire). */
+export function mentorships(employees: readonly { id: string; level: number }[]): Map<string, string> {
+  const pairs = new Map<string, string>()
+  const pool = employees.filter((e) => e.level < MENTOR_LEVEL).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
+  for (const mentor of employees.filter((e) => e.level >= MENTOR_LEVEL)) {
+    const next = pool.shift()
+    if (!next) break
+    pairs.set(next.e.id, mentor.id)
+  }
+  return pairs
 }

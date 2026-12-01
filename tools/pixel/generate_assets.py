@@ -823,6 +823,55 @@ def tekin(frame):
     return cv
 
 
+def intern(frame):
+    """The student intern: shorter and younger than the staff (36 px), hoodie, backpack and a notebook. Frames differ by the legs."""
+    cv = Canvas(W, H)
+    x, y = tekin_origin()          # feet centre, same reference point as Tekin Abi
+    top = y - 36
+    hair = hexc('#5b3a29')
+    lx = {'a': (-3, 1), 'b': (-2, 0)}[frame]
+    for off in lx:
+        cv.rect(x + off, top + 26, 3, 8, C['slate_d'])             # jeans
+        cv.rect(x + off - 1, top + 34, 5, 2, C['cream'])           # white trainers
+        cv.rect(x + off - 1, top + 35, 5, 1, C['ink'])
+    # backpack behind the shoulders
+    cv.rect(x - 8, top + 14, 4, 11, C['navy'])
+    cv.rect(x - 8, top + 14, 4, 1, C['ink'])
+    cv.rect(x - 8, top + 24, 4, 1, C['ink'])
+    cv.rect(x - 7, top + 18, 2, 2, C['coral'])
+    # hoodie
+    cv.rect(x - 5, top + 12, 11, 14, C['coral'])
+    cv.rect(x - 5, top + 12, 11, 1, C['ink'])
+    cv.rect(x - 5, top + 25, 11, 1, C['ink'])
+    cv.rect(x - 5, top + 12, 1, 14, C['ink'])
+    cv.rect(x + 5, top + 12, 1, 14, C['ink'])
+    cv.rect(x - 1, top + 17, 3, 5, C['coral_d'])                   # pocket
+    cv.rect(x - 3, top + 12, 2, 4, C['coral_d'])                   # hood strings
+    cv.rect(x + 2, top + 12, 2, 4, C['coral_d'])
+    # right arm hugs a notebook
+    cv.rect(x + 5, top + 14, 3, 7, C['coral_d'])
+    cv.rect(x + 6, top + 16, 5, 6, C['cream'])
+    cv.rect(x + 6, top + 16, 5, 1, C['ink'])
+    cv.rect(x + 6, top + 21, 5, 1, C['ink'])
+    cv.rect(x + 10, top + 16, 1, 6, C['ink'])
+    cv.rect(x + 7, top + 18, 3, 1, C['slate_l'])
+    # left arm
+    cv.rect(x - 8, top + 16, 3, 8, C['coral_d'])
+    cv.rect(x - 8, top + 24, 3, 2, C['skin'])
+    # head: round, young
+    cv.rect(x - 4, top, 9, 10, C['skin'])
+    cv.rect(x - 4, top, 9, 1, C['ink'])
+    cv.rect(x - 4, top, 1, 10, C['ink'])
+    cv.rect(x + 4, top, 1, 10, C['ink'])
+    cv.rect(x - 4, top + 9, 9, 1, C['ink'])
+    cv.rect(x - 4, top + 1, 9, 3, hair)
+    cv.rect(x - 4, top + 3, 2, 2, hair)
+    cv.rect(x - 2, top + 5, 2, 2, C['ink'])
+    cv.rect(x + 1, top + 5, 2, 2, C['ink'])
+    cv.rect(x - 1, top + 8, 3, 1, C['coral_d'])                    # smile
+    return cv
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'assets')
     scale = int(sys.argv[2]) if len(sys.argv) > 2 else 1
@@ -841,6 +890,9 @@ def main():
             layers[f'PT_PIX_{prefix}Desk_Exec_v001.png'] = desk_exec()
         if LEVEL >= 4:
             layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'] = desk_analyst()
+        if LEVEL >= 3:
+            layers[f'PT_PIX_{prefix}Intern_a_v001.png'] = intern('a')
+            layers[f'PT_PIX_{prefix}Intern_b_v001.png'] = intern('b')
         for style in ('m', 'f'):
             layers[f'PT_PIX_{prefix}Torso_{style}_v001.png'] = torso(style)
             for skin in SKINS:

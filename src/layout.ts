@@ -41,3 +41,21 @@ export function pixelOffset(pos: Pos): { x: number; y: number } {
 export function depthOf(pos: Pos): number {
   return pos.du + pos.dv
 }
+
+/**
+ * The intern has no desk: he stands in the aisle between the desk rows and now and then walks along it to help.
+ * Tiles are measured on the floor; the sprite is drawn at the door spot (0.6, V - 0.55), so paths are offsets from there.
+ */
+export const DOOR_SPOT: Record<3 | 4, Pos> = { 3: { du: 0.6, dv: 6.45 }, 4: { du: 0.6, dv: 6.65 } }
+export const INTERN_PATH: Record<3 | 4, { base: Pos; far: Pos }> = {
+  3: { base: { du: 2.5, dv: 3.9 }, far: { du: 6.5, dv: 3.9 } },
+  4: { base: { du: 2.0, dv: 3.9 }, far: { du: 8.0, dv: 3.9 } },
+}
+
+/** Pixel offset of a floor tile from the door spot. */
+export function offsetFromDoor(level: 3 | 4, to: Pos): { x: number; y: number } {
+  const from = DOOR_SPOT[level]
+  const du = to.du - from.du
+  const dv = to.dv - from.dv
+  return { x: Math.round(20 * (du - dv)), y: Math.round(10 * (du + dv)) }
+}

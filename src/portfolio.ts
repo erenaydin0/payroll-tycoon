@@ -12,6 +12,11 @@ import { calendarMod, MONTH_MOD_MIN } from './calendar'
 import {
   INTERN_CAPACITY,
   INTERN_PAY,
+  MENTEE_CAPACITY,
+  MENTEE_ERROR,
+  MENTEE_MORALE,
+  MENTOR_CAPACITY,
+  mentorships,
   MAX_LEVEL,
   PROMOTION_ERROR,
   START_LEVEL,
@@ -353,7 +358,9 @@ export function deskPieces(people: number, desks: number): { span: 1 | 2; people
 
 /** Capacity of one employee: a shared desk costs 5%, mood and traits scale the rest. */
 export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks'>, employee: Employee): number {
-  const base = employee.capacity + TRAITS[employee.trait].capacity
+  const pairs = mentorships(portfolio.employees)
+  const mentorBonus = pairs.has(employee.id) ? MENTEE_CAPACITY : Array.from(pairs.values()).includes(employee.id) ? -MENTOR_CAPACITY : 0
+  const base = employee.capacity + TRAITS[employee.trait].capacity + mentorBonus
   const index = portfolio.employees.findIndex((e) => e.id === employee.id)
   const shares = index >= 0 && index < sharedPeople(portfolio.employees.length, portfolio.desks)
   const desk = shares ? Math.floor((base * HOT_DESK_PERCENT) / 100) : base
@@ -389,8 +396,8 @@ export const FOUNDER_ERROR_START = 12
 export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
-export function employeeErrorRate(employee: Employee, fatigued: boolean): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings - PROMOTION_ERROR * promotionsOf(employee) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
+export function employeeErrorRate(employee: Employee, fatigued: boolean, mentored = false): number {
+  return Math.max(2, baseErrorRate(employee, fatigued) - TRAINING_ERROR_STEP * employee.trainings - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -417,8 +424,9 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
   let weighted = FOUNDER_CAPACITY * founderErrorRate(portfolio.history.length, portfolio.founderTrainings)
+  const mentored = mentorships(portfolio.employees)
   for (const employee of portfolio.employees) {
-    weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued)
+    weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued, mentored.has(employee.id))
   }
   const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
   return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0))
@@ -775,10 +783,11 @@ export function closeMonth(
 export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number): Employee[] {
   const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= 50).length
   const shared = sharedPeople(portfolio.employees.length, portfolio.desks)
+  const mentees = mentorships(portfolio.employees)
   return portfolio.employees.map((e, index) => {
     const crowded = index < shared
     const bad = (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
-    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id)
+    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })
 }

@@ -83,6 +83,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           companyName={state.profile?.companyName}
           founderName={state.profile?.founderName}
           goksel={pf?.goksel ?? false}
+          intern={(pf?.intern ?? 0) > 0}
           caption={false}
         />
         {goals && (
