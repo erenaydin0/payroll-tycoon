@@ -12,8 +12,9 @@ export const DEV_PROMOTION_MONTHS = 8 // tenure that earns the next level
 
 export const PROGRAM_POINTS = 90
 export const PROGRAM_COST = 2_500_000 // one-off start fee for the project
-export const PROGRAM_CAPACITY = 15 // capacity points the finished program is worth (it replaces the bought one)
+export const PROGRAM_CAPACITY = 25 // capacity points the finished program is worth (it replaces the bought one)
 export const PROGRAM_ERROR = 3 // error-rate points removed
+export const PROGRAM_LICENCE = 1_000_000 // monthly income from licensing the program to other payroll offices
 export const PROGRAM_MAINTENANCE = 150_000 // monthly licence and server bill once it runs
 
 export interface Dev {

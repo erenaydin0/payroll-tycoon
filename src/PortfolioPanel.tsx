@@ -129,7 +129,7 @@ export function MonthReport({ state }: { state: GameState }) {
         {report.lines.filter((line) => line.penalty > 0).map((line) => (
           <div key={`e-${line.clientId}`}><span>Hata telafisi <small className="muted">{name(line.clientId)}</small></span><strong>− {formatMoney(line.penalty)}</strong></div>
         ))}
-        {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
+        {report.eventNet !== 0 && <div><span>{pf.dev.started ? 'Olay ve lisans' : 'Olay etkisi'}</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
         {report.goalBonus > 0 && <div><span>Hedef bonusu <small className="muted">{report.goals.filter((g) => g.met).length}/{report.goals.length}</small></span><strong>+ {formatMoney(report.goalBonus)}</strong></div>}
         <div><span>Kira</span><strong>− {formatMoney(report.rent)}</strong></div>
         <div><span>Kurucu gideri</span><strong>− {formatMoney(report.founder)}</strong></div>

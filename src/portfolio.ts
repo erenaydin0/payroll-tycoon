@@ -9,7 +9,7 @@
  */
 
 import { calendarMod, MONTH_MOD_MIN } from './calendar'
-import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_ERROR, advanceDev, devSalaryTotal, isValidDevOffice, programDone, type DevOffice } from './dev'
+import { NO_DEV, PROGRAM_CAPACITY, PROGRAM_LICENCE, PROGRAM_ERROR, advanceDev, devSalaryTotal, isValidDevOffice, programDone, type DevOffice } from './dev'
 import {
   INTERN_CAPACITY,
   INTERN_PAY,
@@ -787,7 +787,8 @@ export function closeMonth(
   const expenses = rent + founderExpense + salary + moveCost
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
-  const beforeBonus = startingCash + income + portfolio.eventNet - penalty - expenses
+  const extra = portfolio.eventNet + (programDone(portfolio.dev) ? PROGRAM_LICENCE : 0) // event money plus the program's licence income
+  const beforeBonus = startingCash + income + extra - penalty - expenses
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
     met:
@@ -798,7 +799,7 @@ export function closeMonth(
       penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
-  const net = income + portfolio.eventNet + goalBonus - penalty - expenses
+  const net = income + extra + goalBonus - penalty - expenses
   return {
     survivors,
     employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
@@ -813,7 +814,7 @@ export function closeMonth(
       salary,
       moveCost,
       expenses,
-      eventNet: portfolio.eventNet,
+      eventNet: extra,
       goalBonus,
       goals,
       penalty,

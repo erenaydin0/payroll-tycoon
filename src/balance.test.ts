@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -210,4 +211,50 @@ describe('people and client guard rails', () => {
     expect(offers).toBeGreaterThan(1)
     expect(offers).toBeLessThan(5)
   })
+})
+
+/** Long game: when do players reach the top floors, and does the software office pay off? */
+const withDevs: Policy = (s) => {
+  const pf = s.portfolio!
+  const out: GameAction[] = []
+  if (pf.level >= 5) {
+    const open = devCandidatesFor(pf.seed, s.month, pf.dev.team.map((d) => d.id)).sort((a, b) => b.level / devSalary(b) - a.level / devSalary(a))
+    const want = pf.dev.started ? 3 : 2
+    if (pf.dev.team.length < want && open[0] && s.cash > 6_000_000) out.push({ type: 'HIRE_DEV', candidateId: open[0].id })
+    if (programDone(pf.dev) && pf.week === 1) for (const d of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: d.id })
+    if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > PROGRAM_COST + 6_000_000) out.push({ type: 'START_PROGRAM' })
+  }
+  return [...policies.managed(s), ...out]
+}
+
+function playLong(policy: Policy, seed: number, months: number) {
+  let s = start(seed)
+  const at = { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number>
+  let programAt = 0
+  let low = s.cash
+  for (let m = 0; m < months; m += 1) {
+    s = run(s, ...policy(s))
+    for (const l of [2, 3, 4, 5]) if (!at[l] && s.portfolio!.level >= l) at[l] = s.month
+    if (!programAt && programDone(s.portfolio!.dev)) programAt = s.month
+    for (let w = 0; w < 4; w += 1) s = week(s)
+    if (!validateGameState(s).ok) throw new Error(`invalid state seed ${seed} month ${s.month}`)
+    low = Math.min(low, s.cash)
+    s = run(s, { type: 'NEXT_MONTH' })
+  }
+  return { at, programAt, low, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+}
+
+describe('long game report (informational)', () => {
+  it('prints when the top floors open', () => {
+    const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
+    for (const months of [60, 96]) {
+      for (const [name, policy] of [['managed', policies.managed], ['withDevs', withDevs]] as const) {
+        const rows = seeds.map((seed) => playLong(policy, seed, months))
+        const reach = (l: number) => rows.filter((r) => r.at[l] > 0)
+        const medAt = (l: number) => (reach(l).length ? median(reach(l).map((r) => r.at[l])) : '-')
+        const sorted = [...rows].sort((a, b) => a.cash - b.cash)
+        say(`${name.padEnd(8)} ${String(months).padStart(2)}m  L3 ${reach(3).length} (m${medAt(3)})  L4 ${reach(4).length} (m${medAt(4)})  L5 ${reach(5).length} (m${medAt(5)})  program ${rows.filter((r) => r.programAt > 0).length}  cash p10/med/p90 ${Math.round(sorted[10].cash / 100)} / ${Math.round(sorted[50].cash / 100)} / ${Math.round(sorted[90].cash / 100)} TL  negative ${rows.filter((r) => r.low < 0).length}  rep med ${median(rows.map((r) => r.reputation))}`)
+      }
+    }
+  }, 300_000)
 })

@@ -268,3 +268,9 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Ekran: sahnenin iki yanında ‹ › okları, bordro ofisi ⇄ yazılım ofisi (`S5_` koyu oda; mobilya 4. seviyeyle aynı). Ekip ekranında "Yazılım ofisi" paneli (`DevPanel`).
 - Kayıt: eksik `dev` alanı için göç (`lacksDevField`).
 - Ölçülmedi: 4. ve 5. seviyeye ulaşma süresi simülasyonda yok; yazılımcı morali yok.
+
+## P19 — Seviye 4-5 dengesi (simülasyon, 100 tohum, "managed" politikası)
+- Orta ay: 3. seviye 22, 4. seviye 33, 5. seviye 43 (60. ayda 5. seviyeye ulaşan %85, 96. ayda %95).
+- İlk sürümde program bedavaya yakın değildi: kapasite artışı işe yaramıyordu (müşteri sayısı ve katalog sınırlı), bakım gideri yüzünden program kasayı düşürüyordu (96. ayda −180.000 TL).
+- Düzeltme: program bitince başka ofislere lisans geliri ayda 10.000 TL (ay sonu raporunda "Olay ve lisans" satırında), kapasite +25, hata −3, bakım 1.500 TL. Yazılımcılar bitince çıkarılırsa 60. ayda kasa %8 geride, 96. ayda %12 önde: geri ödeme yaklaşık 70.-80. ay.
+- Açık nokta: geç oyunda kasa birikiyor (96. ayda medyan ~1,1 milyon TL) ve harcanacak yer az.

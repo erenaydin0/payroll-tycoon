@@ -9,6 +9,7 @@ import {
   DEV_PROMOTION_MONTHS,
   PROGRAM_CAPACITY,
   PROGRAM_COST,
+  PROGRAM_LICENCE,
   PROGRAM_ERROR,
   PROGRAM_MAINTENANCE,
   PROGRAM_POINTS,
@@ -45,8 +46,8 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
         )}
         <small className="muted">
           {done
-            ? `Basit Bordro Programı'nın yerini aldı: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR}. Lisans ve sunucu gideri ayda ${tl(PROGRAM_MAINTENANCE)}. Artık yazılımcıları isteğine göre azaltabilirsin.`
-            : `Bittiğinde bordro işini hızlandırır: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR} (aylık bakım ${tl(PROGRAM_MAINTENANCE)}). Toplam ${PROGRAM_POINTS} iş puanı gerekir; yazılımcılar her ay seviyelerine göre puan ekler. Bitene kadar maaşlar ödenir ama gelir getirmez.`}
+            ? `Basit Bordro Programı'nın yerini aldı: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR}. Başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} kazanırsın; lisans ve sunucu gideri ayda ${tl(PROGRAM_MAINTENANCE)}. Artık yazılımcıları isteğine göre azaltabilirsin.`
+            : `Bittiğinde bordro işini hızlandırır: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR} ve başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} gelir (aylık bakım ${tl(PROGRAM_MAINTENANCE)}). Toplam ${PROGRAM_POINTS} iş puanı gerekir; yazılımcılar her ay seviyelerine göre puan ekler. Bitene kadar maaşlar ödenir ama gelir getirmez.`}
         </small>
         {!dev.started && (
           <div className="client-actions">
