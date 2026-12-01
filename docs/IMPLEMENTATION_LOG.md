@@ -287,3 +287,7 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Rakip "Atlas Bordro": 4. seviyeden itibaren her ay baskı +3; baskı 30'u geçince her müşteri ayda 1 memnuniyet puanı kaybeder (en çok 3). "Müşteri bağlılık kampanyası" baskıyı 30 düşürür.
 - Teklif sayısı üst sınırı (6) fuar bonusunda da korunuyor (simülasyonun yakaladığı hata).
 - Simülasyon (96. ay): hiç savunma yapılmazsa müşteri memnuniyeti ~42'ye iniyor; her şeyi satın alan oyuncu kasayı ~1 milyondan ~150.000 TL'ye düşürüyor ama 5. seviyeye zamanında (43. ay) ulaşıyor ve memnuniyet ~99.
+
+## P22 — Fuarlar dörde indi, takvime bağlandı
+- Kalanlar: CHRO Summit (Mart), İK Zirvesi (Haziran), New HR Summit (Eylül), GPA (Aralık, yıl sonu). Üç ayda bir, her biri yılda bir kez ve yalnızca kendi ayında (`LateItem.month`, `inSeason`; ret kodu `NOT_SEASON`).
+- Kaldırılan fuar kimlikleri eski kayıtlarda geçerli sayılır (`LEGACY_IDS`), kayıt bozulmaz.

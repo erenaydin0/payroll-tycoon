@@ -8,7 +8,7 @@
 import { resolveEvent, rollEvent } from './eventRules'
 import { ACHIEVEMENT_REPUTATION, newlyEarned } from './achievements'
 import { calendarNote, monthName } from './calendar'
-import { applyToTeam, lateItem, monthsUntil } from './lateGame'
+import { applyToTeam, inSeason, lateItem, monthsUntil } from './lateGame'
 import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, programDone, type ModuleId, devCandidatesFor, devSalary, devTitle } from './dev'
 import { isLookIndex, lookOf } from './look'
 import { START_LEVEL, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, clampMorale, moraleShift } from './crew'
@@ -728,6 +728,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const item = lateItem(action.itemId)
       if (!item) return rejected(state, 'UNKNOWN_ITEM', 'Böyle bir harcama yok.')
       if (pf.level < item.level) return rejected(state, 'LEVEL_REQUIRED', `${item.label} için ${item.level}. seviye ofis gerekir.`)
+      if (!inSeason(item, state.month)) return rejected(state, 'NOT_SEASON', `${item.label} her yıl ${monthName(item.month!)} ayında yapılır.`)
       const wait = monthsUntil(pf.late, item, state.month)
       if (wait > 0) return rejected(state, 'COOLDOWN', `${item.label} için ${wait} ay beklemelisin.`)
       if (item.kind === 'party' && pf.employees.length === 0) return rejected(state, 'NO_TEAM', 'Önce ekibini kur.')

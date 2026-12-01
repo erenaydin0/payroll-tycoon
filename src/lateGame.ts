@@ -16,6 +16,7 @@ export interface LateItem {
   cost: number
   level: number // office level needed
   cooldown: number // months before it can be bought again
+  month?: number // fairs happen once a year, in this calendar month (1 = January)
   morale?: number // every employee
   courses?: boolean // one course for every employee who can still learn
   reputation?: number
@@ -28,20 +29,21 @@ export const LATE_ITEMS: LateItem[] = [
   { id: 'trip', kind: 'party', label: 'Takım gezisi', blurb: 'İki günlük bir hafta sonu gezisi. Moral belirgin yükselir.', cost: 8_000_000, level: 3, cooldown: 12, morale: 15 },
   { id: 'camp', kind: 'party', label: 'Eğitim kampı', blurb: 'Dışarıdan eğitmenle üç gün: herkes bir kurs almış sayılır.', cost: 12_000_000, level: 4, cooldown: 12, courses: true },
 
-  { id: 'bordro-dernegi', kind: 'fair', label: 'Türkiye Bordro Derneği toplantısı', blurb: 'Bağımsız bordro hizmeti sağlayıcılarının buluşması. Sohbet, tanışıklık, ilk referanslar.', cost: 2_000_000, level: 3, cooldown: 12, reputation: 3, loyalty: 3 },
-  { id: 'isg-fuari', kind: 'fair', label: 'Türk İş Güvenliği ve Sağlığı Fuarı', blurb: 'Fabrika ve sanayi müşterilerinin dolaştığı kalabalık bir fuar.', cost: 6_000_000, level: 3, cooldown: 12, reputation: 5, loyalty: 4 },
-  { id: 'sap-hr-connect', kind: 'fair', label: 'SAP HR Connect', blurb: 'İK yöneticilerinin ve yazılım ortaklarının buluşması; kurumsal bağlantılar.', cost: 10_000_000, level: 4, cooldown: 12, reputation: 6, loyalty: 5 },
-  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 15_000_000, level: 4, cooldown: 12, reputation: 8, loyalty: 6 },
-  { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 20_000_000, level: 4, cooldown: 12, reputation: 10, loyalty: 6 },
-  { id: 'global-ik-zirvesi', kind: 'fair', label: 'Global İnsan Kaynakları Zirvesi ve Fuarı', blurb: 'İK ve bordro sektörünün geniş katılımlı zirvesi ve fuarı.', cost: 12_000_000, level: 4, cooldown: 12, reputation: 7, loyalty: 5 },
-  { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 30_000_000, level: 5, cooldown: 12, reputation: 12, loyalty: 8 },
-  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni. Türkiye Bordro Derneği de bu çatıyla bağlantılı.', cost: 40_000_000, level: 5, cooldown: 12, reputation: 14, loyalty: 9 },
-  { id: 'ace', kind: 'fair', label: 'ACE (CIPP, Birleşik Krallık)', blurb: 'Avrupa\'nın en büyük bordro konferansı ve fuarı. Yurt dışı vitrini.', cost: 50_000_000, level: 5, cooldown: 12, reputation: 15, loyalty: 10 },
+  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 15_000_000, level: 3, cooldown: 12, month: 6, reputation: 8, loyalty: 6 },
+  { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 20_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
+  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni.', cost: 40_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
+  { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 30_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
 
   { id: 'campaign', kind: 'rival', label: 'Müşteri bağlılık kampanyası', blurb: 'Hediye paketleri ve özel indirim günleri: rakibin baskısı hafifler.', cost: 5_000_000, level: 4, cooldown: 3, rival: 30 },
 ]
 
-export const LATE_IDS = LATE_ITEMS.map((item) => item.id)
+/** Fairs that were on offer before the list was cut to four: old saves may still name them. */
+const LEGACY_IDS = ['bordro-dernegi', 'isg-fuari', 'sap-hr-connect', 'global-ik-zirvesi', 'ace']
+export const LATE_IDS = [...LATE_ITEMS.map((item) => item.id), ...LEGACY_IDS]
+
+/** Calendar month (1..12) of a game month. */
+export const monthOfYear = (month: number): number => ((month - 1) % 12) + 1
+export const inSeason = (item: LateItem, month: number): boolean => item.month === undefined || monthOfYear(month) === item.month
 export const lateItem = (id: string): LateItem | undefined => LATE_ITEMS.find((item) => item.id === id)
 
 export const RIVAL_NAME = 'Atlas Bordro'

@@ -1,6 +1,7 @@
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
-import { LATE_ITEMS, RIVAL_NAME, RIVAL_STEP, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
+import { monthName } from '../calendar'
+import { LATE_ITEMS, RIVAL_NAME, RIVAL_STEP, inSeason, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
 
 /** Late-game spending on the investment screen: office events, fairs and the fight with the rival. */
 export default function LateSection({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
@@ -11,14 +12,15 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const locked = pf.level < item.level
     const wait = monthsUntil(pf.late, item, state.month)
     const noTeam = item.kind === 'party' && pf.employees.length === 0
-    const note = locked ? `${item.level}. seviye ofis gerekir` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : state.cash < item.cost ? 'Kasa yetmiyor' : ''
+    const season = inSeason(item, state.month)
+    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : state.cash < item.cost ? 'Kasa yetmiyor' : ''
     const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
       <div key={item.id} className="invest-card">
         <div className="client-top"><div><strong>{item.label}</strong><small>{item.blurb} Etki: {effects}.</small></div><span className="tag">{tl(item.cost)}</span></div>
         <div className="client-actions">
           <small>{note}</small>
-          <button type="button" className="chip chip-solid" disabled={!open || locked || wait > 0 || noTeam || state.cash < item.cost} onClick={() => dispatch({ type: 'BUY_LATE', itemId: item.id })}>Katıl</button>
+          <button type="button" className="chip chip-solid" disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onClick={() => dispatch({ type: 'BUY_LATE', itemId: item.id })}>Katıl</button>
         </div>
       </div>
     )

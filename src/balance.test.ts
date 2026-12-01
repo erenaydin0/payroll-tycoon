@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
-import { LATE_ITEMS, monthsUntil } from './lateGame'
+import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
@@ -238,6 +238,7 @@ const withLate: Policy = (s) => {
   let cash = s.cash
   for (const item of LATE_ITEMS) {
     if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0) continue
+    if (!inSeason(item, s.month)) continue
     if (item.kind === 'rival' && pf.late.rival < 30) continue
     if (item.kind === 'party' && pf.employees.length === 0) continue
     const reserve = pf.level < 5 ? UPGRADES[(pf.level + 1) as 2 | 3 | 4 | 5].cash : 8_000_000 // keep saving for the next office

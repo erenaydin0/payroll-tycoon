@@ -27,5 +27,5 @@ Sırayla yapılacak: 1) yazılım projeleri (izin modülü, fazla mesai modülü
 - Büyük yatırım (örn. 300.000 TL) ister. Şubeyi oyuncu doğrudan yönetmez: müdür seçilir, aylık sonuç raporu gelir, ara sıra "şubede sorun var" olayı çıkar.
 - Gerekir: yeni kayıt alanları, ikinci portföy mantığı, yeni sahne çizimi.
 
-### Fuar adları (araştırıldı, gerçek etkinlikler)
-Türkiye Bordro Derneği toplantısı, Türk İş Güvenliği ve Sağlığı Fuarı (ÇSGB), SAP HR Connect, İK Zirvesi (Kariyer.net / MCT), New HR Summit (Crenvo HR), CHRO Summit, ACE (CIPP, Birleşik Krallık bordro konferansı), GPA (Global Payroll Association; zirve, sempozyum, Global Payroll Awards), Global İnsan Kaynakları Zirvesi ve Fuarı. Tarihler oyunda kullanılmaz, yalnızca adlar.
+### Fuarlar (kullanıcı kararı: dört tane, üç ayda bir)
+Mart: CHRO Summit (5. seviye) · Haziran: İK Zirvesi, Kariyer.net (3. seviye) · Eylül: New HR Summit (4. seviye) · Aralık, yıl sonu: GPA, Global Payroll Association (5. seviye). Her biri yılda bir kez, yalnızca kendi ayında. Diğer araştırılan adlar (Türkiye Bordro Derneği, İSG Fuarı, SAP HR Connect, ACE, Global İK Zirvesi) kaldırıldı.
