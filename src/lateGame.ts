@@ -46,7 +46,7 @@ export const monthOfYear = (month: number): number => ((month - 1) % 12) + 1
 export const inSeason = (item: LateItem, month: number): boolean => item.month === undefined || monthOfYear(month) === item.month
 export const lateItem = (id: string): LateItem | undefined => LATE_ITEMS.find((item) => item.id === id)
 
-export const RIVAL_NAME = 'Atlas Bordro'
+export const RIVAL_NAME = 'Kartal Bordro'
 export const RIVAL_GROWTH = 3 // pressure points a month on the top floors
 export const RIVAL_STEP = 30 // pressure points that cost every client one satisfaction point a month
 

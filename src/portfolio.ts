@@ -108,6 +108,71 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'demir-celik', name: 'Demir Çelik Sanayi', sector: 'Fabrika', payrolls: 30, complexity: 10, deadline: 4, minLevel: 3 },
   { id: 'anadolu-holding', name: 'Anadolu Holding', sector: 'Holding', payrolls: 36, complexity: 11, deadline: 3, minLevel: 4 },
   { id: 'marmara-hastane', name: 'Marmara Hastanesi', sector: 'Hastane', payrolls: 42, complexity: 10, deadline: 4, minLevel: 4 },
+  // Parody names of real firms: small local chains first, then bigger Turkish companies, then foreign giants for the headquarters.
+  { id: 'simit-sarnici', name: 'Simit Sarnıcı', sector: 'Simitçi', payrolls: 5, complexity: 10, deadline: 2 },
+  { id: 'kahve-dunyam', name: 'Kahve Dünyam', sector: 'Kahve', payrolls: 6, complexity: 11, deadline: 3 },
+  { id: 'ahmet-efendi-kahveci', name: 'Ahmet Efendi Kahveci', sector: 'Kahveci', payrolls: 4, complexity: 10, deadline: 4 },
+  { id: 'modo-dondurma', name: 'Modo Dondurma', sector: 'Dondurma', payrolls: 7, complexity: 11, deadline: 3 },
+  { id: 'kofteci-yasuf', name: 'Köfteci Yasuf', sector: 'Köfteci', payrolls: 8, complexity: 10, deadline: 2 },
+  { id: 'cigkofteci-veli-usta', name: 'Çiğköfteci Veli Usta', sector: 'Çiğ köfte', payrolls: 5, complexity: 10, deadline: 3 },
+  { id: 'tavuk-alemi', name: 'Tavuk Alemi', sector: 'Tavuk', payrolls: 9, complexity: 11, deadline: 4 },
+  { id: 'hamdi-lokantasi', name: 'Hamdi Lokantası', sector: 'Lokanta', payrolls: 12, complexity: 11, deadline: 3 },
+  { id: 'karakoy-gulluoglan', name: 'Karaköy Güllüoğlan', sector: 'Baklava', payrolls: 10, complexity: 12, deadline: 2 },
+  { id: 'devleti-kebap', name: 'Devleti Kebap', sector: 'Kebap', payrolls: 11, complexity: 11, deadline: 4 },
+  { id: 'carsi-bakkal', name: 'Çarşı Bakkal', sector: 'Bakkal', payrolls: 3, complexity: 10, deadline: 3 },
+  { id: 'cayci-cemal', name: 'Çaycı Cemal', sector: 'Çay ocağı', payrolls: 3, complexity: 10, deadline: 2 },
+  { id: 'kustas', name: 'Kuştaş', sector: 'Nalbur', payrolls: 13, complexity: 10, deadline: 4 },
+  { id: 'tekzan-kirtasiye', name: 'Tekzan Kırtasiye', sector: 'Kırtasiye', payrolls: 6, complexity: 10, deadline: 3 },
+  { id: 'bom-market', name: 'BOM Market', sector: 'Market zinciri', payrolls: 20, complexity: 10, deadline: 4, minLevel: 3 },
+  { id: 'b202', name: 'B202', sector: 'Market zinciri', payrolls: 22, complexity: 10, deadline: 3, minLevel: 3 },
+  { id: 'sak-market', name: 'ŞAK Market', sector: 'Market zinciri', payrolls: 18, complexity: 10, deadline: 3, minLevel: 3 },
+  { id: 'mikros', name: 'Mikros', sector: 'Market zinciri', payrolls: 28, complexity: 11, deadline: 4, minLevel: 3 },
+  { id: 'lc-vaykiki', name: 'LC Vaykiki', sector: 'Giyim', payrolls: 26, complexity: 11, deadline: 3, minLevel: 3 },
+  { id: 'katon', name: 'Katon', sector: 'Giyim', payrolls: 20, complexity: 12, deadline: 2, minLevel: 3 },
+  { id: 'defakto', name: 'Defakto', sector: 'Giyim', payrolls: 24, complexity: 11, deadline: 4, minLevel: 3 },
+  { id: 'yurtdisi-kargo', name: 'Yurtdışı Kargo', sector: 'Kargo', payrolls: 25, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'mnk-kargo', name: 'MNK Kargo', sector: 'Kargo', payrolls: 22, complexity: 12, deadline: 4, minLevel: 3 },
+  { id: 'hizli-kargo', name: 'Hızlı Kargo', sector: 'Kargo', payrolls: 19, complexity: 11, deadline: 2, minLevel: 3 },
+  { id: 'beyman', name: 'Beyman', sector: 'Perakende', payrolls: 30, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'vakik', name: 'Vakık', sector: 'Perakende', payrolls: 28, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'arcalik', name: 'Arçalık', sector: 'Beyaz eşya', payrolls: 52, complexity: 11, deadline: 4, minLevel: 4 },
+  { id: 'vestal', name: 'Vestal', sector: 'Elektronik', payrolls: 46, complexity: 11, deadline: 3, minLevel: 4 },
+  { id: 'ulkar', name: 'Ülkar', sector: 'Gıda', payrolls: 44, complexity: 10, deadline: 4, minLevel: 4 },
+  { id: 'pinir-sut', name: 'Pınır Süt', sector: 'Gıda', payrolls: 38, complexity: 10, deadline: 3, minLevel: 4 },
+  { id: 'sutus', name: 'Sütüş', sector: 'Süt ürünleri', payrolls: 36, complexity: 10, deadline: 4, minLevel: 4 },
+  { id: 'eta-biskuvi', name: 'Eta', sector: 'Bisküvi', payrolls: 34, complexity: 10, deadline: 3, minLevel: 4 },
+  { id: 'kos-holding', name: 'Koş Holding', sector: 'Holding', payrolls: 58, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'sabancal-holding', name: 'Sabancal Holding', sector: 'Holding', payrolls: 56, complexity: 12, deadline: 4, minLevel: 4 },
+  { id: 'dogrus-holding', name: 'Doğruş Holding', sector: 'Holding', payrolls: 50, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'acibadam', name: 'Acıbadam Hastanesi', sector: 'Hastane', payrolls: 54, complexity: 11, deadline: 4, minLevel: 4 },
+  { id: 'medipul', name: 'Medipul', sector: 'Hastane', payrolls: 48, complexity: 11, deadline: 3, minLevel: 4 },
+  { id: 'pekasus', name: 'Pekasus Havayolları', sector: 'Havayolu', payrolls: 60, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'turk-hava-yoari', name: 'Türk Hava Yoları', sector: 'Havayolu', payrolls: 66, complexity: 13, deadline: 4, minLevel: 4 },
+  { id: 'turkcel', name: 'Türkcel', sector: 'Telekom', payrolls: 52, complexity: 11, deadline: 3, minLevel: 4 },
+  { id: 'turk-telesikom', name: 'Türk Telesikom', sector: 'Telekom', payrolls: 50, complexity: 11, deadline: 4, minLevel: 4 },
+  { id: 'karabank', name: 'Karabank', sector: 'Banka', payrolls: 44, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'calisma-bankasi', name: 'Çalışma Bankası', sector: 'Banka', payrolls: 62, complexity: 12, deadline: 4, minLevel: 4 },
+  { id: 'coca-cala', name: 'Coca-Cala', sector: 'İçecek', payrolls: 70, complexity: 13, deadline: 3, minLevel: 5 },
+  { id: 'mcdonalts', name: 'McDonalt\'s', sector: 'Fast food', payrolls: 64, complexity: 12, deadline: 4, minLevel: 5 },
+  { id: 'starbuks', name: 'Starbuks', sector: 'Kahve zinciri', payrolls: 60, complexity: 12, deadline: 3, minLevel: 5 },
+  { id: 'googol', name: 'Googol', sector: 'Teknoloji', payrolls: 80, complexity: 14, deadline: 3, minLevel: 5 },
+  { id: 'epple', name: 'Epple', sector: 'Teknoloji', payrolls: 76, complexity: 14, deadline: 4, minLevel: 5 },
+  { id: 'microsaft', name: 'Microsaft', sector: 'Yazılım', payrolls: 84, complexity: 14, deadline: 3, minLevel: 5 },
+  { id: 'amazun', name: 'Amazun', sector: 'E-ticaret', payrolls: 90, complexity: 14, deadline: 4, minLevel: 5 },
+  { id: 'netfliks', name: 'Netfliks', sector: 'Yayıncılık', payrolls: 68, complexity: 13, deadline: 3, minLevel: 5 },
+  { id: 'toyoto', name: 'Toyoto', sector: 'Otomotiv', payrolls: 78, complexity: 13, deadline: 4, minLevel: 5 },
+  { id: 'volksvagon', name: 'Volksvagon', sector: 'Otomotiv', payrolls: 86, complexity: 13, deadline: 3, minLevel: 5 },
+  { id: 'mercedez', name: 'Mercedez', sector: 'Otomotiv', payrolls: 82, complexity: 13, deadline: 4, minLevel: 5 },
+  { id: 'samsong', name: 'Samsong', sector: 'Elektronik', payrolls: 80, complexity: 13, deadline: 3, minLevel: 5 },
+  { id: 'ikeo', name: 'İKEO', sector: 'Mobilya', payrolls: 72, complexity: 12, deadline: 4, minLevel: 5 },
+  { id: 'nayk', name: 'Nayk', sector: 'Spor giyim', payrolls: 66, complexity: 12, deadline: 3, minLevel: 5 },
+  { id: 'adidos', name: 'Adidos', sector: 'Spor giyim', payrolls: 62, complexity: 12, deadline: 4, minLevel: 5 },
+  { id: 'zura', name: 'Zura', sector: 'Giyim', payrolls: 70, complexity: 12, deadline: 3, minLevel: 5 },
+  { id: 'hn', name: 'H&N', sector: 'Giyim', payrolls: 68, complexity: 12, deadline: 4, minLevel: 5 },
+  { id: 'shall', name: 'Shall', sector: 'Enerji', payrolls: 88, complexity: 14, deadline: 3, minLevel: 5 },
+  { id: 'nestlo', name: 'Nestlo', sector: 'Gıda', payrolls: 74, complexity: 12, deadline: 4, minLevel: 5 },
+  { id: 'pfizar', name: 'Pfizar', sector: 'İlaç', payrolls: 78, complexity: 14, deadline: 3, minLevel: 5 },
+  { id: 'simens', name: 'Simens', sector: 'Mühendislik', payrolls: 84, complexity: 14, deadline: 4, minLevel: 5 },
 ]
 
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
@@ -599,6 +664,13 @@ export function offersFor(
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  if (level >= 3) {
+    // Bigger clients and the smaller ones take turns, so the top floors are not flooded with corner shops.
+    const top = pool.filter((id) => (catalogEntry(id)!.minLevel ?? 1) >= level - 1)
+    const rest = pool.filter((id) => (catalogEntry(id)!.minLevel ?? 1) < level - 1)
+    pool.length = 0
+    for (let i = 0; i < Math.max(top.length, rest.length); i += 1) { if (top[i]) pool.push(top[i]); if (rest[i]) pool.push(rest[i]) }
   }
   const selected = pool.slice(0, Math.min(MAX_OFFERS, offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
   if (month === 3 && selected.length > 0) {

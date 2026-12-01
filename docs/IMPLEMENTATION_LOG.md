@@ -291,3 +291,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 ## P22 — Fuarlar dörde indi, takvime bağlandı
 - Kalanlar: CHRO Summit (Mart), İK Zirvesi (Haziran), New HR Summit (Eylül), GPA (Aralık, yıl sonu). Üç ayda bir, her biri yılda bir kez ve yalnızca kendi ayında (`LateItem.month`, `inSeason`; ret kodu `NOT_SEASON`).
 - Kaldırılan fuar kimlikleri eski kayıtlarda geçerli sayılır (`LEGACY_IDS`), kayıt bozulmaz.
+
+## P23 — Müşteri kataloğu: parodi isimler (18 → 82 müşteri)
+- 1–2. seviye: 14 yeni yerel esnaf/zincir (Simit Sarnıcı, Kahve Dünyam, Kuştaş …); 3. seviye: 12 şehir çapında firma (BOM Market, LC Vaykiki, MNK Kargo, Beyman …); 4. seviye: 17 büyük Türk şirketi (Arçalık, Koş Holding, Pekasus, Türkcel, Karabank …); 5. seviye: 21 yabancı dev (Googol, Epple, Amazun, Coca-Cala, Samsong …). Mevcut müşteriler ve kimlikleri aynı kaldı.
+- 3. seviyeden itibaren teklifler büyük ve küçük müşteriler arasında dönüşümlü seçilir (üst katlar köşe dükkanlarıyla dolmasın).
+- Rakip "Atlas Bordro" → "Kartal Bordro" (Atlas Tekstil ile karışmasın).
+- Etkisi (simülasyon, "managed"): 3. seviye ay 25, 4. seviye ay 42, 5. seviye ay 58 (önceden 22/33/43). Büyük müşteriler kapasiteyi gerçekten zorluyor; 96. ayda kasa ~580.000 TL (önceden ~1 milyon): para birikimi sorunu hafifledi.
+- Test uyarlamaları: müşteri havuzu büyüyünce 24. ayda itibar herkeste 100'e doyuyor; aşırı yük testleri 12. aya ve daha gevşek eşiğe çekildi (müşteri üst sınırı kapasiteden önce doluyor).

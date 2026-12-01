@@ -162,4 +162,24 @@ describe('moving up', () => {
     const five = { ...four, portfolio: { ...four.portfolio, employees: [1, 2, 3, 4, 5].map(person) } }
     expect(validateGameState(five).ok).toBe(false)
   })
+
+  it('the catalog has parody names for every tier and unique ids', () => {
+    const ids = CLIENT_CATALOG.map((c) => c.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const tier = (level: number) => CLIENT_CATALOG.filter((c) => (c.minLevel ?? 1) === level).length
+    expect(tier(1)).toBeGreaterThanOrEqual(25)
+    expect(tier(3)).toBeGreaterThanOrEqual(10)
+    expect(tier(4)).toBeGreaterThanOrEqual(15)
+    expect(tier(5)).toBeGreaterThanOrEqual(20)
+    expect(CLIENT_CATALOG.find((c) => c.id === 'googol')?.minLevel).toBe(5)
+    for (const c of CLIENT_CATALOG) expect(c.deadline >= 2 && c.deadline <= 4 && c.payrolls >= 2).toBe(true)
+  })
+
+  it('headquarters offers mix big and small clients', () => {
+    const seen = new Set<string>()
+    for (let month = 2; month < 40; month += 1) offersFor(7, month, [], 100, [], 5).forEach((id) => seen.add(id))
+    const levels = [...seen].map((id) => CLIENT_CATALOG.find((c) => c.id === id)!.minLevel ?? 1)
+    expect(levels.some((l) => l === 5)).toBe(true)
+    expect(levels.some((l) => l < 4)).toBe(true)
+  })
 })
