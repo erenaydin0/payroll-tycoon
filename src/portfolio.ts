@@ -487,23 +487,65 @@ export interface WeekPlanRow {
   week: number
   budget: number // capacity this week
   due: number // points that must be finished by the end of this week
-  risk: boolean // cumulative due exceeds cumulative capacity up to this week
+  risk: boolean // at least one delivery misses its deadline in this simulated week
+  deliveries: { clientId: string; points: number; completed: boolean; late: boolean; alreadyLate: boolean }[]
 }
 
-/** Remaining weeks of the month: what falls due when, against what capacity. */
-export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
-  const total = effectiveCapacity(portfolio)
+function weekCapacityBudget(portfolio: Portfolio): number {
+  return Math.max(0, weekBudget(effectiveCapacity(portfolio), portfolio.week) + portfolio.weekMod)
+}
+
+/** The one allocator used by both the live week and the forecast. */
+function allocateWeek(portfolio: Portfolio): Map<string, number> {
+  let budget = weekCapacityBudget(portfolio)
+  const order = portfolio.clients
+    .map((client, index) => ({ client, index }))
+    .sort((a, b) => {
+      const pa = a.client.id === portfolio.priorityId ? 0 : 1
+      const pb = b.client.id === portfolio.priorityId ? 0 : 1
+      if (pa !== pb) return pa - pb
+      const da = catalogEntry(a.client.id)!.deadline
+      const db = catalogEntry(b.client.id)!.deadline
+      return da !== db ? da - db : a.index - b.index
+    })
+  const taken = new Map<string, number>()
+  for (const { client } of order) {
+    const points = client.settled ? 0 : Math.min(client.remaining, budget)
+    taken.set(client.id, points)
+    budget -= points
+  }
+  return taken
+}
+
+/** Remaining weeks of the month, simulated with the same allocation as work. */
+export function weekPlan(portfolio: Portfolio, priorityId: string | null = portfolio.priorityId): WeekPlanRow[] {
   const rows: WeekPlanRow[] = []
-  let cumDue = 0
-  let cumBudget = 0
+  let clients = portfolio.clients.map((client) => ({ ...client }))
   for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
-    const budget = Math.max(0, weekBudget(total, week) + (week === portfolio.week ? portfolio.weekMod : 0))
-    const due = portfolio.clients
+    const sim = {
+      ...portfolio,
+      clients,
+      week,
+      weekMod: week === portfolio.week ? portfolio.weekMod : 0,
+      priorityId: week === portfolio.week ? priorityId : null,
+    }
+    const budget = weekCapacityBudget(sim)
+    const due = clients
       .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
       .reduce((sum, client) => sum + client.remaining, 0)
-    cumDue += due
-    cumBudget += budget
-    rows.push({ week, budget, due, risk: cumDue > cumBudget })
+    const result = applyWeek(sim)
+    const completed = new Set(result.collectedNow.map((item) => item.id))
+    const late = new Set(result.newlyLate)
+    const allocations = new Map(result.done.map((item) => [item.id, item.points]))
+    const deliveries = clients.map((client) => ({
+      clientId: client.id,
+      points: allocations.get(client.id) ?? 0,
+      completed: completed.has(client.id),
+      late: late.has(client.id),
+      alreadyLate: client.late,
+    }))
+    clients = result.portfolio.clients
+    rows.push({ week, budget, due, risk: result.newlyLate.length > 0, deliveries })
   }
   return rows
 }
@@ -546,7 +588,18 @@ export function offersFor(
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, offerCountFor(reputation, perks, level, rand(), satisfaction))
+  const selected = pool.slice(0, offerCountFor(reputation, perks, level, rand(), satisfaction))
+  if (month === 3 && selected.length > 0) {
+    // The second played month is the first deliberate portfolio comparison:
+    // keep two eligible offers with different deadlines on the board.
+    const firstDeadline = catalogEntry(selected[0])!.deadline
+    const alternative = pool.find((id) => catalogEntry(id)!.deadline !== firstDeadline)
+    if (alternative && !selected.some((id) => catalogEntry(id)!.deadline !== firstDeadline)) {
+      if (selected.length < 2) selected.push(alternative)
+      else selected[1] = alternative
+    }
+  }
+  return selected
 }
 
 function roundTo(value: number, step: number): number {
@@ -654,23 +707,7 @@ export function payFor(fee: number, workload: number, done: number, late: boolea
  */
 export function applyWeek(portfolio: Portfolio): WeekResult {
   const week = portfolio.week
-  let budget = Math.max(0, weekBudget(effectiveCapacity(portfolio), week) + portfolio.weekMod)
-  const order = portfolio.clients
-    .map((client, index) => ({ client, index }))
-    .sort((a, b) => {
-      const pa = a.client.id === portfolio.priorityId ? 0 : 1
-      const pb = b.client.id === portfolio.priorityId ? 0 : 1
-      if (pa !== pb) return pa - pb
-      const da = catalogEntry(a.client.id)!.deadline
-      const db = catalogEntry(b.client.id)!.deadline
-      return da !== db ? da - db : a.index - b.index
-    })
-  const taken = new Map<string, number>()
-  for (const { client } of order) {
-    const take = client.settled ? 0 : Math.min(client.remaining, budget)
-    taken.set(client.id, take)
-    budget -= take
-  }
+  const taken = allocateWeek(portfolio)
 
   const collectedNow: WeekResult['collectedNow'] = []
   const newlyLate: string[] = []

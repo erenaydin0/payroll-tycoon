@@ -51,6 +51,9 @@ export default function ClientsScreen({ state, dispatch }: Props) {
   const suggestion = tight && pf.priorityId === null
     ? pf.clients.filter((c) => !c.settled && !c.late && catalogEntry(c.id)!.deadline === tight.week).sort((a, b) => b.remaining - a.remaining)[0]
     : undefined
+  const thisWeekPlan = state.phase === 'week' ? weekPlan(pf)[0] : undefined
+  const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
+  const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
     <div className="screen">
@@ -67,7 +70,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
         </button>
       )}
       {pf.clients.length > 0 && state.phase === 'week' && (
-        <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu hafta işin ilk payı ona gider.'} <HelpButton title="Öncelik"><p>Haftalık kapasite önce öncelikli müşteriye, sonra ödeme günü en yakın olana dağıtılır. Ödeme günü kaçacak bir müşteriyi öne almak gecikmeyi (ve itibar kaybını) önler.</p><p>Öncelik her ay başında sıfırlanır.</p></HelpButton></p>
+        <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik bir hafta sürer; sonraki hafta yeniden seçebilirsin.</p></HelpButton></p>
       )}
       {canNegotiate && (
         <div className="raise-card">
@@ -130,11 +133,10 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
   const workload = workloadOf(pf.clients)
   const percent = utilizationPercent(workload, capacity)
   const before = riskWeeks(pf)
-  void state
   return (
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
-      <p className="screen-note">Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.</p>
+      <p className="screen-note">{state.month === 3 ? 'Bu ay iki teklifi karşılaştır: aylık ücret, bordro yükü, ödeme günü ve öncelik verilirse gecikecek dosyalar.' : 'Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.'}</p>
       {pf.offerIds.length === 0 && <p className="empty-note">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</p>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
@@ -142,11 +144,14 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
           const after = utilizationPercent(workload + workloadFor(entry, entry.payrolls), capacity)
           const full = pf.clients.length >= MAX_CLIENTS[pf.level]
           const newRisk = riskWeeks({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((week) => !before.includes(week))
+          const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] }, id)[0] : undefined
+          const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
             <div key={id} className="offer-card">
               <div className="client-top"><div><strong>{entry.name}</strong><small>{entry.sector} · {entry.payrolls} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small></div></div>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
+                {preview && <small className="offer-forecast">Bu teklife öncelik verirsen: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
                 <button type="button" className="chip chip-solid" disabled={full} onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>{full ? 'Liste dolu' : 'Kabul et'}</button>
               </div>
             </div>

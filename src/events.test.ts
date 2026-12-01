@@ -115,13 +115,28 @@ describe('goals', () => {
 })
 
 describe('event cards', () => {
-  it('never appears in the first portfolio month or week 1, and at most once a month', () => {
+  it('keeps the first portfolio month quiet and schedules one document choice at the third month start', () => {
     const fresh = createPortfolio(5, 2, 0)
     for (let week = 1; week <= 4; week += 1) expect(rollEvent(fresh, 2, week)).toBeNull()
     const pf = base()
-    for (let month = 3; month < 80; month += 1) expect(rollEvent(pf, month, 1)).toBeNull()
+    for (let month = 3; month < 80; month += 1) {
+      if (month !== 4) expect(rollEvent(pf, month, 1)).toBeNull()
+    }
+    const documentDelay = rollEvent(pf, 4, 1)!
+    expect(documentDelay.id).toBe('outage')
+    expect(describeEvent(documentDelay, pf, 4).title).toBe('Bordro belgeleri gecikti')
+    expect(describeEvent(documentDelay, pf, 4).choices.map((choice) => choice.label)).toEqual(['Hızlı aktarım al', 'Bir hafta bekle'])
     expect(rollEvent({ ...pf, eventsThisMonth: 1 }, 3, 2)).toBeNull()
     expect(rollEvent({ ...pf, event: event('outage') }, 3, 2)).toBeNull()
+  })
+
+  it('resolves the document-delay choice through the existing outage capacity effects', () => {
+    const pf = { ...base(), event: event('outage') }
+    const waited = resolveEvent(pf, 'b', 4)!
+    expect(waited.portfolio.weekMod).toBe(-3)
+    expect(waited.portfolio.riskBoost).toBeGreaterThan(0)
+    expect(waited.message).toContain('Belge aktarımı bekletildi')
+    expect(waited.message).not.toContain('Arıza')
   })
 
   it('is deterministic, covers every event and only draws eligible ones', () => {

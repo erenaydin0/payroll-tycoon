@@ -64,16 +64,18 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
 
       <h3 className="section-label">TESLİM TAKVİMİ</h3>
       <div className="week-chart" role="list" aria-label="Haftalık teslim yükü">
-        {plan.map((row) => (
-          <div key={row.week} role="listitem" className={`week-row${row.risk ? ' is-risk' : ''}`}>
+        {plan.map((row) => {
+          const assigned = row.deliveries.filter((delivery) => delivery.points > 0 || delivery.late)
+          return <div key={row.week} role="listitem" className={`week-row${row.risk ? ' is-risk' : ''}`}>
             <span className="week-name">{row.week}. hafta</span>
             <div className="week-track">
               <span className="week-due" style={{ width: `${(row.due / scale) * 100}%` }} />
               <i className="week-cap" style={{ left: `${(row.budget / scale) * 100}%` }} />
             </div>
             <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.risk ? ' · sıkışık' : ''}</small>
+            {assigned.length > 0 && <small className="week-names">{assigned.map((delivery) => `${catalogEntry(delivery.clientId)?.name ?? delivery.clientId} ${delivery.points}p${delivery.completed ? ' · teslim' : delivery.late ? ' · gecikme' : ''}`).join(' · ')}</small>}
           </div>
-        ))}
+        })}
       </div>
 
       {firstWeek && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}

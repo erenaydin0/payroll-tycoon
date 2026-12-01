@@ -1,6 +1,6 @@
 /**
  * Payroll Tycoon - random event cards. A card is drawn at the start of weeks
- * 2-4 (never in the first portfolio month, at most two a month), shows two
+ * 2-4 (plus the planned document-delay choice at the start of calendar month 4), shows two
  * choices with their costs and risks, and must be answered before the week can
  * be worked. Everything is deterministic from the save's seed.
  */
@@ -77,8 +77,10 @@ const VISIT_LOYALTY = { great: 15, fine: 6, weak: -6 } as const
 
 /** Maybe draw a card for `week` (2..4). Returns null when none is due. */
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
-  if (pf.event !== null || week < 2 || week > 4) return null
+  if (pf.event !== null) return null
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
+  if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
+  if (week < 2 || week > 4) return null
   const rand = mulberry32((pf.seed * 997 + month * 131 + week * 17) >>> 0)
   // Scheduled cards: the yearly internship request (never later than October) and an occasional big-client visit.
   if (week === 2 && pf.level >= INTERN_MIN_LEVEL && pf.intern === 0 && (month - 1) % 12 === internMonthIndex(pf.seed, month)) {
@@ -165,7 +167,7 @@ export interface EventView {
   choices: [EventChoiceView, EventChoiceView]
 }
 
-export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
+export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): EventView {
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
   const risk = errorRisk(pf)
@@ -194,6 +196,17 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio): EventView {
         ],
       }
     case 'outage':
+      if (month === 4) {
+        return {
+          id: ev.id,
+          title: 'Bordro belgeleri gecikti',
+          body: 'Müşterinin gelecek bordro dosyasındaki düzeltme evrakları portala geç düştü. Hızlı aktarım için servis çağırabilir ya da bekletebilirsin.',
+          choices: [
+            { id: 'a', label: 'Hızlı aktarım al', effects: [`−${money(ev.amount)} masraf (ay sonunda)`] },
+            { id: 'b', label: 'Bir hafta bekle', effects: [weekLeft(OUTAGE_WAIT_LOSS), riskAfter(OUTAGE_WAIT_RISK)] },
+          ],
+        }
+      }
       return {
         id: ev.id,
         title: 'Bilgisayar arızası',
@@ -366,8 +379,8 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
     case 'outage':
       return choice === 'a'
-        ? finish({}, -OUTAGE_REPAIR_COST, `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
-        : finish({ weekMod: mod(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+        ? finish({}, -OUTAGE_REPAIR_COST, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(OUTAGE_REPAIR_COST)}).` : `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
+        : finish({ weekMod: mod(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
     case 'rival':
       if (choice === 'a') return finish({ clients: moodClient(ev.clientId, RIVAL_DISCOUNT_SATISFACTION) }, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}); memnuniyeti arttı.`, 'info')
       if (roll(rivalLossPercent(pf, ev.clientId))) {

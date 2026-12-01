@@ -484,6 +484,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
         }
         const started = startMonth(state.portfolio, upcoming, state.cash)
+        const monthPortfolio = upcoming === 4
+          ? { ...started.portfolio, event: rollEvent(started.portfolio, upcoming, 1) }
+          : started.portfolio
         const changeText = started.changes
           .map((change) => `${catalogEntry(change.id)?.name} ${change.from} → ${change.to}`)
           .join(', ')
@@ -493,11 +496,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             month: upcoming,
             phase: 'week',
             monthStartingCash: state.cash,
-            portfolio: started.portfolio,
+            portfolio: monthPortfolio,
           },
           'info',
           'NEXT_MONTH_STARTED',
-          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''} Teklifleri incele, sonra haftayı çalış.`,
+          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında belge aktarım olay kartı var.' : ''} Teklifleri incele, sonra haftayı çalış.`,
         )
       }
       return rejected(state, 'INVALID_PHASE', 'Önce ilk müşteriyi seçip sözleşmeyi kabul et.')
@@ -819,7 +822,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
       if (pf.week < WEEKS_PER_MONTH) {
         const nextWeek = pf.week + 1
-        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0 }
+        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0, priorityId: null }
         const event = rollEvent(advanced, state.month, nextWeek)
         return withFeedback(
           { ...state, portfolio: { ...advanced, event } },
@@ -828,14 +831,15 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           event ? `${summary} · olay kartı var` : summary,
         )
       }
-      const closed = closeMonth(result.portfolio, state.month, state.monthStartingCash)
+      const workedPortfolio: Portfolio = { ...result.portfolio, priorityId: null }
+      const closed = closeMonth(workedPortfolio, state.month, state.monthStartingCash)
       if (!Number.isSafeInteger(closed.report.endingCash)) {
         return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
       }
       const departed = closed.report.departed
-      const history = [...pf.history, closed.report].slice(-MAX_HISTORY)
+      const history = [...workedPortfolio.history, closed.report].slice(-MAX_HISTORY)
       const won = newlyEarned(pf.achievements, {
-        portfolio: { ...result.portfolio, clients: closed.survivors },
+        portfolio: { ...workedPortfolio, clients: closed.survivors },
         report: closed.report,
         history,
         cash: closed.report.endingCash,

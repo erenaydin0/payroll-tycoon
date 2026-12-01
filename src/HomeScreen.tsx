@@ -5,7 +5,7 @@ import CoachModal from './Tips'
 import { coachTips } from './coach'
 import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary, riskText } from './PortfolioPanel'
 import { calendarNote, monthName } from './calendar'
-import { SEATS } from './portfolio'
+import { SEATS, catalogEntry, weekPlan } from './portfolio'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import type { Look } from './look'
@@ -65,6 +65,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   const negotiate = !!pf && firstWeek && state.month % 12 === 1
   const canHire = !!pf && firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
   const modalOpen = blocked || sheet !== null
+  const currentPlan = pf && state.phase === 'week' ? weekPlan(pf)[0] : null
+  const openClients = pf?.clients.filter((client) => !client.settled) ?? []
 
   return (
     <main className="home">
@@ -102,7 +104,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
               <button type="button" className="status-chip" onClick={() => setSheet(state.phase === 'monthReport' ? 'report' : 'details')}><small>{monthName(state.month)}</small><b>{state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}</b></button>
             </div>
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
-            {(news > 0 || negotiate) && <button type="button" className="home-hint" onClick={() => go('clients')}>{[news > 0 ? `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')} <b>Müşteriler ›</b></button>}
+            {(news > 0 || negotiate) && <button type="button" className="home-hint" onClick={() => go('clients')}>{[news > 0 ? state.month === 3 ? `${news} teklifi teslim yüküyle karşılaştır` : `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')} <b>Müşteriler ›</b></button>}
             {canHire && news === 0 && !negotiate && <button type="button" className="home-hint" onClick={() => go('team')}>İşe alım açık <b>Ekip ›</b></button>}
           </>
         ) : (
@@ -110,6 +112,20 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         )}
         {primary && <button type="button" className="primary-button" onClick={primary.run}>{primary.label}</button>}
         {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
+        {pf && state.phase === 'week' && currentPlan && (
+          <section className="week-delivery-card" aria-label="Haftalık teslim planı">
+            <div className="delivery-card-head"><strong>{pf.week}. haftanın teslimleri</strong><small>{currentPlan.budget} kapasite puanı</small></div>
+            {state.month === 2 && pf.week === 1 && <p className="delivery-instruction">İlk portföy ayın: bu hafta tek müşterinin işini teslim etmeyi gör. “Haftayı çalış” planı uygular; tamamlanan ücretler ay sonunda kasaya geçer.</p>}
+            {state.month === 4 && pf.week === 1 && <p className="delivery-instruction">Bu ay özel bir belge gecikmesi kararı var. Seçenekler mevcut servis masrafı veya bu haftaki kapasite ve hata riski etkisini kullanır.</p>}
+            <p className="delivery-one-line">{currentPlan.deliveries.filter((item) => pf.clients.some((candidate) => candidate.id === item.clientId && !candidate.settled)).map((item) => {
+                const client = pf.clients.find((candidate) => candidate.id === item.clientId)
+                    const status = item.late ? 'Bu hafta gecikecek' : item.alreadyLate ? 'Önceden gecikmiş' : item.completed ? 'Bu hafta teslim' : item.points === 0 ? 'Sonraki haftaya kalıyor' : 'Devam edecek'
+              return `${catalogEntry(item.clientId)?.name ?? item.clientId}: ${item.points}/${client?.remaining ?? item.points} puan · ${status}`
+            }).join(' · ') || (openClients.length === 0 ? 'Bu hafta için açık iş yok.' : 'Açık işler bu hafta kapasite sırası bekliyor.')}</p>
+            {pf.priorityId && <small className="delivery-priority">Öncelik: {catalogEntry(pf.priorityId)?.name ?? pf.priorityId}; sıra bu haftaya özel.</small>}
+            {state.feedback?.code === 'WEEK_DONE' && <p className="week-result" role="status">Son hafta sonucu: {state.feedback.message}</p>}
+          </section>
+        )}
       </div>
 
       {sheet === 'details' && pf && (
@@ -128,7 +144,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         </Sheet>
       )}
 
-      <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
+      <CoachModal tips={state.month <= 4 ? [] : coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
     </main>
   )
 }

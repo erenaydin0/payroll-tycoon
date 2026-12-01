@@ -7,7 +7,7 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 export default function EventModal({ state, dispatch }: Props) {
   const pf = state.portfolio
   if (!pf || !pf.event) return null
-  const view = describeEvent(pf.event, pf)
+  const view = describeEvent(pf.event, pf, state.month)
   return (
     <div className="sheet-backdrop event-backdrop">
       <div className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label={view.title}>

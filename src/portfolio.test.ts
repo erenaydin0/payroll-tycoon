@@ -222,6 +222,36 @@ describe('weekly work and collection', () => {
     expect(weekPlan(withClients(createPortfolio(1, 2, 0), ['mavi-firin'])).every((row) => !row.risk)).toBe(true)
   })
 
+  it('uses the same priority allocation in the forecast and worked week', () => {
+    const pf = withClients(createPortfolio(31, 2, 0), ['mavi-firin', 'ege-kirtasiye'])
+    const ordinary = weekPlan(pf)[0]
+    const priority = { ...pf, priorityId: 'mavi-firin' }
+    const forecast = weekPlan(priority)[0]
+    const worked = applyWeek(priority)
+    for (const client of pf.clients) {
+      expect(forecast.deliveries.find((item) => item.clientId === client.id)?.points)
+        .toBe(worked.done.find((item) => item.id === client.id)?.points ?? 0)
+    }
+    expect(ordinary.deliveries.find((item) => item.clientId === 'ege-kirtasiye')?.points).toBeGreaterThan(
+      forecast.deliveries.find((item) => item.clientId === 'ege-kirtasiye')!.points,
+    )
+    expect(forecast.deliveries.find((item) => item.clientId === 'mavi-firin')?.completed).toBe(true)
+  })
+
+  it('offers two different delivery dates for the second portfolio month', () => {
+    const started = startMonth(createPortfolio(19, 2, 0), 3, 0).portfolio
+    expect(started.offerIds.length).toBeGreaterThanOrEqual(2)
+    expect(catalogEntry(started.offerIds[0])!.deadline).not.toBe(catalogEntry(started.offerIds[1])!.deadline)
+  })
+
+  it('clears a one-week priority after the shared work allocation and keeps its feedback', () => {
+    const chosen = run(portfolioStart(), { type: 'SET_PRIORITY', clientId: 'mavi-firin' })
+    const worked = gameReducer(chosen, { type: 'WORK_WEEK' })
+    expect(worked.portfolio?.week).toBe(2)
+    expect(worked.portfolio?.priorityId).toBeNull()
+    expect(worked.feedback?.code).toBe('WEEK_DONE')
+  })
+
   it('load bands follow the 85 / 100 thresholds', () => {
     expect(loadBand(utilizationPercent(30, 48))).toBe('ok')
     expect(loadBand(utilizationPercent(42, 48))).toBe('tight')
