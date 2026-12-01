@@ -174,7 +174,7 @@ export default function OfficeScene({
                 style={{ left: `${((HEAD_ORIGIN[level].x + 14 + separation) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + 20) / CANVAS[level].h) * 100}%` }}
                 aria-label={`${person.name ?? 'Kurucu'} ayrıntılarını aç`}
                 onClick={() => onPersonActivate(person.id!)}
-              >i</button>
+              ></button>
             </At>
           }))}
           {!devView && level >= 2 && tekin && (
@@ -184,7 +184,7 @@ export default function OfficeScene({
                 {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
               </div>
               <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] - 48) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
-              {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}>i</button>}
+              {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}></button>}
             </div>
           )}
           {!devView && intern && (level === 3 || level === 4) && (() => {
@@ -201,7 +201,7 @@ export default function OfficeScene({
                   {img(`${p}Intern_b`, 'office-scene__tekin-b')}
                 </div>
                 <span className="name-tag" style={{ left: pct(35, w), top: pct(TEKIN_FEET[level] - 40, h) }}>Stajyer</span>
-                {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--intern" aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}>i</button>}
+                {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--intern" aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}></button>}
               </div>
             )
           })()}
