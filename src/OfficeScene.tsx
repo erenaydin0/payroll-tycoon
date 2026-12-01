@@ -18,10 +18,13 @@ type OfficeSceneProps = {
   goksel?: boolean
   intern?: boolean // the yearly student intern wanders between the desks (levels 3 and 4)
   employees?: string[] // names of the people on the team (levels 2 and 3)
+  employeeIds?: string[] // stable save IDs aligned with employees
   desks?: number // employee desks bought
   decor?: string[] // bought decorations (levels 2 and 3)
   tekin?: boolean // Tekin Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
+  onPersonActivate?: (id: string) => void
+  deliveryCue?: { label: string; atRisk: boolean; onActivate: () => void }
   caption?: boolean
 }
 
@@ -37,7 +40,7 @@ const CANVAS: Record<OfficeLevel, { w: number; h: number }> = { 1: { w: 240, h: 
 const TEKIN_FEET: Record<OfficeLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: OfficeLevel; look: FounderLook; papers: number; name?: string; mood?: 'low' | 'high' }
+type Person = { p: string; level: OfficeLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high' }
 
 const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
@@ -88,10 +91,13 @@ export default function OfficeScene({
   intern = false,
   level = 1,
   employees = [],
+  employeeIds = [],
   desks = 0,
   decor = [],
   tekin = false,
   moods = {},
+  onPersonActivate,
+  deliveryCue,
   caption = true,
 }: OfficeSceneProps) {
   const workProgress = Math.max(0, Math.min(1, progress))
@@ -101,14 +107,14 @@ export default function OfficeScene({
   const layout = LAYOUT[level]
 
   // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
-  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, name: founderName } }] }]
+  const groups: Group[] = [{ pos: layout.founder, desk: layout.founderDesk, people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
   if (level >= 2) {
     let seat = 0
     for (const piece of deskPieces(employees.length, desks)) {
       const group: Group = { pos: layout.seats[seat], desk: piece.span === 2 ? 'Wide' : 'Basic', people: [] }
       for (const index of piece.people) {
         const name = employees[index]
-        group.people.push({ pos: layout.seats[seat + (index - piece.people[0])], person: { p, level, look: employeeLook(name), papers: employeePapers, name, mood: moods[name] } })
+        group.people.push({ pos: layout.seats[seat + (index - piece.people[0])], person: { p, level, look: employeeLook(name), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
       }
       groups.push(group)
       seat += piece.span
@@ -116,7 +122,7 @@ export default function OfficeScene({
   }
   const gokselPos = LAYOUT[level].goksel
   if (goksel && gokselPos) {
-    groups.push({ pos: gokselPos, desk: 'Analyst', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, name: 'Göksel Bey' } }] })
+    groups.push({ pos: gokselPos, desk: 'Analyst', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Göksel Bey' } }] })
   }
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
 
@@ -138,6 +144,20 @@ export default function OfficeScene({
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
             </div>
           ))}
+          {onPersonActivate && groups.flatMap((group) => group.people.map(({ pos, person }) => {
+            if (!person.id) return null
+            const index = employeeIds.indexOf(person.id)
+            const separation = index < 0 ? 0 : index % 2 === 0 ? -7 : 7
+            return <At key={`hotspot-${person.id}`} pos={pos} level={level}>
+              <button
+                type="button"
+                className="scene-hotspot"
+                style={{ left: `${((HEAD_ORIGIN[level].x + 14 + separation) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + 20) / CANVAS[level].h) * 100}%` }}
+                aria-label={`${person.name ?? 'Kurucu'} ayrıntılarını aç`}
+                onClick={() => onPersonActivate(person.id!)}
+              >i</button>
+            </At>
+          }))}
           {level >= 2 && tekin && (
             <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
               <div className="office-scene__layer office-scene__tekin-flip">
@@ -145,6 +165,7 @@ export default function OfficeScene({
                 {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
               </div>
               <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] - 48) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
+              {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}>i</button>}
             </div>
           )}
           {intern && (level === 3 || level === 4) && (() => {
@@ -161,11 +182,13 @@ export default function OfficeScene({
                   {img(`${p}Intern_b`, 'office-scene__tekin-b')}
                 </div>
                 <span className="name-tag" style={{ left: pct(35, w), top: pct(TEKIN_FEET[level] - 40, h) }}>Stajyer</span>
+                {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--intern" aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}>i</button>}
               </div>
             )
           })()}
         </div>
         {companyName && <span className="office-scene__plate">{companyName}</span>}
+        {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>
       {caption && <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>}

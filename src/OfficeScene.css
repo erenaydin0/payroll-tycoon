@@ -119,6 +119,52 @@
   transform: rotate(-8deg);
 }
 
+.scene-hotspot {
+  position: absolute;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid #f3eee5;
+  border-radius: 50%;
+  background: #24364be8;
+  color: #f3eee5;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 2px 5px #17273a66;
+  pointer-events: auto;
+}
+.scene-hotspot:hover { background: #486a87; }
+.scene-hotspot:focus-visible { outline: 3px solid #e59b74; outline-offset: 2px; }
+.scene-hotspot--tekin { left: 6%; top: 19%; }
+.scene-hotspot--intern { left: 9%; top: 47%; }
+.office-scene__delivery-marker {
+  position: absolute;
+  z-index: 7;
+  right: 3%;
+  bottom: 4%;
+  max-width: 58%;
+  min-height: 40px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 2px solid #d5bd77;
+  border-radius: 999px;
+  background: #fff8e9ed;
+  color: #24364b;
+  font-size: clamp(10px, 2.3cqw, 13px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.office-scene__delivery-marker.is-risk { border-color: #b44a40; background: #fff0e9ed; color: #812f2b; }
+.office-scene__delivery-marker:focus-visible { outline: 3px solid #e59b74; outline-offset: 2px; }
+
 .office-scene__caption {
   margin: .55rem 0 0;
   font-size: .9rem;
