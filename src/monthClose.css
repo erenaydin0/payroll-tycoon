@@ -1,4 +1,5 @@
-.mc { display: grid; gap: 12px; padding-bottom: 8px; }
+.mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 8px; }
+.mc > *, .mc-row { min-width: 0; }
 .mc-hero { position: relative; text-align: center; padding: 10px 0 4px; overflow: visible; }
 .mc-net { display: block; font-size: 38px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--slate, #3d4f63); }
 .mc-net.is-pos { color: #2f6b46; }

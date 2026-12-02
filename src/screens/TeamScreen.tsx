@@ -67,8 +67,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <h2>Ekip</h2>
         <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
       </header>
-      <TeamSummary pf={pf} />
-      <BoardCard pf={pf} firstWeek={firstWeek} onOpen={() => setBoard(true)} />
+      <TeamSummary pf={pf} onBoard={pf.clients.length > 0 && boardOpen(pf) ? () => setBoard(true) : undefined} />
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       <div className="row-list">
         <PersonRow
@@ -170,40 +169,28 @@ export default function TeamScreen({ state, dispatch }: Props) {
   )
 }
 
-/** Entry to the work assignment board: how many clients have someone looking after them. */
-function BoardCard({ pf, firstWeek, onOpen }: { pf: Portfolio; firstWeek: boolean; onOpen: () => void }) {
-  if (pf.clients.length === 0 || !boardOpen(pf)) return null
-  const { assigned, total } = boardSummary(pf)
-  return (
-    <button type="button" className="client-row board-row" onClick={onOpen}>
-      <span className="row-glyph" aria-hidden="true">⇄</span>
-      <span className="client-row-main">
-        <strong>İş dağıtımı</strong>
-        <small>{firstWeek ? (assigned > 0 ? 'Kalanı ortak havuzda · ay başında değişir' : 'Uzmanlığı uyan kişi daha hızlı çalışır') : 'Dağıtım ay başında değişir'}</small>
-      </span>
-      <span className="client-row-side"><span className={`row-status${assigned > 0 ? ' is-ok' : ''}`}>{assigned}/{total}</span><span className="row-chevron" aria-hidden="true">›</span></span>
-    </button>
-  )
-}
-
-function TeamSummary({ pf }: { pf: Portfolio }) {
+function TeamSummary({ pf, onBoard }: { pf: Portfolio; onBoard?: () => void }) {
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
   const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low')
-  const loads = boardLoads(pf)
-  const used = loads.reduce((sum, r) => sum + r.used, 0)
+  const used = boardLoads(pf).reduce((sum, r) => sum + r.used, 0)
   const total = capacityOf(pf)
-  return (
-    <div className="capacity-card team-card" role="group" aria-label="Ekip özeti">
-      <div><strong>Ekip · {pf.employees.length + 1} kişi</strong><span>kapasite {total}</span></div>
+  const board = onBoard ? boardSummary(pf) : null
+  const body = (
+    <>
+      <span className="team-card-head"><strong>Ekip · {pf.employees.length + 1} kişi</strong><span>kapasite {total}</span></span>
       <i aria-hidden="true"><b style={{ width: `${total > 0 ? Math.min(100, (used / total) * 100) : 0}%` }} /></i>
       <small>
-        <span className={`loyalty-dot loyalty-${average < 40 ? 'low' : average < 75 ? 'mid' : 'high'}`}>♥ ort. moral {average}</span>
-        {' · '}maaş {tl(salaryTotal(pf))}/ay{used > 0 ? ` · ${used} puan kişilere atandı` : ''}
+        <span className={`loyalty-dot loyalty-${moraleBand(average)}`}>♥ ort. moral {average}</span>
+        {' · '}maaş {tl(salaryTotal(pf))}/ay
         {unhappy.length > 0 && <><br /><em className="team-warn">Morali düşük: {unhappy.map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ')}</em></>}
       </small>
-    </div>
+      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı{used > 0 ? ` · ${used} puan` : ''}</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
+    </>
   )
+  return onBoard
+    ? <button type="button" className="capacity-card team-card is-link" onClick={onBoard} aria-label="Ekip özeti. İş dağıtımını aç">{body}</button>
+    : <div className="capacity-card team-card" role="group" aria-label="Ekip özeti">{body}</div>
 }
 
 /** One compact line per person, like the clients list: portrait, name, role, and their share of work on the board. */

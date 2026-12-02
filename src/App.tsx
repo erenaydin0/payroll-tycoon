@@ -18,7 +18,6 @@ import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
 import { OFFICE_NAMES, isBankrupt } from './portfolio'
-import { monthName } from './calendar'
 import {
   createInitialState,
   gameReducer,
@@ -77,7 +76,34 @@ function CashAmount({ cash }: { cash: number }) {
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [cash])
-  return <strong aria-label={`Kasa ${tl(cash)}`}>{tl(shown)}</strong>
+  // A floating "+x" / "−x" over the till for each change, keyed so every change replays it.
+  const [bump, setBump] = useState<{ id: number; delta: number } | null>(null)
+  const lastCash = useRef(cash)
+  useEffect(() => {
+    const delta = cash - lastCash.current
+    lastCash.current = cash
+    if (delta === 0) return
+    setBump({ id: Date.now(), delta })
+    const t = window.setTimeout(() => setBump(null), 1400)
+    return () => window.clearTimeout(t)
+  }, [cash])
+  return (
+    <strong aria-hidden="true" className={bump ? (bump.delta > 0 ? 'is-up' : 'is-down') : ''}>
+      {tl(shown)}
+      {bump && <em key={bump.id} className={`cash-float${bump.delta < 0 ? ' is-neg' : ''}`}>{bump.delta > 0 ? '+' : '−'}{tl(Math.abs(bump.delta))}</em>}
+    </strong>
+  )
+}
+
+/** A small gold coin with the lira sign: the till. */
+function CoinIcon() {
+  return (
+    <svg className="coin-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.5" fill="#f2c84b" stroke="#b8861e" strokeWidth="1.5" />
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="#d9a521" strokeWidth="1" />
+      <text x="12" y="16.2" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#7a5a12" fontFamily="system-ui, sans-serif">₺</text>
+    </svg>
+  )
 }
 
 function progressFor(state: GameState): number {
@@ -302,7 +328,7 @@ export default function App() {
   const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
-  const topLabel = onboarding ? 'Kurulum' : pf ? monthName(state.month) : `${state.month}. ay · ${phaseText[state.phase]}`
+  const topLabel = onboarding ? 'Kurulum' : pf ? `${OFFICE_NAMES[pf.level]} · ${state.month}. ay` : `${state.month}. ay · ${phaseText[state.phase]}`
   const restoreOptions: RestoreOption[] = restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
     .sort((a, b) => b.month - a.month)
@@ -311,11 +337,11 @@ export default function App() {
     <div className="game-frame">
       <header className={`topbar${state.cash < 0 ? ' is-negative' : ''}`}>
         <h1 className="visually-hidden">Payroll Tycoon</h1>
-        <div className="stat"><small>KASA{state.cash < 0 && ' · EKSİ'}</small><CashAmount cash={state.cash} /></div>
-        <div className="stat stat-month">
-          <small>{topLabel}</small>
-          {pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`} aria-label={`Bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}`}>bu ay {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))}</small>}
-        </div>
+        <div className="top-title"><strong>{state.profile?.companyName ?? 'Payroll Tycoon'}</strong><small>{topLabel}</small></div>
+        <button type="button" className="cash-pill" onClick={() => { if (!onboarding) goTab('finance') }} aria-label={`Kasa ${tl(state.cash)}${pending !== 0 ? `, bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}` : ''}. Finans`}>
+          <CoinIcon />
+          <span><CashAmount cash={state.cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))}</small>}</span>
+        </button>
         {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => goTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>
 

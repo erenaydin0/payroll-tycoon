@@ -82,3 +82,10 @@ button.client-row:active { transform: scale(.99); }
 .board-row { margin-bottom: 10px; }
 .team-card small { line-height: 1.45; }
 .team-card .team-warn { font-style: normal; font-weight: 800; color: #b23b35; font-size: 12.5px; }
+.team-card { width: 100%; color: var(--navy); text-align: left; font: inherit; }
+button.team-card:active { transform: scale(.99); }
+.team-card .team-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: inherit; color: inherit; }
+.team-card .team-card-head > span { font-size: 14px; font-weight: 800; color: var(--slate); }
+.team-card small span { font-size: inherit; }
+.team-card .status-board span { font-size: 13px; color: var(--slate); }
+.team-card .status-board .status-go { font-size: 12.5px; }

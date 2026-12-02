@@ -9,13 +9,13 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { OFFICE_NAMES, capacityOutlook, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { capacityOutlook, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
 import Sheet from './Sheet'
-import { SPECIALTIES, activeAssignments, employeeSpecialty, founderSpecialty, type SpecialtyId } from './portfolio'
+import { SPECIALTIES, boardOpen, activeAssignments, employeeSpecialty, founderSpecialty, type SpecialtyId } from './portfolio'
 import type { Portfolio } from './portfolio'
 import BoardSheet, { boardSummary } from './screens/BoardSheet'
 import type { TabId } from './BottomNav'
@@ -141,15 +141,10 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
     const names = sad.slice(0, 2).map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ') + (sad.length > 2 ? ` +${sad.length - 2}` : '')
     notes.push({ key: 'morale', kind: sad[0].morale < 25 ? 'bad' : 'warn', icon: '♥', action: 'Ekip', run: () => go('team'), text: `Morali düşük: ${names}. Düşük moral kapasiteyi azaltır, hatayı artırır; ${pf?.tekin ? 'bir çay molası' : 'mesaiyi hafifletmek'} iyi gelir.` })
   }
-  if (pf && firstWeek && pf.employees.length > 0 && !pf.event) {
-    const board = boardSummary(pf)
-    notes.push({ key: 'board', kind: 'info', icon: '⇄', action: 'Dağıt', run: () => setSheet('board'), text: `İş dağıtımı · ${board.assigned}/${board.total} müşteri atandı` })
-  }
   if (pf && note && state.phase === 'week') notes.push({ key: 'calendar', kind: 'warn', icon: '!', action: 'Ayrıntı', run: () => setSheet('details'), text: `${note.title}: kapasite ${note.capacity}` })
   const worst = notes.some((n) => n.kind === 'bad') ? 'bad' : notes.some((n) => n.kind === 'warn') ? 'warn' : 'info'
   return (
     <main className="home">
-      {state.profile && <div className="home-title"><strong>{state.profile.companyName}</strong><small>{OFFICE_NAMES[pf?.level ?? 1]} · {state.month}. ay</small></div>}
       {pf && summary && <MonthStrip state={state} playing={playing} closing={closing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
         <div className="home-stage__box">
@@ -205,7 +200,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       <div className="home-bottom">
         {pf && summary ? (
           <>
-            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onDetails={() => setSheet('details')} onOvertime={() => setSheet('overtime')} />}
+            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} />}
           </>
         ) : (
           <div className="home-card"><TutorialPanel /></div>
@@ -259,7 +254,6 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
   const late = new Set(plan.flatMap((row) => row.deliveries.filter((d) => d.late).map((d) => d.clientId)))
   // What the month start still has open, shown in the header instead of hint bars.
   const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
-  const message = state.phase === 'week' && (playing || pf.week > 1) && state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''
   const where = report ? 'Ay kapandı' : pf.week === 1 && !playing ? (open.length ? `Ay başı · ${open.join(', ')}` : 'Ay başı') : `${pf.week}. hafta`
   return (
     <div className="month-cal">
@@ -285,23 +279,29 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
           })}
         </ol>
       </button>
-      <small className="month-msg" role="status">{message}</small>
     </div>
   )
 }
 
 /** The month in one card, like the clients page: capacity spoken for, then the team mood and the overtime plan. */
-function StatusCard({ state, band, percent, onDetails, onOvertime }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onDetails: () => void; onOvertime: () => void }) {
+function StatusCard({ state, band, percent, onBoard, onOvertime }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onBoard?: () => void; onOvertime: () => void }) {
   const pf = state.portfolio!
   const { capacityLeft, workLeft } = capacityOutlook(pf)
   const over = workLeft > capacityLeft
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length) : null
+  const board = onBoard ? boardSummary(pf) : null
+  const body = (
+    <>
+      <span><strong>Bu ay</strong><b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b></span>
+      <i aria-hidden="true"><em style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
+      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
+    </>
+  )
   return (
     <div className={`status-card${over ? ' is-over' : ''}`}>
-      <button type="button" className="status-card-main" onClick={onDetails} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. Ayrıntılar`}>
-        <span><strong>Bu ay</strong><b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b></span>
-        <i aria-hidden="true"><em style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
-      </button>
+      {onBoard
+        ? <button type="button" className="status-card-main is-link" onClick={onBoard} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. İş dağıtımını aç`}>{body}</button>
+        : <div className="status-card-main">{body}</div>}
       <div className="status-card-foot">
         <span className={`tone-${band}`}>{loadWord[band]} · %{percent}{morale !== null ? ` · ♥ ${morale}` : ''}</span>
         <button type="button" className={`status-pill${pf.overtime > 0 ? ' is-on' : ''}`} onClick={onOvertime}>⏱ {OVERTIME_PLANS[pf.overtime].label} ›</button>

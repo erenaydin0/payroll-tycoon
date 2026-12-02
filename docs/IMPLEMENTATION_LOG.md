@@ -469,3 +469,12 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - **Ekip sayfası** müşteriler sayfası tarzında: üstte ekip özeti kartı (kapasite, ortalama moral, maaş, morali düşükler), iş dağıtımı tek satır, her kişi avatar + ad + unvan yıldızları + rol · uzmanlık · ♥ moral ve sağda atanan iş/kapasite oranı. Ayrıntılar (mentorluk, terfi, hata payı, işten çıkarma, çay planı) satıra dokununca açılan sayfada.
 - **Ay sonu animasyonu**: son hafta bitince rapor hemen açılmaz; ay şeridindeki haftalar sırayla dolar, sahneden ₺ paraları yükselir ve dört "coin" sesi çalar (~1,8 sn), sonra rapor açılır. Kayıt yüklenince ya da azaltılmış hareket açıkken doğrudan açılır.
 - **Ay raporu** tek parça: "Ayrıntılar" bölümü kaldırıldı (müşteriler ve hedefler tekrar ediyordu). Tahsilat satırlarında sektör ikonu; altında "Gider ve diğerleri" (hata telafisi, olay, hedef bonusu, kira, kurucu, maaşlar, tek seferlik), geçen aya göre farkla ay sonucu, itibar değişimi, şube notu, yıl sonu kartı. `MonthReport` bileşeni silindi.
+
+## P44 — Lacivert üst bant kalktı, kasa çipi, "Bu ay" kartından iş dağıtımı
+
+- Lacivert üst bant kaldırıldı (ay adı ay şeridinde zaten vardı). Yerine krem renkli ince bir satır: solda şirket adı ve "ofis · N. ay", sağda **kasa çipi** (altın ₺ jetonu, tutar, "bu ay ±x") ve profil düğmesi. Kasa çipine dokununca Finans açılır; eksi bakiyede çip kırmızılaşır. Ofis sayfasındaki ayrı başlık satırı kaldırıldı; tarayıcı tema rengi kreme çekildi.
+- **Kasa dolma animasyonu**: tutar sayarak değişir, her değişimde çipin altından "+x" (yeşil) ya da "−x" (kırmızı) etiketi süzülür, artışta jeton zıplar.
+- Ay şeridinin altındaki "1. hafta bitti" yazısı kaldırıldı.
+- "Bu ay" kartı ekipte çalışan varsa dokunulabilir: kartın içinde "⇄ İş dağıtımı · a/t müşteri atandı · Dağıt ›" satırı var, dokununca iş dağıtımı açılır. Tek başınayken kart düz bilgi kartıdır. İş dağıtımı bildirimi kaldırıldı.
+- Ekip sayfasında ayrı iş dağıtımı satırı yok: dağıtım satırı ekip özet kartının içinde, kart dokununca dağıtımı açar.
+- Ay raporu Safari'de yana taşıyordu (ızgara sütunu en uzun tek satırlık metne göre genişliyordu): sütun `minmax(0, 1fr)` ile ekrana sabitlendi.
