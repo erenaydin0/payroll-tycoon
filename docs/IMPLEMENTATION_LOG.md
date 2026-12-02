@@ -324,3 +324,4 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - "Ayın ilk haftasında" metinleri "ay başında" oldu. Haftalık toast'lar kapatıldı.
 - Testler: 192 geçiyor, build temiz. Tarayıcıda görsel doğrulama bu oturumda yapılamadı (tarayıcı bağlantısı reddedildi); telefonda denenmeli.
 - Telefon geri bildirimi: olay kartlarına "Şu an ekip: … · hata riski" satırı, Tavsiye kartına "Kabul edersen: doluluk → · N. hafta sıkışır" önizlemesi eklendi. Olay yanıtlanınca ay kendiliğinden devam eder (ayar yok; ay ortasında yapılabilecek tek şey öncelik değişimi).
+- Ana ekran düzeni (kullanıcı: C eskizi): en üstte dört haftalık ay takvimi (ödeme günü sayıları; biten hafta yeşil, sıkışan hafta sarı, oynayan hafta nabız atar; dokununca ofis durumu açılır). Hedef hapı korundu; Ekip düğmesi artık doluluk yüzdesini de gösterir (Rahat · %62), Mesai yanında. Müşteriler başlığında müşteri sayısı.

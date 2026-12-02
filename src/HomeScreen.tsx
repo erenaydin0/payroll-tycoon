@@ -90,6 +90,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
 
   return (
     <main className="home">
+      {pf && summary && <MonthCalendar state={state} playing={playing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
         <OfficeScene
           progress={progress}
@@ -139,7 +140,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         {pf && summary ? (
           <>
             <div className="status-chips" role="group" aria-label="Durum">
-              <button type="button" className={`status-chip chip-load-${summary.band}`} onClick={() => setSheet('details')}><small>Ekip</small><b>{loadWord[summary.band]}</b></button>
+              <button type="button" className={`status-chip chip-load-${summary.band}`} onClick={() => setSheet('details')}><small>Ekip</small><b>{loadWord[summary.band]} · %{summary.percent}</b></button>
               {state.phase === 'week' && <button type="button" className={`status-chip${pf.overtime > 0 ? ' chip-overtime' : ''}`} onClick={() => setSheet('overtime')}><small>Mesai</small><b>{OVERTIME_PLANS[pf.overtime].label}</b></button>}
             </div>
             {state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0) && (
@@ -154,7 +155,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         ) : (
           <div className="home-card"><TutorialPanel state={state} /></div>
         )}
-        {pf && state.phase === 'week' && (playing || pf.week > 1) && <MonthStrip week={pf.week} playing={playing} message={state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''} />}
         {primary && <button type="button" className="primary-button" disabled={primary.disabled} onClick={primary.run}>{primary.label}</button>}
         {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
       </div>
@@ -183,14 +183,29 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   )
 }
 
-function MonthStrip({ week, playing, message }: { week: number; playing: boolean; message: string }) {
+/** The month at a glance: four weeks with their pay days. Done weeks are green, the running one pulses, tight weeks are amber. */
+function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: boolean; onOpen: () => void }) {
+  const pf = state.portfolio!
+  const plan = weekPlan(pf)
+  const report = state.phase === 'monthReport'
+  const message = state.phase === 'week' && (playing || pf.week > 1) && state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''
   return (
-    <div className="month-strip" role="status" aria-live="polite">
-      <ol className="month-pips" aria-label="Ayın haftaları">
-        {[1, 2, 3, 4].map((w) => <li key={w} className={w < week ? 'is-done' : w === week && playing ? 'is-now' : ''}><span>{w}</span></li>)}
+    <button type="button" className="month-cal" onClick={onOpen} aria-label="Ayın planı">
+      <ol className="month-weeks">
+        {[1, 2, 3, 4].map((w) => {
+          const due = pf.clients.filter((c) => catalogEntry(c.id)?.deadline === w).length
+          const done = report || w < pf.week
+          const tight = !done && !!plan.find((row) => row.week === w)?.risk
+          const now = !done && w === pf.week && (playing || pf.week > 1)
+          return (
+            <li key={w} className={`${done ? 'is-done' : ''} ${tight ? 'is-tight' : ''} ${now ? 'is-now' : ''}`}>
+              <b>{w}</b><span>{done ? 'bitti' : due > 0 ? `${due} teslim` : 'boş'}</span>
+            </li>
+          )
+        })}
       </ol>
-      <p>{message || (playing ? 'Ay oynuyor…' : 'Ay yarıda kaldı. Devam edebilirsin.')}</p>
-    </div>
+      {message && <small className="month-msg" role="status">{message}</small>}
+    </button>
   )
 }
 
