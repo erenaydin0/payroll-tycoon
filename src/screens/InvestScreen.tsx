@@ -67,8 +67,8 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
   return (
     <div className="screen">
-      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ayın ilk haftasında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Fiyatlar zamanla artmaz ama kira ve yaşam giderin her üç ayda %5 artar; erken yatırım daha kolay geri döner.</p></HelpButton></header>
-      {!open && <p className="screen-note">Yatırımlar ayın ilk haftasında yapılır.</p>}
+      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Fiyatlar zamanla artmaz ama kira ve yaşam giderin her üç ayda %5 artar; erken yatırım daha kolay geri döner.</p></HelpButton></header>
+      {!open && <p className="screen-note">Yatırımlar ay başında yapılır.</p>}
 
       <div className="rep-card">
         <div className="rep-head"><span>İTİBAR</span><strong>{pf.reputation}</strong></div>

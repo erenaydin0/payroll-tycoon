@@ -88,6 +88,7 @@ export default function App() {
   const [picking, setPicking] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
+  const [playing, setPlaying] = useState(false)
   const [draft, setDraft] = useState<{ company: string; founder: string } & Look>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
@@ -127,11 +128,23 @@ export default function App() {
   // Feedback shows as a short toast under the top bar and fades by itself.
   useEffect(() => {
     if (state.feedback === initialFeedback.current) return
+    // The weeks of a month play out on the home screen; their short results are not toasts.
+    if (state.feedback?.code === 'WEEK_DONE') { setToast(null); return }
     setToast(state.feedback)
     if (!state.feedback) return
     const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
     return () => window.clearTimeout(timer)
   }, [state.feedback])
+
+  // "Ayı çalış" plays the weeks one after another and stops at an event card or when the month closes.
+  useEffect(() => {
+    if (!playing) return
+    const code = state.feedback?.code
+    if (state.phase !== 'week' || !state.portfolio || state.portfolio.event || (code !== 'WEEK_DONE' && code !== 'OVERTIME_SET' && code !== 'EVENT_RESOLVED' && code !== 'NEXT_MONTH_STARTED')) { setPlaying(false); return }
+    const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => dispatch({ type: 'WORK_WEEK' }), slow ? 1100 : 250)
+    return () => window.clearTimeout(timer)
+  }, [playing, state])
 
   const onboarding = !state.profile
   const phaseText: Record<GameState['phase'], string> = {
@@ -231,10 +244,10 @@ export default function App() {
   }
 
   const look: Look = state.profile ? lookOf(state.profile) : draft
-  const primary: { label: string; run: () => void } | null =
+  const primary: { label: string; disabled?: boolean; run: () => void } | null =
     onboarding ? null :
     state.portfolio ? (state.phase === 'week'
-      ? { label: state.portfolio.week < 4 ? 'Haftayı çalış' : 'Ayı bitir', run: () => dispatch({ type: 'WORK_WEEK' }) }
+      ? { label: playing ? 'Ay oynuyor…' : state.portfolio.week === 1 ? 'Ayı çalış' : 'Devam et', disabled: playing, run: () => { setPlaying(true); dispatch({ type: 'WORK_WEEK' }) } }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
@@ -243,10 +256,10 @@ export default function App() {
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
-  const topLabel = onboarding ? 'Kurulum' : pf ? `${monthName(state.month)} · ${state.phase === 'week' ? `Hafta ${pf.week}/4` : 'Rapor'}` : `${state.month}. ay · ${phaseText[state.phase]}`
+  const topLabel = onboarding ? 'Kurulum' : pf ? monthName(state.month) : `${state.month}. ay · ${phaseText[state.phase]}`
   const restoreOptions = restorePoints.map((point, index) => ({
     value: index,
-    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? `Hafta ${point.portfolio.week}` : 'Ay raporu') : phaseText[point.phase]}`,
+    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? 'Ay içinde' : 'Ay raporu') : phaseText[point.phase]}`,
   }))
 
   return (
@@ -278,7 +291,7 @@ export default function App() {
       )}
 
       {tab === 'office' && !onboarding && (
-        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={setTab} progress={progressFor(state)} blocked={picking || movedIn !== 0 || !!pf?.event} />
+        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={setTab} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}

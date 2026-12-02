@@ -27,6 +27,8 @@ import {
   MAX_TEA,
   MORALE_START,
   TEA_PLANS,
+  OVERTIME_PLANS,
+  MAX_OVERTIME,
   TRAITS,
   TRAIT_IDS,
   clampMorale,
@@ -344,6 +346,7 @@ export interface Portfolio {
   dev: DevOffice // level 5: the software office and the payroll program project
   late: LateState // late-game spending history and the rival's pressure
   branch: Branch | null // level 5: the branch office in another city
+  overtime: number // this month's overtime plan (0 normal, 1 busy, 2 very busy)
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   history: PortfolioReport[]
 }
@@ -446,8 +449,9 @@ export function programBonus(portfolio: Pick<Portfolio, 'dev' | 'perks'>): numbe
 }
 
 /** Nominal monthly capacity: founder plus employees. */
-export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + programBonus(portfolio) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
+  const base = FOUNDER_CAPACITY + TRAINING_CAPACITY * portfolio.founderTrainings + perkCapacity(portfolio.perks) + gearCapacity(portfolio.gear, portfolio.employees.length, portfolio.desks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + programBonus(portfolio) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeCapacity(portfolio, e), 0)
+  return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; intern?: number; dev?: DevOffice }): number {
@@ -497,7 +501,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
@@ -511,8 +515,8 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
-  return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost))
+export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
+  return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost + OVERTIME_PLANS[portfolio.overtime].risk))
 }
 
 export type RiskBand = 'low' | 'mid' | 'high'
@@ -542,7 +546,7 @@ export function efficiencyPercent(loadPercent: number): number {
 }
 
 /** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod'>): number {
+export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
   const nominal = capacityOf(portfolio)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
@@ -605,7 +609,7 @@ export function weekPlan(portfolio: Portfolio, priorityId: string | null = portf
       clients,
       week,
       weekMod: week === portfolio.week ? portfolio.weekMod : 0,
-      priorityId: week === portfolio.week ? priorityId : null,
+      priorityId,
     }
     const budget = weekCapacityBudget(sim)
     const due = clients
@@ -768,6 +772,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     late: NO_LATE,
     branch: null,
     tea: 0,
+    overtime: 0,
     history: [],
   }
 }
@@ -913,7 +918,7 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   const mentees = mentorships(portfolio.employees)
   return portfolio.employees.map((e, index) => {
     const crowded = index < shared
-    const bad = (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
+    const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
     const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })
@@ -967,6 +972,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       oneOff: 0,
       capBonus: 0,
       tea: 0,
+      overtime: 0,
       intern: Math.max(0, portfolio.intern - 1),
       dev: advanceDev(portfolio.dev),
       late: { ...portfolio.late, rival: nextRival(portfolio.late.rival, portfolio.level) },
@@ -1025,7 +1031,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isObj(value) ||
-    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'history'])
+    !exactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -1068,6 +1074,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isValidDevOffice(value.dev, level)) return bad('Yazılım ofisi bilgisi geçersiz.')
   if (!isValidLate(value.late, level)) return bad('Geç oyun kaydı geçersiz.')
   if (!isValidBranch(value.branch, level)) return bad('Şube ofisi bilgisi geçersiz.')
+  if (!isInt(value.overtime) || value.overtime < 0 || value.overtime > MAX_OVERTIME) return bad('Mesai planı geçersiz.')
   if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!isInt(value.weekMod) || value.weekMod > WEEK_MOD_MAX || value.weekMod < WEEK_MOD_MIN) return bad('Hafta kapasite değişimi geçersiz.')
@@ -1223,6 +1230,7 @@ export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: nu
     late: NO_LATE,
     branch: null,
     tea: 0,
+    overtime: 0,
     history: [],
   }
   return { ...base, offerIds: offersFor(seed, month, base.clients.map((client) => client.id), base.reputation) }
@@ -1388,6 +1396,15 @@ export function lacksLateField(value: unknown): boolean {
 
 export function upgradeLateField(value: Record<string, unknown>): Record<string, unknown> {
   return { ...value, late: NO_LATE }
+}
+
+/** Portfolios from before monthly overtime. */
+export function lacksOvertimeField(value: unknown): boolean {
+  return isObj(value) && Object.prototype.hasOwnProperty.call(value, 'branch') && !Object.prototype.hasOwnProperty.call(value, 'overtime')
+}
+
+export function upgradeOvertimeField(value: Record<string, unknown>): Record<string, unknown> {
+  return { ...value, overtime: 0 }
 }
 
 /** Portfolios from before the branch office. */

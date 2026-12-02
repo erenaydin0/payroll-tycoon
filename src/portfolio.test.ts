@@ -244,11 +244,11 @@ describe('weekly work and collection', () => {
     expect(catalogEntry(started.offerIds[0])!.deadline).not.toBe(catalogEntry(started.offerIds[1])!.deadline)
   })
 
-  it('clears a one-week priority after the shared work allocation and keeps its feedback', () => {
+  it('keeps the priority for the whole month and keeps the week feedback', () => {
     const chosen = run(portfolioStart(), { type: 'SET_PRIORITY', clientId: 'mavi-firin' })
     const worked = gameReducer(chosen, { type: 'WORK_WEEK' })
     expect(worked.portfolio?.week).toBe(2)
-    expect(worked.portfolio?.priorityId).toBeNull()
+    expect(worked.portfolio?.priorityId).toBe('mavi-firin')
     expect(worked.feedback?.code).toBe('WEEK_DONE')
   })
 

@@ -8,17 +8,17 @@ export function coachTips(state: GameState): Tip[] {
   const tips: Tip[] = []
   if (state.month === 2 && pf.week === 1 && state.phase === 'week') {
     tips.push(
-      { id: 'coach-job', title: 'İlk işin', text: 'Müşteri kartlarında iş puanı ve ödeme günü yazar. Kapasiten haftada kaç puan iş çıkarabildiğini gösterir; iş bitince ücret kasana girer.' },
-      { id: 'coach-work', title: 'Haftayı çalış', text: 'Alttaki düğmeye bas: ekip o haftanın işini yapar. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
+      { id: 'coach-job', title: 'İlk işin', text: 'Müşteri kartlarında iş puanı ve ödeme günü yazar. Kapasiten ayda kaç puan iş çıkarabildiğini gösterir; iş bitince ücret kasana girer.' },
+      { id: 'coach-work', title: 'Ayı çalış', text: 'Alttaki düğmeye bas: ekip ayın dört haftasını çalışır, bir olay çıkarsa durur. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
       { id: 'coach-offers', title: 'Yeni müşteri', text: 'Müşteriler sekmesinde bu ayın teklifleri var. Kapasiteni aşmadan yeni müşteri alırsan gelirin büyür.', go: { label: 'Müşterilere git', tab: 'clients' } },
     )
   }
-  if (state.month === 2 && pf.week === 2 && state.phase === 'week') {
-    tips.push({ id: 'coach-after', title: 'İlk teslim', text: 'Teslim edilen iş para olarak kasaya girdi. Ay sonunda kira ve giderler düşülür; Finans sekmesinden bakabilirsin.', go: { label: 'Finans’a git', tab: 'finance' } })
+  if (state.month === 3 && pf.week === 1 && state.phase === 'week') {
+    tips.push({ id: 'coach-overtime', title: 'Mesai', text: 'Ayın başında ekibin mesai tempoyu seçebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Alttaki Mesai düğmesinden aç.' })
   }
   tips.push(
     { id: 'goals', title: 'Aylık hedefler', text: 'Sağ alttaki hedef düğmesi bu ayın üç hedefini gösterir. Tutan her hedef için ay sonunda bonus alırsın.' },
-    { id: 'load', title: 'Doluluk', text: 'Ekranın altındaki Doluluk, iş yükünün ekip kapasitesine oranı. %85 altı rahat; üstünde verim ve hata payı kötüleşir. Ayrıntı için dokun.' },
+    { id: 'load', title: 'Ekip durumu', text: 'Ekranın altındaki Ekip düğmesi iş yükünün ekibe sığıp sığmadığını söyler: Rahat, Dolu ya da Taşıyor. Dolu ve Taşıyor’da verim ve hata payı kötüleşir. Ayrıntı için dokun.' },
     { id: 'invest', title: 'Yatırım', text: 'Kasan birikince ekipman, eğitim ve Happy Hour ile kapasiteni büyüt. İtibarın arttıkça büyük müşteriler teklif gönderir.', go: { label: 'Yatırım’a git', tab: 'invest' } },
   )
   if (pf.employees.length > 0) {

@@ -76,7 +76,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             </div>
             {pf.tekin && (
               <div className="tea-plan">
-                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekin Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ayın ilk haftasında yapılır.</p></HelpButton></strong>
+                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekin Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
                 {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
                   <div className="tea-options">
                     {TEA_PLANS.slice(1).map((plan, index) => (
@@ -180,7 +180,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
           <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
         ))}
       </div>
-      {pf.week !== 1 && <p className="screen-note">İşe alım ayın ilk haftasında yapılır.</p>}
+      {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
       {pf.employees.length >= PEOPLE_PER_DESK * pf.desks && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
       {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">

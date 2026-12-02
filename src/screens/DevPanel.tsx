@@ -54,7 +54,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
         </small>
         {!dev.started && (
           <div className="client-actions">
-            <small>{dev.team.length === 0 ? 'Önce en az bir yazılımcı al.' : 'Proje ayın ilk haftasında başlatılır.'}</small>
+            <small>{dev.team.length === 0 ? 'Önce en az bir yazılımcı al.' : 'Proje ay başında başlatılır.'}</small>
             <button type="button" className="chip chip-solid" disabled={!firstWeek || dev.team.length === 0 || state.cash < PROGRAM_COST} onClick={() => dispatch({ type: 'START_PROGRAM' })}>Projeyi başlat · {tl(PROGRAM_COST)}</button>
           </div>
         )}
@@ -73,7 +73,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
                 <div className="client-top"><div><strong>{spec.label}</strong><small>{ready ? 'Hazır' : running ? 'Geliştiriliyor' : `${spec.points} puan`}</small></div><span className={`tag${ready ? ' tag-ok' : ''}`}>{ready ? 'Hazır' : running ? `%${Math.round((dev.module!.points / spec.points) * 100)}` : tl(spec.cost)}</span></div>
                 {running && <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={spec.points} aria-valuenow={dev.module!.points}><span style={{ width: `${(dev.module!.points / spec.points) * 100}%` }} /></div>}
                 <small className="muted">{spec.blurb} Etki: {effects}.{spec.maintenance > 0 ? ` Bakım ${tl(spec.maintenance)}/ay.` : ''}{running ? ` Yaklaşık ${moduleMonthsLeft(dev) ?? '?'} ay kaldı.` : ''}</small>
-                {!ready && !running && <div className="client-actions"><small>{dev.module ? 'Ekip başka bir modülde.' : 'Ayın ilk haftasında başlar.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!dev.module || dev.team.length === 0 || state.cash < spec.cost} onClick={() => dispatch({ type: 'START_MODULE', moduleId: id })}>Başlat · {tl(spec.cost)}</button></div>}
+                {!ready && !running && <div className="client-actions"><small>{dev.module ? 'Ekip başka bir modülde.' : 'Ay başında başlar.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!dev.module || dev.team.length === 0 || state.cash < spec.cost} onClick={() => dispatch({ type: 'START_MODULE', moduleId: id })}>Başlat · {tl(spec.cost)}</button></div>}
               </div>
             )
           })}

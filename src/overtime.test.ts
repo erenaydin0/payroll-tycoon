@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { createInitialState, gameReducer, type GameState } from './game'
+import { capacityOf, createPortfolio, errorRisk, lacksOvertimeField, startMonth, upgradeOvertimeField } from './portfolio'
+
+function start(): GameState {
+  return gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
+}
+const withPortfolio = (state: GameState): GameState => ({ ...state, portfolio: createPortfolio(7, state.month, state.cash) })
+
+describe('monthly overtime', () => {
+  it('busier plans add capacity and risk', () => {
+    const pf = createPortfolio(7, 2, 0)
+    const base = capacityOf(pf)
+    const busy = capacityOf({ ...pf, overtime: 1 })
+    const very = capacityOf({ ...pf, overtime: 2 })
+    expect(busy).toBeGreaterThan(base)
+    expect(very).toBeGreaterThan(busy)
+    expect(errorRisk({ ...pf, overtime: 2 })).toBeGreaterThan(errorRisk(pf))
+    expect(errorRisk({ ...pf, overtime: 2 })).toBeGreaterThan(errorRisk({ ...pf, overtime: 1 }))
+  })
+
+  it('is chosen at the start of the month and can be changed until then', () => {
+    const state = withPortfolio(start())
+    const one = gameReducer(state, { type: 'SET_OVERTIME', level: 1 })
+    expect(one.portfolio?.overtime).toBe(1)
+    expect(gameReducer(one, { type: 'SET_OVERTIME', level: 0 }).portfolio?.overtime).toBe(0)
+    expect(gameReducer(state, { type: 'SET_OVERTIME', level: 3 }).feedback?.code).toBe('BAD_OVERTIME')
+  })
+
+  it('is refused once the month is under way and resets with the next month', () => {
+    const state = withPortfolio(start())
+    const mid: GameState = { ...state, portfolio: { ...state.portfolio!, week: 2 } }
+    expect(gameReducer(mid, { type: 'SET_OVERTIME', level: 1 }).feedback?.code).toBe('SHOP_CLOSED')
+    expect(startMonth({ ...state.portfolio!, overtime: 2 }, 3, 0).portfolio.overtime).toBe(0)
+  })
+
+  it('costs the team morale at month end', () => {
+    let calm = withPortfolio(start())
+    calm = { ...calm, portfolio: { ...calm.portfolio!, level: 2, employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 30, salary: 100_000, trait: 'steady', tenure: 3, trainings: 0, morale: 60, level: 1 }] } }
+    const hard: GameState = { ...calm, portfolio: { ...calm.portfolio!, overtime: 2 } }
+    const finish = (s: GameState) => {
+      let next = s
+      for (let i = 0; i < 4 && next.phase === 'week'; i += 1) {
+        if (next.portfolio?.event) next = { ...next, portfolio: { ...next.portfolio, event: null } }
+        next = gameReducer(next, { type: 'WORK_WEEK' })
+      }
+      return next
+    }
+    expect(finish(hard).portfolio!.employees[0].morale).toBeLessThan(finish(calm).portfolio!.employees[0].morale)
+  })
+
+  it('old saves without the field gain it', () => {
+    const pf = createPortfolio(7, 2, 0) as unknown as Record<string, unknown>
+    delete pf.overtime
+    expect(lacksOvertimeField(pf)).toBe(true)
+    expect(upgradeOvertimeField(pf).overtime).toBe(0)
+  })
+})

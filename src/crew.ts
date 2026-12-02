@@ -76,6 +76,22 @@ export const TEA_PLANS: readonly TeaPlan[] = [
 ]
 export const MAX_TEA = TEA_PLANS.length - 1
 
+// ---------------------------------------------------------------- monthly overtime
+export interface OvertimePlan {
+  label: string
+  blurb: string
+  capacity: number // percent more capacity this month
+  risk: number // error-risk points added this month
+  morale: number // morale points lost by everyone at month end
+}
+
+export const OVERTIME_PLANS: readonly OvertimePlan[] = [
+  { label: 'Normal tempo', blurb: 'Mesai yok: ekip her zamanki gibi çalışır.', capacity: 0, risk: 0, morale: 0 },
+  { label: 'Yoğun mesai', blurb: 'Akşamlara kalınır. Biraz daha iş çıkar, hata ve yorgunluk artar.', capacity: 12, risk: 4, morale: 3 },
+  { label: 'Çok yoğun mesai', blurb: 'Hafta sonu da çalışılır. Büyük destek ama hata riski ve moral kaybı da büyük.', capacity: 25, risk: 10, morale: 8 },
+]
+export const MAX_OVERTIME = OVERTIME_PLANS.length - 1
+
 /** What this morale currently does to the person, in words (empty when it changes nothing). */
 export function moraleEffectText(morale: number): string {
   const f = moraleFactorPercent(morale) - 100

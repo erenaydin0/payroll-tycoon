@@ -29,3 +29,12 @@ Sırayla yapılacak: 1) yazılım projeleri (izin modülü, fazla mesai modülü
 
 ### Fuarlar (kullanıcı kararı: dört tane, üç ayda bir)
 Mart: CHRO Summit (5. seviye) · Haziran: İK Zirvesi, Kariyer.net (3. seviye) · Eylül: New HR Summit (4. seviye) · Aralık, yıl sonu: GPA, Global Payroll Association (5. seviye). Her biri yılda bir kez, yalnızca kendi ayında. Diğer araştırılan adlar (Türkiye Bordro Derneği, İSG Fuarı, SAP HR Connect, ACE, Global İK Zirvesi) kaldırıldı.
+
+### Aylık oynanış (YAPILDI, bkz. IMPLEMENTATION_LOG P26)
+Haftalık dokunuş kalktı, "Ayı çalış" ayı oynatır, olayda durur; mesai ayarı eklendi.
+
+### Sonraya: İş dağıtım tahtası (kullanıcı onayladı, ayar çekilecek)
+- Şu an iş, ekibin ortak kapasitesinden otomatik dağıtılıyor. Fikir: ay başında oyuncu hangi çalışanın hangi müşteriye bakacağını seçer.
+- Çalışanlara sektör uzmanlığı, müşterilere karmaşıklık/sektör eşleşmesi gerekir; doğru eşleşme hızı ve doğruluğu artırır, yanlış eşleşme hata riskini yükseltir.
+- Önce: mevcut `allocateWeek` kapasite havuzunu kişi bazlı havuzlara bölmek; sonra uzmanlık verisi ve dengelenmesi (simülasyonla).
+- Mesai ayarı ve öncelik seçimi bu tahtanın içine taşınabilir.

@@ -315,3 +315,11 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - İflasta `gameReducer` her eylemi `BANKRUPT` koduyla reddeder; App "Şirket iflas etti" ekranını açar (yeni oyun / yedeği yükle).
 - Ana ekranda uyarı: kasa eksiye düşünce ve borç sayacı sürerken "iflas edersin" çubuğu (Finans'a götürür).
 - Simülasyon (200 tohum): hiçbir şey yapmayan oyuncu 24. ayda %6,5 iflas ediyor; makul oyun (careful, investor, grinder, managed) 24. ayda 0, 96. ayda ~0. Geç oyunda (144. ay) her şeyi satın alan ve rakibe karşı savunmasız oyuncu: yazılımcılı %15, fuar harcamalı %37 iflas ediyor — 5. seviyenin "daha zor yönetim" tarafı.
+
+## P26 — Aylık oynanış (haftalık dokunuşlar kalktı), mesai ayarı, sade ana ekran
+- **"Ayı çalış":** tek düğme dört haftayı sırayla oynatır (hafta başına ~1,1 sn; hareket azaltma açıksa 0,25 sn). Olay kartı çıkarsa ay o haftada durur, kart yanıtlanınca "Devam et" ayı bitirir. Çekirdek kural aynı kaldı: `WORK_WEEK` hâlâ tek haftayı işler, döngü `App.tsx` içindeki `playing` durumundan yürür. Kayıt biçimi ve olay çekimi değişmedi; ay ortasında çıkıp dönmek güvenli.
+- **Öncelik artık ayın tamamı için** geçerli (haftalık sıfırlanma kalktı); ay kapanınca sıfırlanır. `weekPlan` da aynı kuralı kullanır.
+- **Mesai ayarı** (`overtime`, 0–2, `OVERTIME_PLANS` in `crew.ts`): Normal / Yoğun (+%12 kapasite, risk +4, ay sonu moral −3) / Çok yoğun (+%25, risk +10, moral −8). Ay başında seçilir (`SET_OVERTIME`, değiştirilebilir), her ay sıfırlanır. Göç: `lacksOvertimeField`.
+- **Ana ekran sadeleşti:** Doluluk ve Hata riski düğmeleri yerine "Ekip: Rahat / Dolu / Taşıyor" ve "Mesai" düğmeleri; haftalık teslim kartı ve altındaki notlar kaldırıldı. Oynarken dört çubuklu bir şerit ilerler. Üst çubukta "Hafta x/4" yok.
+- "Ayın ilk haftasında" metinleri "ay başında" oldu. Haftalık toast'lar kapatıldı.
+- Testler: 192 geçiyor, build temiz. Tarayıcıda görsel doğrulama bu oturumda yapılamadı (tarayıcı bağlantısı reddedildi); telefonda denenmeli.

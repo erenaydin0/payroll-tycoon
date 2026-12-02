@@ -63,14 +63,14 @@ export default function ClientsScreen({ state, dispatch }: Props) {
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
       </header>
-      {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ayın ilk haftasında yapılır.</p>}
+      {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
       {suggestion && (
         <button type="button" className="home-hint hint-warn" onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: suggestion.id })}>
           <span>Öneri: {catalogEntry(suggestion.id)!.name} gecikebilir</span><b>Öncelik ver ›</b>
         </button>
       )}
       {pf.clients.length > 0 && state.phase === 'week' && (
-        <p className="screen-note">{pf.priorityId ? `Bu hafta öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen bu haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik bir hafta sürer; sonraki hafta yeniden seçebilirsin.</p></HelpButton></p>
+        <p className="screen-note">{pf.priorityId ? `Bu ay öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen her haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik bir hafta sürer; sonraki hafta yeniden seçebilirsin.</p></HelpButton></p>
       )}
       {canNegotiate && (
         <div className="raise-card">
