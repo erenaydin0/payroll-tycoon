@@ -18,6 +18,7 @@ import {
   newClient,
   utilizationPercent,
   weekPlan,
+  capacityOutlook,
   workloadFor,
   workloadOf,
   type Portfolio,
@@ -81,8 +82,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     const ahead = plan.filter((row) => row.week <= deadline).reduce((sum, row) => sum + (row.deliveries.find((d) => d.clientId === c.id)?.points ?? 0), 0)
     return [c.id, clientWorkload(c) - c.remaining + ahead]
   }))
-  const capacityLeft = state.phase === 'week' ? plan.reduce((sum, row) => sum + row.budget, 0) : 0
-  const workLeft = pf.clients.filter((c) => !c.settled && !c.late).reduce((sum, c) => sum + c.remaining, 0)
+  const { capacityLeft, workLeft } = capacityOutlook(pf, plan)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (

@@ -144,3 +144,11 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     newlyLate,
   }
 }
+
+/** What is left of this month: capacity still to come and work still open (the clients page and the home card share it). */
+export function capacityOutlook(portfolio: Portfolio, plan: WeekPlanRow[] = weekPlan(portfolio)): { capacityLeft: number; workLeft: number } {
+  return {
+    capacityLeft: plan.reduce((sum, row) => sum + row.budget, 0),
+    workLeft: portfolio.clients.filter((c) => !c.settled && !c.late).reduce((sum, c) => sum + c.remaining, 0),
+  }
+}

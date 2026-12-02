@@ -452,3 +452,12 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 
 - Müşteri satırındaki oran artık "ödeme gününe kadar bu müşteriye ayrılan iş gücü / gereken iş" (gerçek haftalarla aynı simülasyon, `weekPlan`). Ay başında, daha hiç çalışılmadan da dolu görünür: `8/8` tamamı karşılanıyor, turuncu `5/8` kapasite yetmiyor. Arka planda açık ton ayrılan kısmı, koyu ton yapılan kısmı gösterir.
 - Sayfanın üstünde "Ekip kapasitesi" kartı: kalan kapasitenin ne kadarı işe ayrıldı (`134/168 puan`), kaç puan boşta ya da kaç puan sığmıyor.
+
+## P42 — Ofis sayfası: ay şeridi, durum kartı, sahne çipleri, bildirim satırları
+
+- Hafta kartları yerine tek bir **ay şeridi**: 4 hafta bölümü, her haftada teslim edilecek müşterilerin sektör ikonları (en çok 3, sonra "+n"), biten haftalar dolu, geciken teslimler kırmızı.
+- Ekip ve mesai kartları tek **durum kartında**: "Bu ay x/y puan işe ayrıldı" çubuğu (`capacityOutlook`), altında yük/moral ve mesai seçimi.
+- Sahnenin üst köşelerindeki rozetler açık renkli küçük **çiplere** döndü; ofis adı çipi sahnenin altına indi, oklar dikey ortada.
+- İflas, iş dağıtımı ve takvim uyarıları bildirim kartı (toast) tarzında **not satırları** (`Hint`): ikon, metin, aksiyon.
+- Şirket adının yanında ofis seviyesi ve ay ("Genel merkez · 91. ay").
+- Sahne arkasındaki krem kutu kaldırıldı (geniş seviyelerde sahnenin altında açık bir dikdörtgen görünüyordu).

@@ -549,3 +549,65 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* Client story chapters (P36) */
 .story-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
 .story-mark { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); font-size: 0.65rem; font-weight: 600; vertical-align: middle; }
+
+/* ---- Office page, in the clients-page style ---- */
+.home-title { align-items: baseline; }
+.home-title small { flex: none; color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
+
+/* Month strip: one card, four week segments with the clients paid that week. */
+.month-strip { position: static; display: grid; gap: 6px; width: 100%; min-height: 0; padding: 8px 10px 8px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); text-align: left; }
+.month-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.month-strip-head strong { font-size: 14px; }
+.month-strip-head small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--slate); font-size: 12.5px; font-weight: 800; }
+.month-strip-weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.month-strip-weeks li { display: grid; gap: 3px; min-width: 0; }
+.month-strip-weeks .seg { display: block; height: 6px; border-radius: 999px; background: #dfe5e9; }
+.month-strip-weeks li.is-done .seg { background: #7fae86; }
+.month-strip-weeks li.is-tight .seg { background: #e0a25f; }
+.month-strip-weeks li.is-now .seg { background: var(--slate); animation: week-pulse .9s ease-in-out infinite alternate; }
+.month-strip-weeks .wk { color: var(--text-muted); font-size: 11px; font-weight: 800; }
+.month-strip-weeks li.is-tight .wk { color: #b8622e; }
+.month-strip-weeks .icons { display: flex; align-items: center; gap: 2px; min-height: 22px; }
+.month-strip-weeks .ico { display: grid; border-radius: 6px; }
+.month-strip-weeks .ico.is-settled { opacity: .35; }
+.month-strip-weeks .ico.is-late { box-shadow: 0 0 0 2px #e0a25f; }
+.month-strip-weeks .more { color: var(--text-muted); font-size: 11px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .month-strip-weeks li.is-now .seg { animation: none; } }
+
+/* Status card under the scene. */
+.status-card { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.status-card-main { display: grid; gap: 6px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--navy); text-align: left; }
+.status-card-main > span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.status-card-main strong { font-size: 14px; }
+.status-card-main b { font-size: 14px; color: var(--slate); font-variant-numeric: tabular-nums; }
+.status-card-main i { display: block; height: 8px; border-radius: 999px; background: #dfe5e9; overflow: hidden; }
+.status-card-main em { display: block; height: 100%; border-radius: inherit; background: var(--slate); }
+.status-card.is-over .status-card-main b { color: #b8622e; }
+.status-card.is-over .status-card-main em { background: #b8622e; }
+.status-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.status-card-foot > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status-card-foot .tone-tight { color: #a8742a; }
+.status-card-foot .tone-over { color: #b23b35; }
+.status-pill { flex: none; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #eef2f4; color: var(--navy); font-size: 13px; font-weight: 800; }
+.status-pill.is-on { background: var(--warn-soft); border-color: #dcc29e; color: #9a4a2a; }
+
+/* Notices: same language as the toast. */
+.home-note { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); font-size: 14px; font-weight: 650; text-align: left; }
+.home-note i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-weight: 900; font-size: 14px; color: var(--surface); background: var(--note-accent); }
+.home-note span { flex: 1; min-width: 0; line-height: 1.3; }
+.home-note b { flex: none; padding: 4px 9px; border-radius: 999px; font-size: 12.5px; color: var(--note-accent); background: var(--note-soft); }
+.note-info { --note-accent: var(--slate); --note-soft: #e3ebef; }
+.note-warn { --note-accent: #b8622e; --note-soft: #f7e7d6; }
+.note-bad { --note-accent: #b23b35; --note-soft: #f6e0dd; }
+
+/* Light chips over the scene (reputation, new offers, goals). */
+.scene-chips { position: absolute; top: 6px; left: 8px; right: 8px; z-index: 6; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none; }
+.scene-chips > div { display: flex; gap: 6px; }
+.scene-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: #fffdf8e6; color: var(--navy); font-size: 14px; font-weight: 800; box-shadow: 0 2px 8px #17273a1f; font-variant-numeric: tabular-nums; }
+.scene-chip svg { width: 18px; height: 18px; }
+.scene-chip.is-new { background: var(--slate); border-color: var(--slate); color: var(--cream); }
+.scene-arrow { top: 50%; transform: translateY(-50%); width: 36px; height: 52px; font-size: 26px; }
+.scene-view-chip.is-bottom { top: auto; bottom: 6px; }
+
+/* The scene sits straight on the page: no cream box behind wide levels. */
+.home-stage .office-scene__stage { background: transparent; }

@@ -9,7 +9,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, monthName } from './calendar'
 import { tl } from './format'
 import { INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { OFFICE_NAMES, capacityOutlook, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
@@ -22,6 +22,7 @@ import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import { GOKSEL_LOOK, employeeLook, type Look } from './look'
 import Avatar from './Avatar'
+import SectorIcon from './SectorIcon'
 import { sfx } from './sound'
 
 const loadWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
@@ -118,8 +119,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const modalOpen = blocked || sheet !== null
   return (
     <main className="home">
-      {state.profile && <div className="home-title"><strong>{state.profile.companyName}</strong></div>}
-      {pf && summary && <MonthCalendar state={state} playing={playing} onOpen={() => setSheet('details')} />}
+      {state.profile && <div className="home-title"><strong>{state.profile.companyName}</strong><small>{OFFICE_NAMES[pf?.level ?? 1]} · {state.month}. ay</small></div>}
+      {pf && summary && <MonthStrip state={state} playing={playing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
         <div className="home-stage__box">
         <OfficeScene
@@ -150,25 +151,19 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           <>
             <button type="button" className="scene-arrow scene-arrow--left" onClick={() => setView(views[(views.indexOf(view) + views.length - 1) % views.length])} aria-label="Önceki ofis">‹</button>
             <button type="button" className="scene-arrow scene-arrow--right" onClick={() => setView(views[(views.indexOf(view) + 1) % views.length])} aria-label="Sonraki ofis">›</button>
-            <button type="button" className="scene-view-chip" onClick={() => go('team')}>
+            <button type="button" className="scene-view-chip is-bottom" onClick={() => go('team')}>
               {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : view === 'branch' && pf.branch ? `${CITIES[pf.branch.city].label} şubesi · ${pf.branch.clients} müşteri` : 'Bordro ofisi'}
             </button>
           </>
         )}
         {pf && (
-          <button type="button" className={`fab-rep${pf.level >= 5 ? ' is-bottom' : ''}`} onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
-            <MedalIcon /> {pf.reputation}
-          </button>
-        )}
-        {news > 0 && state.phase === 'week' && (
-          <button type="button" className="fab-offers" onClick={onOffers} aria-label={`${news} yeni müşteri teklifi`}>
-            <ClientsPlusIcon /> {news}
-          </button>
-        )}
-        {goals && (
-          <button type="button" className="fab-goals" onClick={() => setSheet('goals')} aria-label={`Aylık hedefler, ${goals.holding} / ${goals.total} tutuyor`}>
-            <span aria-hidden="true">🎯</span> {goals.holding}/{goals.total}
-          </button>
+          <div className="scene-chips">
+            <div>
+              <button type="button" className="scene-chip" onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}><MedalIcon /> {pf.reputation}</button>
+              {news > 0 && state.phase === 'week' && <button type="button" className="scene-chip is-new" onClick={onOffers} aria-label={`${news} yeni müşteri teklifi`}><ClientsPlusIcon /> {news}</button>}
+            </div>
+            {goals && <button type="button" className="scene-chip" onClick={() => setSheet('goals')} aria-label={`Aylık hedefler, ${goals.holding} / ${goals.total} tutuyor`}><span aria-hidden="true">🎯</span> {goals.holding}/{goals.total}</button>}
+          </div>
         )}
         </div>
       </section>
@@ -176,17 +171,14 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       <div className="home-bottom">
         {pf && summary ? (
           <>
-            <div className="status-chips" role="group" aria-label="Durum">
-              <button type="button" className={`status-chip chip-load-${summary.band}`} onClick={() => setSheet('details')}><small>Ekip</small><b>{loadWord[summary.band]} · %{summary.percent}</b></button>
-              {state.phase === 'week' && <button type="button" className={`status-chip${pf.overtime > 0 ? ' chip-overtime' : ''}`} onClick={() => setSheet('overtime')}><small>Mesai</small><b>{OVERTIME_PLANS[pf.overtime].label}</b></button>}
-            </div>
+            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onDetails={() => setSheet('details')} onOvertime={() => setSheet('overtime')} />}
             {state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0) && (
-              <button type="button" className="home-hint hint-warn" onClick={() => go('finance')}>
-                {debtMonths(pf.history) > 0 ? `⚠ Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : '⚠ Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.'} <b>Finans ›</b>
-              </button>
+              <Hint kind="bad" icon="!" action="Finans" onClick={() => go('finance')}>
+                {debtMonths(pf.history) > 0 ? `Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : 'Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.'}
+              </Hint>
             )}
-            {firstWeek && pf.employees.length > 0 && !pf.event && <button type="button" className="home-hint" onClick={() => setSheet('board')}>İş dağıtımı · {boardSummary(pf).assigned}/{boardSummary(pf).total} müşteri atandı <b>Dağıt ›</b></button>}
-            {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
+            {firstWeek && pf.employees.length > 0 && !pf.event && <Hint kind="info" icon="⇄" action="Dağıt" onClick={() => setSheet('board')}>İş dağıtımı · {boardSummary(pf).assigned}/{boardSummary(pf).total} müşteri atandı</Hint>}
+            {note && state.phase === 'week' && <Hint kind="warn" icon="!" action="Ayrıntı" onClick={() => setSheet('details')}>{note.title}: kapasite {note.capacity}</Hint>}
           </>
         ) : (
           <div className="home-card"><TutorialPanel /></div>
@@ -219,34 +211,74 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   )
 }
 
-/** The month at a glance: four weeks with their pay days. Done weeks are green, the running one pulses, tight weeks are amber. */
-function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: boolean; onOpen: () => void }) {
+/**
+ * The month at a glance as one strip: four week segments (done green, running pulses, tight amber) and under each
+ * the sector icons of the clients paid that week (faded once delivered, ringed when the plan says late).
+ */
+function MonthStrip({ state, playing, onOpen }: { state: GameState; playing: boolean; onOpen: () => void }) {
   const pf = state.portfolio!
-  // What the month start still has open: shown in the first week's box instead of hint bars.
-  const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
   const plan = weekPlan(pf)
   const report = state.phase === 'monthReport'
+  const late = new Set(plan.flatMap((row) => row.deliveries.filter((d) => d.late).map((d) => d.clientId)))
+  // What the month start still has open, shown in the header instead of hint bars.
+  const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
   const message = state.phase === 'week' && (playing || pf.week > 1) && state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''
+  const where = report ? 'Ay kapandı' : pf.week === 1 && !playing ? (open.length ? `Ay başı · ${open.join(', ')}` : 'Ay başı') : `${pf.week}. hafta`
   return (
     <div className="month-cal">
-      <div className="month-cal-list">
-      <ol className="month-weeks" aria-label="Ayın planı">
-        {[1, 2, 3, 4].map((w) => {
-          const due = pf.clients.filter((c) => catalogEntry(c.id)?.deadline === w).length
-          const done = report || w < pf.week
-          const tight = !done && !!plan.find((row) => row.week === w)?.risk
-          const now = !done && w === pf.week && (playing || pf.week > 1)
-          return (
-            <li key={w} className={`${done ? 'is-done' : ''} ${tight ? 'is-tight' : ''} ${now ? 'is-now' : ''}`}>
-              <b>{w}. Hafta</b><span>{done ? 'bitti' : w === 1 && open.length > 0 ? open.join(' · ') : due > 0 ? `${due} teslim` : w === 1 ? 'hazırlık' : 'boş'}</span>
-            </li>
-          )
-        })}
-      </ol>
-      <button type="button" className="month-cal-open" onClick={onOpen} aria-label="Ayın planını aç" />
-      </div>
+      <button type="button" className="month-strip month-cal-open" onClick={onOpen} aria-label={`${monthName(state.month)} planını aç`}>
+        <span className="month-strip-head"><strong>{monthName(state.month)}</strong><small>{where}</small></span>
+        <ol className="month-strip-weeks">
+          {[1, 2, 3, 4].map((w) => {
+            const due = pf.clients.filter((c) => catalogEntry(c.id)?.deadline === w)
+            const done = report || w < pf.week
+            const tight = !done && !!plan.find((row) => row.week === w)?.risk
+            const now = !done && w === pf.week && (playing || pf.week > 1)
+            return (
+              <li key={w} className={`${done ? 'is-done' : ''}${tight ? ' is-tight' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${done ? ', bitti' : tight ? ', sıkışık' : ''}`}>
+                <i className="seg" aria-hidden="true" />
+                <span className="wk">{w}. hf</span>
+                <span className="icons" aria-hidden="true">
+                  {due.slice(0, 3).map((c) => <span key={c.id} className={`ico${c.settled ? ' is-settled' : ''}${late.has(c.id) || c.late ? ' is-late' : ''}`}><SectorIcon sector={catalogEntry(c.id)!.sector} size={18} /></span>)}
+                  {due.length > 3 && <span className="more">+{due.length - 3}</span>}
+                  {due.length === 0 && <span className="more">–</span>}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </button>
       <small className="month-msg" role="status">{message}</small>
     </div>
+  )
+}
+
+/** The month in one card, like the clients page: capacity spoken for, then the team mood and the overtime plan. */
+function StatusCard({ state, band, percent, onDetails, onOvertime }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onDetails: () => void; onOvertime: () => void }) {
+  const pf = state.portfolio!
+  const { capacityLeft, workLeft } = capacityOutlook(pf)
+  const over = workLeft > capacityLeft
+  const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length) : null
+  return (
+    <div className={`status-card${over ? ' is-over' : ''}`}>
+      <button type="button" className="status-card-main" onClick={onDetails} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. Ayrıntılar`}>
+        <span><strong>Bu ay</strong><b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b></span>
+        <i aria-hidden="true"><em style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
+      </button>
+      <div className="status-card-foot">
+        <span className={`tone-${band}`}>{loadWord[band]} · %{percent}{morale !== null ? ` · ♥ ${morale}` : ''}</span>
+        <button type="button" className={`status-pill${pf.overtime > 0 ? ' is-on' : ''}`} onClick={onOvertime}>⏱ {OVERTIME_PLANS[pf.overtime].label} ›</button>
+      </div>
+    </div>
+  )
+}
+
+/** A notice on the home screen, styled like the toast: coloured icon, text, an action chip. */
+function Hint({ kind, icon, action, onClick, children }: { kind: 'info' | 'warn' | 'bad'; icon: string; action: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className={`home-note note-${kind}`} onClick={onClick}>
+      <i aria-hidden="true">{icon}</i><span>{children}</span><b>{action} ›</b>
+    </button>
   )
 }
 
