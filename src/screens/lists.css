@@ -89,3 +89,19 @@ button.team-card:active { transform: scale(.99); }
 .team-card small span { font-size: inherit; }
 .team-card .status-board span { font-size: 13px; color: var(--slate); }
 .team-card .status-board .status-go { font-size: 12.5px; }
+
+/* Shop items (investments, desks) in the clients-page style: icon tile, name, one line, price pill; details in a sheet. */
+.item-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; font-size: 22px; line-height: 1; }
+.item-tile.is-big { width: 64px; height: 64px; border-radius: 16px; font-size: 36px; justify-self: center; }
+.item-tile .avatar-box { flex: none; }
+.row-status.price { color: #fff; background: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-status.price.is-off { color: var(--slate); background: #e3ebef; }
+.shop-item.is-owned { background: #f3f8f4; border-color: #c9d8cf; }
+.shop-item.is-owned .client-row-main strong { color: var(--text-muted); }
+.shop-item.is-locked .item-tile { filter: grayscale(.7); opacity: .7; }
+.shop-item .shop-note { font-style: italic; }
+.item-sheet { display: grid; gap: 10px; padding-top: 2px; }
+.item-sheet p { margin: 0; line-height: 1.4; }
+.item-sheet .shop-note { color: var(--text-muted); font-style: italic; }
+.item-sheet .owned-mark { text-align: center; color: #3c5a2a; font-weight: 800; }
+.item-sheet .gear-rows { display: grid; gap: 6px; }

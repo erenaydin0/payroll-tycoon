@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { monthName } from '../calendar'
@@ -23,11 +24,11 @@ export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) =>
   )
 }
 
-/** One purchasable line: name + one-line effect on the left, price button (or a quiet "Alındı") on the right. */
-export function ShopRow({ name, effect, extra, note, cost, owned = false, disabled, label, onBuy, card = false }: { name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void; card?: boolean }) {
+/** One purchasable line inside a sheet: name + effect on the left, price button (or a quiet "Alındı") on the right. */
+export function ShopLine({ name, effect, extra, note, cost, owned = false, disabled, label, onBuy }: { name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
   const locked = !owned && disabled && !!note
   return (
-    <div className={`shop-row${card ? ' invest-card' : ''}${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`}>
+    <div className={`shop-row${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`}>
       <div className="shop-main">
         <strong>{name}</strong>
         {effect && <small>{effect}</small>}
@@ -38,6 +39,50 @@ export function ShopRow({ name, effect, extra, note, cost, owned = false, disabl
     </div>
   )
 }
+
+/** A square tile with an emoji or a portrait, like the sector icons on the clients page. */
+export function ItemTile({ icon, tint = '#e3ebef', big = false }: { icon: ReactNode; tint?: string; big?: boolean }) {
+  return <span className={`item-tile${big ? ' is-big' : ''}`} style={{ background: tint }} aria-hidden="true">{icon}</span>
+}
+
+/**
+ * One purchasable item as a compact row (icon, name, one line, price); tapping opens a sheet with the full effect,
+ * the load/risk preview, why it is locked, and the buy button.
+ */
+export function ShopRow({ icon, tint, name, effect, extra, note, cost, owned = false, disabled, label, onBuy }: { icon: ReactNode; tint?: string; name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
+  const [open, setOpen] = useState(false)
+  const locked = !owned && disabled && !!note
+  return (
+    <>
+      <button type="button" className={`client-row shop-item${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`} onClick={() => setOpen(true)}>
+        <ItemTile icon={icon} tint={tint} />
+        <span className="client-row-main">
+          <strong>{name}</strong>
+          <small className={locked ? 'shop-note' : ''}>{owned ? 'Alındı' : locked ? note : effect}</small>
+        </span>
+        <span className="client-row-side">
+          {owned ? <span className="row-status is-ok">✓</span> : <span className={`row-status price${disabled ? ' is-off' : ''}`}>{tl(cost)}</span>}
+          <span className="row-chevron" aria-hidden="true">›</span>
+        </span>
+      </button>
+      {open && (
+        <Sheet title={name} onClose={() => setOpen(false)}>
+          <div className="item-sheet">
+            <ItemTile icon={icon} tint={tint} big />
+            {effect && <p>{effect}</p>}
+            {!owned && extra}
+            {!owned && note && <p className="shop-note">{note}</p>}
+            {owned
+              ? <p className="owned-mark">✓ Alındı</p>
+              : <button type="button" className="primary-button" disabled={disabled} onClick={() => { onBuy(); setOpen(false) }}>{label ?? 'Satın al'} · {tl(cost)}</button>}
+          </div>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+const LATE_ICON: Record<string, string> = { newyear: '🎄', trip: '🚌', camp: '🏕️', 'ik-zirvesi': '🎪', 'new-hr-summit': '🎤', gpa: '🌍', 'chro-summit': '💼', campaign: '🎁' }
 
 /** Late-game spending on the investment screen: office events, fairs and the fight with the rival. */
 export default function LateSection({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
@@ -52,7 +97,7 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : state.cash < item.cost ? 'Kasa yetmiyor' : ''
     const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
-      <ShopRow key={item.id} card name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label="Katıl" note={note}
+      <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label="Katıl" note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
         cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )

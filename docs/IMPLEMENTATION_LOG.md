@@ -485,3 +485,10 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - O aylarda ay başı bildirimi (toast) **uyarı** türünde ve kesintiyle başlar: "Temmuz ara zammı: bu ay kapasite −3. …".
 - "Bu ay" kartının başlık satırı düğmenin dışına alındı (çip kendi sayfasını açabilsin diye); satıra dokunmak yine iş dağıtımını açar.
 - Ekran görüntüsü aracı takvim sayfasını da çeker (`01c-calendar`).
+
+## P46 — Yatırım sayfası ve masa alımı ikonlu satırlar
+
+- `ShopRow` artık müşteri satırı tarzında: solda renkli kare içinde ikon (emoji ya da kişi portresi), ad, tek satır etki (kilitliyse nedeni), sağda fiyat hapı (alınamıyorsa soluk) ya da ✓. Satıra dokununca ayrıntı sayfası açılır: büyük ikon, tam açıklama, doluluk/hata riski önizlemesi, kilit nedeni ve "Satın al · fiyat" (Kurs / Katıl / Ayarla / Masa al) düğmesi.
+- İkonlar: masalar 🪑/🖥️, kurslar kişi portresi, Basit Bordro Programı 💾, Satış köşesi 🤝, dekor 🪴 🖼️ 🏆, Happy Hour 🥐, organizasyonlar 🎄 🚌 🏕️, fuarlar 🎪 🎤 🌍 💼, rakip kampanyası 🎁.
+- Masa ekipmanı her masa için tek satır ("Koltuk ✓ · Monitör – · +n kapasite"); koltuk ve monitör alımı masanın sayfasında (`ShopLine`).
+- Ekip sayfasındaki "Çalışan masaları" kartı da aynı ikonlu satır (🗄️); masa alımı açılan sayfadan.

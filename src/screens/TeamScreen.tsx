@@ -42,6 +42,7 @@ import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 import BoardSheet, { boardSummary } from './BoardSheet'
 import { boardLoads } from '../portfolio'
 import Sheet from '../Sheet'
+import { ShopRow } from './LateSection'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -154,12 +155,17 @@ export default function TeamScreen({ state, dispatch }: Props) {
         </Sheet>
       )}
       {pf.level >= 2 && (
-        <div className="client-card desk-card">
-          <div className="client-top"><div><strong>Çalışan masaları</strong><small>{pf.desks}/{SEATS[pf.level]} masa · {pf.employees.length}/{PEOPLE_PER_DESK * pf.desks} yer dolu · bir masada en fazla {PEOPLE_PER_DESK} kişi</small></div><span className="tag">{pf.desks >= SEATS[pf.level] ? 'Tamam' : tl(deskCost(pf.desks))}</span></div>
-          <div className="client-actions">
-            <small>{sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}</small>
-            {pf.desks < SEATS[pf.level] && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < deskCost(pf.desks)} onClick={() => dispatch({ type: 'BUY_DESK' })}>Masa al</button>}
-          </div>
+        <div className="row-list">
+          <ShopRow
+            icon="🗄️" tint="#e3ebef"
+            name={`Çalışan masaları · ${pf.desks}/${SEATS[pf.level]}`}
+            effect={`${pf.employees.length}/${PEOPLE_PER_DESK * pf.desks} yer dolu · bir masada en fazla ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}`}
+            owned={pf.desks >= SEATS[pf.level]}
+            note={!firstWeek ? 'Masa ay başında alınır.' : state.cash < deskCost(pf.desks) ? 'Kasa yetmiyor.' : ''}
+            cost={deskCost(pf.desks)} label="Masa al"
+            disabled={!firstWeek || state.cash < deskCost(pf.desks)}
+            onBuy={() => dispatch({ type: 'BUY_DESK' })}
+          />
         </div>
       )}
       {pf.level < 3 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
