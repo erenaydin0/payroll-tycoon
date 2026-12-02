@@ -199,7 +199,7 @@ function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: 
           const now = !done && w === pf.week && (playing || pf.week > 1)
           return (
             <li key={w} className={`${done ? 'is-done' : ''} ${tight ? 'is-tight' : ''} ${now ? 'is-now' : ''}`}>
-              <b>{w}</b><span>{done ? 'bitti' : due > 0 ? `${due} teslim` : 'boş'}</span>
+              <b>{w}</b><span>{done ? 'bitti' : due > 0 ? `${due} teslim` : w === 1 ? 'hazırlık' : 'boş'}</span>
             </li>
           )
         })}

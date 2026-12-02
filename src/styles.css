@@ -196,14 +196,15 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .tab[aria-selected='true'] { background: white; box-shadow: 0 1px 4px #26384a26; }
 .tab-badge { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: var(--coral); color: white; font-size: 12px; line-height: 18px; }
 .week-chart { display: grid; gap: 8px; }
-.week-names { display: block; color: #52677a; font-size: 13px; }
+.week-names { grid-area: names; display: block; color: #52677a; font-size: 13px; line-height: 1.35; }
 .offer-forecast { display: block; flex-basis: 100%; color: #465c6e; font-size: 13px; }
-.week-row { display: grid; grid-template-columns: 62px 1fr; grid-template-areas: 'name track' '. text'; gap: 2px 8px; align-items: center; }
+.week-row { display: grid; grid-template-columns: 62px 1fr; grid-template-areas: 'name track' '. text' '. names'; gap: 2px 8px; align-items: center; }
 .week-name { grid-area: name; font-size: 13px; font-weight: 700; color: var(--slate); }
 .week-track { grid-area: track; position: relative; height: 12px; border-radius: 99px; background: #d8dee2; overflow: visible; }
 .week-due { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--teal); max-width: 100%; }
 .week-cap { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--navy); }
 .week-row small { grid-area: text; color: #516779; font-size: 12px; }
+.week-row small.week-names { grid-area: names; }
 .week-row.is-risk .week-due { background: #b34c40; }
 .week-row.is-risk small { color: #9d4139; font-weight: 700; }
 .upgrade-card { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border: 1px dashed var(--slate); border-radius: 9px; background: #f7fbfa; }
