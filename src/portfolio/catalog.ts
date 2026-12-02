@@ -76,6 +76,7 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'turk-telesikom', name: 'Türk Telesikom', sector: 'Telekom', payrolls: 50, complexity: 11, deadline: 4, minLevel: 4 },
   { id: 'karabank', name: 'Karabank', sector: 'Banka', payrolls: 44, complexity: 12, deadline: 3, minLevel: 4 },
   { id: 'calisma-bankasi', name: 'Çalışma Bankası', sector: 'Banka', payrolls: 62, complexity: 12, deadline: 4, minLevel: 4 },
+  { id: 'tepsigo', name: 'Tepsigo', sector: 'İçecek', payrolls: 66, complexity: 13, deadline: 4, minLevel: 4 },
   { id: 'coca-cala', name: 'Coca-Cala', sector: 'İçecek', payrolls: 70, complexity: 13, deadline: 3, minLevel: 5 },
   { id: 'mcdonalts', name: 'McDonalt\'s', sector: 'Fast food', payrolls: 64, complexity: 12, deadline: 4, minLevel: 5 },
   { id: 'starbuks', name: 'Starbuks', sector: 'Kahve zinciri', payrolls: 60, complexity: 12, deadline: 3, minLevel: 5 },
@@ -149,9 +150,10 @@ export function clientWorkload(client: Pick<PortfolioClient, 'id' | 'payrolls'>)
   return workloadFor(catalogEntry(client.id)!, client.payrolls)
 }
 
-export function newClient(entry: CatalogClient): PortfolioClient {
+export function newClient(entry: CatalogClient, since?: number): PortfolioClient {
   return {
     id: entry.id,
+    ...(since !== undefined ? { since } : {}),
     payrolls: entry.payrolls,
     remaining: workloadFor(entry, entry.payrolls),
     lateStreak: 0,

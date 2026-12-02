@@ -429,3 +429,10 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - **Birleştirme:** P35 (iş dağıtım tahtası) ve P36 (müşteri hikâyeleri) ana dala alındı. Olay kartı bir müşteriyi veya çalışanı götürdüğünde iş dağıtımındaki ataması da silinir (`resolveEvent` → `pruneBoard`); aksi halde kayıt doğrulaması bozuluyordu.
 - **Ekran görüntüsü aracı:** `new-offer`, `finale-report` (60. ay raporu 120. ay olarak etiketlenir; senaryo botu geç oyunda iflas ediyor) senaryoları, kişi kartı ve iş dağıtımı adımları.
 - **Mesai hatası düzeltildi:** `effectiveCapacity` mesaiyi 0 kabul ederek hesaplıyordu; mesai moral ve hata riski maliyetini ödetip işe hiç katkı vermiyordu. Artık planın kapasite yüzdesi verimli kapasitenin üstüne ekleniyor (test: `overtime.test.ts`). Mesai kullanmayan oyunun dengesi değişmedi.
+
+## P38 — Bildirim kartı, ekip kartında iş/kapasite, Tepsigo, isim değişiklikleri
+
+- **Bildirim (toast):** koyu kutu yerine açık renkli kart: türüne göre renkli simge (i, ✓, !, ×), daha sakin yazı, hedefi olan bildirimde "Git ›" çipi, alt kenarda kapanma süresini gösteren ince çubuk; yumuşak yaylı giriş.
+- **Ekip kartı:** her kişinin altında soluk bir satır: iş dağıtımında üstüne verilen iş / aylık kapasitesi ve ince bir çubuk ("ortak havuz" ya da müşteri sayısı). Alttaki satır artık yalnızca hata payı ve ortak masa bilgisini gösterir (kapasite tekrarı kalktı).
+- **Tepsigo:** yeni müşteri (İçecek, 66 bordro, 4. seviyeden itibaren teklif edilir). Müşterilere isteğe bağlı `since` alanı eklendi (sözleşmenin imzalandığı ay). Yeni başarım "Tepsigo ile iki yıl": Tepsigo ile 24 ay kesintisiz çalış (ayrılıp geri gelirse sayaç sıfırlanır).
+- **İsimler:** Göksel Bey → Köksal Bey, Tekin Abi → Tekir Abi (yalnızca görünen metinler; kod kimlikleri ve görsel dosya adları aynı).

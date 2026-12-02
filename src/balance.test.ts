@@ -83,7 +83,7 @@ const policies: Record<string, Policy> = {
   grinder: (s) => {
     return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...shop(s, 1_500_000), ...fill(s, 1.4)]
   },
-  /** The investor who also looks after people: trait-aware hiring, Tekin Abi, tea breaks and January raise talks. */
+  /** The investor who also looks after people: trait-aware hiring, Tekir Abi, tea breaks and January raise talks. */
   managed: (s) => {
     const pf = s.portfolio!
     const score = (c: (typeof pf.candidates)[number]) => (c.capacity / c.salary) * (c.trait === 'fast' ? 0.9 : c.trait === 'cheerful' || c.trait === 'steady' ? 1.05 : 1)

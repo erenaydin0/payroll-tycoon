@@ -25,7 +25,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekin Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : level === 4 ? ' Göksel Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
+        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
       )
     }
 

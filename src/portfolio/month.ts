@@ -31,7 +31,7 @@ export function goalsFor(seed: number, month: number, clientCount: number, level
 }
 
 export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin'): Portfolio {
-  const clients = [newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!)]
+  const clients = [newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!, month)]
   return {
     level: 1,
     week: 1,

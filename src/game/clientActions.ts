@@ -30,7 +30,7 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       return update(
         {
           ...pf,
-          clients: [...pf.clients, newClient(entry)],
+          clients: [...pf.clients, newClient(entry, state.month)],
           offerIds: pf.offerIds.filter((id) => id !== entry.id),
         },
         'success',

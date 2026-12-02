@@ -79,7 +79,7 @@ describe('traits', () => {
 })
 
 describe('tea breaks', () => {
-  it('need Tekin Abi, cost money, cost capacity and last one month', () => {
+  it('need Tekir Abi, cost money, cost capacity and last one month', () => {
     const s = team(start(), person())
     expect(run(s, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('NO_TEKIN')
     const hired = run(s, { type: 'HIRE_TEKIN' })
@@ -94,7 +94,7 @@ describe('tea breaks', () => {
     expect(hired.cash).toBe(s.cash - TEKIN_COST)
   })
 
-  it('a save cannot claim a tea plan without Tekin Abi', () => {
+  it('a save cannot claim a tea plan without Tekir Abi', () => {
     const s = JSON.parse(JSON.stringify(start())) as { portfolio: { tea: number } }
     s.portfolio.tea = 1
     expect(validateGameState(s).ok).toBe(false)

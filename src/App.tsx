@@ -102,6 +102,7 @@ function meaningfulKey(state: GameState): string {
 }
 
 const FEEDBACK_VISIBLE_MS = 3800
+const TOAST_ICON = { info: 'i', success: '✓', warning: '!', error: '×' } as const
 
 export default function App() {
   const [boot] = useState(bootGame)
@@ -320,8 +321,10 @@ export default function App() {
 
       <div className="toast-live" role="status" aria-live="polite">
         {toast && !onboarding && (
-          <button type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
-            <span>{toast.message}</span>{toastTarget && <b className="toast-go" aria-hidden="true">›</b>}
+          <button key={toast.message} type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
+            <i className="toast-icon" aria-hidden="true">{TOAST_ICON[toast.kind]}</i>
+            <span>{toast.message}</span>{toastTarget && <b className="toast-go" aria-hidden="true">Git ›</b>}
+            <em className="toast-timer" aria-hidden="true" style={{ animationDuration: `${FEEDBACK_VISIBLE_MS}ms` }} />
           </button>
         )}
       </div>
@@ -411,10 +414,10 @@ export default function App() {
             <div className="sheet-body">
               <section className="sheet-section">
                 {movedIn === 2
-                  ? <p><strong>Tekin Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
+                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
                   : movedIn === 3
-                  ? <p><strong>Tekin Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
-                  : <p><strong>Tekin Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Göksel Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}
+                  ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
+                  : <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}
                 <button type="button" onClick={() => { setMovedIn(0); goTab('office') }}>Tamam</button>
               </section>
             </div>

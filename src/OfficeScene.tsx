@@ -30,7 +30,7 @@ type OfficeSceneProps = {
   desks?: number // employee desks bought
   gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
   decor?: string[] // bought decorations (levels 2 and 3)
-  tekin?: boolean // Tekin Abi has been hired
+  tekin?: boolean // Tekir Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
   pings?: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] // week-result bubbles, x/y in % of the scene
   onPersonActivate?: (id: string) => void
@@ -46,7 +46,7 @@ const img = (name: string, className = '') => (
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
 const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 } }
 const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 } }
-/** Where Tekin Abi's feet touch the floor (y), per level. */
+/** Where Tekir Abi's feet touch the floor (y), per level. */
 const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
@@ -175,7 +175,7 @@ export default function OfficeScene({
   }
   const gokselPos = LAYOUT[level].goksel
   if (!teamView && goksel && gokselPos) {
-    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Göksel Bey' } }] })
+    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Köksal Bey' } }] })
   }
   const gearAt = (group: Group) => (!teamView && level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
@@ -215,13 +215,13 @@ export default function OfficeScene({
             </At>
           }))}
           {!teamView && level >= 2 && tekin && (
-            <div className="office-scene__layer office-scene__tekin" title="Tekin Abi">
+            <div className="office-scene__layer office-scene__tekin" title="Tekir Abi">
               <div className="office-scene__layer office-scene__tekin-flip">
                 {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
                 {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
               </div>
-              <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] + 12) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
-              {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}></button>}
+              <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] + 12) / CANVAS[level].h) * 100}%` }}>Tekir Abi</span>
+              {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekir Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}></button>}
             </div>
           )}
           {!teamView && intern && (level === 3 || level === 4) && (() => {

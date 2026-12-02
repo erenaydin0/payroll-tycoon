@@ -170,7 +170,7 @@
 }
 
 
-/* Tekin Abi walks from the door along the front of the desks and back with a tea tray (80 px, 40 px). */
+/* Tekir Abi walks from the door along the front of the desks and back with a tea tray (80 px, 40 px). */
 .office-scene__tekin {
   z-index: 3;
   animation: scene-tekin 26s linear infinite;

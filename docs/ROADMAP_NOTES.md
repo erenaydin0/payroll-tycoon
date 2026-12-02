@@ -2,8 +2,8 @@
 
 Bu dosya, oyun sahibinin ileride kullanılmak üzere verdiği kararları saklar. Vakti gelince buradan uygulanır.
 
-## Seviye 4: Göksel Bey (YAPILDI, bkz. IMPLEMENTATION_LOG P13)
-- 4. seviye ofiste özel karakter **Göksel Bey** gelir.
+## Seviye 4: Köksal Bey (YAPILDI, bkz. IMPLEMENTATION_LOG P13)
+- 4. seviye ofiste özel karakter **Köksal Bey** gelir.
 - Gözlüklü bir karakter; **ayrı bir masada** oturur (diğer çalışan masalarından bağımsız).
 - Etkisi: **bordro karmaşıklığını azaltır** (müşteri iş yükü formülüne bir indirim).
 - **Her ay sabit bir gideri** olur (maaş benzeri, kapasite katkısı yok).

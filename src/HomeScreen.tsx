@@ -280,12 +280,12 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
     return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{FOUNDER_CAPACITY + TRAINING_CAPACITY * trainings} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3 · her biri +{TRAINING_CAPACITY} puan/ay</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
   }
   if (personId === 'tekin') {
-    if (!pf?.tekin) return <p>Tekin Abi henüz ofiste çalışmıyor.</p>
+    if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
     const tea = TEA_PLANS[pf.tea]
-    return <div className="scene-detail"><h3>Tekin Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">Bu ayın ortak ofis etkisi; kişiye özel iş ataması değildir.</p></div>
+    return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">Bu ayın ortak ofis etkisi; kişiye özel iş ataması değildir.</p></div>
   }
   if (personId === 'goksel') {
-    return <div className="scene-detail"><h3>Göksel Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} puan/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Katkı ekip toplamına dahildir; bordro işleri kişilere atanmaz.</p></div>
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} puan/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Katkı ekip toplamına dahildir; bordro işleri kişilere atanmaz.</p></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0
@@ -335,9 +335,9 @@ function PersonCard({ state, look, personId }: { state: GameState; look: Look; p
   const [pick] = useState(() => Math.random())
   const lines = QUIPS[kind]
   const quip = lines[Math.floor(pick * lines.length)]
-  const portrait = personId === 'tekin' ? <Avatar tekin scale={2} label="Tekin Abi" />
+  const portrait = personId === 'tekin' ? <Avatar tekin scale={2} label="Tekir Abi" />
     : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
-    : personId === 'goksel' ? <Avatar look={GOKSEL_LOOK} scale={2} label="Göksel Bey" />
+    : personId === 'goksel' ? <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
     : employee ? <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} /> : null
   return (
     <div className="person-card">

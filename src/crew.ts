@@ -1,6 +1,6 @@
 /**
  * Payroll Tycoon - the team's inner life: personality traits, long-term morale
- * and Tekin Abi's tea breaks. Pure data and helpers.
+ * and Tekir Abi's tea breaks. Pure data and helpers.
  */
 
 export const TRAIT_IDS = ['meticulous', 'fast', 'steady', 'ambitious', 'cheerful'] as const
@@ -54,7 +54,7 @@ export function moraleShift(trait: TraitId, delta: number): number {
   return trait === 'steady' && delta < 0 ? Math.ceil(delta / 2) : delta
 }
 
-// ---------------------------------------------------------------- tea breaks (need Tekin Abi)
+// ---------------------------------------------------------------- tea breaks (need Tekir Abi)
 export interface TeaPlan {
   label: string
   cost: number // kuruş, paid when chosen (one month)

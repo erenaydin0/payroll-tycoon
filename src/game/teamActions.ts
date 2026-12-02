@@ -78,20 +78,20 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
     }
 
     case 'HIRE_TEKIN': {
-      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekin Abi için 2. seviye ofis gerekir.')
-      if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekin Abi zaten ofiste.')
+      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekir Abi için 2. seviye ofis gerekir.')
+      if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekir Abi zaten ofiste.')
       const spent = charge(state, TEKIN_COST)
       if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, tekin: true, oneOff: pf.oneOff + TEKIN_COST } },
         'success',
         'TEKIN_HIRED',
-        `Tekin Abi işe başladı (tek seferlik ${tl(TEKIN_COST)}). İlk çayı o getirdi.`,
+        `Tekir Abi işe başladı (tek seferlik ${tl(TEKIN_COST)}). İlk çayı o getirdi.`,
       )
     }
 
     case 'SET_TEA': {
-      if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekin Abi işe alınmalı.')
+      if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekir Abi işe alınmalı.')
       if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
       if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
       const plan = TEA_PLANS[action.level]
@@ -101,7 +101,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
         { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + plan.cost } },
         'success',
         'TEA_SET',
-        `${plan.label}: Tekin Abi tepsiyi doldurdu (${tl(plan.cost)}). Bu ay kapasite −${plan.capacity}, ay sonunda herkese +${plan.morale} moral.`,
+        `${plan.label}: Tekir Abi tepsiyi doldurdu (${tl(plan.cost)}). Bu ay kapasite −${plan.capacity}, ay sonunda herkese +${plan.morale} moral.`,
       )
     }
 

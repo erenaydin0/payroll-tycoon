@@ -15,7 +15,6 @@ import {
   SEATS,
   TEKIN_COST,
   capacityOf,
-  employeeCapacity,
   employeeErrorRate,
   founderErrorRate,
   loadBand,
@@ -41,6 +40,7 @@ import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 import BoardSheet, { boardSummary } from './BoardSheet'
+import { boardLoads } from '../portfolio'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -69,9 +69,12 @@ export default function TeamScreen({ state, dispatch }: Props) {
       <BoardCard pf={pf} firstWeek={firstWeek} onOpen={() => setBoard(true)} />
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       <div className="card-list">
-        <div className="client-card member">
+        <div className="client-card">
+          <div className="member">
           {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
           <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · {SPECIALTIES[founderSpecialty(pf)].label} uzmanı · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
+          </div>
+          <WorkLoad pf={pf} personId="founder" />
         </div>
         {pf.employees.map((employee) => (
           <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
@@ -80,8 +83,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.level >= 2 && (
           <div className="client-card">
             <div className="member">
-            <Avatar tekin scale={2} label="Tekin Abi" />
-            <div className="client-top"><div><strong>Tekin Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
+            <Avatar tekin scale={2} label="Tekir Abi" />
+            <div className="client-top"><div><strong>Tekir Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
             </div>
             <div className="client-actions">
               <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
@@ -89,7 +92,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             </div>
             {pf.tekin && (
               <div className="tea-plan">
-                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekin Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
+                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
                 {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
                   <div className="tea-options">
                     {TEA_PLANS.slice(1).map((plan, index) => (
@@ -114,8 +117,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
       {pf.goksel && (
         <div className="client-card">
           <div className="member">
-            <Avatar look={GOKSEL_LOOK} scale={2} label="Göksel Bey" />
-            <div className="client-top"><div><strong>Göksel Bey</strong><small>Bordro analisti · ayrı masasında</small></div><span className="tag tag-ok">{tl(GOKSEL_SALARY)}/ay</span></div>
+            <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
+            <div className="client-top"><div><strong>Köksal Bey</strong><small>Bordro analisti · ayrı masasında</small></div><span className="tag tag-ok">{tl(GOKSEL_SALARY)}/ay</span></div>
           </div>
           <small className="muted">Dosyaları sadeleştirir: kapasite +{GOKSEL_CAPACITY} puan eşdeğeri, hata payı −{GOKSEL_ERROR}. Aylık sabit maaşı her ay giderlere yazılır.</small>
         </div>
@@ -185,8 +188,9 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
       {moraleEffectText(employee.morale) && <span className={`effect-tag effect-${moraleBand(employee.morale)}`}>{moraleEffectText(employee.morale)}</span>}
       {pf.tea > 0 && <span className="effect-tag effect-mid">☕ {TEA_PLANS[pf.tea].label}: bu ay kapasite −{TEA_PLANS[pf.tea].capacity} (ekip), ay sonu +{TEA_PLANS[pf.tea].morale} moral</span>}
       <small className="muted">{TRAITS[employee.trait].blurb} {employee.level >= MAX_LEVEL ? 'Ekibin ustası.' : eligibleForPromotion(employee, mentored) ? 'Terfi bekliyor: yakında bir kart gelebilir.' : employee.morale < 50 && monthsToPromotion(employee, mentored) === 0 ? 'Terfi için morali yükselmeli.' : `Terfiye ${monthsToPromotion(employee, mentored)} ay var.`}</small>
+      <WorkLoad pf={pf} personId={employee.id} />
       <div className="client-actions">
-        <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
+        <small>Hata payı %{employeeErrorRate(employee, false)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' · ortak masa' : ''}</small>
         {onFire && <ConfirmChip label="İşten çıkar" onConfirm={onFire} />}
       </div>
     </div>
@@ -248,6 +252,21 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/** A faint line under a person: the work assigned to them on the board against their monthly capacity. */
+function WorkLoad({ pf, personId }: { pf: Portfolio; personId: string }) {
+  if (pf.employees.length === 0) return null
+  const row = boardLoads(pf).find((r) => r.person.id === personId)
+  if (!row) return null
+  const pct = row.capacity > 0 ? Math.min(100, Math.round((row.used / row.capacity) * 100)) : 0
+  return (
+    <div className="workload" aria-label={`İş ${row.used}, kapasite ${row.capacity}`}>
+      <span>İş {row.used} / kapasite {row.capacity}</span>
+      <i><b style={{ width: `${pct}%` }} /></i>
+      <span>{row.clients.length ? `${row.clients.length} müşteri` : 'ortak havuz'}</span>
     </div>
   )
 }

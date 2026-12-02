@@ -149,7 +149,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       return { id: 'collection', clientId: c.id, employeeId: null, amount: c.paid }
     })
   }
-  // Tekin Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
+  // Tekir Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
   if (pf.level >= 2 && pf.tekin && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
   if (referrals.length > 0 && pf.clients.length < MAX_CLIENTS[pf.level]) {
     options.push(() => {
@@ -272,8 +272,8 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
     case 'tea':
       return {
         id: ev.id,
-        title: 'Tekin Abi çay dağıtıyor',
-        body: 'Tekin Abi tepsisiyle masaları dolaşıyor: “Taze demlendi, soğutmayın!” Ofiste güzel bir hava var.',
+        title: 'Tekir Abi çay dağıtıyor',
+        body: 'Tekir Abi tepsisiyle masaları dolaşıyor: “Taze demlendi, soğutmayın!” Ofiste güzel bir hava var.',
         choices: [
           { id: 'a', label: 'Teşekkür et, çayı iç', effects: ['Ekonomiye etkisi yok'] },
           { id: 'b', label: 'Sonra içerim', effects: ['Ekonomiye etkisi yok'] },
@@ -415,7 +415,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
       if (pf.clients.some((c) => c.id === client.id)) return finish({}, 0, `${client.name} zaten müşterin; tavsiye geçersiz kaldı.`, 'info')
       if (pf.clients.length >= MAX_CLIENTS[pf.level]) return finish({}, 0, `Portföy dolu (en fazla ${MAX_CLIENTS[pf.level]} müşteri); ${client.name} tavsiyesi geçersiz kaldı.`, 'info')
-      return finish({ clients: [...pf.clients, newClient(client)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
+      return finish({ clients: [...pf.clients, newClient(client, month)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {
       if (!client) return finish({}, 0, 'Tahsilat sorunu kendiliğinden çözüldü.', 'info')
@@ -432,7 +432,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + ev.amount), riskBoost: boost(RUSH_RISK) }, -RUSH_COST, `Fazla mesai yapıldı (−${money(RUSH_COST)}). Bu hafta kapasite arttı, hata riski yükseldi.`, 'info')
         : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
     case 'tea':
-      return finish({}, 0, choice === 'a' ? 'Tekin Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
+      return finish({}, 0, choice === 'a' ? 'Tekir Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
     case 'wedding':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'

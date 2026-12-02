@@ -57,7 +57,7 @@ describe('first client choice', () => {
   })
 })
 
-describe('Tekin Abi', () => {
+describe('Tekir Abi', () => {
   it('is hired once for a one-off fee at level 2 or higher', () => {
     const s = atMonth(5)
     const hired = run(s, { type: 'HIRE_TEKIN' })

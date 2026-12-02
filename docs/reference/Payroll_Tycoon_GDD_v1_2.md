@@ -34,12 +34,12 @@ Haftalar oyuncunun karar verdiği birimler değil, simülasyonun iç ayrıntıs�
 | Yoğun mesai | +%12 | +4 | −3 |
 | Çok yoğun mesai | +%25 | +10 | −8 |
 
-**Olay kartları:** İlk portföy ayından sonra 2.–4. haftalarda haftalık %30 çekim, ayda en fazla bir kart (acil bordro, hastalık, arıza, rakip teklifi, tavsiyeyle müşteri, zam talebi, tahsilat sorunu, bayram yoğunluğu, Tekin Abi çayı, terfi, stajyer, müşteri ziyareti vb.). Çekim kayıtlı tohumdan deterministiktir.
+**Olay kartları:** İlk portföy ayından sonra 2.–4. haftalarda haftalık %30 çekim, ayda en fazla bir kart (acil bordro, hastalık, arıza, rakip teklifi, tavsiyeyle müşteri, zam talebi, tahsilat sorunu, bayram yoğunluğu, Tekir Abi çayı, terfi, stajyer, müşteri ziyareti vb.). Çekim kayıtlı tohumdan deterministiktir.
 
 ## 3. Çekirdek kurallar
 
 - **Para:** kuruş cinsinden tam sayı. Ödemeler ve olay paraları ay sonunda işlenir; satın almalar anında düşer.
-- **Kapasite:** kurucu 48 puan/ay + çalışanlar + ekipman/perk + yardımcılar (Göksel Bey, stajyer, kendi programımız) ± çay planı, Happy Hour, takvim (Ocak, bayram vb.), mesai. İş yükü = müşterinin bordro sayısı ve karmaşıklığından hesaplanan puan.
+- **Kapasite:** kurucu 48 puan/ay + çalışanlar + ekipman/perk + yardımcılar (Köksal Bey, stajyer, kendi programımız) ± çay planı, Happy Hour, takvim (Ocak, bayram vb.), mesai. İş yükü = müşterinin bordro sayısı ve karmaşıklığından hesaplanan puan.
 - **Doluluk** = iş yükü / kapasite. Ekranda sadece **Rahat / Dolu / Taşıyor** olarak görünür (ayrıntı sayfasında yüzde ve hata riski). %85 üstünde verim ve hata payı kötüleşir.
 - **Hata riski:** ekip hata oranı, doluluk, olay etkisi ve mesaiyle belirlenir; hata, ay sonunda müşteriye telafi ücreti ve memnuniyet kaybı getirir.
 - **İtibar (0–100):** teslim kalitesi, fuarlar ve başarımlarla artar; büyük müşteri tekliflerini ve ofis yükseltmelerini açar.
@@ -54,10 +54,10 @@ Haftalar oyuncunun karar verdiği birimler değil, simülasyonun iç ayrıntıs�
 | 1 | Tek kişilik oda | 0 | 350 TL | 6 | Başlangıç |
 | 2 | Küçük bordro ofisi | 2 | 1.000 TL | 9 | 5 müşteri, 25.000 TL kasa |
 | 3 | Büyüyen ofis | 4 | 3.000 TL | 12 | 8 müşteri, 80.000 TL, itibar 50 |
-| 4 | Teknoloji ekibi (Göksel Bey) | 6 | 6.000 TL | 15 | 11 müşteri, 150.000 TL, itibar 70 |
+| 4 | Teknoloji ekibi (Köksal Bey) | 6 | 6.000 TL | 15 | 11 müşteri, 150.000 TL, itibar 70 |
 | 5 | Genel merkez | 6 | 10.000 TL | 18 | 13 müşteri, 250.000 TL, itibar 85 |
 
-Tekin Abi (çay, atmosfer) 2. seviyeden itibaren ofiste; çay planı ayrı küçük bir karardır. Müşteri ziyareti, yıllık stajyer ve ekipman/masa/dekor yatırımları ofisi büyütür ve sahneye görünür (masada monitör, koltuk vb.).
+Tekir Abi (çay, atmosfer) 2. seviyeden itibaren ofiste; çay planı ayrı küçük bir karardır. Müşteri ziyareti, yıllık stajyer ve ekipman/masa/dekor yatırımları ofisi büyütür ve sahneye görünür (masada monitör, koltuk vb.).
 
 ## 5. Seviye 5: yazılım ofisi, fuarlar, şube
 

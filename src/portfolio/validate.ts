@@ -62,8 +62,8 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
-  if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekin Abi durumu geçersiz.')
-  if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Göksel Bey durumu geçersiz.')
+  if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekir Abi durumu geçersiz.')
+  if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Köksal Bey durumu geçersiz.')
   if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')
   if (!isValidDevOffice(value.dev, level)) return bad('Yazılım ofisi bilgisi geçersiz.')
   if (!isValidLate(value.late, level)) return bad('Geç oyun kaydı geçersiz.')
@@ -88,7 +88,7 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
   const ids = new Set<string>()
   let paidSum = 0
   for (const raw of value.clients as unknown[]) {
-    if (!isPlainObject(raw) || !hasExactKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid', 'raise', 'loyalty', 'asked'])) {
+    if (!isPlainObject(raw) || !hasKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid', 'raise', 'loyalty', 'asked'], ['since']) || (raw.since !== undefined && (!isInt(raw.since) || (raw.since as number) < 1))) {
       return bad('Müşteri kaydı geçersiz.')
     }
     const entry = typeof raw.id === 'string' ? catalogEntry(raw.id) : undefined

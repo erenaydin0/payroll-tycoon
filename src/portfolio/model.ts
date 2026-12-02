@@ -47,7 +47,7 @@ export const GOKSEL_ERROR = 2 // error-rate points removed
 export const UPGRADE_MIN_CASH = UPGRADES[2].cash
 export const MOVE_COST = UPGRADES[2].cost
 export const ERROR_PENALTY_PERCENT = 25
-export const TEKIN_COST = 200_000 // one-off hiring fee for Tekin Abi
+export const TEKIN_COST = 200_000 // one-off hiring fee for Tekir Abi
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
 export const LOYALTY_START = 50
 export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
@@ -113,6 +113,7 @@ export interface PortfolioClient {
   raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
+  since?: number // month the contract was signed (for long-relationship achievements)
 }
 
 export interface ReportLine {
@@ -172,14 +173,14 @@ export interface Portfolio {
   monthMod: number // capacity points the calendar takes this month (0 or negative)
   decor: DecorId[] // office decorations bought
   achievements: string[] // earned achievement ids
-  tekin: boolean // Tekin Abi works here (hired for a one-off fee)
+  tekin: boolean // Tekir Abi works here (hired for a one-off fee)
   goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
   intern: number // months of the yearly internship still to run (0 = none)
   dev: DevOffice // level 5: the software office and the payroll program project
   late: LateState // late-game spending history and the rival's pressure
   branch: Branch | null // level 5: the branch office in another city
   overtime: number // this month's overtime plan (0 normal, 1 busy, 2 very busy)
-  tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
+  tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekir Abi
   stories: Record<string, StoryProgress> // client story chains in progress or finished, by story id
   history: PortfolioReport[]
   // Work assignment board (optional: missing means nobody is assigned and all work comes from the shared pool).
