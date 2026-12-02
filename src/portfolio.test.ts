@@ -418,23 +418,6 @@ describe('employees', () => {
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
     expect(effectiveCapacity(full)).toBeLessThan(capacityOf(full) * 0.95)
   })
-
-  it('upgrades a second-release save that used the staff flag', () => {
-    const state = l2()
-    const old = JSON.parse(JSON.stringify(state)) as Record<string, any>
-    delete old.portfolio.employees
-    delete old.portfolio.candidates
-    old.portfolio.staff = 1
-    const result = validateGameState(old)
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.state.portfolio!.employees).toHaveLength(1)
-      expect(result.state.portfolio!.candidates).toHaveLength(3)
-    }
-    old.portfolio.staff = 0
-    const none = validateGameState(old)
-    expect(none.ok && none.state.portfolio!.employees).toEqual([])
-  })
 })
 
 describe('portfolio saves', () => {
@@ -461,35 +444,6 @@ describe('portfolio saves', () => {
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.collected += 100 }, weeks(portfolioStart(), 1))).toBe(false)
-  })
-
-  it('upgrades a save from the first portfolio release', () => {
-    const modern = portfolioStart()
-    const legacy = JSON.parse(JSON.stringify(modern)) as Record<string, unknown>
-    legacy.portfolio = {
-      week: 2,
-      priorityId: null,
-      clients: [{ id: 'mavi-firin', remaining: 6, lateStreak: 0 }],
-      offerIds: [],
-      staff: 1,
-      seed: 42,
-      history: [],
-    }
-    const result = validateGameState(legacy)
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.state.portfolio!.level).toBe(1)
-      expect(result.state.portfolio!.employees).toEqual([])
-      expect(result.state.portfolio!.week).toBe(1)
-      expect(result.state.portfolio!.clients[0].payrolls).toBe(6)
-    }
-    const legacyReport = { ...legacy, phase: 'monthReport' } as Record<string, unknown>
-    const reportResult = validateGameState(legacyReport)
-    expect(reportResult.ok).toBe(true)
-    if (reportResult.ok) {
-      expect(reportResult.state.phase).toBe('week')
-      expect(reportResult.state.month).toBe(modern.month + 1)
-    }
   })
 })
 

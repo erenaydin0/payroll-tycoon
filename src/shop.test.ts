@@ -174,22 +174,7 @@ describe('reputation', () => {
   })
 })
 
-describe('older saves', () => {
-  it('a save without investment fields upgrades to neutral values', () => {
-    const modern = JSON.parse(JSON.stringify(withTeam(start(0, 2)))) as { portfolio: Record<string, unknown> & { employees: Record<string, unknown>[] } }
-    delete modern.portfolio.reputation
-    delete modern.portfolio.perks
-    delete modern.portfolio.capBonus
-    delete modern.portfolio.founderTrainings
-    for (const e of modern.portfolio.employees) delete e.trainings
-    const result = validateGameState(modern)
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.state.portfolio!.perks).toEqual([])
-      expect(result.state.portfolio!.employees[0].trainings).toBe(0)
-    }
-  })
-
+describe('investment validation', () => {
   it('rejects impossible investment data', () => {
     const base = JSON.parse(JSON.stringify(start(0, 1))) as { portfolio: Record<string, unknown> }
     const bad = (mutate: (p: Record<string, unknown>) => void) => { const c = JSON.parse(JSON.stringify(base)); mutate(c.portfolio); return validateGameState(c).ok }

@@ -2,8 +2,8 @@
  * Payroll Tycoon - achievements. Checked when a month closes; each one is
  * earned once, kept in the save and pays +2 reputation.
  */
-import type { Portfolio, PortfolioReport } from './portfolio'
-import { clientFee } from './portfolio'
+import { clientFee } from './portfolio/catalog'
+import type { Portfolio, PortfolioReport } from './portfolio/model'
 
 export const ACHIEVEMENT_REPUTATION = 2
 

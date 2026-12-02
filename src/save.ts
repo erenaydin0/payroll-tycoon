@@ -9,6 +9,7 @@ import {
   validateGameState,
   type GameState,
 } from './game'
+import { isPlainObject } from './guards'
 
 export const SAVE_VERSION = 1 as const
 export const SAVE_STORAGE_KEY = 'payroll-tycoon.save'
@@ -67,10 +68,6 @@ export type LoadResult =
 export type ExportResult =
   | { ok: true; json: string }
   | { ok: false; error: SaveError }
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function loadFailure(code: SaveErrorCode, message: string): LoadResult {
   return { ok: false, error: { code, message }, restorePoints: [] }

@@ -62,11 +62,8 @@ describe('late-game spending', () => {
     expect(run(hot, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late.rival).toBe(30)
   })
 
-  it('old saves without the field are upgraded and bad values are refused', () => {
+  it('bad values are refused', () => {
     const s = hq(4)
-    const old = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> }
-    delete old.portfolio.late
-    expect(validateGameState(old).ok).toBe(true)
     const bad = JSON.parse(JSON.stringify(s)) as { portfolio: { late: Record<string, unknown> } }
     bad.portfolio.late.rival = 500
     expect(validateGameState(bad).ok).toBe(false)

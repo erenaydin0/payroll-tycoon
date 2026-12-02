@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gameReducer, createInitialState, validateGameState, type GameAction, type GameState } from './game'
-import { MORALE_START, TEA_PLANS, TRAITS, TRAIT_IDS, clampMorale, moraleErrorShift, moraleFactorPercent, moraleShift, traitForName } from './crew'
+import { MORALE_START, TEA_PLANS, TRAITS, TRAIT_IDS, clampMorale, moraleErrorShift, moraleFactorPercent, moraleShift } from './crew'
 import { candidatesFor, capacityOf, createPortfolio, employeeCapacity, employeeErrorRate, nextEmployees, TEKIN_COST, type Employee } from './portfolio'
 import { resolveEvent } from './eventRules'
 
@@ -54,9 +54,8 @@ describe('morale', () => {
 })
 
 describe('traits', () => {
-  it('every candidate has a trait and names map to stable ones', () => {
+  it('every candidate has a trait', () => {
     for (const c of candidatesFor(3, 4, [])) expect(TRAIT_IDS).toContain(c.trait)
-    expect(traitForName('Ayşe Kaya')).toBe(traitForName('Ayşe Kaya'))
   })
 
   it('shape capacity, errors and how bad news lands', () => {
@@ -76,16 +75,6 @@ describe('traits', () => {
     base.portfolio.employees[0].trait = 'fast'
     base.portfolio.employees[0].morale = 101
     expect(validateGameState(base).ok).toBe(false)
-  })
-
-  it('old saves without traits upgrade', () => {
-    const old = JSON.parse(JSON.stringify(team(start(), person()))) as { portfolio: Record<string, unknown> & { employees: Record<string, unknown>[]; candidates: Record<string, unknown>[] } }
-    delete old.portfolio.tea
-    for (const e of old.portfolio.employees) { delete e.trait; delete e.morale }
-    for (const c of old.portfolio.candidates) delete c.trait
-    const result = validateGameState(old)
-    expect(result.ok).toBe(true)
-    if (result.ok) expect(result.state.portfolio!.employees[0].morale).toBe(MORALE_START)
   })
 })
 

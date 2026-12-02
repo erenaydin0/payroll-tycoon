@@ -1,0 +1,121 @@
+/** The top-level game reducer: profile, starter pick, contract and month change. */
+import { calendarNote, monthName } from '../calendar'
+import { rollEvent } from '../eventRules'
+import { portfolioReducer } from './portfolioActions'
+import { CLIENT, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, safeAdd, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameAction, type GameState } from './state'
+import { lookOf } from '../look'
+import { catalogEntry } from '../portfolio/catalog'
+import { createPortfolio, isBankrupt, startMonth } from '../portfolio/month'
+import { seedFromText } from '../portfolio/random'
+
+export function gameReducer(state: GameState, action: GameAction): GameState {
+  // Three month ends in a row in the red: the company is bankrupt and nothing more can be done but start again.
+  if (state.portfolio && isBankrupt(state.portfolio)) return rejected(state, 'BANKRUPT', 'Şirket iflas etti. Yeni bir oyun başlatabilirsin.')
+  switch (action.type) {
+    case 'SET_PROFILE': {
+      const companyName = sanitizeName(action.companyName, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME)
+      const founderName = sanitizeName(action.founderName, FOUNDER_NAME_MAX, DEFAULT_FOUNDER_NAME)
+      const style: FounderStyle = FOUNDER_STYLES.includes(action.style) ? action.style : 'm'
+      const skin: FounderSkin = FOUNDER_SKINS.includes(action.skin) ? action.skin : 1
+      const look = lookOf({ style, skin, hair: action.hair, outfit: action.outfit, glasses: action.glasses })
+      const next: GameState = { ...state, profile: { companyName, founderName, style, skin, hair: look.hair, outfit: look.outfit, glasses: look.glasses } }
+      return state.phase === 'offer' && state.month === 1
+        ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
+        : next
+    }
+
+    case 'ACCEPT_OFFER':
+    case 'DROP_CLIENT':
+    case 'SET_PRIORITY':
+    case 'HIRE_EMPLOYEE':
+    case 'FIRE_EMPLOYEE':
+    case 'UPGRADE_OFFICE':
+    case 'BUY_PERK':
+    case 'BUY_GEAR':
+    case 'BUY_DESK':
+    case 'TRAIN':
+    case 'HAPPY_HOUR':
+    case 'BUY_DECOR':
+    case 'HIRE_TEKIN':
+    case 'HIRE_DEV':
+    case 'FIRE_DEV':
+    case 'START_PROGRAM':
+    case 'START_MODULE':
+    case 'BUY_LATE':
+    case 'OPEN_BRANCH':
+    case 'SET_MANAGER':
+    case 'FIX_BRANCH':
+    case 'SET_TEA':
+    case 'SET_OVERTIME':
+    case 'NEGOTIATE':
+    case 'WORK_WEEK':
+    case 'RESOLVE_EVENT':
+      return portfolioReducer(state, action)
+
+    case 'SET_STARTER': {
+      if (state.phase !== 'offer' || state.portfolio || state.month !== 1) return rejected(state, 'INVALID_PHASE', 'İlk müşteri yalnızca sözleşme kabul edilmeden önce seçilir.')
+      if (!(STARTER_IDS as readonly string[]).includes(action.catalogId)) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri başlangıç listesinde yok.')
+      const picked = starterClient(action.catalogId)
+      return {
+        ...state,
+        client: picked,
+        payroll: { ...state.payroll, employeeName: `${picked.name} Çalışanı` },
+        feedback: makeFeedback('info', 'STARTER_PICKED', `${picked.name} ilk müşterin olarak seçildi.`),
+      }
+    }
+
+    case 'ACCEPT_CLIENT': {
+      if (state.phase !== 'offer' || state.portfolio) {
+        return rejected(state, 'INVALID_PHASE', 'Sözleşme şu anda kabul edilemez.')
+      }
+      // The guided payroll month is gone: the contract starts the real portfolio loop in February.
+      const month = 2
+      return withFeedback(
+        {
+          ...state,
+          month,
+          phase: 'week',
+          monthStartingCash: state.cash,
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), month, state.cash, starterCatalogId(state.client.id)),
+        },
+        'success',
+        'CONTRACT_ACCEPTED',
+        `${state.client.name} ile çalışmaya başladın. Önce müşteri kartına bak, sonra “Bordroları hesapla”ya bas.`,
+      )
+    }
+
+    case 'NEXT_MONTH': {
+      if (state.portfolio) {
+        if (state.phase !== 'monthReport') {
+          return rejected(state, 'INVALID_PHASE', 'Sonraki aya yalnızca ay raporundan geçilir.')
+        }
+        const upcoming = safeAdd(state.month, 1)
+        if (upcoming === null) {
+          return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
+        }
+        const started = startMonth(state.portfolio, upcoming, state.cash)
+        // Month-start agenda card (month 4 is the scripted document-delay card, handled inside rollEvent).
+        const monthPortfolio = { ...started.portfolio, event: rollEvent(started.portfolio, upcoming, 1) }
+        const changeText = started.changes
+          .map((change) => `${catalogEntry(change.id)?.name} ${change.from} → ${change.to}`)
+          .join(', ')
+        return withFeedback(
+          {
+            ...state,
+            month: upcoming,
+            phase: 'week',
+            monthStartingCash: state.cash,
+            portfolio: monthPortfolio,
+          },
+          'info',
+          'NEXT_MONTH_STARTED',
+          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
+        )
+      }
+      return rejected(state, 'INVALID_PHASE', 'Önce ilk müşteriyi seçip sözleşmeyi kabul et.')
+    }
+
+    default:
+      return state
+  }
+}

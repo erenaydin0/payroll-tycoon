@@ -90,11 +90,7 @@ describe('branch office', () => {
     expect(validateGameState(JSON.parse(JSON.stringify(s))).ok).toBe(true)
   })
 
-  it('old saves without the field are upgraded; a branch below level 5 is refused', () => {
-    const s = hq()
-    const old = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> }
-    delete old.portfolio.branch
-    expect(validateGameState(old).ok).toBe(true)
+  it('a branch below level 5 is refused', () => {
     const cheat = JSON.parse(JSON.stringify(hq(4))) as { portfolio: Record<string, unknown> }
     cheat.portfolio.branch = newBranch('izmir', { id: 'x', name: 'X', level: 2 }, 2)
     expect(validateGameState(cheat).ok).toBe(false)

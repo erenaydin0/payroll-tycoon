@@ -1,0 +1,84 @@
+/** Portfolio actions: the week-1-only rules and the dispatch to the per-domain handlers. */
+import { clientActions, type ClientAction } from './clientActions'
+import { devActions, type DevAction } from './devActions'
+import { shopActions, type ShopAction } from './shopActions'
+import { rejected, type GameState } from './state'
+import { teamActions, type TeamAction } from './teamActions'
+import { weekActions, type WeekAction } from './weekActions'
+
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction | WeekAction
+
+/** Decisions that exist only in week 1 of a month: [rejection code, message when attempted later]. */
+const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string, string]>> = {
+  ACCEPT_OFFER: ['OFFERS_CLOSED', 'Teklifler yalnızca ay başında kabul edilir.'],
+  DROP_CLIENT: ['DROP_CLOSED', 'Sözleşme yalnızca ay başında sonlandırılır.'],
+  HIRE_EMPLOYEE: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  FIRE_EMPLOYEE: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
+  UPGRADE_OFFICE: ['MOVE_CLOSED', 'Taşınma yalnızca ay başında yapılır.'],
+  HIRE_DEV: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  FIRE_DEV: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
+  START_PROGRAM: ['SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.'],
+  START_MODULE: ['SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.'],
+  OPEN_BRANCH: ['SHOP_CLOSED', 'Şube yalnızca ay başında açılır.'],
+  SET_MANAGER: ['HIRE_CLOSED', 'Müdür değişikliği yalnızca ay başında yapılır.'],
+  FIX_BRANCH: ['SHOP_CLOSED', 'Şube sorunları yalnızca ay başında çözülür.'],
+  BUY_LATE: ['SHOP_CLOSED', 'Bu harcamalar yalnızca ay başında yapılır.'],
+  BUY_PERK: ['SHOP_CLOSED', 'Yatırımlar yalnızca ay başında yapılır.'],
+  BUY_DESK: ['SHOP_CLOSED', 'Masa yalnızca ay başında alınır.'],
+  BUY_GEAR: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
+  TRAIN: ['SHOP_CLOSED', 'Eğitim yalnızca ay başında planlanır.'],
+  BUY_DECOR: ['SHOP_CLOSED', 'Dekor yalnızca ay başında alınır.'],
+  HIRE_TEKIN: ['SHOP_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  SET_TEA: ['SHOP_CLOSED', 'Çay planı yalnızca ay başında yapılır.'],
+  SET_OVERTIME: ['SHOP_CLOSED', 'Mesai planı ay başında yapılır.'],
+  NEGOTIATE: ['NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.'],
+  HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
+}
+
+export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
+  const pf = state.portfolio
+  if (!pf || state.phase !== 'week') {
+    return rejected(state, 'INVALID_PHASE', 'Bu işlem şu anda yapılamaz. Önce mevcut adımı tamamla.')
+  }
+
+  const monthStartOnly = MONTH_START_ONLY[action.type]
+  if (monthStartOnly) {
+    if (pf.week !== 1) return rejected(state, monthStartOnly[0], monthStartOnly[1])
+    // The month-start agenda card comes first: no decision while it is waiting for an answer.
+    if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
+  }
+
+  switch (action.type) {
+    case 'SET_PRIORITY':
+    case 'ACCEPT_OFFER':
+    case 'DROP_CLIENT':
+    case 'NEGOTIATE':
+      return clientActions(state, pf, action)
+    case 'HIRE_EMPLOYEE':
+    case 'FIRE_EMPLOYEE':
+    case 'TRAIN':
+    case 'HIRE_TEKIN':
+    case 'SET_TEA':
+    case 'SET_OVERTIME':
+    case 'HAPPY_HOUR':
+      return teamActions(state, pf, action)
+    case 'UPGRADE_OFFICE':
+    case 'BUY_PERK':
+    case 'BUY_DESK':
+    case 'BUY_GEAR':
+    case 'BUY_DECOR':
+    case 'BUY_LATE':
+      return shopActions(state, pf, action)
+    case 'HIRE_DEV':
+    case 'FIRE_DEV':
+    case 'START_PROGRAM':
+    case 'START_MODULE':
+    case 'OPEN_BRANCH':
+    case 'SET_MANAGER':
+    case 'FIX_BRANCH':
+      return devActions(state, pf, action)
+    case 'RESOLVE_EVENT':
+    case 'WORK_WEEK':
+      return weekActions(state, pf, action)
+  }
+}

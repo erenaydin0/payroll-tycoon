@@ -1,0 +1,233 @@
+/** Strict structural validation of a saved game state. */
+import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, INVOICE_AMOUNT, PAYROLL_WORKSHEET, PHASES, PORTFOLIO_PHASES, STARTER_IDS, invoiceIdForMonth, payrollIdForMonth, starterCatalogId, starterClient, type FeedbackKind, type FounderSkin, type FounderStyle, type GameState, type GameStateValidation } from './state'
+import { hasExactKeys, isInt, isPlainObject } from '../guards'
+import { isLookIndex } from '../look'
+import { WEEKS_PER_MONTH } from '../portfolio/model'
+import { validatePortfolio } from '../portfolio/validate'
+
+const GAME_STATE_KEYS = [
+  'month',
+  'phase',
+  'cash',
+  'monthStartingCash',
+  'client',
+  'invoice',
+  'payroll',
+  'reports',
+  'feedback',
+] as const
+
+const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
+const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
+
+/** The four identity keys, plus either none or all of the creator's keys. */
+function hasProfileKeys(profile: Record<string, unknown>): boolean {
+  const keys = Object.keys(profile)
+  if (!PROFILE_KEYS.every((key) => keys.includes(key))) return false
+  const extra = keys.filter((key) => !(PROFILE_KEYS as readonly string[]).includes(key))
+  return extra.length === 0 || (extra.length === PROFILE_LOOK_KEYS.length && PROFILE_LOOK_KEYS.every((key) => extra.includes(key)))
+}
+const CLIENT_KEYS = ['id', 'name'] as const
+const INVOICE_KEYS = ['id', 'amount', 'paid'] as const
+const PAYROLL_KEYS = [
+  'id',
+  'employeeName',
+  'worksheet',
+  'documentIssue',
+  'calculatedNet',
+  'approved',
+] as const
+const WORKSHEET_KEYS = ['basePay', 'bonus', 'deductions', 'net'] as const
+const FEEDBACK_KEYS = ['kind', 'code', 'message'] as const
+const FEEDBACK_KINDS: readonly FeedbackKind[] = [
+  'info',
+  'success',
+  'warning',
+  'error',
+]
+
+function isValidFeedback(feedback: unknown): boolean {
+  return (
+    isPlainObject(feedback) &&
+    hasExactKeys(feedback, FEEDBACK_KEYS) &&
+    typeof feedback.kind === 'string' &&
+    FEEDBACK_KINDS.includes(feedback.kind as FeedbackKind) &&
+    typeof feedback.code === 'string' &&
+    feedback.code.length > 0 &&
+    typeof feedback.message === 'string' &&
+    feedback.message.length > 0
+  )
+}
+
+function invalid(reason: string): GameStateValidation {
+  return { ok: false, reason }
+}
+
+/**
+ * Strict structural validation for a domain state. It intentionally allows
+ * negative cash when the report arithmetic is coherent: a loss is a valid
+ * game state, not a corrupt save.
+ */
+export function validateGameState(value: unknown): GameStateValidation {
+  if (!isPlainObject(value)) {
+    return invalid('Oyun durumu beklenen alanlara sahip değil.')
+  }
+  // `profile` is optional: it only exists once the setup screen is done.
+  const hasProfile = Object.prototype.hasOwnProperty.call(value, 'profile')
+  const hasPortfolio = Object.prototype.hasOwnProperty.call(value, 'portfolio')
+  const core = Object.fromEntries(
+    Object.entries(value).filter(([key]) => key !== 'profile' && key !== 'portfolio'),
+  )
+  if (!hasExactKeys(core, GAME_STATE_KEYS)) {
+    return invalid('Oyun durumu beklenen alanlara sahip değil.')
+  }
+  if (hasProfile) {
+    const profile = value.profile
+    if (
+      !isPlainObject(profile) ||
+      !hasProfileKeys(profile) ||
+      typeof profile.companyName !== 'string' ||
+      profile.companyName.length === 0 ||
+      Array.from(profile.companyName).length > COMPANY_NAME_MAX ||
+      typeof profile.founderName !== 'string' ||
+      profile.founderName.length === 0 ||
+      Array.from(profile.founderName).length > FOUNDER_NAME_MAX ||
+      !FOUNDER_STYLES.includes(profile.style as FounderStyle) ||
+      !FOUNDER_SKINS.includes(profile.skin as FounderSkin) ||
+      (profile.hair !== undefined && !isLookIndex.hair(profile.hair)) ||
+      (profile.outfit !== undefined && !isLookIndex.outfit(profile.outfit)) ||
+      (profile.glasses !== undefined && typeof profile.glasses !== 'boolean')
+    ) {
+      return invalid('Şirket veya kurucu bilgisi geçersiz.')
+    }
+  }
+  if (!isInt(value.month) || value.month < 1) {
+    return invalid('Ay bilgisi geçerli bir pozitif tam sayı değil.')
+  }
+  if (
+    typeof value.phase !== 'string' ||
+    !(hasPortfolio ? PORTFOLIO_PHASES : PHASES).includes(value.phase as never)
+  ) {
+    return invalid('Oyun aşaması geçersiz.')
+  }
+  if (!isInt(value.cash)) {
+    return invalid('Kasa tutarı güvenli bir tam sayı değil.')
+  }
+  if (!isInt(value.monthStartingCash)) {
+    return invalid('Ay başı kasa tutarı güvenli bir tam sayı değil.')
+  }
+
+  if (hasPortfolio) {
+    if (
+      !isPlainObject(value.client) ||
+      !isPlainObject(value.invoice) ||
+      !isPlainObject(value.payroll) ||
+      !Array.isArray(value.reports)
+    ) {
+      return invalid('Portföy dönemindeki eski alanlar geçersiz.')
+    }
+    if (value.feedback !== null && !isValidFeedback(value.feedback)) {
+      return invalid('Oyun geri bildirimi geçersiz.')
+    }
+    const checked = validatePortfolio(value.portfolio)
+    if (!checked.ok) return invalid(checked.reason)
+    const pf = checked.portfolio
+    if (value.phase === 'week') {
+      const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
+      // Income and event money wait for month end, so mid-month cash only reflects one-off costs.
+      const start = value.monthStartingCash as number
+      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff) {
+        return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
+      }
+    } else {
+      const last = pf.history[pf.history.length - 1]
+      if (
+        !last ||
+        last.month !== value.month ||
+        pf.week !== WEEKS_PER_MONTH ||
+        pf.collected !== last.income ||
+        pf.event !== null ||
+        value.cash !== last.endingCash ||
+        value.monthStartingCash !== last.startingCash
+      ) {
+        return invalid('Ay raporu kasa tutarlarıyla uyuşmuyor.')
+      }
+    }
+    return { ok: true, state: value as unknown as GameState }
+  }
+
+  if (
+    !isPlainObject(value.client) ||
+    !hasExactKeys(value.client, CLIENT_KEYS) ||
+    !(STARTER_IDS as readonly string[]).includes(starterCatalogId(String(value.client.id))) ||
+    value.client.id !== starterClient(starterCatalogId(String(value.client.id))).id ||
+    value.client.name !== starterClient(starterCatalogId(String(value.client.id))).name
+  ) {
+    return invalid('Müşteri bilgisi geçersiz.')
+  }
+
+  if (
+    !isPlainObject(value.invoice) ||
+    !hasExactKeys(value.invoice, INVOICE_KEYS)
+  ) {
+    return invalid('Fatura bilgisi geçersiz.')
+  }
+  const invoice = value.invoice
+  if (
+    invoice.id !== invoiceIdForMonth(value.month) ||
+    invoice.amount !== INVOICE_AMOUNT ||
+    invoice.paid !== false
+  ) {
+    return invalid('Fatura kimliği, tutarı veya ödeme durumu geçersiz.')
+  }
+
+  if (
+    !isPlainObject(value.payroll) ||
+    !hasExactKeys(value.payroll, PAYROLL_KEYS)
+  ) {
+    return invalid('Bordro bilgisi geçersiz.')
+  }
+  const payroll = value.payroll
+  if (
+    payroll.id !== payrollIdForMonth(value.month) ||
+    payroll.employeeName !== `${(value.client as { name: string }).name} Çalışanı` ||
+    payroll.approved !== false
+  ) {
+    return invalid('Bordro kimliği veya onay durumu geçersiz.')
+  }
+  if (
+    !isPlainObject(payroll.worksheet) ||
+    !hasExactKeys(payroll.worksheet, WORKSHEET_KEYS)
+  ) {
+    return invalid('Bordro hesap fişi geçersiz.')
+  }
+  const worksheet = payroll.worksheet
+  if (
+    worksheet.basePay !== PAYROLL_WORKSHEET.basePay ||
+    worksheet.bonus !== PAYROLL_WORKSHEET.bonus ||
+    worksheet.deductions !== PAYROLL_WORKSHEET.deductions ||
+    worksheet.net !== PAYROLL_WORKSHEET.net
+  ) {
+    return invalid('Bordro hesap fişi tutarları geçersiz.')
+  }
+  if (payroll.documentIssue !== null) {
+    return invalid('Evrak sorunu seçimi geçersiz.')
+  }
+  if (payroll.calculatedNet !== null) {
+    return invalid('Bordro net tutarı geçersiz.')
+  }
+
+  if (value.feedback !== null && !isValidFeedback(value.feedback)) {
+    return invalid('Oyun geri bildirimi geçersiz.')
+  }
+
+  // Before the contract is signed there is no month history and no money has moved.
+  if (value.month !== 1 || !Array.isArray(value.reports) || value.reports.length !== 0) {
+    return invalid('Dönem raporu sayısı aşama veya ay ile uyuşmuyor.')
+  }
+  if (value.cash !== value.monthStartingCash) {
+    return invalid('Kasa tutarı ay başı tutarıyla uyuşmuyor.')
+  }
+
+  return { ok: true, state: value as unknown as GameState }
+}

@@ -1,0 +1,266 @@
+/** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
+import { advanceBranch, branchResult } from '../branch'
+import { calendarMod } from '../calendar'
+import { MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
+import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
+import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
+import { NO_LATE, fairBonus, nextRival, rivalLoss } from '../lateGame'
+import { capacityOf, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
+import { averageLoyalty, catalogEntry, clientFee, newClient, offersFor, payrollRange, workloadFor } from './catalog'
+import { FOUNDER_LIVING, LOYALTY_LEAVE, MAX_CLIENTS, RENT, UPGRADES, candidatesFor, indexed, type Employee, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { mulberry32 } from './random'
+import { payFor } from './week'
+import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
+
+/** Three goals for a month, drawn deterministically from the ones that make sense right now. */
+export function goalsFor(seed: number, month: number, clientCount: number, level: OfficeLevel, cash: number): PortfolioGoal[] {
+  const pool: PortfolioGoal[] = [
+    { id: 'ontime', target: 0 },
+    { id: 'load', target: 0 },
+    { id: 'cash', target: Math.max(0, cash) + GOAL_CASH_STEP },
+    { id: 'noerror', target: 0 },
+  ]
+  if (clientCount < MAX_CLIENTS[level]) pool.push({ id: 'clients', target: clientCount + 1 })
+  const rand = mulberry32((seed * 211 + month * 37) >>> 0)
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, GOALS_PER_MONTH)
+}
+
+export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin'): Portfolio {
+  const clients = [newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!)]
+  return {
+    level: 1,
+    week: 1,
+    priorityId: null,
+    clients,
+    offerIds: offersFor(seed, month, clients.map((client) => client.id), REPUTATION_START),
+    employees: [],
+    candidates: candidatesFor(seed, month, []),
+    seed,
+    collected: 0,
+    oneOff: 0,
+    event: null,
+    weekMod: 0,
+    riskBoost: 0,
+    eventNet: 0,
+    eventsThisMonth: 0,
+    goals: goalsFor(seed, month, clients.length, 1, cash),
+    reputation: REPUTATION_START,
+    perks: [],
+    gear: { ...NO_GEAR },
+    desks: 0,
+    capBonus: 0,
+    founderTrainings: 0,
+    monthMod: calendarMod(month),
+    decor: [],
+    achievements: [],
+    tekin: false,
+    goksel: false,
+    intern: 0,
+    dev: NO_DEV,
+    late: NO_LATE,
+    branch: null,
+    tea: 0,
+    overtime: 0,
+    history: [],
+  }
+}
+
+
+export interface CloseResult {
+  report: PortfolioReport
+  survivors: PortfolioClient[]
+  reputation: number // after this month
+  employees: Employee[] // with this month's morale change applied
+}
+
+export function closeMonth(
+  portfolio: Portfolio,
+  month: number,
+  startingCash: number,
+): CloseResult {
+  let founderExpense: number
+  const lines: ReportLine[] = []
+  const survivors: PortfolioClient[] = []
+  const departed: string[] = []
+  const risk = errorRisk(portfolio)
+  for (const client of portfolio.clients) {
+    const entry = catalogEntry(client.id)!
+    const fee = clientFee(client)
+    const workload = workloadFor(entry, client.payrolls)
+    const done = workload - client.remaining
+    const late = client.late || client.remaining > 0
+    const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
+    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
+    const streak = late ? client.lateStreak + 1 : 0
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty - rivalLoss(portfolio.late)))
+    if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
+    else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
+  }
+  const income = lines.reduce((sum, line) => sum + line.paid, 0)
+  const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
+  const rent = indexed(RENT[portfolio.level], month)
+  founderExpense = indexed(FOUNDER_LIVING, month)
+  const salary = salaryTotal(portfolio)
+  const moveCost = portfolio.oneOff
+  const expenses = rent + founderExpense + salary + moveCost
+  const capacity = capacityOf(portfolio)
+  const workload = workloadOf(portfolio.clients)
+  const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
+  const beforeBonus = startingCash + income + extra - penalty - expenses
+  const goals: GoalResult[] = portfolio.goals.map((goal) => ({
+    ...goal,
+    met:
+      goal.id === 'ontime' ? lines.length > 0 && lines.every((line) => !line.late) :
+      goal.id === 'load' ? (() => { const u = utilizationPercent(workload, capacity); return u >= 85 && u <= 100 })() :
+      goal.id === 'cash' ? beforeBonus >= goal.target :
+      goal.id === 'clients' ? survivors.length >= goal.target :
+      lines.length > 0 && penalty === 0,
+  }))
+  const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
+  const net = income + extra + goalBonus - penalty - expenses
+  return {
+    survivors,
+    employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
+    reputation: clampReputation(portfolio.reputation + reputationDelta(lines, departed.length)),
+    report: {
+      month,
+      lines,
+      departed,
+      income,
+      rent,
+      founder: founderExpense,
+      salary,
+      moveCost,
+      expenses,
+      eventNet: extra,
+      goalBonus,
+      goals,
+      penalty,
+      net,
+      startingCash,
+      endingCash: startingCash + net,
+      capacity,
+      workload,
+    },
+  }
+}
+
+/** Month-end morale: lateness, load, tea breaks, crowded desks and cheerful colleagues move everyone a little. */
+export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number): Employee[] {
+  const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= 50).length
+  const shared = sharedPeople(portfolio.employees.length, portfolio.desks)
+  const mentees = mentorships(portfolio.employees)
+  return portfolio.employees.map((e, index) => {
+    const crowded = index < shared
+    const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
+    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
+    return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
+  })
+}
+
+export interface PayrollChange {
+  id: string
+  from: number
+  to: number
+}
+
+/** Fresh month: payroll counts drift a little, full workloads, new offers, no priority. */
+export function startMonth(portfolio: Portfolio, month: number, cash: number): { portfolio: Portfolio; changes: PayrollChange[] } {
+  const rand = mulberry32((portfolio.seed * 31 + month * 7_654_321) >>> 0)
+  const changes: PayrollChange[] = []
+  const clients = portfolio.clients.map((client) => {
+    const entry = catalogEntry(client.id)!
+    const { min, max } = payrollRange(entry)
+    let payrolls = client.payrolls
+    if (rand() < 0.25) {
+      const step = rand() < 0.5 ? -1 : 1
+      payrolls = Math.min(max, Math.max(min, payrolls + step))
+    }
+    if (payrolls !== client.payrolls) changes.push({ id: client.id, from: client.payrolls, to: payrolls })
+    return {
+      ...client,
+      payrolls,
+      remaining: workloadFor(entry, payrolls),
+      late: false,
+      settled: false,
+      paid: 0,
+      asked: false,
+    }
+  })
+  const employees = portfolio.employees.map((employee) => {
+    const tenure = employee.tenure + 1
+    const grows = employee.archetype === 'junior' && (tenure === 2 || tenure === 4)
+    return { ...employee, tenure, capacity: grows ? employee.capacity + 3 : employee.capacity }
+  })
+  return {
+    changes,
+    portfolio: {
+      ...portfolio,
+      employees,
+      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
+      week: 1,
+      priorityId: null,
+      clients,
+      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
+      collected: 0,
+      oneOff: 0,
+      capBonus: 0,
+      tea: 0,
+      overtime: 0,
+      intern: Math.max(0, portfolio.intern - 1),
+      dev: advanceDev(portfolio.dev),
+      late: { ...portfolio.late, rival: nextRival(portfolio.late.rival, portfolio.level) },
+      branch: portfolio.branch ? advanceBranch(portfolio.branch, portfolio.seed, month) : null,
+      monthMod: calendarMod(month),
+      event: null,
+      weekMod: 0,
+      riskBoost: 0,
+      eventNet: 0,
+      eventsThisMonth: 0,
+      goals: goalsFor(portfolio.seed, month, clients.length, portfolio.level, cash),
+    },
+  }
+}
+
+// ---------------------------------------------------------------- level up
+export interface UpgradeStatus {
+  target: 2 | 3 | 4 | 5 | null // the office this one can grow into
+  spec: UpgradeSpec | null
+  clientsOk: boolean
+  cashOk: boolean
+  onTimeOk: boolean
+  reputationOk: boolean
+  ready: boolean
+}
+
+export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
+  const target = portfolio.level >= 5 ? null : ((portfolio.level + 1) as 2 | 3 | 4 | 5)
+  const spec = target ? UPGRADES[target] : null
+  const last = portfolio.history[portfolio.history.length - 1]
+  const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
+  const cashOk = spec !== null && cash >= spec.cash
+  const onTimeOk = last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late)
+  const reputationOk = spec !== null && portfolio.reputation >= spec.reputation
+  return { target, spec, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
+}
+
+
+// ---------------------------------------------------------------- bankruptcy
+export const BANKRUPTCY_MONTHS = 3 // month ends in a row with a negative balance
+export const BANKRUPTCY_FROM_MONTH = 7 // the first months are a learning phase
+
+/** How many of the latest month ends in a row closed with a negative balance. */
+export function debtMonths(history: readonly Pick<PortfolioReport, 'month' | 'endingCash'>[]): number {
+  let n = 0
+  for (let i = history.length - 1; i >= 0 && history[i].endingCash < 0 && history[i].month >= BANKRUPTCY_FROM_MONTH; i -= 1) n += 1
+  return n
+}
+
+export function isBankrupt(portfolio: Pick<Portfolio, 'history'>): boolean {
+  return debtMonths(portfolio.history) >= BANKRUPTCY_MONTHS
+}

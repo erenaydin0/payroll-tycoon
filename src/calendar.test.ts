@@ -92,15 +92,3 @@ describe('achievements', () => {
     expect(newlyEarned([], fake).map((a) => a.id)).not.toContain('clean3')
   })
 })
-
-describe('older saves', () => {
-  it('a save without calendar fields upgrades', () => {
-    const s = JSON.parse(JSON.stringify(start(2))) as { portfolio: Record<string, unknown> }
-    delete s.portfolio.monthMod
-    delete s.portfolio.decor
-    delete s.portfolio.achievements
-    const result = validateGameState(s)
-    expect(result.ok).toBe(true)
-    if (result.ok) expect(result.state.portfolio!.decor).toEqual([])
-  })
-})

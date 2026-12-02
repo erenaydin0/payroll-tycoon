@@ -79,7 +79,7 @@ Tekin Abi (çay, atmosfer) 2. seviyeden itibaren ofiste; çay planı ayrı küç
 
 ## 8. Teknik
 
-Saf `gameReducer` (UI'dan bağımsız), sürümlü yerel kayıt ve zincirleme göçler, sıkı kayıt doğrulaması, 192 birim testi ve çok politikalı denge simülasyonu (`src/balance.test.ts`: idle, careful, investor, grinder, managed). Piksel sanat varlıkları `tools/pixel/generate_assets.py` ile üretilir.
+Saf `gameReducer` (UI'dan bağımsız; kod `src/game/` ve `src/portfolio/` altında alan bazında dosyalara bölünmüş), sürümlü yerel kayıt (eski biçimler için göç yok), sıkı kayıt doğrulaması, 189 birim testi ve çok politikalı denge simülasyonu (`src/balance.test.ts`: idle, careful, investor, grinder, managed). Piksel sanat varlıkları `tools/pixel/generate_assets.py` ile üretilir.
 
 ## 9. Denge notları (simülasyon, 100–200 tohum)
 

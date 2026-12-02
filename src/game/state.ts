@@ -1,0 +1,247 @@
+/** Game state, actions, constants and the small state helpers. */
+import type { ModuleId } from '../dev'
+import { catalogEntry } from '../portfolio/catalog'
+import type { Portfolio } from '../portfolio/model'
+import type { DecorId, DeskId, GearItem, PerkId } from '../shop'
+
+/** Before the first contract is signed. Every later month runs in the portfolio loop (see PORTFOLIO_PHASES). */
+export const PHASES = ['offer'] as const
+
+export const PORTFOLIO_PHASES = ['week', 'monthReport'] as const
+
+export type Phase = (typeof PHASES)[number] | (typeof PORTFOLIO_PHASES)[number]
+
+export const CLIENT = {
+  id: 'client-mavi-firin',
+  name: 'Mavi Fırın',
+} as const
+
+export const INVOICE_AMOUNT = 150_000
+export const MONTHLY_RENT = 35_000
+export const FOUNDER_MONTHLY_EXPENSE = 45_000
+export const STARTING_CASH = 500_000
+
+export const PAYROLL_EMPLOYEE_NAME = 'Mavi Fırın Çalışanı'
+
+/** Catalog clients the player may pick as the very first client. */
+export const STARTER_IDS = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye'] as const
+export const starterClient = (catalogId: string) => ({ id: `client-${catalogId}`, name: catalogEntry(catalogId)?.name ?? CLIENT.name })
+export const starterCatalogId = (clientId: string) => clientId.replace(/^client-/, '')
+
+export const PAYROLL_WORKSHEET = {
+  basePay: 300_000,
+  bonus: 25_000,
+  deductions: 40_000,
+  net: 285_000,
+} as const
+
+export type FeedbackKind = 'info' | 'success' | 'warning' | 'error'
+
+export interface GameFeedback {
+  kind: FeedbackKind
+  code: string
+  message: string
+}
+
+export interface ClientInfo {
+  id: string
+  name: string
+}
+
+export interface Invoice {
+  id: string
+  amount: number
+  paid: boolean
+}
+
+export interface PayrollWorksheet {
+  basePay: number
+  bonus: number
+  deductions: number
+  net: number
+}
+
+export interface PayrollCase {
+  id: string
+  employeeName: string
+  worksheet: PayrollWorksheet
+  documentIssue: null
+  calculatedNet: null
+  approved: boolean
+}
+
+export interface MonthReport {
+  month: number
+  invoiceId: string
+  payrollId: string
+  income: number
+  rentExpense: number
+  founderExpense: number
+  expenses: number
+  net: number
+  startingCash: number
+  endingCash: number
+}
+
+export const FOUNDER_STYLES = ['m', 'f'] as const
+export type FounderStyle = (typeof FOUNDER_STYLES)[number]
+export const FOUNDER_SKINS = [1, 2, 3, 4] as const
+export type FounderSkin = (typeof FOUNDER_SKINS)[number]
+export const COMPANY_NAME_MAX = 24
+export const FOUNDER_NAME_MAX = 18
+export const DEFAULT_COMPANY_NAME = 'Bordro Ofisi'
+export const DEFAULT_FOUNDER_NAME = 'Kurucu'
+
+/** Player-chosen identity. Cosmetic only: it never affects money or phase rules. */
+export interface Profile {
+  companyName: string
+  founderName: string
+  style: FounderStyle
+  skin: FounderSkin
+  // Added with the character creator; older saves lack them (see lookOf).
+  hair?: number
+  outfit?: number
+  glasses?: boolean
+}
+
+export interface GameState {
+  profile?: Profile
+  portfolio?: Portfolio
+  month: number
+  phase: Phase
+  cash: number
+  monthStartingCash: number
+  client: ClientInfo
+  invoice: Invoice
+  payroll: PayrollCase
+  reports: MonthReport[]
+  feedback: GameFeedback | null
+}
+
+export type GameAction =
+  | {
+      type: 'SET_PROFILE'
+      companyName: string
+      founderName: string
+      style: FounderStyle
+      skin: FounderSkin
+      hair?: number
+      outfit?: number
+      glasses?: boolean
+    }
+  | { type: 'ACCEPT_OFFER'; offerId: string }
+  | { type: 'DROP_CLIENT'; clientId: string }
+  | { type: 'SET_PRIORITY'; clientId: string | null }
+  | { type: 'HIRE_EMPLOYEE'; candidateId: string }
+  | { type: 'FIRE_EMPLOYEE'; employeeId: string }
+  | { type: 'UPGRADE_OFFICE' }
+  | { type: 'BUY_PERK'; perkId: PerkId }
+  | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
+  | { type: 'BUY_DESK' }
+  | { type: 'TRAIN'; target: string } // 'founder' or an employee id
+  | { type: 'HAPPY_HOUR' }
+  | { type: 'BUY_DECOR'; decorId: DecorId }
+  | { type: 'WORK_WEEK' }
+  | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
+  | { type: 'ACCEPT_CLIENT' }
+  | { type: 'SET_STARTER'; catalogId: string }
+  | { type: 'HIRE_TEKIN' }
+  | { type: 'HIRE_DEV'; candidateId: string }
+  | { type: 'FIRE_DEV'; devId: string }
+  | { type: 'START_PROGRAM' }
+  | { type: 'START_MODULE'; moduleId: ModuleId }
+  | { type: 'BUY_LATE'; itemId: string }
+  | { type: 'OPEN_BRANCH'; cityId: string; candidateId: string }
+  | { type: 'SET_MANAGER'; candidateId: string }
+  | { type: 'FIX_BRANCH' }
+  | { type: 'SET_TEA'; level: number }
+  | { type: 'SET_OVERTIME'; level: number }
+  | { type: 'NEGOTIATE'; clientId: string; ask: number }
+  | { type: 'NEXT_MONTH' }
+
+export type GameStateValidation =
+  | { ok: true; state: GameState }
+  | { ok: false; reason: string }
+
+export function invoiceIdForMonth(month: number): string {
+  return `invoice-m${month}`
+}
+
+export function payrollIdForMonth(month: number): string {
+  return `payroll-m${month}`
+}
+
+export function safeAdd(left: number, right: number): number | null {
+  const result = left + right
+  return Number.isSafeInteger(result) ? result : null
+}
+
+export function safeSubtract(left: number, right: number): number | null {
+  const result = left - right
+  return Number.isSafeInteger(result) ? result : null
+}
+
+export function makeFeedback(
+  kind: FeedbackKind,
+  code: string,
+  message: string,
+): GameFeedback {
+  return { kind, code, message }
+}
+
+export function withFeedback(
+  state: GameState,
+  kind: FeedbackKind,
+  code: string,
+  message: string,
+): GameState {
+  return { ...state, feedback: makeFeedback(kind, code, message) }
+}
+
+export function rejected(
+  state: GameState,
+  code: string,
+  message: string,
+  kind: FeedbackKind = 'warning',
+): GameState {
+  return withFeedback(state, kind, code, message)
+}
+
+
+/** Trim, collapse whitespace, drop control characters and cap the length. */
+export function sanitizeName(value: unknown, max: number, fallback: string): string {
+  if (typeof value !== 'string') return fallback
+  // eslint-disable-next-line no-control-regex
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
+  const cut = Array.from(cleaned).slice(0, max).join('').trim()
+  return cut.length > 0 ? cut : fallback
+}
+
+export function createInitialState(): GameState {
+  return {
+    month: 1,
+    phase: 'offer',
+    cash: STARTING_CASH,
+    monthStartingCash: STARTING_CASH,
+    client: { ...CLIENT },
+    invoice: {
+      id: invoiceIdForMonth(1),
+      amount: INVOICE_AMOUNT,
+      paid: false,
+    },
+    payroll: {
+      id: payrollIdForMonth(1),
+      employeeName: PAYROLL_EMPLOYEE_NAME,
+      worksheet: { ...PAYROLL_WORKSHEET },
+      documentIssue: null,
+      calculatedNet: null,
+      approved: false,
+    },
+    reports: [],
+    feedback: makeFeedback(
+      'info',
+      'OFFER_READY',
+      'Mavi Fırın teklifini incele ve sözleşmeyi kabul et.',
+    ),
+  }
+}

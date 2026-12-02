@@ -338,3 +338,8 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Erişilebilirlik:** pencereler açılınca odak içeri girer, Escape kapatır (olay ve iflas hariç), kapanınca odak geri döner (`useDialogFocus`); ay takvimi artık düğme içinde liste değil; bildirim ayrı canlı bölgede; dokunma alanları 44px.
 - **Temizlik:** ~100 satır ölü CSS, üç kez tanımlı `.toast`, iki ekranda kopya `SubHead`, `useTinted`'in varsayılan renk parlaması, kullanılmayan `CALCULATION_OPTIONS`.
 - Testler: 199 geçiyor, build temiz. Telefonda görsel doğrulama yapılmadı.
+
+## P28 — Eski kayıt taşıma kodu silindi, büyük dosyalar bölündü
+- Kimse eski kayıt kullanmadığı için tüm göç kodu kaldırıldı: 15 `lacksX/upgradeX` çifti, `upgradeLegacyPortfolio`, `migrateLegacy`, `migrateGuidedMonth`, eski öğretici adımları (`documents`…`report`) ve doğrulamaları, `traitForName`. `Phase` artık `'offer' | 'week' | 'monthReport'`. Bugünkü biçimdeki kayıtlar aynen yüklenir; daha eski biçimdeki bir kayıt (veya yedek) artık reddedilir.
+- `game.ts` ve `portfolio.ts` artık yalnızca dışa aktaran ince dosyalar; kod `src/game/` (state, reducer, alan bazında eylem dosyaları: client/team/shop/dev/week, validate, money) ve `src/portfolio/` (model, catalog, capacity, week, month, validate, random) altında. Ortak tip korumaları `src/guards.ts`. En büyük kaynak dosya artık ~490 satır; döngüsel içe aktarma yok.
+- Testler: 189 (göç testleri silindi), build temiz.

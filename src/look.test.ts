@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CORRECT_DOCUMENT_ISSUE_ID, createInitialState, gameReducer, validateGameState } from './game'
+import { createInitialState, gameReducer, validateGameState } from './game'
 import { HAIR_COLORS, OUTFIT_COLORS, employeeLook, lookOf, randomLook } from './look'
 import { averageLoyalty, createPortfolio, startMonth } from './portfolio'
 import { offerCountFor } from './shop'
-
-void CORRECT_DOCUMENT_ISSUE_ID
 
 describe('looks', () => {
   it('older profiles get sensible defaults', () => {

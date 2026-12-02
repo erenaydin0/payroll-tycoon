@@ -2,6 +2,7 @@
  * Payroll Tycoon - data for random event cards and monthly goals.
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
+import { isInt, isPlainObject } from './guards'
 
 export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern'] as const
 export type EventId = (typeof EVENT_IDS)[number]
@@ -45,17 +46,9 @@ export const GOAL_REWARD: Record<GoalId, number> = {
 export const GOAL_CASH_STEP = 300_000
 export const GOALS_PER_MONTH = 3
 
-function isObj(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isInt(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value)
-}
-
 export function isPendingEvent(value: unknown): value is PendingEvent {
   return (
-    isObj(value) &&
+    isPlainObject(value) &&
     Object.keys(value).length === 4 &&
     typeof value.id === 'string' &&
     (EVENT_IDS as readonly string[]).includes(value.id) &&
@@ -69,7 +62,7 @@ export function isPendingEvent(value: unknown): value is PendingEvent {
 
 export function isPortfolioGoal(value: unknown): value is PortfolioGoal {
   return (
-    isObj(value) &&
+    isPlainObject(value) &&
     Object.keys(value).length === 2 &&
     typeof value.id === 'string' &&
     (GOAL_IDS as readonly string[]).includes(value.id) &&
@@ -79,6 +72,6 @@ export function isPortfolioGoal(value: unknown): value is PortfolioGoal {
 }
 
 export function isGoalResult(value: unknown): value is GoalResult {
-  return isObj(value) && Object.keys(value).length === 3 && typeof value.met === 'boolean' &&
+  return isPlainObject(value) && Object.keys(value).length === 3 && typeof value.met === 'boolean' &&
     isPortfolioGoal({ id: value.id, target: value.target })
 }

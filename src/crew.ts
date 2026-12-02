@@ -26,13 +26,6 @@ export function isTraitId(value: unknown): value is TraitId {
   return typeof value === 'string' && (TRAIT_IDS as readonly string[]).includes(value)
 }
 
-/** A stable trait for a name (used for saves that predate traits). */
-export function traitForName(name: string): TraitId {
-  let hash = 0
-  for (const char of name) hash = (hash * 37 + (char.codePointAt(0) ?? 0)) % 99_991
-  return TRAIT_IDS[hash % TRAIT_IDS.length]
-}
-
 export const MORALE_START = 60
 export const MORALE_MAX = 100
 

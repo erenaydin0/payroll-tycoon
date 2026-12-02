@@ -14,7 +14,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
   const fixed = rent + living + salaries
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
-  const closed = state.phase === 'monthReport' || state.phase === 'report'
+  const closed = state.phase === 'monthReport'
   const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
 
   const history = pf

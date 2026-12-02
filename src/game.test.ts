@@ -81,37 +81,6 @@ describe('starting the company', () => {
   })
 })
 
-describe('saves from the old guided month', () => {
-  const guided = (phase: string, cash: number) => {
-    const s = cloneState(createInitialState()) as unknown as Record<string, unknown> & { invoice: { paid: boolean }; payroll: Record<string, unknown> }
-    s.phase = phase
-    s.cash = cash
-    if (phase === 'collection') s.invoice.paid = false
-    return s
-  }
-
-  it('become a real portfolio at month 2 instead of being rejected', () => {
-    for (const phase of ['documents', 'calculation', 'approval', 'collection']) {
-      const result = validateGameState(guided(phase, STARTING_CASH))
-      expect(result.ok).toBe(true)
-      if (result.ok) {
-        expect(result.state.phase).toBe('week')
-        expect(result.state.month).toBe(2)
-        expect(result.state.portfolio!.clients).toHaveLength(1)
-      }
-    }
-  })
-
-  it('keeps the chosen starter client', () => {
-    const base = guided('documents', STARTING_CASH) as Record<string, unknown>
-    base.client = { id: 'client-yesil-oto', name: 'Yeşil Oto Yıkama' }
-    ;(base.payroll as Record<string, unknown>).employeeName = 'Yeşil Oto Yıkama Çalışanı'
-    const result = validateGameState(base)
-    expect(result.ok).toBe(true)
-    if (result.ok) expect(result.state.portfolio!.clients[0].id).toBe('yesil-oto')
-  })
-})
-
 describe('founder profile', () => {
   const setup = (over: Partial<Extract<GameAction, { type: 'SET_PROFILE' }>> = {}) =>
     gameReducer(createInitialState(), {
@@ -150,7 +119,7 @@ describe('founder profile', () => {
     expect(validateGameState(broken).ok).toBe(false)
   })
 
-  it('still accepts old saves that have no profile', () => {
+  it('accepts a state that has no profile yet', () => {
     expect(validateGameState(createInitialState()).ok).toBe(true)
   })
 })

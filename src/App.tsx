@@ -166,9 +166,7 @@ export default function App() {
 
   const onboarding = !state.profile
   const phaseText: Record<GameState['phase'], string> = {
-    offer: 'Sözleşme', documents: 'Evrak kontrolü', calculation: 'Hesap fişi',
-    approval: 'Son kontrol', collection: 'Tahsilat', report: 'Ay raporu',
-    week: 'Hafta', monthReport: 'Ay raporu',
+    offer: 'Sözleşme', week: 'Hafta', monthReport: 'Ay raporu',
   }
 
   function startFreshGame() {

@@ -1,0 +1,83 @@
+/** Playing the week: answering event cards and working a week or closing the month. */
+import { ACHIEVEMENT_REPUTATION, newlyEarned } from '../achievements'
+import { resolveEvent, rollEvent } from '../eventRules'
+import { nameOf, tl } from './shared'
+import { rejected, withFeedback, type FeedbackKind, type GameAction, type GameState } from './state'
+import { MAX_HISTORY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
+import { closeMonth } from '../portfolio/month'
+import { applyWeek } from '../portfolio/week'
+import { clampReputation } from '../shop'
+
+export type WeekAction = Extract<GameAction, { type: 'RESOLVE_EVENT' | 'WORK_WEEK' }>
+
+export function weekActions(state: GameState, pf: Portfolio, action: WeekAction): GameState {
+  switch (action.type) {
+    case 'RESOLVE_EVENT': {
+      const outcome = resolveEvent(pf, action.choice, state.month)
+      if (!outcome) return rejected(state, 'NO_EVENT', 'Yanıtlanacak bir olay kartı yok.')
+      // Event money, like client payments, is booked at month end (it is tracked in portfolio.eventNet).
+      if (!Number.isSafeInteger(outcome.portfolio.eventNet)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
+      return withFeedback({ ...state, portfolio: outcome.portfolio }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
+    }
+
+    case 'WORK_WEEK': {
+      if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
+      const result = applyWeek(pf)
+      const gained = result.portfolio.collected - pf.collected
+      if (!Number.isSafeInteger(result.portfolio.collected)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; hafta işlenemedi.')
+      // Payments are booked at month end, so a week's toast stays short: what was delivered and what is still open.
+      const delivered = result.collectedNow.length
+      const late = result.newlyLate.length
+      const summary = `${pf.week}. hafta bitti` + (delivered ? ` · ${delivered} teslim (${tl(gained)} ay sonunda)` : '') + (late ? ` · ${late} gecikti` : '')
+      const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
+      if (pf.week < WEEKS_PER_MONTH) {
+        const nextWeek = pf.week + 1
+        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0 }
+        const event = rollEvent(advanced, state.month, nextWeek)
+        return withFeedback(
+          { ...state, portfolio: { ...advanced, event } },
+          kind,
+          'WEEK_DONE',
+          event ? `${summary} · olay kartı var` : summary,
+        )
+      }
+      const workedPortfolio = result.portfolio
+      const closed = closeMonth(workedPortfolio, state.month, state.monthStartingCash)
+      if (!Number.isSafeInteger(closed.report.endingCash)) {
+        return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
+      }
+      const departed = closed.report.departed
+      const history = [...workedPortfolio.history, closed.report].slice(-MAX_HISTORY)
+      const won = newlyEarned(pf.achievements, {
+        portfolio: { ...workedPortfolio, clients: closed.survivors },
+        report: closed.report,
+        history,
+        cash: closed.report.endingCash,
+        reputation: closed.reputation,
+      })
+      const wonText = won.length > 0 ? ` Başarım: ${won.map((item) => item.title).join(', ')}.` : ''
+      return withFeedback(
+        {
+          ...state,
+          phase: 'monthReport',
+          cash: closed.report.endingCash,
+          portfolio: {
+            ...result.portfolio,
+            clients: closed.survivors,
+            reputation: clampReputation(closed.reputation + ACHIEVEMENT_REPUTATION * won.length),
+            employees: closed.employees,
+            achievements: [...pf.achievements, ...won.map((item) => item.id)],
+            priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
+            collected: closed.report.income,
+            history,
+          },
+        },
+        departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
+        'MONTH_CLOSED',
+        (departed.length > 0
+          ? `Ay kapandı · ${departed.map(nameOf).join(', ')} ayrıldı`
+          : `Ay kapandı · net ${closed.report.net < 0 ? '−' : '+'}${tl(Math.abs(closed.report.net))}`) + wonText,
+      )
+    }
+  }
+}

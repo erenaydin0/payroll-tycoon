@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { OVERTIME_PLANS } from './crew'
-import { newClient, catalogEntry, capacityOf, createPortfolio, errorRisk, lacksOvertimeField, startMonth, upgradeOvertimeField } from './portfolio'
+import { newClient, catalogEntry, capacityOf, createPortfolio, errorRisk, startMonth } from './portfolio'
 
 function start(): GameState {
   return gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -62,12 +62,5 @@ describe('monthly overtime', () => {
       return next
     }
     expect(finish(hard).portfolio!.employees[0].morale).toBeLessThan(finish(calm).portfolio!.employees[0].morale)
-  })
-
-  it('old saves without the field gain it', () => {
-    const pf = createPortfolio(7, 2, 0) as unknown as Record<string, unknown>
-    delete pf.overtime
-    expect(lacksOvertimeField(pf)).toBe(true)
-    expect(upgradeOvertimeField(pf).overtime).toBe(0)
   })
 })

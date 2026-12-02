@@ -93,15 +93,11 @@ describe('level 5: software office', () => {
     expect(teamPoints(strong)).toBeGreaterThan(teamPoints(dev))
   })
 
-  it('validates saves and migrates portfolios without the field', () => {
+  it('validates saves', () => {
     const s = hq()
     const c = devCandidatesFor(s.portfolio!.seed, s.month, [])[0]
     const withDev = run(s, { type: 'HIRE_DEV', candidateId: c.id })
     expect(validateGameState(JSON.parse(JSON.stringify(withDev))).ok).toBe(true)
-    const old = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> }
-    delete old.portfolio.dev
-    const migrated = validateGameState(old)
-    expect(migrated.ok).toBe(true)
     expect(isValidDevOffice({ ...NO_DEV, team: new Array(DEV_MAX + 1).fill({ id: 'x', name: 'x', level: 1, tenure: 0 }) }, 5)).toBe(false)
     expect(isValidDevOffice({ ...NO_DEV, team: [{ id: 'x', name: 'x', level: 1, tenure: 0 }] }, 4)).toBe(false)
   })
@@ -125,13 +121,5 @@ describe('level 5: software office', () => {
     expect(moduleTotals({ modules: ['mobile', 'portal'] }).licence).toBe(MODULES.mobile.licence)
     expect(devLicence({ ...NO_DEV, points: PROGRAM_POINTS, modules: ['mobile'] })).toBeGreaterThan(devLicence({ ...NO_DEV, points: PROGRAM_POINTS }))
     expect(validateGameState(JSON.parse(JSON.stringify({ ...s, portfolio: withModule }))).ok).toBe(true)
-  })
-
-  it('old saves without modules are upgraded', () => {
-    const s = hq()
-    const old = JSON.parse(JSON.stringify(s)) as { portfolio: { dev: Record<string, unknown> } }
-    delete old.portfolio.dev.modules
-    delete old.portfolio.dev.module
-    expect(validateGameState(old).ok).toBe(true)
   })
 })

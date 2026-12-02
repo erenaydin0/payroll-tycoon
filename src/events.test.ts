@@ -297,18 +297,6 @@ describe('events in the game loop', () => {
       state = run(state, { type: 'NEXT_MONTH' })
     }
   })
-
-  it('upgrades a save from before event cards', () => {
-    const state = portfolioStart()
-    const old = JSON.parse(JSON.stringify(state)) as Record<string, any>
-    for (const key of ['event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals']) delete old.portfolio[key]
-    const result = validateGameState(old)
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.state.portfolio!.goals).toHaveLength(3)
-      expect(result.state.portfolio!.event).toBeNull()
-    }
-  })
 })
 
 describe('stale event targets', () => {
