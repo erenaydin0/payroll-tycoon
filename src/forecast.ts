@@ -1,0 +1,14 @@
+import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game'
+import { FOUNDER_LIVING, RENT, clientFee, indexed, salaryTotal } from './portfolio'
+
+/** This month's expected result as the finance screen estimates it: fees + event money − fixed costs − one-off spending. */
+export function forecast(state: GameState) {
+  const pf = state.portfolio
+  const expected = pf ? pf.clients.reduce((sum, client) => sum + clientFee(client), 0) : 0
+  const rent = pf ? indexed(RENT[pf.level], state.month) : MONTHLY_RENT
+  const living = pf ? indexed(FOUNDER_LIVING, state.month) : FOUNDER_MONTHLY_EXPENSE
+  const salaries = pf ? salaryTotal(pf) : 0
+  const fixed = rent + living + salaries
+  const net = pf ? expected + pf.eventNet - fixed - pf.oneOff : 0
+  return { expected, rent, living, salaries, fixed, net }
+}

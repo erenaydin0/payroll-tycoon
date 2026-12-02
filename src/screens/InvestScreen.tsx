@@ -4,6 +4,7 @@ import { tl } from '../format'
 import LateSection, { Impact } from './LateSection'
 import './invest.css'
 import HelpButton from '../HelpButton'
+import EmptyState from '../EmptyState'
 import {
   ARCHETYPES,
   FOUNDER_CAPACITY,
@@ -51,7 +52,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
     return (
       <div className="screen">
         <header className="screen-head"><h2>Yatırım</h2></header>
-        <p className="empty-note">İlk ayı tamamlayınca ofisine yatırım yapabilir, ekibini geliştirebilirsin.</p>
+        <EmptyState quip="Kesede para yokken yatırım mı? Önce bir ay çıkar.">İlk ayı tamamlayınca ofisine yatırım yapabilir, ekibini geliştirebilirsin.</EmptyState>
       </div>
     )
   }
@@ -94,7 +95,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
           onTrain={() => dispatch({ type: 'TRAIN', target: 'founder' })}
         />
         {pf.employees.map((employee) => <EmployeeTrain key={employee.id} pf={pf} employee={employee} cash={state.cash} open={open} dispatch={dispatch} />)}
-        {pf.employees.length === 0 && <p className="empty-note">Çalışanlar da kurs alabilir. İşe alım 2. seviye ofiste açılır.</p>}
+        {pf.employees.length === 0 && <EmptyState quip="Kursa gidecek kimse yok, bir tek çay içen var.">Çalışanlar da kurs alabilir. İşe alım 2. seviye ofiste açılır.</EmptyState>}
       </div>
 
       </>}

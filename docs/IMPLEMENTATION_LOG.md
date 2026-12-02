@@ -358,3 +358,11 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Ekip: üstte ortalama moral, aylık maaş ve moral düşük kişi sayısı (dokununca o kişiye kayar).
 - Yatırım: Ekip / Ofis / Etkinlik sekmeleri; kapasite veya hatayı değiştiren her alımda "Doluluk %a → %b · Hata riski %a → %b" önizlemesi.
 - Yeni stil dosyaları: `screens/finance.css`, `lists.css`, `invest.css`. Testler 194, build temiz.
+
+## P31 — Ekran görüntüsü aracı ve tasarım iyileştirmeleri
+- **`npm run screens`** (`tools/screens/capture.mjs`): Vite'ı açar, gerçek kurallarla 5 oyun durumu üretir (`tools/screens/scenario.ts`: 3. ay, 20. ay ay başı / ay ortası / ay raporu, 90. ay) ve her sekmeyi, teklif sayfasını, ay planını, ay kapanışını, profil ve başarımları 360/390/430px genişlikte `screenshots/` klasörüne kaydeder (git dışı). Kırpılmamış yatay taşmaları ve sayfa hatalarını listeler. Playwright'ın kendi Chromium'u inmezse yüklü Chrome'u kullanır (ayrı boş profil).
+- Ortak renk/köşe değişkenleri (`--surface`, `--line`, `--ok`, `--warn`, `--bad`…); Pixelify Sans yalnızca sayfa ve pencere başlıklarında. Rakamlar normal yazı tipinde, hizalı.
+- Üst çubuk: ilerleme çizgisi yerine ay adı ve "bu ay ±X TL" tahmini net (Finans'taki tahminle aynı, `src/forecast.ts`); kasa eksiye düşünce çubuk kırmızılaşır. Kasa yeni değere sayarak gider, kuruşsuz gösterilir. Düğmelerde basılma efekti.
+- Ay kapanışı: tam ekran "{Ay} kapandı": büyük net, 1–3 yıldız, hedefler (tutan hedefte piksel kutlama), müşteri tahsilatları sırayla, "Ayrıntılar" içinde eski rapor. Sahnede teslimde ✓, gecikmede ! balonu.
+- Müşterilere sektör ikonu (15 piksel ikon, `SectorIcon`); teklif kartı kartvizit görünümünde. Boş ekranlarda Tekin Abi ve kısa espri (`EmptyState`).
+- Testler 194, build temiz; tüm ekranlar 3 genişlikte görüntülenip kontrol edildi.

@@ -1,6 +1,8 @@
 import { formatMoney, type GameAction, type GameState } from './game'
 import { signedTl, tl } from './format'
 import './screens/finance.css'
+import './monthClose.css'
+import { useEffect, useState } from 'react'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
@@ -210,6 +212,111 @@ function YearEnd({ report, history }: { report: { month: number }; history: Para
         {y.best && `En iyi ay ${monthName(y.best.month)} (${formatMoney(y.best.net)}). `}{y.worst && y.worst.month !== y.best?.month ? `En zayıf ay ${monthName(y.worst.month)}. ` : ''}
         {y.cleanMonths}/{y.months} ay gecikmesiz, {y.errorLines} hatalı teslim. Not: {grade}.
       </small>
+    </div>
+  )
+}
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Counts a number toward its target (instant under reduced motion). */
+function useCountUp(target: number, ms = 450): number {
+  const [value, setValue] = useState(() => (reducedMotion() ? target : 0))
+  useEffect(() => {
+    if (reducedMotion()) { setValue(target); return }
+    let raf = 0
+    let from = 0
+    let start = 0
+    setValue((current) => { from = current; return current })
+    const step = (now: number) => {
+      if (!start) start = now
+      const t = Math.min(1, (now - start) / ms)
+      setValue(Math.round(from + (target - from) * t))
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return value
+}
+
+const BURST = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i / 14) * Math.PI * 2
+  const far = 50 + (i % 3) * 22
+  return { x: Math.round(Math.cos(angle) * far), y: Math.round(Math.sin(angle) * far - 10), d: `${(i % 4) * 60}ms`, c: ['#d9a521', '#2f6b46', '#9d4139', '#3c7e8f'][i % 4] }
+})
+
+/** Month grade: 1 star base, +1 when nobody was late, +1 when there were no error penalties. */
+export function monthStars(lines: readonly { late: boolean; penalty: number }[]): 1 | 2 | 3 {
+  return (1 + (lines.some((l) => l.late) ? 0 : 1) + (lines.some((l) => l.penalty > 0) ? 0 : 1)) as 1 | 2 | 3
+}
+
+/** Full-screen "month closed" celebration body: payments one by one, a running total, stars, goals, collapsible details. */
+export function MonthClose({ state, onNext, onClose }: { state: GameState; onNext: () => void; onClose: () => void }) {
+  const pf = state.portfolio!
+  const report = pf.history[pf.history.length - 1]
+  const lines = report?.lines ?? []
+  const [shown, setShown] = useState(() => (reducedMotion() ? lines.length : 0))
+  useEffect(() => {
+    if (shown >= lines.length) return
+    const timer = window.setTimeout(() => setShown((n) => n + 1), 150)
+    return () => window.clearTimeout(timer)
+  }, [shown, lines.length])
+  const done = shown >= lines.length
+  const running = lines.slice(0, shown).reduce((sum, l) => sum + l.paid, 0)
+  const shownValue = useCountUp(done ? (report?.net ?? 0) : running)
+  if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
+  const stars = monthStars(lines)
+  const label = stars === 3 ? 'Kusursuz ay' : stars === 2 ? 'İyi ay' : 'Zor ay'
+  const met = report.goals.filter((g) => g.met)
+  const name = (id: string) => catalogEntry(id)?.name ?? id
+  return (
+    <div className="mc">
+      <div className="mc-hero">
+        <span className={`mc-net${done ? (report.net < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
+        <span className="mc-sub">{done ? 'Ay sonu net sonuç' : 'Tahsilat'} · kasa {tl(report.endingCash)}</span>
+      </div>
+      {done && (
+        <>
+          <div className={`mc-stars is-in`} role="img" aria-label={`${stars} yıldız: ${label}`}>
+            {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? '' : 'off'} aria-hidden="true">{n <= stars ? '★' : '☆'}</span>)}
+          </div>
+          <div className="mc-grade">{label}</div>
+          {report.goals.length > 0 && (
+            <div className="mc-goals">
+              {met.length > 0 && <div className="mc-burst" aria-hidden="true">{BURST.map((b, i) => <i key={i} style={{ '--x': `${b.x}px`, '--y': `${b.y}px`, '--d': b.d, '--c': b.c } as React.CSSProperties} />)}</div>}
+              <h3 className="section-label">HEDEFLER · {met.length}/{report.goals.length}</h3>
+              <ul className="goal-list">
+                {report.goals.map((goal) => (
+                  <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
+                    <span className="goal-mark" aria-hidden="true">{goal.met ? '✓' : '✗'}</span>
+                    <span className="goal-text">{goalText(goal)}</span>
+                    <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+      <h3 className="section-label">TAHSİLAT</h3>
+      <ul className="mc-rows" aria-label="Müşteri ödemeleri">
+        {lines.slice(0, shown).map((line) => (
+          <li key={line.clientId} className="mc-row">
+            <span>{name(line.clientId)}</span>
+            {line.late && <em className="mc-tag is-late">gecikti</em>}
+            {line.penalty > 0 && <em className="mc-tag">hata</em>}
+            <b>+ {tl(line.paid)}</b>
+          </li>
+        ))}
+      </ul>
+      <details className="mc-details">
+        <summary>Ayrıntılar</summary>
+        <MonthReport state={state} />
+      </details>
+      <div className="mc-actions">
+        <button type="button" className="primary-button" onClick={onNext}>Sonraki aya geç</button>
+        <button type="button" className="link-button" onClick={onClose}>Kapat</button>
+      </div>
     </div>
   )
 }

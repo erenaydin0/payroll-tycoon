@@ -5,8 +5,8 @@ import CoachModal from './Tips'
 import { coachTips } from './coach'
 import { ClientsPlusIcon, MedalIcon } from './icons'
 import ReputationCard from './ReputationCard'
-import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
-import { calendarNote } from './calendar'
+import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
+import { calendarNote, monthName } from './calendar'
 import { tl } from './format'
 import { INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
 import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
@@ -78,6 +78,32 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   }, [employees])
   useEffect(() => () => { timers.current.forEach((id) => window.clearTimeout(id)) }, [])
 
+  // Week result pings over the desks: a tick for each client delivered this week, a "!" for each that went late.
+  const [pings, setPings] = useState<{ id: string; kind: 'ok' | 'late'; x: number; y: number }[]>([])
+  const lastClients = useRef<Record<string, { settled: boolean; late: boolean }> | null>(null)
+  const clients = pf?.clients
+  useEffect(() => {
+    const seen: Record<string, { settled: boolean; late: boolean }> = {}
+    const fresh: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] = []
+    const before = lastClients.current
+    for (const c of clients ?? []) {
+      seen[c.id] = { settled: c.settled, late: c.late }
+      const prev = before?.[c.id]
+      if (!prev) continue
+      const kind = !prev.late && c.late ? 'late' : !prev.settled && c.settled ? 'ok' : null
+      if (kind) fresh.push({ id: `${c.id}-${Date.now()}`, kind, x: 22 + Math.random() * 56, y: 30 + Math.random() * 30 })
+    }
+    lastClients.current = seen
+    if (fresh.length === 0) return
+    const shown = fresh.slice(0, 6)
+    setPings((current) => [...current, ...shown])
+    const timer = window.setTimeout(() => {
+      timers.current = timers.current.filter((id) => id !== timer)
+      setPings((current) => current.filter((p) => !shown.some((s) => s.id === p.id)))
+    }, 3600)
+    timers.current.push(timer)
+  }, [clients])
+
   const views: ('payroll' | 'dev' | 'branch')[] = pf?.branch ? ['payroll', 'dev', 'branch'] : ['payroll', 'dev']
   const summary = pf ? loadSummary(state) : null
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
@@ -103,6 +129,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           desks={pf?.desks ?? 0}
           gear={pf?.gear}
           moods={moods}
+          pings={pings}
           decor={pf?.decor ?? []}
           tekin={pf?.tekin ?? false}
           companyName={state.profile?.companyName}
@@ -172,9 +199,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         </Sheet>
       )}
       {sheet === 'report' && pf && state.phase === 'monthReport' && (
-        <Sheet title="Ay raporu" onClose={() => setSheet(null)}>
-          <MonthReport state={state} />
-          <button type="button" className="primary-button sheet-primary" onClick={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }}>Sonraki aya geç</button>
+        <Sheet full title={`${monthName(state.month)} kapandı`} onClose={() => setSheet(null)}>
+          <MonthClose state={state} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} onClose={() => setSheet(null)} />
         </Sheet>
       )}
 

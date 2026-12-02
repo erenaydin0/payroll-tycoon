@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useDialogFocus } from './useDialogFocus'
+import { forecast } from './forecast'
 import EventModal from './EventModal'
 import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
@@ -53,6 +54,27 @@ type AppAction = Parameters<typeof gameReducer>[1] | { type: 'LOAD_STATE'; state
 // Loading a saved/imported state replaces the whole game state in place, so no page reload is needed.
 function appReducer(state: GameState, action: AppAction): GameState {
   return action.type === 'LOAD_STATE' ? action.state : gameReducer(state, action)
+}
+
+function CashAmount({ cash }: { cash: number }) {
+  const [shown, setShown] = useState(cash)
+  const from = useRef(cash)
+  useEffect(() => {
+    const start = from.current
+    if (start === cash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = cash; setShown(cash); return }
+    const t0 = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / 600)
+      const v = p >= 1 ? cash : Math.round(start + (cash - start) * (1 - (1 - p) ** 3))
+      from.current = v
+      setShown(v)
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [cash])
+  return <strong aria-label={`Kasa ${tl(cash)}`}>{tl(Math.round(shown / 100) * 100)}</strong>
 }
 
 function progressFor(state: GameState): number {
@@ -270,11 +292,10 @@ export default function App() {
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
-  // Payments and event money are booked when the month closes.
-  const pending = pf && state.phase === 'week' ? pf.collected + pf.eventNet : 0
+  // The month's expected net (same estimate as the finance screen); booked when the month closes.
+  const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
-  const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? monthName(state.month) : `${state.month}. ay · ${phaseText[state.phase]}`
   const restoreOptions: RestoreOption[] = restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
@@ -282,12 +303,12 @@ export default function App() {
 
   return (
     <div className="game-frame">
-      <header className="topbar">
+      <header className={`topbar${state.cash < 0 ? ' is-negative' : ''}`}>
         <h1 className="visually-hidden">Payroll Tycoon</h1>
-        <div className="stat"><small>KASA{pending !== 0 && <em className="pending"> · {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))} ay sonu</em>}</small><strong>{tl(state.cash)}</strong></div>
-        <div className="stat progress-box">
+        <div className="stat"><small>KASA{state.cash < 0 && ' · EKSİ'}</small><CashAmount cash={state.cash} /></div>
+        <div className="stat stat-month">
           <small>{topLabel}</small>
-          <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${progress * 100}%` }} /></div>
+          {pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`} aria-label={`Bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}`}>bu ay {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))}</small>}
         </div>
         {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => goTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>

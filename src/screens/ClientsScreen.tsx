@@ -24,6 +24,8 @@ import {
   type Portfolio,
 } from '../portfolio'
 import HelpButton from '../HelpButton'
+import SectorIcon from '../SectorIcon'
+import EmptyState from '../EmptyState'
 import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean }
@@ -40,7 +42,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
         <div className="client-card">
           <div className="client-top"><div><strong>{state.client.name}</strong><small>İlk müşterin · aylık {tl(state.invoice.amount)}</small></div></div>
         </div>
-        <p className="empty-note">İlk ayı tamamlayınca portföy açılır: birden fazla müşteri, ödeme günleri ve ekip kurma burada olacak.</p>
+        <EmptyState quip="Daha tek müşteri var, çay demlemeye değmez.">İlk ayı tamamlayınca portföy açılır: birden fazla müşteri, ödeme günleri ve ekip kurma burada olacak.</EmptyState>
       </div>
     )
   }
@@ -100,7 +102,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
           ))}
         </div>
       )}
-      {pf.clients.length === 0 && <p className="empty-note">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</p>}
+      {pf.clients.length === 0 && <EmptyState quip="Ofis bu kadar sessiz olmamalı. Bir teklif kabul et, çaylar benden.">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</EmptyState>}
     {groups.map((group) => (
       <section key={group.week} className={`week-group${group.tight ? ' is-tight' : ''}`} aria-label={`${group.week}. hafta teslimleri`}>
         <h3 className="week-group-head"><span>{group.week}. hafta · {group.clients.length} teslim</span>{group.tight && <b>sıkışık</b>}</h3>
@@ -113,7 +115,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
           return (
             <div key={client.id} className={`client-card${isPriority ? ' is-priority' : ''}`}>
               <div className="client-top">
-                <div><strong>{entry.name}</strong><small>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''} · ödeme günü {entry.deadline}. hafta</small><span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span></div>
+                <div className="card-ident"><SectorIcon sector={entry.sector} /><div><strong>{entry.name}</strong><small>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''} · ödeme günü {entry.deadline}. hafta</small><span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span></div></div>
                 {client.settled ? <span className="tag tag-ok">Teslim edildi</span> : client.late ? <span className="tag tag-warn">Gecikti</span> : client.lateStreak > 0 ? <span className="tag tag-warn">Geçen ay gecikti</span> : null}
               </div>
               <div className="bar bar-small" role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done}><span style={{ width: `${(done / workload) * 100}%` }} /></div>
@@ -147,7 +149,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
       <p className="screen-note">{state.month === 3 ? 'Bu ay iki teklifi karşılaştır: aylık ücret, bordro yükü, ödeme günü ve öncelik verilirse gecikecek dosyalar.' : 'Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.'}</p>
-      {pf.offerIds.length === 0 && <p className="empty-note">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</p>}
+      {pf.offerIds.length === 0 && <EmptyState quip="Telefon çalmıyor, kapı açılmıyor.">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</EmptyState>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
@@ -157,8 +159,9 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
           const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] }, id)[0] : undefined
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
-            <div key={id} className="offer-card">
-              <div className="client-top"><div><strong>{entry.name}</strong><small>{entry.sector} · {entry.payrolls} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small></div></div>
+            <div key={id} className="offer-card kartvizit">
+              <div className="card-ident"><SectorIcon sector={entry.sector} size={44} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
+              <ul className="kv-info"><li>{tl(feeFor(entry, entry.payrolls))}/ay</li><li>{entry.payrolls} bordro</li><li>ödeme {entry.deadline}. hafta</li></ul>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
                 {preview && <small className="offer-forecast">Bu teklife öncelik verirsen: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}

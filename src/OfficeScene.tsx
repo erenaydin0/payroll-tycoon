@@ -1,4 +1,5 @@
 import './OfficeScene.css'
+import './monthClose.css'
 import { Fragment } from 'react'
 
 import { TintedLayer, type Tint } from './recolor'
@@ -31,6 +32,7 @@ type OfficeSceneProps = {
   decor?: string[] // bought decorations (levels 2 and 3)
   tekin?: boolean // Tekin Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
+  pings?: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] // week-result bubbles, x/y in % of the scene
   onPersonActivate?: (id: string) => void
   deliveryCue?: { label: string; atRisk: boolean; onActivate: () => void }
   caption?: boolean
@@ -108,6 +110,7 @@ export default function OfficeScene({
   decor = [],
   tekin = false,
   moods = {},
+  pings = [],
   onPersonActivate,
   deliveryCue,
   caption = true,
@@ -211,6 +214,7 @@ export default function OfficeScene({
             )
           })()}
         </div>
+        {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {companyName && <span className="office-scene__plate">{companyName}</span>}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}

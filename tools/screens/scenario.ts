@@ -1,0 +1,50 @@
+/**
+ * Builds realistic saves for the screenshot tool. Loaded in the browser through the Vite dev server
+ * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
+ */
+import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
+import { MAX_CLIENTS, SEATS, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
+import { PEOPLE_PER_DESK, deskCost } from '../../src/shop'
+
+const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+
+function policy(s: GameState): GameAction[] {
+  const pf = s.portfolio!
+  const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }]
+  if (pf.level >= 2 && pf.employees.length < SEATS[pf.level]) {
+    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
+    if (best) {
+      if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks && pf.desks < SEATS[pf.level] && s.cash > deskCost(pf.desks) + 1_000_000) out.push({ type: 'BUY_DESK' })
+      out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id })
+    }
+  }
+  if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
+  let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
+  let count = pf.clients.length
+  const cap = capacityOf(pf)
+  for (const id of pf.offerIds) {
+    const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
+    if (load + w <= cap * 0.95 && count < MAX_CLIENTS[pf.level]) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w; count += 1 }
+  }
+  return out
+}
+
+/** Plays `months` months; `stop` says where inside the last month to leave the save. */
+export function scenario(months: number, stop: 'monthStart' | 'midMonth' | 'report' = 'monthStart'): GameState {
+  let s = run(createInitialState(), { type: 'SET_PROFILE', companyName: 'Dataoffice', founderName: 'Eren', style: 'm', skin: 2 })
+  s = run(s, { type: 'ACCEPT_CLIENT' })
+  for (let m = 0; m < months; m += 1) {
+    const last = m === months - 1
+    if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })
+    if (last && stop === 'monthStart') return s
+    s = run(s, ...policy(s))
+    for (let w = 0; w < 4; w += 1) {
+      if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })
+      s = run(s, { type: 'WORK_WEEK' })
+      if (last && stop === 'midMonth' && w === 1) return s
+    }
+    if (last) return s
+    s = run(s, { type: 'NEXT_MONTH' })
+  }
+  return s
+}

@@ -33,6 +33,7 @@ import BranchPanel from './BranchPanel'
 import { titleOf, INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, START_LEVEL, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
 import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
+import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 
@@ -45,7 +46,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
     return (
       <div className="screen">
         <header className="screen-head"><h2>Ekip</h2></header>
-        <p className="empty-note">İlk ayı tamamlayınca ekibini kurabilirsin. Önce kendi başına çalışırsın.</p>
+        <EmptyState quip="Şimdilik ofiste bir sen, bir ben varız.">İlk ayı tamamlayınca ekibini kurabilirsin. Önce kendi başına çalışırsın.</EmptyState>
       </div>
     )
   }
@@ -67,7 +68,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.employees.map((employee) => (
           <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
         ))}
-        {pf.level >= 2 && pf.employees.length === 0 && <p className="empty-note">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</p>}
+        {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
           <div className="client-card">
             <div className="member">

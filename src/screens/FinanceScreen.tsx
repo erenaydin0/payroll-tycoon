@@ -1,13 +1,16 @@
+import EmptyState from '../EmptyState'
+import { forecast } from '../forecast'
 import './finance.css'
-import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from '../game'
+import type { GameState } from '../game'
 import { signedTl, tl } from '../format'
-import { FOUNDER_LIVING, RENT, catalogEntry, clientFee, indexed, priceIndexPercent, salaryTotal } from '../portfolio'
+import { catalogEntry, clientFee, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
 
 interface ChartPoint { month: number; net: number; cash: number }
 
 function CashChart({ points }: { points: ChartPoint[] }) {
+  if (points.length === 0) return null
   if (points.length < 2) return <p className="empty-note">Grafik için en az iki kapanmış ay gerekir.</p>
   const W = 360
   const n = points.length
@@ -54,11 +57,7 @@ function CashChart({ points }: { points: ChartPoint[] }) {
 export default function FinanceScreen({ state }: { state: GameState }) {
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client) })) : []
-  const expected = fees.reduce((sum, row) => sum + row.fee, 0)
-  const rent = pf ? indexed(RENT[pf.level], state.month) : MONTHLY_RENT
-  const living = pf ? indexed(FOUNDER_LIVING, state.month) : FOUNDER_MONTHLY_EXPENSE
-  const salaries = pf ? salaryTotal(pf) : 0
-  const fixed = rent + living + salaries
+  const { expected, rent, living, salaries, net: forecastNet } = forecast(state)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
@@ -76,7 +75,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
       {pf && (
         <>
           <h3 className="section-label">{closed ? `${state.month}. AY SONUCU` : `${state.month}. AY BEKLENTİSİ`}</h3>
-          {closed && !report ? <p className="empty-note">Bu ayın kayıtlı finans raporu bulunamadı.</p> : <div className="report-card">
+          {closed && !report ? <EmptyState quip="Defteri aradım, bu ayın sayfası yok.">Bu ayın kayıtlı finans raporu bulunamadı.</EmptyState> : <div className="report-card">
             {report ? <>
               <div><span>Gerçekleşen gelir</span><strong>{signedTl(report.income)}</strong></div>
               {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(report.eventNet)}</strong></div>}
@@ -95,7 +94,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
               <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
               {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
               {pf.oneOff > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-pf.oneOff)}</strong></div>}
-              <div className="report-total"><span>Tahmini net</span><strong>{signedTl(expected + pf.eventNet - fixed - pf.oneOff)}</strong></div>
+              <div className="report-total"><span>Tahmini net</span><strong>{signedTl(forecastNet)}</strong></div>
             </>}
           </div>}
           {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her üç ayda +%5).</p>}
@@ -107,7 +106,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
 
       <h3 className="section-label">SON AYLAR</h3>
       <CashChart points={[...history].reverse().slice(-12)} />
-      {history.length === 0 && <p className="empty-note">Henüz kapanmış ay yok.</p>}
+      {history.length === 0 && <EmptyState quip="Rakamlar ay sonunu bekliyor, ben de çayı.">Henüz kapanmış ay yok.</EmptyState>}
       <div className="card-list">
         {history.slice(0, 8).map((row) => (
           <div key={row.month} className="history-row">
