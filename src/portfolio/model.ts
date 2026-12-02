@@ -2,7 +2,7 @@
 import type { Branch } from '../branch'
 import { TRAIT_IDS, type TraitId } from '../crew'
 import type { DevOffice } from '../dev'
-import type { GoalResult, PendingEvent, PortfolioGoal } from '../events'
+import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../events'
 import type { LateState } from '../lateGame'
 import { mulberry32 } from './random'
 import type { DecorId, Gear, PerkId } from '../shop'
@@ -178,6 +178,7 @@ export interface Portfolio {
   branch: Branch | null // level 5: the branch office in another city
   overtime: number // this month's overtime plan (0 normal, 1 busy, 2 very busy)
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
+  stories: Record<string, StoryProgress> // client story chains in progress or finished, by story id
   history: PortfolioReport[]
 }
 

@@ -543,3 +543,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .finale-score strong { font-family: var(--font-pixel); font-size: 28px; }
 .finale-sheet .scene-facts { margin-bottom: 12px; }
 .finale-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--text-muted); font-size: 14px; }
+/* Client story chapters (P36) */
+.story-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
+.story-mark { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); font-size: 0.65rem; font-weight: 600; vertical-align: middle; }
