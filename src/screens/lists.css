@@ -30,3 +30,6 @@ button.summary-cell { cursor: pointer; }
 .chip-small { padding: 2px 10px; font-size: 13px; }
 .kartvizit .client-actions .chip-solid { margin-left: auto; }
 .kartvizit .client-actions > .impact { flex: 1 1 140px; min-width: 0; }
+
+/* Clients screen before the first contract: the button that reopens the starter list. */
+.starter-pick-button { margin-top: 12px; }

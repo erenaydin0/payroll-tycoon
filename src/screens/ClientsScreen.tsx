@@ -28,12 +28,23 @@ import SectorIcon from '../SectorIcon'
 import EmptyState from '../EmptyState'
 import './lists.css'
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean }
+type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
 type View = 'main' | 'offers'
 
-export default function ClientsScreen({ state, dispatch, openOffers = false }: Props) {
+export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
+
+  if (!pf && state.phase === 'offer') {
+    // No client yet: the starter list is one tap away from here too (e.g. after closing it without choosing).
+    return (
+      <div className="screen">
+        <header className="screen-head"><h2>Müşteriler</h2></header>
+        <EmptyState quip="Telefon sessiz, masa boş. İlk imzayı bekliyoruz.">Henüz müşterin yok. İlk müşterini seçince sözleşme imzalanır ve ilk hafta başlar.</EmptyState>
+        {onPickStarter && <button type="button" className="primary-button starter-pick-button" onClick={onPickStarter}>Müşteri seç</button>}
+      </div>
+    )
+  }
 
   if (!pf) {
     return (

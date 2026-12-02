@@ -335,7 +335,7 @@ export default function App() {
         <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
       )}
 
-      {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} />}
+      {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}
       {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
       {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}

@@ -183,7 +183,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
           </>
         ) : (
-          <div className="home-card"><TutorialPanel state={state} /></div>
+          <div className="home-card"><TutorialPanel /></div>
         )}
         {primary && <button type="button" className="primary-button" disabled={primary.disabled} onClick={primary.run}>{primary.label}</button>}
         {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}

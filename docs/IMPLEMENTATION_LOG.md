@@ -380,3 +380,9 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - The rep / offers / goals pills now sit at the stage edges, not around the scene box.
 - The company name plate was removed from the scene (it collided with the rep pill); the name is now a title above the month calendar.
 - `npm run screens` captures at 740px height by default (Safari with toolbars); `SCREENS_HEIGHT` overrides it.
+
+## P34 — First-client flow tidy-up
+
+- The home "Ofisin hazır" card no longer previews a pre-selected client (Mavi Fırın); the player picks from the starter list anyway.
+- Before the first contract, the Clients screen shows an empty state with a "Müşteri seç" button that opens the starter list (useful after closing the list without choosing), instead of a placeholder client card.
+- Screenshot tool: new `new-offer` scenario (company set up, no client yet).

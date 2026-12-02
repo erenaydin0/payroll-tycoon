@@ -13,6 +13,7 @@ const WIDTHS = [360, 390, 430]
 // Safari on an iPhone leaves ~740px of viewport once its toolbars are shown.
 const HEIGHT = Number(process.env.SCREENS_HEIGHT ?? 740)
 const SCENARIOS = [
+  { name: 'new-offer', months: 0, stop: 'monthStart' },
   { name: 'early-start', months: 3, stop: 'monthStart' },
   { name: 'mid-start', months: 20, stop: 'monthStart' },
   { name: 'mid-playing', months: 20, stop: 'midMonth' },
