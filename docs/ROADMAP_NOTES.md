@@ -33,8 +33,8 @@ Mart: CHRO Summit (5. seviye) · Haziran: İK Zirvesi, Kariyer.net (3. seviye) �
 ### Aylık oynanış (YAPILDI, bkz. IMPLEMENTATION_LOG P26)
 Haftalık dokunuş kalktı, "Ayı çalış" ayı oynatır, olayda durur; mesai ayarı eklendi.
 
-### Sonraya: İş dağıtım tahtası (kullanıcı onayladı, ayar çekilecek)
+### İş dağıtım tahtası (YAPILDI, bkz. IMPLEMENTATION_LOG P35)
 - Şu an iş, ekibin ortak kapasitesinden otomatik dağıtılıyor. Fikir: ay başında oyuncu hangi çalışanın hangi müşteriye bakacağını seçer.
 - Çalışanlara sektör uzmanlığı, müşterilere karmaşıklık/sektör eşleşmesi gerekir; doğru eşleşme hızı ve doğruluğu artırır, yanlış eşleşme hata riskini yükseltir.
 - Önce: mevcut `allocateWeek` kapasite havuzunu kişi bazlı havuzlara bölmek; sonra uzmanlık verisi ve dengelenmesi (simülasyonla).
-- Mesai ayarı ve öncelik seçimi bu tahtanın içine taşınabilir.
+- Mesai ayarı ve öncelik seçimi bu tahtanın içine taşınabilir (henüz taşınmadı; ikisi eski yerlerinde).

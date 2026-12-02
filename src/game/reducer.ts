@@ -52,6 +52,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'NEGOTIATE':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
+    case 'ASSIGN_CLIENT':
+    case 'AUTO_ASSIGN':
+    case 'CLEAR_ASSIGN':
       return portfolioReducer(state, action)
 
     case 'SET_STARTER': {

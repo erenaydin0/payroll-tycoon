@@ -5,6 +5,7 @@ import type { DevOffice } from '../dev'
 import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../events'
 import type { LateState } from '../lateGame'
 import { mulberry32 } from './random'
+import { specialtyFor, type SpecialtyId } from './specialty'
 import type { DecorId, Gear, PerkId } from '../shop'
 
 export type OfficeLevel = 1 | 2 | 3 | 4 | 5
@@ -91,6 +92,7 @@ export interface Candidate {
   capacity: number
   salary: number
   trait: TraitId
+  specialty?: SpecialtyId // sector group this person knows best (saves without it fall back to fallbackSpecialty)
 }
 
 export interface Employee extends Candidate {
@@ -180,6 +182,9 @@ export interface Portfolio {
   tea: number // this month's tea plan (0 normal, 1 frequent, 2 tea hour); needs Tekin Abi
   stories: Record<string, StoryProgress> // client story chains in progress or finished, by story id
   history: PortfolioReport[]
+  // Work assignment board (optional: missing means nobody is assigned and all work comes from the shared pool).
+  assign?: Record<string, string> // client id -> 'founder' or an employee id
+  founderSpecialty?: SpecialtyId
 }
 
 
@@ -200,7 +205,7 @@ export function candidatesFor(seed: number, month: number, takenNames: readonly 
     const capacity = archetype.capacity + Math.floor(rand() * (spread * 2 + 1)) - spread
     const salary = roundTo(archetype.salary * (0.95 + rand() * 0.1), 5_000)
     const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + i * 7) >>> 0)() * TRAIT_IDS.length)]
-    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary, trait })
+    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary, trait, specialty: specialtyFor(seed, month, i) })
   }
   return out
 }

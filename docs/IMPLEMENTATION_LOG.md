@@ -387,6 +387,18 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Before the first contract, the Clients screen shows an empty state with a "Müşteri seç" button that opens the starter list (useful after closing the list without choosing), instead of a placeholder client card.
 - Screenshot tool: new `new-offer` scenario (company set up, no client yet).
 
+## P35 — İş dağıtım tahtası
+
+- Sektör uzmanlığı: beş grup (`src/portfolio/specialty.ts`): Yeme-içme, Perakende, Hizmet ve sağlık, Sanayi ve lojistik, Kurumsal. Katalogdaki her sektör bir gruba bağlı (test ediliyor). Adaylar uzmanlığı kendi tohumlu akışından alır (`specialtyFor`), diğer aday çekilişleri değişmez. Kurucu ilk müşterinin sektörünü bilir (`founderSpecialty`). Uzmanlığı olmayan eski kayıtlarda kişi kimliğinden sabit bir seçim yapılır.
+- Tahta (`src/portfolio/board.ts`): `portfolio.assign` = müşteri → `'founder'` veya çalışan kimliği. Atanmış kişi haftanın bütçesinden kendi payını (`personShare`: nominal kapasitesinin ofis toplamına oranı) alır, önce kendi müşterilerine harcar; artan kısım aynı hafta ortak havuza döner. Havuz sonra tüm açık müşterilere eski sırayla (öncelik, ödeme haftası, liste) dağılır; kişinin bitiremediği atanmış müşteriye de yardım eder.
+- Denge: uzmanlık eşleşirse o işte kapasite puanı %15 fazla iş çıkarır (`MATCH_SPEED_PERCENT = 115`) ve ay sonu hata riski 3 puan düşer (`MATCH_ERROR`); alan dışı atamada hız aynı, risk 1 puan artar (`MISMATCH_ERROR`). Atanmamış müşteride hiçbir şey değişmez.
+- Tahta yalnızca ekipte en az bir çalışan varken açılır (kurucu tek başınayken 1. seviyede bedava %15 olmasın diye). Atamalar ayın 1. haftasında yapılır (`MONTH_START_ONLY`: `ASSIGN_CLIENT`, `AUTO_ASSIGN`, `CLEAR_ASSIGN`), aylar arasında kalır; ayrılan müşteri/çalışanın ataması `pruneBoard` ile silinir.
+- "Otomatik dağıt" (`src/portfolio/autoAssign.ts`): erken ödeme haftası ve büyük dosya önce; her müşteri yeri en çok olan eşleşen uzmana gider (boş kişi bir büyük dosyayı aşarak alabilir, gerisini havuz yapar). Ay tahmininde (`weekPlan`) gecikmeyi artıran atama atlanır; eşleşmeyen müşteri havuzda kalır.
+- Tahtayı hiç açmayan oyuncu için oyun aynı: boş tahtada `allocateWeek` eski algoritmanın birebir aynısı (test: boş/eksik/geçersiz tahta = aynı hafta sonucu ve `weekPlan`), `clientRisk` takım riskini aynen döndürür; denge testi ve 194 eski test değişmeden geçiyor.
+- Simülasyon (ekran aracının politikası, 5 şirket adı, 36 ay; her ay "Otomatik dağıt"): 1. seviyede kalan oyunlar birebir aynı; ekipli oyunlarda gecikme eşit ya da daha az (ör. 33 → 6), hata telafisi daha az (ör. 24 → 16), bazı oyunlar bir seviye daha yukarı çıkıyor. Ezici değil: tek tek dosyalarda yanlış atama gecikme yaratabiliyor.
+- Arayüz: Ekip ekranında "İş dağıtımı" kartı ve tam ekran `BoardSheet` (kişi başına uzmanlık ikonu, atanmış müşteriler, yük çubuğu kullanılan/kapasite; müşteri satırına dokununca sorumlu Havuz → kurucu → çalışanlar → Havuz döner). Ana ekranda ay başında küçük bir "İş dağıtımı · x/y müşteri atandı" satırı. Ekip kartlarında ve adaylarda uzmanlık yazılı.
+- Kayıt: SAVE_VERSION 1 kaldı; `assign`, `founderSpecialty` ve kişi `specialty` alanları isteğe bağlı, doğrulayıcı (`hasKeys`) eksikleri kabul eder, olanları denetler.
+- Ekran aracı: Ekip sayfasından tahtayı açıp, otomatik dağıtıp ve alta kaydırıp üç görüntü daha alır. Testler 212, build temiz, 360–430 px taşma yok.
 ## P36 — Müşteri hikâyeleri
 
 Yedi çok aylı müşteri hikâyesi (`src/stories.ts`, 2–3 bölüm). Bir bölüm sıradan bir olay kartıdır (`id: 'story'`, `PendingEvent.story = { id, chapter }`); `EventModal` başlıkta "Hikâye · 1/3 · Müşteri adı" etiketi gösterir, Müşteriler ekranında devam eden hikâyesi olan karta küçük "hikâye" işareti konur.
@@ -407,3 +419,13 @@ Yedi çok aylı müşteri hikâyesi (`src/stories.ts`, 2–3 bölüm). Bir böl�
 **Etkiler** yalnızca mevcut kaldıraçlar: ücret zammı (`raise`, en çok +%30), bordro sayısı, memnuniyet, itibar, tek seferlik para (`eventNet`, ay sonunda), haftalık kapasite, teklif listesine müşteri (seviye ve itibarı uygun, listede/portföyde olmayan ilk aday; olmazsa itibar +1) ve müşterinin ayrılması.
 
 Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hikâyeyi dışarıda bırakır (üç müşteri gerekir).
+
+## P37 — Ana ekrana eklenebilir uygulama, ses, kişi kartı, 10 yıl finali; birleştirme
+
+- **PWA:** `public/manifest.webmanifest`, piksel ikonlar (`public/icons`, `tools/make-icons.mjs` ile üretilir), iOS meta etiketleri, `public/sw.js` (sayfa önce ağdan, diğerleri önbellekten; çevrimdışı açılır). Service worker yalnızca production build'de kaydolur.
+- **Ses:** `src/sound.ts` Web Audio ile sentezlenen kısa efektler (ay kapanışında satır tıkı, kasa/iç çekme, hedef melodisi, olay kartı, bildirimler). Profil > Oyun'da "Ses ve titreşim" anahtarı (cihazda saklanır). iOS titreşim API'sini desteklemez; titreşim yalnızca Android'de.
+- **Sahnede kişi kartı:** portre, her açılışta yeni bir söz, maaş, uzmanlık ve iş dağıtımındaki müşterileri, "Ekip ekranında gör" düğmesi.
+- **10 yıl hedefi:** `src/finale.ts`. 120. ayın raporunda unvan (Garajın inatçısı → Bordro devi), puan ve şirket özeti; "Serbest oyuna devam et" veya onaylı yeni oyun. Profilde "On yıllık yolculuk: N. yıl".
+- **Birleştirme:** P35 (iş dağıtım tahtası) ve P36 (müşteri hikâyeleri) ana dala alındı. Olay kartı bir müşteriyi veya çalışanı götürdüğünde iş dağıtımındaki ataması da silinir (`resolveEvent` → `pruneBoard`); aksi halde kayıt doğrulaması bozuluyordu.
+- **Ekran görüntüsü aracı:** `new-offer`, `finale-report` (60. ay raporu 120. ay olarak etiketlenir; senaryo botu geç oyunda iflas ediyor) senaryoları, kişi kartı ve iş dağıtımı adımları.
+- **Açık nokta (P35 ajanının notu):** `effectiveCapacity` mesaiyi 0 kabul ederek hesaplıyor; mesai ayarı gösterilen kapasiteye ekleniyor ama yapılan işe eklenmiyor olabilir. Denge değiştireceği için ayrı karar bekliyor.

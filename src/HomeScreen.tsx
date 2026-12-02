@@ -15,6 +15,9 @@ import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
 import Sheet from './Sheet'
+import { SPECIALTIES, activeAssignments, employeeSpecialty, founderSpecialty, type SpecialtyId } from './portfolio'
+import type { Portfolio } from './portfolio'
+import BoardSheet, { boardSummary } from './screens/BoardSheet'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import { GOKSEL_LOOK, employeeLook, type Look } from './look'
@@ -37,7 +40,7 @@ type Props = {
   blocked: boolean // another modal (event card, picker, move-in) is showing
 }
 
-type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person'
+type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board'
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
 export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked }: Props) {
@@ -182,6 +185,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
                 {debtMonths(pf.history) > 0 ? `⚠ Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : '⚠ Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.'} <b>Finans ›</b>
               </button>
             )}
+            {firstWeek && pf.employees.length > 0 && !pf.event && <button type="button" className="home-hint" onClick={() => setSheet('board')}>İş dağıtımı · {boardSummary(pf).assigned}/{boardSummary(pf).total} müşteri atandı <b>Dağıt ›</b></button>}
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
           </>
         ) : (
@@ -196,6 +200,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'details' && pf && (
         <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
       )}
+      {sheet === 'board' && pf && <BoardSheet state={state} dispatch={dispatch} onClose={() => setSheet(null)} />}
       {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonCard state={state} look={look} personId={activePersonId ?? 'founder'} /><PersonDetails state={state} personId={activePersonId ?? 'founder'} />{state.portfolio?.employees.some((e) => e.id === activePersonId) && <button type="button" className="secondary-button person-team" onClick={() => { setSheet(null); go('team') }}>Ekip ekranında gör</button>}</Sheet>}
       {sheet === 'goals' && pf && (
         <Sheet title="Aylık hedefler" onClose={() => setSheet(null)}>
@@ -272,7 +277,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const pf = state.portfolio
   if (personId === 'founder') {
     const trainings = pf?.founderTrainings ?? 0
-    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{FOUNDER_CAPACITY + TRAINING_CAPACITY * trainings} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3 · her biri +{TRAINING_CAPACITY} puan/ay</dd></div></dl><p className="screen-note">Teslim önceliği ve dosya dağılımı ekibin ortak haftalık kapasitesiyle belirlenir.</p></div>
+    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{FOUNDER_CAPACITY + TRAINING_CAPACITY * trainings} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3 · her biri +{TRAINING_CAPACITY} puan/ay</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
   }
   if (personId === 'tekin') {
     if (!pf?.tekin) return <p>Tekin Abi henüz ofiste çalışmıyor.</p>
@@ -306,7 +311,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
     moraleEffectText(employee.morale),
     fatigued ? `Doluluk %${load} · yorgun çalışan kapasitesi −%${FATIGUE_LOSS_PERCENT}` : '',
   ].filter(Boolean)
-  return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} puan/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><p className="screen-note">Bu sayılar kişinin ekip kapasitesine katkısını gösterir; teslimatları oyun ortak ekip kapasitesiyle dağıtır.</p></div>
+  return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} puan/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><BoardLine pf={pf} personId={employee.id} specialty={employeeSpecialty(employee)} /></div>
 }
 
 
@@ -340,5 +345,15 @@ function PersonCard({ state, look, personId }: { state: GameState; look: Look; p
       <p className="person-quip">{quip}</p>
       {employee && <dl className="scene-facts person-pay"><div><dt>Maaş</dt><dd>{tl(employee.salary)} / ay</dd></div></dl>}
     </div>
+  )
+}
+
+/** Specialty and the clients this person is assigned to on the work board. */
+function BoardLine({ pf, personId, specialty }: { pf: Portfolio; personId: string; specialty: SpecialtyId }) {
+  const mine = [...activeAssignments(pf)].filter(([, who]) => who === personId).map(([id]) => catalogEntry(id)?.name ?? id)
+  return (
+    <p className="screen-note">
+      Uzmanlık: {SPECIALTIES[specialty].label}. {mine.length ? `İş dağıtımında: ${mine.join(', ')}. Kalan kapasitesi ortak havuza gider.` : 'Kendisine atanmış müşteri yok; kapasitesi ortak havuzda.'}
+    </p>
   )
 }

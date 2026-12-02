@@ -1,0 +1,30 @@
+/* İş dağıtım tahtası */
+.board-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 14px 2px 8px; font-size: 15px; }
+.board-head small { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+
+.board-person { gap: 6px; }
+.board-person-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.board-person-name { display: grid; flex: 1; min-width: 0; }
+.board-person-name strong, .board-client-name strong { overflow: hidden; font-size: 15px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.board-person-name small, .board-client-name small { overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.board-load-num { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.board-person.load-tight .bar > span { background: var(--coral); }
+.board-person.load-over .bar > span { background: #b34c40; }
+.board-person.load-over .board-load-num { color: var(--bad); }
+.board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.board-tag { max-width: 100%; overflow: hidden; padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-warm); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.board-tag.is-match { border-color: #b9c98a; background: var(--ok-soft); color: var(--ok); }
+
+.board-client { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--navy); font: inherit; text-align: left; }
+.board-client:disabled { cursor: default; opacity: .85; }
+.board-client-name { display: grid; flex: 1; min-width: 0; }
+.board-who { display: grid; flex: none; justify-items: end; min-width: 64px; max-width: 96px; padding: 4px 8px; border: 1px dashed #9aabb4; border-radius: 8px; background: var(--surface-warm); }
+.board-who b { max-width: 100%; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.board-who small { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
+.board-client.is-match .board-who { border-style: solid; border-color: #b9c98a; background: var(--ok-soft); }
+.board-client.is-match .board-who small { color: var(--ok); font-weight: 700; }
+.board-client.is-off .board-who { border-style: solid; border-color: #dcc29e; background: var(--warn-soft); }
+
+/* Team screen entry card */
+.board-card .client-actions small { min-width: 0; }

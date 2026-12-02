@@ -1,12 +1,14 @@
 /** Portfolio actions: the week-1-only rules and the dispatch to the per-domain handlers. */
+import { boardActions, type BoardAction } from './boardActions'
 import { clientActions, type ClientAction } from './clientActions'
 import { devActions, type DevAction } from './devActions'
 import { shopActions, type ShopAction } from './shopActions'
 import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
+import { pruneBoard } from '../portfolio/board'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction | WeekAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction | WeekAction | BoardAction
 
 /** Decisions that exist only in week 1 of a month: [rejection code, message when attempted later]. */
 const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string, string]>> = {
@@ -33,6 +35,9 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   SET_OVERTIME: ['SHOP_CLOSED', 'Mesai planı ay başında yapılır.'],
   NEGOTIATE: ['NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.'],
   HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
+  ASSIGN_CLIENT: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
+  AUTO_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
+  CLEAR_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
 }
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
@@ -48,6 +53,12 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
     if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
   }
 
+  const next = route(state, pf, action)
+  // A client or person who left takes their board assignments with them.
+  return next.portfolio && next.portfolio !== pf && next.portfolio.assign ? { ...next, portfolio: pruneBoard(next.portfolio) } : next
+}
+
+function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action: PortfolioAction): GameState {
   switch (action.type) {
     case 'SET_PRIORITY':
     case 'ACCEPT_OFFER':
@@ -80,5 +91,9 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
     case 'RESOLVE_EVENT':
     case 'WORK_WEEK':
       return weekActions(state, pf, action)
+    case 'ASSIGN_CLIENT':
+    case 'AUTO_ASSIGN':
+    case 'CLEAR_ASSIGN':
+      return boardActions(state, pf, action)
   }
 }

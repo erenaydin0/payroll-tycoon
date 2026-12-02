@@ -1,4 +1,5 @@
 /** The weekly allocation of capacity, the week plan forecast and week-end collection. */
+import { activeAssignments, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
 import { effectiveCapacity, weekBudget } from './capacity'
 import { catalogEntry, clientFee } from './catalog'
 import { LATE_DISCOUNT_PERCENT, WEEKS_PER_MONTH, type Portfolio } from './model'
@@ -15,9 +16,14 @@ function weekCapacityBudget(portfolio: Portfolio): number {
   return Math.max(0, weekBudget(effectiveCapacity(portfolio), portfolio.week) + portfolio.weekMod)
 }
 
-/** The one allocator used by both the live week and the forecast. */
+/**
+ * The one allocator used by both the live week and the forecast. People on the board first spend their own
+ * slice of the week on their assigned clients; the rest of the budget (and their leftovers) is the shared
+ * pool, which serves every client still open: priority client first, then earliest pay day, then list order.
+ * With nobody assigned the pool is the whole budget, exactly the old allocation.
+ */
 function allocateWeek(portfolio: Portfolio): Map<string, number> {
-  let budget = weekCapacityBudget(portfolio)
+  const weekTotal = weekCapacityBudget(portfolio)
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
     .sort((a, b) => {
@@ -29,9 +35,29 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
       return da !== db ? da - db : a.index - b.index
     })
   const taken = new Map<string, number>()
+  const open = new Map(portfolio.clients.map((client) => [client.id, client.settled ? 0 : client.remaining]))
+  let budget = weekTotal
+  const assigned = activeAssignments(portfolio)
+  if (assigned.size > 0) {
+    const people = boardPeople(portfolio)
+    const total = shareBase(portfolio, people)
+    for (const person of people) {
+      const mine = order.filter(({ client }) => assigned.get(client.id) === person.id)
+      if (mine.length === 0) continue
+      const share = personShare(weekTotal, person.nominal, total)
+      let left = share
+      for (const { client } of mine) {
+        const { work, cost } = personWork(left, open.get(client.id)!, isMatch(person, client.id))
+        left -= cost
+        open.set(client.id, open.get(client.id)! - work)
+        taken.set(client.id, (taken.get(client.id) ?? 0) + work)
+      }
+      budget -= share - left
+    }
+  }
   for (const { client } of order) {
-    const points = client.settled ? 0 : Math.min(client.remaining, budget)
-    taken.set(client.id, points)
+    const points = Math.max(0, Math.min(open.get(client.id)!, budget))
+    taken.set(client.id, (taken.get(client.id) ?? 0) + points)
     budget -= points
   }
   return taken

@@ -157,6 +157,9 @@ export type GameAction =
   | { type: 'SET_TEA'; level: number }
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
+  | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null } // 'founder', an employee id, or null for the shared pool
+  | { type: 'AUTO_ASSIGN' }
+  | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }
 
 export type GameStateValidation =

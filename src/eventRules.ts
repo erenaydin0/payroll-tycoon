@@ -1,3 +1,4 @@
+import { pruneBoard } from './portfolio/board'
 /**
  * Payroll Tycoon - random event cards. A card may be drawn at the start of each
  * week (week 1 is the month-start agenda; calendar month 4 always opens with the planned
@@ -369,7 +370,8 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   const finish = (changes: Partial<Portfolio>, moneyDelta: number, message: string, kind: EventOutcome['kind']): EventOutcome => {
     const next = { ...base, ...changes }
     next.eventNet = pf.eventNet + moneyDelta
-    return { portfolio: next, money: moneyDelta, message, kind }
+    // A card may take a client or a person away (story exits, resignations): drop their work-board assignments too.
+    return { portfolio: pruneBoard(next), money: moneyDelta, message, kind }
   }
   const boost = (extra: number) => Math.min(RISK_BOOST_MAX, pf.riskBoost + extra)
   const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
