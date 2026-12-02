@@ -109,6 +109,8 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await page.keyboard.press('Escape'); await page.waitForTimeout(200)
       await shot('01-office-after-close')
     }
+    const capCut = page.locator('.cap-change')
+    if (await capCut.count()) { await capCut.click(); await page.waitForTimeout(200); await shot('01c-calendar'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const person = page.locator('.scene-hotspot').nth(1)
     if (await person.count()) { await person.click({ force: true }); await page.waitForTimeout(200); await shot('01b-person'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const cal = page.locator('.month-cal-open')

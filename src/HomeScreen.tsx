@@ -41,7 +41,7 @@ type Props = {
   blocked: boolean // another modal (event card, picker, move-in) is showing
 }
 
-type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes'
+type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
 
 type Note = { key: string; kind: 'info' | 'warn' | 'bad'; icon: string; action: string; run: () => void; text: string }
 
@@ -141,7 +141,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
     const names = sad.slice(0, 2).map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ') + (sad.length > 2 ? ` +${sad.length - 2}` : '')
     notes.push({ key: 'morale', kind: sad[0].morale < 25 ? 'bad' : 'warn', icon: '♥', action: 'Ekip', run: () => go('team'), text: `Morali düşük: ${names}. Düşük moral kapasiteyi azaltır, hatayı artırır; ${pf?.tekin ? 'bir çay molası' : 'mesaiyi hafifletmek'} iyi gelir.` })
   }
-  if (pf && note && state.phase === 'week') notes.push({ key: 'calendar', kind: 'warn', icon: '!', action: 'Ayrıntı', run: () => setSheet('details'), text: `${note.title}: kapasite ${note.capacity}` })
   const worst = notes.some((n) => n.kind === 'bad') ? 'bad' : notes.some((n) => n.kind === 'warn') ? 'warn' : 'info'
   return (
     <main className="home">
@@ -200,7 +199,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       <div className="home-bottom">
         {pf && summary ? (
           <>
-            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} />}
+            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} onCalendar={note ? () => setSheet('calendar') : undefined} />}
           </>
         ) : (
           <div className="home-card"><TutorialPanel /></div>
@@ -209,6 +208,15 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
       </div>
 
+      {sheet === 'calendar' && note && pf && (
+        <Sheet title={note.title} onClose={() => setSheet(null)}>
+          <div className="calendar-info">
+            <p className="calendar-info-num"><b>{note.capacity}</b><span>puan kapasite<br />bu ay ({monthName(state.month)})</span></p>
+            <p>{note.text}</p>
+            <p className="sheet-note">Bu iş yükü ekibin aylık kapasitesinden düşülür; "Bu ay" kartındaki toplam bu kesintiden sonraki rakamdır. Mesaiyi artırmak ya da iş dağıtımını uzmanlığa göre yapmak açığı kapatabilir. Kesinti yalnızca bu ay geçerli.</p>
+          </div>
+        </Sheet>
+      )}
       {sheet === 'notes' && (
         <Sheet title="Bildirimler" onClose={() => setSheet(null)}>
           <div className="note-list">
@@ -284,7 +292,7 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
 }
 
 /** The month in one card, like the clients page: capacity spoken for, then the team mood and the overtime plan. */
-function StatusCard({ state, band, percent, onBoard, onOvertime }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onBoard?: () => void; onOvertime: () => void }) {
+function StatusCard({ state, band, percent, onBoard, onOvertime, onCalendar }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onBoard?: () => void; onOvertime: () => void; onCalendar?: () => void }) {
   const pf = state.portfolio!
   const { capacityLeft, workLeft } = capacityOutlook(pf)
   const over = workLeft > capacityLeft
@@ -292,13 +300,17 @@ function StatusCard({ state, band, percent, onBoard, onOvertime }: { state: Game
   const board = onBoard ? boardSummary(pf) : null
   const body = (
     <>
-      <span><strong>Bu ay</strong><b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b></span>
       <i aria-hidden="true"><em style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
       {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
     </>
   )
   return (
     <div className={`status-card${over ? ' is-over' : ''}`}>
+      <div className="status-card-head" onClick={onBoard}>
+        <strong>Bu ay</strong>
+        {onCalendar && <button type="button" className="cap-change" onClick={(e) => { e.stopPropagation(); onCalendar() }} aria-label={`Bu ay kapasite ${calendarNote(state.month)!.capacity}: ${calendarNote(state.month)!.title}. Nedenini gör`}>{String(calendarNote(state.month)!.capacity).replace('-', '−')} <i aria-hidden="true">i</i></button>}
+        <b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b>
+      </div>
       {onBoard
         ? <button type="button" className="status-card-main is-link" onClick={onBoard} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. İş dağıtımını aç`}>{body}</button>
         : <div className="status-card-main">{body}</div>}

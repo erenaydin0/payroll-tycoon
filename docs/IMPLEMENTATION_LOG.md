@@ -478,3 +478,10 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - "Bu ay" kartı ekipte çalışan varsa dokunulabilir: kartın içinde "⇄ İş dağıtımı · a/t müşteri atandı · Dağıt ›" satırı var, dokununca iş dağıtımı açılır. Tek başınayken kart düz bilgi kartıdır. İş dağıtımı bildirimi kaldırıldı.
 - Ekip sayfasında ayrı iş dağıtımı satırı yok: dağıtım satırı ekip özet kartının içinde, kart dokununca dağıtımı açar.
 - Ay raporu Safari'de yana taşıyordu (ızgara sütunu en uzun tek satırlık metne göre genişliyordu): sütun `minmax(0, 1fr)` ile ekrana sabitlendi.
+
+## P45 — Takvim kapasite kesintisi "Bu ay" kartında ve uyarı bildiriminde
+
+- Takvim ayları (Ocak asgari ücret −6, Temmuz ara zammı −3, Aralık yıl sonu −2) artık bildirim panelinde değil: "Bu ay" kartında başlığın yanında turuncu **"−3 ⓘ"** çipi var, dokununca kesintinin nedenini ve ne yapılabileceğini anlatan sayfa açılır.
+- O aylarda ay başı bildirimi (toast) **uyarı** türünde ve kesintiyle başlar: "Temmuz ara zammı: bu ay kapasite −3. …".
+- "Bu ay" kartının başlık satırı düğmenin dışına alındı (çip kendi sayfasını açabilsin diye); satıra dokunmak yine iş dağıtımını açar.
+- Ekran görüntüsü aracı takvim sayfasını da çeker (`01c-calendar`).

@@ -661,3 +661,18 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .status-board { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--slate); font-size: 13px; font-weight: 750; }
 .status-board > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .status-go { flex: none; padding: 3px 9px; border-radius: 999px; background: #e3ebef; color: var(--slate); font-size: 12.5px; font-weight: 850; }
+
+/* Calendar months: the capacity cut sits next to "Bu ay" with an info dot that explains it. */
+.status-card { position: relative; }
+.cap-change { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 4px 0 8px; border: 0; border-radius: 999px; background: #f7e7d6; color: #b8622e; font-size: 12.5px; font-weight: 850; }
+.cap-change i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #b8622e; color: #fff; font-style: normal; font-size: 11px; font-weight: 900; font-family: Georgia, serif; }
+.cap-change::before { content: ''; position: absolute; inset: -10px -6px; }
+.status-card-head { display: flex; align-items: center; gap: 8px; color: var(--navy); }
+.status-card-head strong { font-size: 14px; }
+.status-card-head b { margin-left: auto; font-size: 14px; color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status-card.is-over .status-card-head b { color: #b8622e; }
+.calendar-info { display: grid; gap: 8px; }
+.calendar-info p { margin: 0; }
+.calendar-info-num { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-m); background: #f7e7d6; color: #8a4a22; }
+.calendar-info-num b { font-size: 32px; font-weight: 900; line-height: 1; }
+.calendar-info-num span { font-size: 13px; font-weight: 750; line-height: 1.3; }

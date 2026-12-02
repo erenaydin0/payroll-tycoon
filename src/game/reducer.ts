@@ -111,9 +111,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             monthStartingCash: state.cash,
             portfolio: monthPortfolio,
           },
-          'info',
+          calendarNote(upcoming) ? 'warning' : 'info',
           'NEXT_MONTH_STARTED',
-          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
+          calendarNote(upcoming)
+            // A calendar month leads with its capacity loss so the toast is read as a warning, not a routine start.
+            ? `${calendarNote(upcoming)!.title}: bu ay kapasite ${calendarNote(upcoming)!.capacity}. ${calendarNote(upcoming)!.text}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
+            : `${upcoming}. ay başladı (${monthName(upcoming)}).${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
         )
       }
       return rejected(state, 'INVALID_PHASE', 'Önce ilk müşteriyi seçip sözleşmeyi kabul et.')
