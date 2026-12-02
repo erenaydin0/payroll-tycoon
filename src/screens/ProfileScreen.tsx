@@ -6,6 +6,7 @@ import { monthName } from '../calendar'
 import { tl } from '../format'
 import Avatar from '../Avatar'
 import Sheet from '../Sheet'
+import { setSoundOn, soundOn } from '../sound'
 import { lookOf } from '../look'
 import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, UploadIcon } from '../icons'
 
@@ -27,6 +28,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
   const [confirming, setConfirming] = useState(false)
   const [sheet, setSheet] = useState<'achievements' | 'restore' | null>(null)
   const [editing, setEditing] = useState(false)
+  const [sound, setSound] = useState(soundOn)
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
   const got = state.portfolio?.achievements ?? []
@@ -69,6 +71,9 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
 
       <h3 className="section-label">OYUN</h3>
       <div className="stack">
+        <button type="button" className="row-button row-icon" role="switch" aria-checked={sound} onClick={() => { setSoundOn(!sound); setSound(!sound) }}>
+          <SoundIcon on={sound} /><span>Ses ve titreşim<small>{sound ? 'Açık' : 'Kapalı'} · titreşim yalnızca Android'de</small></span>
+        </button>
         {!confirming && <button type="button" className="row-button row-danger" onClick={() => setConfirming(true)}>Yeni oyun başlat</button>}
         {confirming && (
           <div className="confirm-box" role="alertdialog" aria-label="Yeni oyun onayı">
@@ -147,5 +152,14 @@ function RestoreList({ state, options, onRestore }: { state: GameState; options:
         })}
       </ul>
     </>
+  )
+}
+
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9h4l5-4v14l-5-4H4z" />
+      {on ? <><path d="M16 9a4 4 0 0 1 0 6" /><path d="M19 6a8 8 0 0 1 0 12" /></> : <path d="M17 9l5 6M22 9l-5 6" />}
+    </svg>
   )
 }

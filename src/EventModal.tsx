@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { useDialogFocus } from './useDialogFocus'
+import { sfx } from './sound'
 import type { GameAction, GameState } from './game'
 import { describeEvent } from './eventRules'
 import { capacityOf, catalogEntry, errorRisk, loadBand, newClient, utilizationPercent, weekPlan, workloadFor, workloadOf } from './portfolio'
@@ -24,6 +26,8 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 export default function EventModal({ state, dispatch }: Props) {
   const ref = useDialogFocus<HTMLDivElement>()
   const pf = state.portfolio
+  const event = pf?.event
+  useEffect(() => { if (event) sfx('event') }, [event])
   if (!pf || !pf.event) return null
   const view = describeEvent(pf.event, pf, state.month)
   return (

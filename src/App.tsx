@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useDialogFocus } from './useDialogFocus'
 import { forecast } from './forecast'
 import EventModal from './EventModal'
+import { sfx } from './sound'
 import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
@@ -156,6 +157,7 @@ export default function App() {
     if (state.feedback?.code === 'WEEK_DONE') { setToast(null); return }
     setToast(state.feedback)
     if (!state.feedback) return
+    if (state.feedback.code !== 'MONTH_CLOSED') sfx(state.feedback.kind === 'error' ? 'bad' : state.feedback.kind === 'success' ? 'coin' : 'tap')
     const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
     return () => window.clearTimeout(timer)
   }, [state.feedback])

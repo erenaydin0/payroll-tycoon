@@ -3,6 +3,7 @@ import { signedTl, tl } from './format'
 import './screens/finance.css'
 import './monthClose.css'
 import { useEffect, useState } from 'react'
+import { sfx } from './sound'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
@@ -262,6 +263,15 @@ export function MonthClose({ state, onNext, onClose }: { state: GameState; onNex
     return () => window.clearTimeout(timer)
   }, [shown, lines.length])
   const done = shown >= lines.length
+  // A tick for every collected line, then the till (or a groan) and a fanfare for goals met.
+  useEffect(() => { if (shown > 0 && !done) sfx('tick') }, [shown, done])
+  useEffect(() => {
+    if (!done || !report) return
+    sfx(report.net < 0 ? 'bad' : 'cash')
+    if (!report.goals.some((g) => g.met)) return
+    const timer = window.setTimeout(() => sfx('goal'), 450)
+    return () => window.clearTimeout(timer)
+  }, [done, report])
   const running = lines.slice(0, shown).reduce((sum, l) => sum + l.paid, 0)
   const shownValue = useCountUp(done ? (report?.net ?? 0) : running)
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>

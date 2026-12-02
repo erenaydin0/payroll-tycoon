@@ -1,0 +1,86 @@
+/**
+ * Short synthesized sound effects (no audio files) and phone vibration.
+ * One on/off switch in the profile, stored on this device. iOS only lets a page play sound after a tap,
+ * so the audio context is created on the first touch of the page.
+ * Note: iPhones ignore the vibration API; vibration only works on Android.
+ */
+export type Sfx = 'tick' | 'cash' | 'goal' | 'bad' | 'event' | 'coin' | 'tap'
+
+const KEY = 'payroll-tycoon-sound-v1'
+let ctx: AudioContext | null = null
+
+export function soundOn(): boolean {
+  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+}
+
+export function setSoundOn(on: boolean) {
+  try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* private mode: keep default */ }
+  if (on) sfx('tap')
+}
+
+function audio(): AudioContext | null {
+  if (ctx) return ctx
+  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctor) return null
+  try { ctx = new Ctor() } catch { return null }
+  return ctx
+}
+
+/** Call once at start-up: unlocks audio on the first touch (required by iOS Safari). */
+export function unlockAudioOnFirstTouch() {
+  const unlock = () => {
+    const c = audio()
+    if (c && c.state === 'suspended') void c.resume()
+    window.removeEventListener('pointerdown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock)
+}
+
+type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number }
+
+const SOUNDS: Record<Sfx, { notes: Note[]; buzz?: number | number[] }> = {
+  tick: { notes: [{ f: 1568, at: 0, len: 0.04, type: 'square', vol: 0.05 }] },
+  tap: { notes: [{ f: 880, at: 0, len: 0.05, type: 'triangle', vol: 0.1 }] },
+  coin: { notes: [{ f: 988, at: 0, len: 0.06, type: 'square', vol: 0.07 }, { f: 1319, at: 0.06, len: 0.12, type: 'square', vol: 0.07 }], buzz: 15 },
+  cash: {
+    notes: [
+      { f: 1319, at: 0, len: 0.07, type: 'square', vol: 0.07 },
+      { f: 1760, at: 0.07, len: 0.07, type: 'square', vol: 0.07 },
+      { f: 2093, at: 0.14, len: 0.25, type: 'triangle', vol: 0.1 },
+    ],
+    buzz: [20, 40, 30],
+  },
+  goal: {
+    notes: [
+      { f: 523, at: 0, len: 0.1, type: 'triangle', vol: 0.12 },
+      { f: 659, at: 0.1, len: 0.1, type: 'triangle', vol: 0.12 },
+      { f: 784, at: 0.2, len: 0.1, type: 'triangle', vol: 0.12 },
+      { f: 1047, at: 0.3, len: 0.3, type: 'triangle', vol: 0.12 },
+    ],
+    buzz: [30, 50, 30, 50, 60],
+  },
+  bad: { notes: [{ f: 330, at: 0, len: 0.14, type: 'sawtooth', vol: 0.06 }, { f: 220, at: 0.14, len: 0.28, type: 'sawtooth', vol: 0.06 }], buzz: [80, 60, 80] },
+  event: { notes: [{ f: 784, at: 0, len: 0.09, type: 'sine', vol: 0.14 }, { f: 1175, at: 0.1, len: 0.18, type: 'sine', vol: 0.14 }], buzz: 25 },
+}
+
+export function sfx(kind: Sfx) {
+  if (!soundOn()) return
+  const spec = SOUNDS[kind]
+  if (spec.buzz) navigator.vibrate?.(spec.buzz)
+  const c = audio()
+  if (!c || c.state !== 'running') return
+  const now = c.currentTime + 0.01
+  for (const n of spec.notes) {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = n.type ?? 'square'
+    osc.frequency.value = n.f
+    const vol = n.vol ?? 0.08
+    gain.gain.setValueAtTime(0, now + n.at)
+    gain.gain.linearRampToValueAtTime(vol, now + n.at + 0.005)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + n.at + n.len)
+    osc.connect(gain).connect(c.destination)
+    osc.start(now + n.at)
+    osc.stop(now + n.at + n.len + 0.02)
+  }
+}
