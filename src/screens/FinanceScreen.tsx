@@ -57,7 +57,7 @@ function CashChart({ points }: { points: ChartPoint[] }) {
 export default function FinanceScreen({ state }: { state: GameState }) {
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client) })) : []
-  const { expected, rent, living, salaries, net: forecastNet } = forecast(state)
+  const { expected, rent, living, salaries, licence, branch, net: forecastNet } = forecast(state)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
@@ -90,6 +90,8 @@ export default function FinanceScreen({ state }: { state: GameState }) {
               <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
               <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
               {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
+              {licence !== 0 && <div><span>Program lisans geliri</span><strong>{signedTl(licence)}</strong></div>}
+              {branch !== 0 && <div><span>Şube net sonucu</span><strong>{signedTl(branch)}</strong></div>}
               <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
               <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
               {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}

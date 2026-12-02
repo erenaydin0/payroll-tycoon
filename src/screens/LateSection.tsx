@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { monthName } from '../calendar'
@@ -22,6 +23,22 @@ export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) =>
   )
 }
 
+/** One purchasable line: name + one-line effect on the left, price button (or a quiet "Alındı") on the right. */
+export function ShopRow({ name, effect, extra, note, cost, owned = false, disabled, label, onBuy, card = false }: { name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void; card?: boolean }) {
+  const locked = !owned && disabled && !!note
+  return (
+    <div className={`shop-row${card ? ' invest-card' : ''}${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`}>
+      <div className="shop-main">
+        <strong>{name}</strong>
+        {effect && <small>{effect}</small>}
+        {!owned && extra}
+        {!owned && note && <small className="shop-note">{note}</small>}
+      </div>
+      {owned ? <span className="owned-mark">✓ Alındı</span> : <button type="button" className="chip chip-solid shop-buy" aria-label={label ? `${label}: ${name}` : `Satın al: ${name}`} disabled={disabled} onClick={onBuy}>{tl(cost)}</button>}
+    </div>
+  )
+}
+
 /** Late-game spending on the investment screen: office events, fairs and the fight with the rival. */
 export default function LateSection({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const pf = state.portfolio!
@@ -35,14 +52,9 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : state.cash < item.cost ? 'Kasa yetmiyor' : ''
     const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
-      <div key={item.id} className="invest-card">
-        <div className="client-top"><div><strong>{item.label}</strong><small>{item.blurb} Etki: {effects}.</small></div><span className="tag">{tl(item.cost)}</span></div>
-        {item.courses && <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} />}
-        <div className="client-actions">
-          <small>{note}</small>
-          <button type="button" className="chip chip-solid" disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onClick={() => dispatch({ type: 'BUY_LATE', itemId: item.id })}>Katıl</button>
-        </div>
-      </div>
+      <ShopRow key={item.id} card name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label="Katıl" note={note}
+        extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
+        cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )
   }
   const parties = visible('party')
@@ -51,8 +63,8 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
   if (parties.length + fairs.length + rivals.length === 0) return null
   return (
     <>
-      {parties.length > 0 && <><h3 className="section-label">OFİS ORGANİZASYONLARI</h3>{parties.map(card)}</>}
-      {fairs.length > 0 && <><h3 className="section-label">FUAR VE ETKİNLİKLER</h3>{fairs.map(card)}</>}
+      {parties.length > 0 && <><h3 className="section-label">OFİS ORGANİZASYONLARI</h3><div className="card-list">{parties.map(card)}</div></>}
+      {fairs.length > 0 && <><h3 className="section-label">FUAR VE ETKİNLİKLER</h3><div className="card-list">{fairs.map(card)}</div></>}
       {pf.level >= 4 && (
         <>
           <h3 className="section-label">RAKİP BASKISI</h3>
@@ -61,7 +73,7 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
             <div className="bar" role="meter" aria-label="Rakip baskısı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pf.late.rival}><span style={{ width: `${pf.late.rival}%` }} /></div>
             <small>{rivalLoss(pf.late) > 0 ? `Rakip müşterilerine göz dikiyor: her müşterinin memnuniyeti ayda ${rivalLoss(pf.late)} puan azalıyor.` : `Baskı ${RIVAL_STEP}'a ulaşana kadar etkisi yok.`} Baskı her ay biraz artar.</small>
           </div>
-          {rivals.map(card)}
+          <div className="card-list">{rivals.map(card)}</div>
         </>
       )}
     </>

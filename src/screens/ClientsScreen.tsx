@@ -115,15 +115,25 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
           return (
             <div key={client.id} className={`client-card${isPriority ? ' is-priority' : ''}`}>
               <div className="client-top">
-                <div className="card-ident"><SectorIcon sector={entry.sector} /><div><strong>{entry.name}</strong><small>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''} · ödeme günü {entry.deadline}. hafta</small><span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span></div></div>
+                <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div>
+                  <strong>{entry.name}{isPriority && <span className="star-badge" aria-label="Öncelikli">★</span>}</strong>
+                  <div className="client-facts">
+                    <span>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''}</span>
+                    <span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span>
+                  </div>
+                </div></div>
                 {client.settled ? <span className="tag tag-ok">Teslim edildi</span> : client.late ? <span className="tag tag-warn">Gecikti</span> : client.lateStreak > 0 ? <span className="tag tag-warn">Geçen ay gecikti</span> : null}
               </div>
-              <div className="bar bar-small" role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done}><span style={{ width: `${(done / workload) * 100}%` }} /></div>
               <div className="client-actions">
-                <small>{client.settled ? `Tahsil edildi ${tl(client.paid)}` : `Kalan ${client.remaining}/${workload} puan`}</small>
+                {client.settled ? <small className="client-progress">Tahsil edildi {tl(client.paid)}</small> : (
+                  <div className="client-progress">
+                    <div className="bar bar-small" role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done}><span style={{ width: `${(done / workload) * 100}%` }} /></div>
+                    <small>{done}/{workload}</small>
+                  </div>
+                )}
                 <div>
-                  {!client.settled && state.phase === 'week' && <button type="button" className="chip" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik ata'}</button>}
-                  {firstWeek && <ConfirmChip label="Bitir" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
+                  {!client.settled && state.phase === 'week' && <button type="button" className="chip chip-small" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik'}</button>}
+                  {firstWeek && <ConfirmChip label="Bitir" className="chip chip-quiet chip-small" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
                 </div>
               </div>
             </div>
@@ -160,11 +170,11 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
             <div key={id} className="offer-card kartvizit">
-              <div className="card-ident"><SectorIcon sector={entry.sector} size={44} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
+              <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <ul className="kv-info"><li>{tl(feeFor(entry, entry.payrolls))}/ay</li><li>{entry.payrolls} bordro</li><li>ödeme {entry.deadline}. hafta</li></ul>
+              {preview && <small className="offer-forecast">Bu teklife öncelik verirsen: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
-                {preview && <small className="offer-forecast">Bu teklife öncelik verirsen: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
                 <button type="button" className="chip chip-solid" disabled={full} onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>{full ? 'Liste dolu' : 'Kabul et'}</button>
               </div>
             </div>

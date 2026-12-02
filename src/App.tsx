@@ -74,7 +74,7 @@ function CashAmount({ cash }: { cash: number }) {
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [cash])
-  return <strong aria-label={`Kasa ${tl(cash)}`}>{tl(Math.round(shown / 100) * 100)}</strong>
+  return <strong aria-label={`Kasa ${tl(cash)}`}>{tl(shown)}</strong>
 }
 
 function progressFor(state: GameState): number {

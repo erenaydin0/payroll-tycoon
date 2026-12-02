@@ -11,3 +11,22 @@
 button.summary-cell { cursor: pointer; }
 .summary-warn { background: rgba(214, 60, 40, 0.14); border-color: rgba(214, 60, 40, 0.45); }
 .summary-warn b { color: #c0392b; }
+
+/* Compact client cards */
+.client-card { gap: 6px; padding: 8px 12px; }
+.client-card.is-priority { border-color: var(--coral); box-shadow: inset 3px 0 0 var(--coral); }
+.client-card .client-top { align-items: flex-start; }
+.client-card .card-ident { align-items: flex-start; gap: 10px; }
+.client-card .card-ident strong { font-size: 16px; line-height: 1.2; }
+.star-badge { margin-left: 6px; color: var(--coral); font-size: 14px; }
+.client-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--text-muted); font-size: 13px; }
+.client-card .client-top > .card-ident { flex: 1; }
+.client-top > .card-ident > div { display: grid; }
+.client-card .client-actions { gap: 8px; }
+.client-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.client-progress .bar { flex: 1; min-width: 40px; }
+.client-progress small { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.client-card .client-actions > div:last-child { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.chip-small { padding: 2px 10px; font-size: 13px; }
+.kartvizit .client-actions .chip-solid { margin-left: auto; }
+.kartvizit .client-actions > .impact { flex: 1 1 140px; min-width: 0; }

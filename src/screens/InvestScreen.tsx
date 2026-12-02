@@ -1,7 +1,6 @@
 import type { GameAction, GameState } from '../game'
 import { useState } from 'react'
-import { tl } from '../format'
-import LateSection, { Impact } from './LateSection'
+import LateSection, { Impact, ShopRow } from './LateSection'
 import './invest.css'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
@@ -72,6 +71,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <h3 className="section-label section-with-help">MASA EKİPMANI
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
       </h3>
+      <p className="screen-note desk-note">Oturan olan masaların ekipmanı kapasiteye eklenir.</p>
       <div className="card-list">
         {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}
@@ -114,15 +114,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
           const owned = pf.decor.includes(id)
           const note = owned ? 'Ofiste' : pf.level < 2 ? '2. seviye ofis gerekir' : pf.reputation < item.reputation ? `${item.reputation} itibar gerekir` : state.cash < item.cost ? 'Kasa yetmiyor' : ''
           return (
-            <div key={id} className={`invest-card${owned ? ' is-owned' : ''}`}>
-              <div className="client-top"><div><strong>{item.label}</strong><small>{item.blurb}</small></div><span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(item.cost)}</span></div>
-              {!owned && (
-                <div className="client-actions">
-                  <small>{note}</small>
-                  <button type="button" className="chip chip-solid" disabled={!open || note !== ''} onClick={() => dispatch({ type: 'BUY_DECOR', decorId: id })}>Satın al</button>
-                </div>
-              )}
-            </div>
+            <ShopRow key={id} card name={item.label} effect={item.blurb} note={owned ? undefined : note} owned={owned} cost={item.cost} disabled={!open || note !== ''} onBuy={() => dispatch({ type: 'BUY_DECOR', decorId: id })} />
           )
         })}
       </div>
@@ -130,13 +122,11 @@ export default function InvestScreen({ state, dispatch }: Props) {
       </>}
       {tab === 'events' && <>
       <h3 className="section-label">GEÇİCİ</h3>
-      <div className="invest-card">
-        <div className="client-top"><div><strong>Happy Hour</strong><small>Ekibe börek ve çay. Bu ay kapasite +{HAPPY_HOUR_POINTS}; sıkıştığın ayı kurtarır.</small></div><span className="tag">{tl(HAPPY_HOUR_COST)}</span></div>
-        <Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_POINTS })} />
-        <div className="client-actions">
-          <small>{happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : pf.capBonus > 0 ? 'Bu ay yapıldı.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}</small>
-          <button type="button" className="chip chip-solid" disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onClick={() => dispatch({ type: 'HAPPY_HOUR' })}>{pf.capBonus > 0 ? 'Yapıldı' : 'Ayarla'}</button>
-        </div>
+      <div className="card-list">
+        <ShopRow card name="Happy Hour" effect={`Ekibe börek ve çay. Bu ay kapasite +${HAPPY_HOUR_POINTS}; sıkıştığın ayı kurtarır.`} label="Ayarla" owned={pf.capBonus > 0}
+          extra={<Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_POINTS })} />}
+          note={happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}
+          cost={HAPPY_HOUR_COST} disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onBuy={() => dispatch({ type: 'HAPPY_HOUR' })} />
       </div>
       <LateSection state={state} dispatch={dispatch} />
       </>}
@@ -152,19 +142,17 @@ function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfo
   const locked = pf.level < GEAR_LEVEL
   return (
     <div className={`invest-card${have === 2 ? ' is-owned' : ''}`}>
-      <div className="client-top"><div><strong>{DESK_LABEL[desk]}</strong><small>{sits ? 'Oturan var; ekipman kapasiteye eklenir.' : 'Masa boş; biri oturunca ekipman devreye girer.'}</small></div><span className={`tag${have === 2 ? ' tag-ok' : ''}`} aria-label={`${have} / 2 ekipman`}>{'●'.repeat(have)}{'○'.repeat(2 - have)}</span></div>
+      <div className="client-top"><div><strong>{DESK_LABEL[desk]}</strong>{!sits && <small>Masa boş; biri oturunca ekipman devreye girer.</small>}</div><span className={`tag${have === 2 ? ' tag-ok' : ''}`} aria-label={`${have} / 2 ekipman`}>{'●'.repeat(have)}{'○'.repeat(2 - have)}</span></div>
       <div className="gear-rows">
         {GEAR_ITEMS.map((item, index) => {
           const owned = have > index
           const poor = cash < GEAR_COST[item]
           const blocked = index > have
-          const note = owned ? 'Alındı' : locked ? `${GEAR_LEVEL}. seviye ofis` : blocked ? 'Önce koltuk' : poor ? 'Kasa yetmiyor' : `Kapasite +${GEAR_CAPACITY[item]}`
+          const note = locked ? `${GEAR_LEVEL}. seviye ofis` : blocked ? 'Önce koltuk' : poor ? 'Kasa yetmiyor' : ''
           return (
-            <div key={item} className="gear-row">
-              <div><strong>{GEAR_LABEL[item]}</strong><small>{note}</small>{!owned && !blocked && <Impact pf={pf} apply={(p) => ({ ...p, gear: { ...p.gear, [desk]: index + 1 } })} />}</div>
-              <span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(GEAR_COST[item])}</span>
-                            {!owned && <button type="button" className="chip chip-solid" disabled={locked || blocked || poor || !open} onClick={() => dispatch({ type: 'BUY_GEAR', desk, item })}>Satın al</button>}
-            </div>
+            <ShopRow key={item} name={GEAR_LABEL[item]} effect={`Kapasite +${GEAR_CAPACITY[item]}`} note={note} owned={owned} cost={GEAR_COST[item]}
+              extra={!blocked ? <Impact pf={pf} apply={(p) => ({ ...p, gear: { ...p.gear, [desk]: index + 1 } })} /> : null}
+              disabled={locked || blocked || poor || !open} onBuy={() => dispatch({ type: 'BUY_GEAR', desk, item })} />
           )
         })}
       </div>
@@ -177,18 +165,11 @@ function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfoli
   const lockedLevel = pf.level < perk.level
   const lockedOrder = perk.requires !== null && !pf.perks.includes(perk.requires)
   const poor = cash < perk.cost
-  const note = owned ? 'Alındı' : lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
+  const note = lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
   return (
-    <div className={`invest-card${owned ? ' is-owned' : ''}`}>
-      <div className="client-top"><div><strong>{perk.label}</strong><small>{perk.blurb}</small></div><span className={`tag${owned ? ' tag-ok' : ''}`}>{owned ? '✓' : tl(perk.cost)}</span></div>
-      {!owned && <Impact pf={pf} apply={(p) => ({ ...p, perks: [...p.perks, perk.id] })} />}
-      {!owned && (
-        <div className="client-actions">
-          <small>{note}</small>
-          <button type="button" className="chip chip-solid" disabled={!open || lockedLevel || lockedOrder || poor} onClick={() => dispatch({ type: 'BUY_PERK', perkId: perk.id })}>Satın al</button>
-        </div>
-      )}
-    </div>
+    <ShopRow card name={perk.label} effect={perk.blurb} note={note} owned={owned} cost={perk.cost}
+      extra={<Impact pf={pf} apply={(p) => ({ ...p, perks: [...p.perks, perk.id] })} />}
+      disabled={!open || lockedLevel || lockedOrder || poor} onBuy={() => dispatch({ type: 'BUY_PERK', perkId: perk.id })} />
   )
 }
 
@@ -212,13 +193,9 @@ function EmployeeTrain({ employee, pf, cash, open, dispatch }: { pf: Portfolio; 
 function TrainCard({ name, sub, taken, cost, loss, cash, open, onTrain, pf, apply }: { pf: Portfolio; apply: (p: Portfolio) => Portfolio; name: string; sub: string; taken: number; cost: number; loss: number; cash: number; open: boolean; onTrain: () => void }) {
   const done = taken >= MAX_TRAININGS
   return (
-    <div className="invest-card">
-      <div className="client-top"><div><strong>{name}</strong><small>{sub}</small></div><span className="tag" aria-label={`${taken} / ${MAX_TRAININGS} kurs`}>{'●'.repeat(taken)}{'○'.repeat(MAX_TRAININGS - taken)}</span></div>
-      {!done && <Impact pf={pf} apply={apply} />}
-      <div className="client-actions">
-        <small>{done ? 'Tüm kursları aldı.' : cash < cost ? 'Kasa yetmiyor.' : `O hafta −${loss} puan iş`}</small>
-        {!done && <button type="button" className="chip chip-solid" disabled={!open || cash < cost} onClick={onTrain}>Kurs · {tl(cost)}</button>}
-      </div>
-    </div>
+    <ShopRow card name={`${name} · ${'●'.repeat(taken)}${'○'.repeat(MAX_TRAININGS - taken)}`} effect={sub} label="Kurs" owned={done}
+      extra={<Impact pf={pf} apply={apply} />}
+      note={cash < cost ? 'Kasa yetmiyor.' : `O hafta −${loss} puan iş`}
+      cost={cost} disabled={!open || cash < cost} onBuy={onTrain} />
   )
 }

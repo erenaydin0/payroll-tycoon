@@ -366,3 +366,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Ay kapanışı: tam ekran "{Ay} kapandı": büyük net, 1–3 yıldız, hedefler (tutan hedefte piksel kutlama), müşteri tahsilatları sırayla, "Ayrıntılar" içinde eski rapor. Sahnede teslimde ✓, gecikmede ! balonu.
 - Müşterilere sektör ikonu (15 piksel ikon, `SectorIcon`); teklif kartı kartvizit görünümünde. Boş ekranlarda Tekin Abi ve kısa espri (`EmptyState`).
 - Testler 194, build temiz; tüm ekranlar 3 genişlikte görüntülenip kontrol edildi.
+
+## P32 — Kartlar toparlandı, tahmin düzeltmesi, sahne ve isim etiketleri
+- Üst çubuk ve Finans tahmini artık program lisans gelirini ve şube netini de sayar (`src/forecast.ts`, `closeMonth` ile aynı toplam). Para her yerde tam lira gösterilir (`tl()` yuvarlar; hesap kuruşla sürer).
+- Müşteri kartı iki satır: ikon + ad + durum, kısa bilgi ve memnuniyet; ince ilerleme çubuğu ve küçük Öncelik/Bitir çipleri (~%20 daha kısa). Öncelikli müşteri ★ ve renkli kenarla. Teklif kartında etki satırı ile Kabul et aynı satırda.
+- Yatırım: tüm alımlar ortak `ShopRow` (ad, tek satır etki, önizleme; sağda fiyatlı düğme). Masa açıklaması bölüm başında bir kez; alınanlar "✓ Alındı", kilitliler soluk ve gerekçeli.
+- Ana ekran: sahne kutusu neredeyse kenardan kenara, haplar sahnenin üst/alt boşluğunda (insanların üstüne binmez); 5. seviyede itibar hapı altta ortada. Kalabalık ofiste isim etiketleri çakışınca yukarı kaydırılır; Tekin Abi ve stajyer etiketleri ayaklarının altında.
+- `npm run screens`: `SCREENS_PORT` ve `SCREENS_OUT` ile paralel çalıştırılabilir. Testler 194, build temiz, taşma yok.

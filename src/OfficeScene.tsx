@@ -50,12 +50,12 @@ const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160
 const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-type Person = { p: string; level: ArtLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high' }
+type Person = { p: string; level: ArtLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high'; labelDy?: number }
 
 const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
 /** The seated person (breathing, blinking) with a small grey name tag; drawn between the chair and the desk. */
-function Seated({ p, level, look, name, mood }: Person) {
+function Seated({ p, level, look, name, mood, labelDy = 0 }: Person) {
   const skin = look.skin
   const head: Tint = { skin, hair: { style: look.style, index: look.hair }, ...(look.glasses ? { glasses: HEAD_ORIGIN[level] } : {}) }
   const at = (dx: number, dy: number) => ({ left: `${((HEAD_ORIGIN[level].x + dx) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + dy) / CANVAS[level].h) * 100}%` })
@@ -64,7 +64,7 @@ function Seated({ p, level, look, name, mood }: Person) {
       <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit }} />
       <TintedLayer src={layerSrc(`${p}Head_${look.style}1`)} tint={head} />
       <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
-      {name && <span className="name-tag" style={at(8, -3)}>{firstName(name)}</span>}
+      {name && <span className="name-tag" style={at(8, -3 + labelDy)}>{firstName(name)}</span>}
       {mood && <span className={`mood-bubble mood-${mood}`} style={at(21, -8)} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
     </div>
   )
@@ -86,6 +86,34 @@ function AtDesk({ p, look, papers }: Person) {
 function At({ pos, level, children }: { pos: Pos; level: ArtLevel; children: React.ReactNode }) {
   const { x, y } = pixelOffset(pos)
   return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
+}
+
+/**
+ * Name-tag collision avoidance: tags are boxed in canvas pixels (width from the name length), and any tag
+ * overlapping one already placed is lifted above it. Deterministic: people are processed top-to-bottom, left-to-right.
+ */
+function labelOffsets(level: ArtLevel, items: { id: string; pos: Pos; name: string }[]): Record<string, number> {
+  const k = CANVAS[level].w / 366 // canvas pixels per screen pixel on a typical phone
+  const H = 12 * k
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
+  const out: Record<string, number> = {}
+  const boxes = items.map((item) => {
+    const { x, y } = pixelOffset(item.pos)
+    const w = (firstName(item.name).length * 6 + 6) * k
+    const cx = HEAD_ORIGIN[level].x + 8 + x
+    return { id: item.id, cx, y: HEAD_ORIGIN[level].y - 3 + y, w }
+  }).sort((a, b) => a.y - b.y || a.cx - b.cx)
+  for (const b of boxes) {
+    let dy = 0
+    for (let guard = 0; guard < 8; guard += 1) {
+      const box = { x0: b.cx - b.w / 2, x1: b.cx + b.w / 2, y0: b.y + dy - H, y1: b.y + dy }
+      const hit = placed.find((o) => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)
+      if (!hit) { placed.push(box); break }
+      dy = hit.y0 - b.y - 1 // lift just above the label in the way
+    }
+    out[b.id] = dy
+  }
+  return out
 }
 
 type Group = { pos: Pos; desk: string; deskId: DeskId; people: { pos: Pos; person: Person }[] }
@@ -151,6 +179,7 @@ export default function OfficeScene({
   }
   const gearAt = (group: Group) => (!teamView && level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
+  const labelDy = labelOffsets(level, groups.flatMap((g) => g.people.filter(({ person }) => person.id && person.name).map(({ pos, person }) => ({ id: person.id!, pos, name: person.name! }))))
 
   return (
     <section
@@ -165,7 +194,7 @@ export default function OfficeScene({
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
-              {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} /></At>)}
+              {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} labelDy={person.id ? labelDy[person.id] : 0} /></At>)}
               <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
               {gearAt(group) >= 2 && group.people.map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
@@ -191,7 +220,7 @@ export default function OfficeScene({
                 {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
                 {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
               </div>
-              <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] - 48) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
+              <span className="name-tag" style={{ left: `${(35 / CANVAS[level].w) * 100}%`, top: `${((TEKIN_FEET[level] + 12) / CANVAS[level].h) * 100}%` }}>Tekin Abi</span>
               {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--tekin" aria-label="Tekin Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}></button>}
             </div>
           )}
@@ -208,7 +237,7 @@ export default function OfficeScene({
                   {img(`${p}Intern_a`, 'office-scene__tekin-a')}
                   {img(`${p}Intern_b`, 'office-scene__tekin-b')}
                 </div>
-                <span className="name-tag" style={{ left: pct(35, w), top: pct(TEKIN_FEET[level] - 40, h) }}>Stajyer</span>
+                <span className="name-tag" style={{ left: pct(35, w), top: pct(TEKIN_FEET[level] + 12, h) }}>Stajyer</span>
                 {onPersonActivate && <button type="button" className="scene-hotspot scene-hotspot--intern" aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}></button>}
               </div>
             )

@@ -115,6 +115,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
     <main className="home">
       {pf && summary && <MonthCalendar state={state} playing={playing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
+        <div className="home-stage__box">
         <OfficeScene
           progress={progress}
           completed={state.phase === 'monthReport'}
@@ -149,7 +150,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           </>
         )}
         {pf && (
-          <button type="button" className={`fab-rep${pf.level >= 5 ? ' is-lowered' : ''}`} onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
+          <button type="button" className={`fab-rep${pf.level >= 5 ? ' is-bottom' : ''}`} onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
             <MedalIcon /> {pf.reputation}
           </button>
         )}
@@ -163,6 +164,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
             <span aria-hidden="true">🎯</span> {goals.holding}/{goals.total}
           </button>
         )}
+        </div>
       </section>
 
       <div className="home-bottom">

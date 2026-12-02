@@ -6,7 +6,8 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
-const PORT = 5199
+const PORT = Number(process.env.SCREENS_PORT ?? 5199)
+const OUT = process.env.SCREENS_OUT ?? 'screenshots'
 const BASE = `http://localhost:${PORT}`
 const WIDTHS = [360, 390, 430]
 const SCENARIOS = [
@@ -27,12 +28,12 @@ await new Promise((resolve, reject) => {
 })
 
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
-rmSync('screenshots', { recursive: true, force: true })
+rmSync(OUT, { recursive: true, force: true })
 const problems = []
 
 for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
-    const dir = `screenshots/${sc.name}/${width}`
+    const dir = `${OUT}/${sc.name}/${width}`
     mkdirSync(dir, { recursive: true })
     const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
