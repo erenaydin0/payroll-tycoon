@@ -35,7 +35,6 @@ export function createPortfolio(seed: number, month: number, cash: number, first
   return {
     level: 1,
     week: 1,
-    priorityId: null,
     clients,
     offerIds: offersFor(seed, month, clients.map((client) => client.id), REPUTATION_START),
     employees: [],
@@ -173,7 +172,7 @@ export interface PayrollChange {
   to: number
 }
 
-/** Fresh month: payroll counts drift a little, full workloads, new offers, no priority. */
+/** Fresh month: payroll counts drift a little, full workloads, new offers. */
 export function startMonth(portfolio: Portfolio, month: number, cash: number): { portfolio: Portfolio; changes: PayrollChange[] } {
   const rand = mulberry32((portfolio.seed * 31 + month * 7_654_321) >>> 0)
   const changes: PayrollChange[] = []
@@ -208,8 +207,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       employees,
       candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
       week: 1,
-      priorityId: null,
-      clients,
+        clients,
       offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
       collected: 0,
       oneOff: 0,

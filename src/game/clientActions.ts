@@ -1,26 +1,14 @@
-/** Client portfolio decisions: priority, offers, dropping and raise negotiations. */
+/** Client portfolio decisions: offers, dropping and raise negotiations. */
 import { nameOf, portfolioUpdater } from './shared'
 import { rejected, type GameAction, type GameState } from './state'
 import { catalogEntry, newClient, raiseAccepted } from '../portfolio/catalog'
 import { MAX_CLIENTS, MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
 
-export type ClientAction = Extract<GameAction, { type: 'SET_PRIORITY' | 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'NEGOTIATE' }>
+export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'NEGOTIATE' }>
 
 export function clientActions(state: GameState, pf: Portfolio, action: ClientAction): GameState {
   const update = portfolioUpdater(state)
   switch (action.type) {
-    case 'SET_PRIORITY': {
-      if (action.clientId !== null && !pf.clients.some((client) => client.id === action.clientId)) {
-        return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
-      }
-      return update(
-        { ...pf, priorityId: action.clientId },
-        'info',
-        'PRIORITY_SET',
-        action.clientId ? `${nameOf(action.clientId)} bu ay öncelikli.` : 'Öncelik kaldırıldı; iş ödeme gününe göre sıralanır.',
-      )
-    }
-
     case 'ACCEPT_OFFER': {
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
       if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
@@ -47,7 +35,6 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
         {
           ...pf,
           clients: pf.clients.filter((client) => client.id !== action.clientId),
-          priorityId: pf.priorityId === action.clientId ? null : pf.priorityId,
         },
         'warning',
         'CLIENT_DROPPED',

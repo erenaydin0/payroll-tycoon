@@ -108,7 +108,7 @@ describe('portfolio start', () => {
   })
 })
 
-describe('offers, priority and limits', () => {
+describe('offers and limits', () => {
   it('accepts an offer once and only in week 1', () => {
     let state = portfolioStart()
     const id = state.portfolio!.offerIds[0]
@@ -222,20 +222,14 @@ describe('weekly work and collection', () => {
     expect(weekPlan(withClients(createPortfolio(1, 2, 0), ['mavi-firin'])).every((row) => !row.risk)).toBe(true)
   })
 
-  it('uses the same priority allocation in the forecast and worked week', () => {
+  it('uses the same allocation in the forecast and worked week (earliest pay day first)', () => {
     const pf = withClients(createPortfolio(31, 2, 0), ['mavi-firin', 'ege-kirtasiye'])
-    const ordinary = weekPlan(pf)[0]
-    const priority = { ...pf, priorityId: 'mavi-firin' }
-    const forecast = weekPlan(priority)[0]
-    const worked = applyWeek(priority)
+    const forecast = weekPlan(pf)[0]
+    const worked = applyWeek(pf)
     for (const client of pf.clients) {
       expect(forecast.deliveries.find((item) => item.clientId === client.id)?.points)
         .toBe(worked.done.find((item) => item.id === client.id)?.points ?? 0)
     }
-    expect(ordinary.deliveries.find((item) => item.clientId === 'ege-kirtasiye')?.points).toBeGreaterThan(
-      forecast.deliveries.find((item) => item.clientId === 'ege-kirtasiye')!.points,
-    )
-    expect(forecast.deliveries.find((item) => item.clientId === 'mavi-firin')?.completed).toBe(true)
   })
 
   it('offers two different delivery dates for the second portfolio month', () => {
@@ -244,11 +238,9 @@ describe('weekly work and collection', () => {
     expect(catalogEntry(started.offerIds[0])!.deadline).not.toBe(catalogEntry(started.offerIds[1])!.deadline)
   })
 
-  it('keeps the priority for the whole month and keeps the week feedback', () => {
-    const chosen = run(portfolioStart(), { type: 'SET_PRIORITY', clientId: 'mavi-firin' })
-    const worked = gameReducer(chosen, { type: 'WORK_WEEK' })
+  it('keeps the week feedback after working a week', () => {
+    const worked = gameReducer(portfolioStart(), { type: 'WORK_WEEK' })
     expect(worked.portfolio?.week).toBe(2)
-    expect(worked.portfolio?.priorityId).toBe('mavi-firin')
     expect(worked.feedback?.code).toBe('WEEK_DONE')
   })
 

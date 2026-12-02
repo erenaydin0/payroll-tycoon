@@ -64,11 +64,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
 
   const firstWeek = pf.week === 1
   const offers = firstWeek ? pf.offerIds.length : 0
-  // The client whose pay day is closest and who still has the most work left, when the weekly plan is already tight.
-  const tight = state.phase === 'week' ? weekPlan(pf).find((row) => row.risk) : undefined
-  const suggestion = tight && pf.priorityId === null
-    ? pf.clients.filter((c) => !c.settled && !c.late && catalogEntry(c.id)!.deadline === tight.week).sort((a, b) => b.remaining - a.remaining)[0]
-    : undefined
   const thisWeekPlan = state.phase === 'week' ? weekPlan(pf)[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
@@ -89,13 +84,8 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </button>
       </header>
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
-      {suggestion && (
-        <button type="button" className="home-hint hint-warn" onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: suggestion.id })}>
-          <span>Öneri: {catalogEntry(suggestion.id)!.name} gecikebilir</span><b>Öncelik ver ›</b>
-        </button>
-      )}
-      {pf.clients.length > 0 && state.phase === 'week' && (
-        <div className="screen-note">{pf.priorityId ? `Bu ay öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen her haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik ay boyunca sürer; ay bitince sıfırlanır.</p></HelpButton></div>
+      {pf.clients.length > 0 && state.phase === 'week' && (plannedDone.length > 0 || plannedLate.length > 0) && (
+        <div className="screen-note">{plannedDone.length ? `Bu hafta biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
       )}
       {canNegotiate && (
         <div className="raise-card">
@@ -124,30 +114,22 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const entry = catalogEntry(client.id)!
           const workload = clientWorkload(client)
           const done = workload - client.remaining
-          const isPriority = pf.priorityId === client.id
+          const pct = Math.round((done / workload) * 100)
           return (
-            <div key={client.id} className={`client-card${isPriority ? ' is-priority' : ''}`}>
-              <div className="client-top">
-                <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div>
-                  <strong>{entry.name}{isPriority && <span className="star-badge" aria-label="Öncelikli">★</span>}{storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}</strong>
-                  <div className="client-facts">
-                    <span>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''}</span>
-                    <span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span>
-                  </div>
-                </div></div>
-                {client.settled ? <span className="tag tag-ok">Teslim edildi</span> : client.late ? <span className="tag tag-warn">Gecikti</span> : client.lateStreak > 0 ? <span className="tag tag-warn">Geçen ay gecikti</span> : null}
+            <div key={client.id} className="client-row">
+              <SectorIcon sector={entry.sector} size={40} />
+              <div className="client-row-main">
+                <strong>{entry.name}{storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}</strong>
+                <small>
+                  {client.payrolls} bordro · {tl(clientFee(client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
+                  {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
+                </small>
               </div>
-              <div className="client-actions">
-                {client.settled ? <small className="client-progress">Tahsil edildi {tl(client.paid)}</small> : (
-                  <div className="client-progress">
-                    <div className="bar bar-small" role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done}><span style={{ width: `${(done / workload) * 100}%` }} /></div>
-                    <small>{done}/{workload}</small>
-                  </div>
-                )}
-                <div>
-                  {!client.settled && state.phase === 'week' && <button type="button" className="chip chip-small" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik'}</button>}
-                  {firstWeek && <ConfirmChip label="Bitir" className="chip chip-quiet chip-small" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
-                </div>
+              <div className="client-row-side">
+                {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ Teslim</span>
+                  : client.late ? <span className="row-status is-warn">Gecikti</span>
+                  : <span className={`row-status${client.lateStreak > 0 ? ' is-warn' : ''}`} role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={client.lateStreak > 0 ? 'Geçen ay gecikti' : `${done}/${workload} puan`}>%{pct}</span>}
+                {firstWeek && <ConfirmChip label="Bitir" icon={<ExitIcon />} className="icon-chip" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
               </div>
             </div>
           )
@@ -176,7 +158,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
   return (
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
-      <p className="screen-note">{state.month === 3 ? 'Bu ay iki teklifi karşılaştır: aylık ücret, bordro yükü, ödeme günü ve öncelik verilirse gecikecek dosyalar.' : 'Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.'}</p>
+      <p className="screen-note">{state.month === 3 ? 'Bu ay iki teklifi karşılaştır: aylık ücret, bordro yükü, ödeme günü ve alırsan gecikecek dosyalar.' : 'Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.'}</p>
       {pf.offerIds.length === 0 && <EmptyState quip="Telefon çalmıyor, kapı açılmıyor.">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</EmptyState>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
@@ -184,13 +166,13 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
           const after = utilizationPercent(workload + workloadFor(entry, entry.payrolls), capacity)
           const full = pf.clients.length >= MAX_CLIENTS[pf.level]
           const newRisk = riskWeeks({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((week) => !before.includes(week))
-          const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] }, id)[0] : undefined
+          const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] })[0] : undefined
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <ul className="kv-info"><li>{tl(feeFor(entry, entry.payrolls))}/ay</li><li>{entry.payrolls} bordro</li><li>ödeme {entry.deadline}. hafta</li></ul>
-              {preview && <small className="offer-forecast">Bu teklife öncelik verirsen: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
+              {preview && <small className="offer-forecast">Bu teklifi alırsan bu hafta: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
                 <button type="button" className="chip chip-solid" disabled={full} onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>{full ? 'Liste dolu' : 'Kabul et'}</button>
@@ -203,3 +185,11 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
   )
 }
 
+
+function ExitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 17l-5-5 5-5" /><path d="M5 12h11" />
+    </svg>
+  )
+}

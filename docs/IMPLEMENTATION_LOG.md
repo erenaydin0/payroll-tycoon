@@ -436,3 +436,8 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - **Ekip kartı:** her kişinin altında soluk bir satır: iş dağıtımında üstüne verilen iş / aylık kapasitesi ve ince bir çubuk ("ortak havuz" ya da müşteri sayısı). Alttaki satır artık yalnızca hata payı ve ortak masa bilgisini gösterir (kapasite tekrarı kalktı).
 - **Tepsigo:** yeni müşteri (İçecek, 66 bordro, 4. seviyeden itibaren teklif edilir). Müşterilere isteğe bağlı `since` alanı eklendi (sözleşmenin imzalandığı ay). Yeni başarım "Tepsigo ile iki yıl": Tepsigo ile 24 ay kesintisiz çalış (ayrılıp geri gelirse sayaç sıfırlanır).
 - **İsimler:** Göksel Bey → Köksal Bey, Tekin Abi → Tekir Abi (yalnızca görünen metinler; kod kimlikleri ve görsel dosya adları aynı).
+
+## P39 — Öncelik kaldırıldı, müşteri kartları tek satır
+
+- **Öncelik özelliği kaldırıldı:** `priorityId`, `SET_PRIORITY` eylemi, müşteri kartındaki "☆ Öncelik" düğmesi ve "Öncelik ver" önerisi silindi. Haftalık kapasite artık her zaman ödeme günü en yakın müşteriden başlar; belirli bir müşteriye kişi ayırmak iş dağıtım tahtasıyla yapılır. Ay başı teklif önizlemesi "bu teklifi alırsan" diye hesaplanır.
+- **Müşteri kartı:** sektör ikonu yüksekliğinde tek satır: ikon, ad (+hikâye işareti), "bordro · ücret · ♥ memnuniyet" ve sağda durum: ilerleme yüzdesi, "✓ Teslim" ya da "Gecikti". İlerleme ve memnuniyet çubukları kalktı. "Bitir" artık küçük bir çıkış ikonu (onay ister); `ConfirmChip` ikonlu kullanımı destekler.

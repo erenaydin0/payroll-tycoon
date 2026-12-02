@@ -24,7 +24,7 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
   const value = isPlainObject(raw) && !('stories' in raw) ? { ...raw, stories: {} } : raw
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -107,9 +107,6 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
     paidSum += raw.paid
   }
   if (paidSum > value.collected) return bad('Tahsilat toplamı tutarsız.')
-  if (value.priorityId !== null && (typeof value.priorityId !== 'string' || !ids.has(value.priorityId))) {
-    return bad('Öncelik seçimi geçersiz.')
-  }
   if (value.founderSpecialty !== undefined && !isSpecialtyId(value.founderSpecialty)) return bad('Kurucu uzmanlığı geçersiz.')
   if (value.assign !== undefined) {
     if (!isPlainObject(value.assign)) return bad('İş dağıtımı geçersiz.')

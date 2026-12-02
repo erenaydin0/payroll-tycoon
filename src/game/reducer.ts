@@ -28,7 +28,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'ACCEPT_OFFER':
     case 'DROP_CLIENT':
-    case 'SET_PRIORITY':
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':

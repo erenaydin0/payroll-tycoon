@@ -404,7 +404,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
       if (choice === 'a') return finish({ clients: moodClient(ev.clientId, RIVAL_DISCOUNT_SATISFACTION) }, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}); memnuniyeti arttı.`, 'info')
       if (roll(rivalLossPercent(pf, ev.clientId))) {
         return finish(
-          { clients: pf.clients.filter((c) => c.id !== ev.clientId), priorityId: pf.priorityId === ev.clientId ? null : pf.priorityId },
+          { clients: pf.clients.filter((c) => c.id !== ev.clientId) },
           0,
           `${client?.name} rakibe geçti.`,
           'warning',

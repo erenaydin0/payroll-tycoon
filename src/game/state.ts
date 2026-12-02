@@ -131,7 +131,6 @@ export type GameAction =
     }
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
-  | { type: 'SET_PRIORITY'; clientId: string | null }
   | { type: 'HIRE_EMPLOYEE'; candidateId: string }
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }

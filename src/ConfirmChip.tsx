@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 /** A chip for an irreversible action: the first tap asks "Emin misin?", the second ("Evet") runs it. */
-export default function ConfirmChip({ label, confirmLabel = 'Evet', onConfirm, className = 'chip chip-quiet' }: { label: string; confirmLabel?: string; onConfirm: () => void; className?: string }) {
+/** With `icon`, the first button shows only the icon (the label becomes its accessible name). */
+export default function ConfirmChip({ label, confirmLabel = 'Evet', onConfirm, className = 'chip chip-quiet', icon }: { label: string; confirmLabel?: string; onConfirm: () => void; className?: string; icon?: ReactNode }) {
   const [asking, setAsking] = useState(false)
-  if (!asking) return <button type="button" className={className} onClick={() => setAsking(true)}>{label}</button>
+  if (!asking) return <button type="button" className={className} aria-label={icon ? label : undefined} title={icon ? label : undefined} onClick={() => setAsking(true)}>{icon ?? label}</button>
   return (
     <span className="confirm-inline" role="group" aria-label={`${label}: onay`}>
       <small>Emin misin?</small>

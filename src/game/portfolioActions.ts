@@ -60,7 +60,6 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
 
 function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action: PortfolioAction): GameState {
   switch (action.type) {
-    case 'SET_PRIORITY':
     case 'ACCEPT_OFFER':
     case 'DROP_CLIENT':
     case 'NEGOTIATE':

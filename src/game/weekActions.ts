@@ -67,7 +67,6 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
             reputation: clampReputation(closed.reputation + ACHIEVEMENT_REPUTATION * won.length),
             employees: closed.employees,
             achievements: [...pf.achievements, ...won.map((item) => item.id)],
-            priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
             collected: closed.report.income,
             history,
           },

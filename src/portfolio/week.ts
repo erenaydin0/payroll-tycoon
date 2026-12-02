@@ -19,7 +19,7 @@ function weekCapacityBudget(portfolio: Portfolio): number {
 /**
  * The one allocator used by both the live week and the forecast. People on the board first spend their own
  * slice of the week on their assigned clients; the rest of the budget (and their leftovers) is the shared
- * pool, which serves every client still open: priority client first, then earliest pay day, then list order.
+ * pool, which serves every client still open: earliest pay day first, then list order.
  * With nobody assigned the pool is the whole budget, exactly the old allocation.
  */
 function allocateWeek(portfolio: Portfolio): Map<string, number> {
@@ -27,9 +27,6 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
     .sort((a, b) => {
-      const pa = a.client.id === portfolio.priorityId ? 0 : 1
-      const pb = b.client.id === portfolio.priorityId ? 0 : 1
-      if (pa !== pb) return pa - pb
       const da = catalogEntry(a.client.id)!.deadline
       const db = catalogEntry(b.client.id)!.deadline
       return da !== db ? da - db : a.index - b.index
@@ -64,7 +61,7 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
 }
 
 /** Remaining weeks of the month, simulated with the same allocation as work. */
-export function weekPlan(portfolio: Portfolio, priorityId: string | null = portfolio.priorityId): WeekPlanRow[] {
+export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
   const rows: WeekPlanRow[] = []
   let clients = portfolio.clients.map((client) => ({ ...client }))
   for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
@@ -73,7 +70,6 @@ export function weekPlan(portfolio: Portfolio, priorityId: string | null = portf
       clients,
       week,
       weekMod: week === portfolio.week ? portfolio.weekMod : 0,
-      priorityId,
     }
     const budget = weekCapacityBudget(sim)
     const due = clients
@@ -115,7 +111,7 @@ export function payFor(fee: number, workload: number, done: number, late: boolea
 }
 
 /**
- * Spend one week of capacity (priority client first, then earliest pay day,
+ * Spend one week of capacity (earliest pay day first,
  * then list order), collect finished invoices and flag missed deadlines.
  */
 export function applyWeek(portfolio: Portfolio): WeekResult {

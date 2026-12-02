@@ -150,7 +150,6 @@ export interface PortfolioReport {
 export interface Portfolio {
   level: OfficeLevel
   week: number // 1..4
-  priorityId: string | null
   clients: PortfolioClient[]
   offerIds: string[]
   employees: Employee[]
