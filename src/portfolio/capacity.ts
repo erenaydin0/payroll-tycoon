@@ -152,7 +152,9 @@ export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desk
     : 0
   const base = nominal - lost
   const eff = efficiencyPercent(utilizationPercent(workloadOf(portfolio.clients), base))
-  return Math.floor((base * eff) / 100)
+  const done = Math.floor((base * eff) / 100)
+  // The overtime plan's extra output goes on top (it used to be measured away with `nominal`, so overtime cost morale and risk for nothing).
+  return done + Math.floor((done * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
 /** Capacity released in week `week` (1..4); the four weeks add up exactly. */

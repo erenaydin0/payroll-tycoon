@@ -63,4 +63,12 @@ describe('monthly overtime', () => {
     }
     expect(finish(hard).portfolio!.employees[0].morale).toBeLessThan(finish(calm).portfolio!.employees[0].morale)
   })
+
+  it('overtime really adds work done, not just morale and risk costs', async () => {
+    const { effectiveCapacity } = await import('./portfolio')
+    const pf = createPortfolio(7, 2, 0)
+    const normal = effectiveCapacity(pf)
+    expect(effectiveCapacity({ ...pf, overtime: 1 })).toBe(normal + Math.floor((normal * OVERTIME_PLANS[1].capacity) / 100))
+    expect(effectiveCapacity({ ...pf, overtime: 2 })).toBeGreaterThan(effectiveCapacity({ ...pf, overtime: 1 }))
+  })
 })
