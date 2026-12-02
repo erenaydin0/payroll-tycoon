@@ -1,7 +1,7 @@
 /**
  * Payroll Tycoon - P1 portfolio rules: clients with payroll counts and pay
- * days, workload vs capacity, a four-week month with weekly collection, the
- * month-end report and the office level.
+ * days, workload vs capacity, a four-week month with month-end payment of
+ * delivered work, the month-end report and the office level.
  *
  * Pure functions only. Money is integer kuruş (100 = 1 TL). Client terms come
  * from a fixed catalog plus the client's current payroll count; saves keep ids
@@ -415,7 +415,6 @@ export function newClient(entry: CatalogClient): PortfolioClient {
 }
 
 // ---------------------------------------------------------- load and capacity
-/** Capacity of one employee: a second hire shares the desk and loses 5%. */
 /** With `people` employees on `desks` desks, the first 2 × (people − desks) of them sit two to a desk. */
 export function sharedPeople(people: number, desks: number): number {
   return Math.min(people, Math.max(0, 2 * (people - desks)))
@@ -502,7 +501,9 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
 export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
-  const nominal = capacityOf(portfolio)
+  // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
+  // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
+  const nominal = capacityOf({ ...portfolio, overtime: 0 })
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > 85
   let weighted = FOUNDER_CAPACITY * founderErrorRate(portfolio.history.length, portfolio.founderTrainings)
@@ -547,7 +548,9 @@ export function efficiencyPercent(loadPercent: number): number {
 
 /** Points of work the team can really finish this month. */
 export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
-  const nominal = capacityOf(portfolio)
+  // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
+  // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
+  const nominal = capacityOf({ ...portfolio, overtime: 0 })
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
   const lost = load > FATIGUE_LOAD_PERCENT
@@ -876,11 +879,11 @@ export function closeMonth(
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
     met:
-      goal.id === 'ontime' ? lines.every((line) => !line.late) :
+      goal.id === 'ontime' ? lines.length > 0 && lines.every((line) => !line.late) :
       goal.id === 'load' ? (() => { const u = utilizationPercent(workload, capacity); return u >= 85 && u <= 100 })() :
       goal.id === 'cash' ? beforeBonus >= goal.target :
       goal.id === 'clients' ? survivors.length >= goal.target :
-      penalty === 0,
+      lines.length > 0 && penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
   const net = income + extra + goalBonus - penalty - expenses
@@ -1005,7 +1008,7 @@ export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus
   const last = portfolio.history[portfolio.history.length - 1]
   const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
   const cashOk = spec !== null && cash >= spec.cash
-  const onTimeOk = last !== undefined && last.lines.every((line) => !line.late)
+  const onTimeOk = last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late)
   const reputationOk = spec !== null && portfolio.reputation >= spec.reputation
   return { target, spec, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
 }
@@ -1189,7 +1192,7 @@ export function isLegacyPortfolio(value: unknown): boolean {
   return isObj(value) && !Object.prototype.hasOwnProperty.call(value, 'level')
 }
 
-export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: number, cash = 0): Portfolio | null {
+export function upgradeLegacyPortfolio(value: Record<string, unknown>, month: number, cash = 0): Portfolio {
   const seed = isInt(value.seed) && value.seed >= 0 ? value.seed : 0
   const oldClients = Array.isArray(value.clients) ? (value.clients as unknown[]) : []
   const clients: PortfolioClient[] = []

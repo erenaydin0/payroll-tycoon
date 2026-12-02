@@ -23,6 +23,8 @@ import {
   GOKSEL_SALARY,
   newClient,
   catalogEntry,
+  feeFor,
+  workloadFor,
   salaryTotal,
   teamErrorRate,
   type Employee,
@@ -124,8 +126,11 @@ describe('moving up', () => {
     expect(salaryTotal(withGoksel)).toBe(salaryTotal(floor) + GOKSEL_SALARY)
     expect(teamErrorRate(withGoksel)).toBeLessThan(teamErrorRate(floor))
     // moving in brings him along, and he shows in the report's salary line
+    const entry = catalogEntry('mavi-firin')!
+    const fee = feeFor(entry, entry.payrolls)
+    const cleanLine = { clientId: entry.id, payrolls: entry.payrolls, fee, done: workloadFor(entry, entry.payrolls), paid: fee, late: false, penalty: 0 }
     let s = start(3, 50_000_000)
-    s = { ...s, portfolio: { ...s.portfolio!, reputation: 100, offerIds: [], clients: ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'deniz-kafe', 'sahil-pansiyon', 'anka-nakliyat', 'lale-eczanesi', 'mor-dershane'].map((id) => newClient(catalogEntry(id)!)), history: [{ month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: s.cash, endingCash: s.cash, capacity: 48, workload: 0 }] } }
+    s = { ...s, portfolio: { ...s.portfolio!, reputation: 100, offerIds: [], clients: ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'deniz-kafe', 'sahil-pansiyon', 'anka-nakliyat', 'lale-eczanesi', 'mor-dershane'].map((id) => newClient(catalogEntry(id)!)), history: [{ month: 2, lines: [cleanLine], departed: [], income: cleanLine.paid, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: cleanLine.paid, startingCash: s.cash, endingCash: s.cash + cleanLine.paid, capacity: 48, workload: 0 }] } }
     const moved = run(s, { type: 'UPGRADE_OFFICE' })
     expect(moved.portfolio!.level).toBe(4)
     expect(moved.portfolio!.goksel).toBe(true)

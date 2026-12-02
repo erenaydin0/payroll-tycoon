@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { signedTl, tl } from '../format'
-import { BackIcon, PlusIcon } from '../icons'
+import { PlusIcon } from '../icons'
+import SubHead from './SubHead'
+import ConfirmChip from '../ConfirmChip'
 import {
   ARCHETYPES,
   sharedPeople,
@@ -143,14 +145,10 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
       <small className="muted">{TRAITS[employee.trait].blurb} {employee.level >= MAX_LEVEL ? 'Ekibin ustası.' : eligibleForPromotion(employee, mentored) ? 'Terfi bekliyor: yakında bir kart gelebilir.' : employee.morale < 50 && monthsToPromotion(employee, mentored) === 0 ? 'Terfi için morali yükselmeli.' : `Terfiye ${monthsToPromotion(employee, mentored)} ay var.`}</small>
       <div className="client-actions">
         <small>Kapasite {employeeCapacity(pf, employee)}{pf.employees.findIndex((e) => e.id === employee.id) < sharedPeople(pf.employees.length, pf.desks) ? ' (ortak masa)' : ''} · hata payı %{employeeErrorRate(employee, false)}</small>
-        {onFire && <button type="button" className="chip chip-quiet" onClick={onFire}>İşten çıkar</button>}
+        {onFire && <ConfirmChip label="İşten çıkar" onConfirm={onFire} />}
       </div>
     </div>
   )
-}
-
-function SubHead({ title, back }: { title: string; back: () => void }) {
-  return <header className="screen-head"><button type="button" className="back-button" onClick={back} aria-label="Geri"><BackIcon /></button><h2>{title}</h2></header>
 }
 
 type Sort = 'capacity' | 'salary' | 'value'
@@ -160,6 +158,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const capacity = capacityOf(pf)
   const workload = workloadOf(pf.clients)
   const full = pf.employees.length >= SEATS[pf.level]
+  const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
   const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
     sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
 
@@ -181,7 +180,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
         ))}
       </div>
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
-      {pf.employees.length >= PEOPLE_PER_DESK * pf.desks && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
+      {noDesk && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
       {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
         {sorted.map((c) => {
@@ -201,7 +200,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               <small className="muted"><b>Unvanı: {titleOf(START_LEVEL[c.archetype] ?? 1)}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
-                <button type="button" className="chip chip-solid" disabled={full || pf.week !== 1} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
+                <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
               </div>
             </div>
           )

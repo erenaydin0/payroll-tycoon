@@ -1,3 +1,4 @@
+import { useDialogFocus } from './useDialogFocus'
 import type { GameAction, GameState } from './game'
 import { describeEvent } from './eventRules'
 import { capacityOf, catalogEntry, errorRisk, loadBand, newClient, utilizationPercent, weekPlan, workloadFor, workloadOf } from './portfolio'
@@ -21,12 +22,13 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
 /** The event card. It cannot be dismissed: the week continues once one choice is made. */
 export default function EventModal({ state, dispatch }: Props) {
+  const ref = useDialogFocus<HTMLDivElement>()
   const pf = state.portfolio
   if (!pf || !pf.event) return null
   const view = describeEvent(pf.event, pf, state.month)
   return (
     <div className="sheet-backdrop event-backdrop">
-      <div className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label={view.title}>
+      <div ref={ref} tabIndex={-1} className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label={view.title}>
         <div className="event-head"><span className="eyebrow">{pf.week === 1 ? 'AY BAŞI GÜNDEMİ' : `OLAY · ${pf.week}. HAFTA`}</span><h2>{view.title}</h2></div>
         <div className="sheet-body">
           <p className="event-body">{view.body}</p>

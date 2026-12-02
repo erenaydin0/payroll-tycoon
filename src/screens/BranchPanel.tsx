@@ -83,7 +83,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
       {problem && (
         <div className="client-card branch-problem">
           <div className="client-top"><div><strong>{problem.label}</strong><small>{problem.blurb}</small></div><span className="tag">{tl(problem.cost)}</span></div>
-          <div className="client-actions"><small>Çözülmezse her ay kalite 8 puan düşer.</small><button type="button" className="chip chip-solid" disabled={state.cash < problem.cost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
+          <div className="client-actions"><small>{firstWeek ? 'Çözülmezse her ay kalite 8 puan düşer.' : 'Müdahale yalnızca ay başında yapılır; çözülmezse her ay kalite 8 puan düşer.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!pf.event || state.cash < problem.cost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
         </div>
       )}
       <div className="client-card">

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
-import { BackIcon, PlusIcon } from '../icons'
+import { PlusIcon } from '../icons'
+import SubHead from './SubHead'
+import ConfirmChip from '../ConfirmChip'
 import {
   MAX_CLIENTS,
   MAX_RAISE,
@@ -70,7 +72,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
         </button>
       )}
       {pf.clients.length > 0 && state.phase === 'week' && (
-        <p className="screen-note">{pf.priorityId ? `Bu ay öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen her haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik bir hafta sürer; sonraki hafta yeniden seçebilirsin.</p></HelpButton></p>
+        <div className="screen-note">{pf.priorityId ? `Bu ay öncelik: ${catalogEntry(pf.priorityId)?.name}.` : 'Bir müşteriye “Öncelik ata” dersen her haftanın ilk kapasitesi ona ayrılır.'} {plannedDone.length ? `Plana göre biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="Öncelik"><p>Haftalık kapasite önce seçtiğin müşteriye, sonra ödeme günü en yakın olana dağıtılır. Planda adı geçen gecikme riski seçilen sırayla tahmin edilir.</p><p>Öncelik ay boyunca sürer; ay bitince sıfırlanır.</p></HelpButton></div>
       )}
       {canNegotiate && (
         <div className="raise-card">
@@ -108,7 +110,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
                 <small>{client.settled ? `Tahsil edildi ${tl(client.paid)}` : `Kalan ${client.remaining}/${workload} puan`}</small>
                 <div>
                   {!client.settled && state.phase === 'week' && <button type="button" className="chip" aria-pressed={isPriority} onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: isPriority ? null : client.id })}>{isPriority ? '★ Öncelikli' : '☆ Öncelik ata'}</button>}
-                  {firstWeek && <button type="button" className="chip chip-quiet" onClick={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })}>Bitir</button>}
+                  {firstWeek && <ConfirmChip label="Bitir" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
                 </div>
               </div>
             </div>
@@ -118,10 +120,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
 
     </div>
   )
-}
-
-function SubHead({ title, back }: { title: string; back: () => void }) {
-  return <header className="screen-head"><button type="button" className="back-button" onClick={back} aria-label="Geri"><BackIcon /></button><h2>{title}</h2></header>
 }
 
 function riskWeeks(pf: Portfolio): number[] {

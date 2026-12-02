@@ -11,6 +11,7 @@ import { calendarNote, monthName } from './calendar'
 import { BRANCH_COST, BRANCH_MIN_REPUTATION, CITIES, CITY_IDS, PROBLEMS, managerCandidatesFor, managerSalary, managerTitle, newBranch, type CityId } from './branch'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from './lateGame'
 import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, programDone, type ModuleId, devCandidatesFor, devSalary, devTitle } from './dev'
+import { WEEK_MOD_MIN } from './events'
 import { isLookIndex, lookOf } from './look'
 import { START_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, TEA_PLANS, OVERTIME_PLANS, clampMorale, moraleShift } from './crew'
 import {
@@ -140,7 +141,7 @@ export const PAYROLL_WORKSHEET = {
   net: 285_000,
 } as const
 
-export const DOCUMENT_ISSUES = [
+const DOCUMENT_ISSUES = [
   {
     id: 'missing-signature',
     label: 'Eksik imza',
@@ -161,7 +162,6 @@ export const DOCUMENT_ISSUES = [
 export type DocumentIssueId = (typeof DOCUMENT_ISSUES)[number]['id']
 export const CORRECT_DOCUMENT_ISSUE_ID: DocumentIssueId = 'missing-signature'
 
-export const CALCULATION_OPTIONS = [275_000, 285_000, 315_000] as const
 export const CORRECT_NET = PAYROLL_WORKSHEET.net
 
 export type FeedbackKind = 'info' | 'success' | 'warning' | 'error'
@@ -518,9 +518,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           return rejected(state, 'MONTH_OVERFLOW', 'Dönem sınırı aşıldı; sonraki ay başlatılamadı.')
         }
         const started = startMonth(state.portfolio, upcoming, state.cash)
-        const monthPortfolio = upcoming === 4
-          ? { ...started.portfolio, event: rollEvent(started.portfolio, upcoming, 1) }
-          : started.portfolio
+        // Month-start agenda card (month 4 is the scripted document-delay card, handled inside rollEvent).
+        const monthPortfolio = { ...started.portfolio, event: rollEvent(started.portfolio, upcoming, 1) }
         const changeText = started.changes
           .map((change) => `${catalogEntry(change.id)?.name} ${change.from} → ${change.to}`)
           .join(', ')
@@ -534,7 +533,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           },
           'info',
           'NEXT_MONTH_STARTED',
-          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında belge aktarım olay kartı var.' : ''} Teklifleri incele, sonra haftayı çalış.`,
+          `${upcoming}. ay başladı (${monthName(upcoming)}).${calendarNote(upcoming) ? ` ${calendarNote(upcoming)!.title}: kapasite ${calendarNote(upcoming)!.capacity}.` : ''}${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
         )
       }
       return rejected(state, 'INVALID_PHASE', 'Önce ilk müşteriyi seçip sözleşmeyi kabul et.')
@@ -559,6 +558,40 @@ function spend(state: GameState, cost: number): number | 'INSUFFICIENT_CASH' | '
   return cash === null ? 'AMOUNT_OVERFLOW' : cash
 }
 
+/** Pay `cost` from the cash: the new cash, or the ready-made rejection state when it cannot be paid. */
+function charge(state: GameState, cost: number): number | GameState {
+  const spent = spend(state, cost)
+  if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+  return spent
+}
+
+/** Decisions that exist only in week 1 of a month: [rejection code, message when attempted later]. */
+const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string, string]>> = {
+  ACCEPT_OFFER: ['OFFERS_CLOSED', 'Teklifler yalnızca ay başında kabul edilir.'],
+  DROP_CLIENT: ['DROP_CLOSED', 'Sözleşme yalnızca ay başında sonlandırılır.'],
+  HIRE_EMPLOYEE: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  FIRE_EMPLOYEE: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
+  UPGRADE_OFFICE: ['MOVE_CLOSED', 'Taşınma yalnızca ay başında yapılır.'],
+  HIRE_DEV: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  FIRE_DEV: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
+  START_PROGRAM: ['SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.'],
+  START_MODULE: ['SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.'],
+  OPEN_BRANCH: ['SHOP_CLOSED', 'Şube yalnızca ay başında açılır.'],
+  SET_MANAGER: ['HIRE_CLOSED', 'Müdür değişikliği yalnızca ay başında yapılır.'],
+  FIX_BRANCH: ['SHOP_CLOSED', 'Şube sorunları yalnızca ay başında çözülür.'],
+  BUY_LATE: ['SHOP_CLOSED', 'Bu harcamalar yalnızca ay başında yapılır.'],
+  BUY_PERK: ['SHOP_CLOSED', 'Yatırımlar yalnızca ay başında yapılır.'],
+  BUY_DESK: ['SHOP_CLOSED', 'Masa yalnızca ay başında alınır.'],
+  BUY_GEAR: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
+  TRAIN: ['SHOP_CLOSED', 'Eğitim yalnızca ay başında planlanır.'],
+  BUY_DECOR: ['SHOP_CLOSED', 'Dekor yalnızca ay başında alınır.'],
+  HIRE_TEKIN: ['SHOP_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
+  SET_TEA: ['SHOP_CLOSED', 'Çay planı yalnızca ay başında yapılır.'],
+  SET_OVERTIME: ['SHOP_CLOSED', 'Mesai planı ay başında yapılır.'],
+  NEGOTIATE: ['NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.'],
+  HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
+}
+
 function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
   if (!pf || state.phase !== 'week') {
@@ -567,6 +600,13 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
   const update = (next: Portfolio, kind: FeedbackKind, code: string, message: string) =>
     withFeedback({ ...state, portfolio: next }, kind, code, message)
   const nameOf = (id: string) => catalogEntry(id)?.name ?? id
+
+  const monthStartOnly = MONTH_START_ONLY[action.type]
+  if (monthStartOnly) {
+    if (pf.week !== 1) return rejected(state, monthStartOnly[0], monthStartOnly[1])
+    // The month-start agenda card comes first: no decision while it is waiting for an answer.
+    if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
+  }
 
   switch (action.type) {
     case 'SET_PRIORITY': {
@@ -577,12 +617,11 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
         { ...pf, priorityId: action.clientId },
         'info',
         'PRIORITY_SET',
-        action.clientId ? `${nameOf(action.clientId)} bu hafta öncelikli.` : 'Öncelik kaldırıldı; iş ödeme gününe göre sıralanır.',
+        action.clientId ? `${nameOf(action.clientId)} bu ay öncelikli.` : 'Öncelik kaldırıldı; iş ödeme gününe göre sıralanır.',
       )
     }
 
     case 'ACCEPT_OFFER': {
-      if (pf.week !== 1) return rejected(state, 'OFFERS_CLOSED', 'Teklifler yalnızca ay başında kabul edilir.')
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
       if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
       if (pf.clients.length >= MAX_CLIENTS[pf.level]) {
@@ -601,7 +640,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'DROP_CLIENT': {
-      if (pf.week !== 1) return rejected(state, 'DROP_CLOSED', 'Sözleşme yalnızca ay başında sonlandırılır.')
       if (!pf.clients.some((client) => client.id === action.clientId)) {
         return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
       }
@@ -619,7 +657,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'HIRE_EMPLOYEE': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
-      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.')
       if (pf.employees.length >= SEATS[pf.level]) {
         return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan oturabilir.`)
       }
@@ -641,7 +678,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'FIRE_EMPLOYEE': {
-      if (pf.week !== 1) return rejected(state, 'FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.')
       const person = pf.employees.find((item) => item.id === action.employeeId)
       if (!person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
       const cash = safeSubtract(state.cash, person.salary)
@@ -659,7 +695,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'UPGRADE_OFFICE': {
-      if (pf.week !== 1) return rejected(state, 'MOVE_CLOSED', 'Taşınma yalnızca ay başında yapılır.')
       if (pf.level >= 5) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
       const status = upgradeStatus(pf, state.cash)
       const spec = status.spec!
@@ -679,7 +714,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'HIRE_DEV': {
       if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Yazılımcı için 5. seviye ofis gerekir.')
-      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.')
       if (pf.dev.team.length >= DEV_MAX) return rejected(state, 'TEAM_FULL', `Yazılım ofisinde en fazla ${DEV_MAX} kişi oturur.`)
       const candidate = devCandidatesFor(pf.seed, state.month, pf.dev.team.map((d) => d.id)).find((c) => c.id === action.candidateId)
       if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
@@ -692,7 +726,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'FIRE_DEV': {
-      if (pf.week !== 1) return rejected(state, 'FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.')
       const dev = pf.dev.team.find((d) => d.id === action.devId)
       if (!dev) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi yazılım ofisinde değil.')
       const cash = safeSubtract(state.cash, devSalary(dev))
@@ -707,11 +740,10 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'START_PROGRAM': {
       if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Kendi programımız için 5. seviye ofis gerekir.')
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.')
       if (pf.dev.started) return rejected(state, 'PROGRAM_STARTED', 'Program projesi zaten başladı.')
       if (pf.dev.team.length === 0) return rejected(state, 'NO_DEVS', 'Projeyi yürütecek en az bir yazılımcı gerekir.')
-      const spent = spend(state, PROGRAM_COST)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(PROGRAM_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, PROGRAM_COST)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, dev: { ...pf.dev, started: true }, oneOff: pf.oneOff + PROGRAM_COST } },
         'success',
@@ -722,15 +754,14 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'START_MODULE': {
       if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Modül geliştirmek için 5. seviye ofis gerekir.')
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Proje yalnızca ay başında başlatılır.')
       if (!(MODULE_IDS as readonly string[]).includes(action.moduleId)) return rejected(state, 'UNKNOWN_MODULE', 'Böyle bir modül yok.')
       const spec = MODULES[action.moduleId]
       if (!programDone(pf.dev)) return rejected(state, 'PROGRAM_FIRST', 'Önce kendi bordro programımız bitmeli.')
       if (pf.dev.modules.includes(action.moduleId)) return rejected(state, 'MODULE_DONE', `${spec.label} zaten hazır.`)
       if (pf.dev.module) return rejected(state, 'MODULE_BUSY', 'Ekip şu anda başka bir modül üzerinde çalışıyor.')
       if (pf.dev.team.length === 0) return rejected(state, 'NO_DEVS', 'Projeyi yürütecek en az bir yazılımcı gerekir.')
-      const spent = spend(state, spec.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(spec.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, spec.cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, dev: { ...pf.dev, module: { id: action.moduleId, points: 0 } }, oneOff: pf.oneOff + spec.cost } },
         'success',
@@ -741,14 +772,13 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'OPEN_BRANCH': {
       if (pf.level < 5) return rejected(state, 'LEVEL_REQUIRED', 'Şube ofisi için 5. seviye ofis gerekir.')
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Şube yalnızca ay başında açılır.')
       if (pf.branch) return rejected(state, 'BRANCH_OPEN', 'Şube ofisi zaten açık.')
       if (!(CITY_IDS as readonly string[]).includes(action.cityId)) return rejected(state, 'UNKNOWN_CITY', 'Böyle bir şehir yok.')
       if (pf.reputation < BRANCH_MIN_REPUTATION) return rejected(state, 'REPUTATION_LOW', `Şube için ${BRANCH_MIN_REPUTATION} itibar gerekir.`)
       const manager = managerCandidatesFor(pf.seed, state.month).find((c) => c.id === action.candidateId)
       if (!manager) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu müdür adayı artık listede yok.')
-      const spent = spend(state, BRANCH_COST)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(BRANCH_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, BRANCH_COST)
+      if (typeof spent !== 'number') return spent
       const city = CITIES[action.cityId as CityId]
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, branch: newBranch(action.cityId as CityId, manager, state.month), oneOff: pf.oneOff + BRANCH_COST } },
@@ -760,7 +790,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
 
     case 'SET_MANAGER': {
       if (!pf.branch) return rejected(state, 'NO_BRANCH', 'Önce şubeyi aç.')
-      if (pf.week !== 1) return rejected(state, 'HIRE_CLOSED', 'Müdür değişikliği yalnızca ay başında yapılır.')
       const manager = managerCandidatesFor(pf.seed, state.month).find((c) => c.id === action.candidateId)
       if (!manager) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu müdür adayı artık listede yok.')
       if (manager.id === pf.branch.manager.id) return rejected(state, 'SAME_MANAGER', 'Bu kişi zaten şube müdürü.')
@@ -778,8 +807,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     case 'FIX_BRANCH': {
       if (!pf.branch || !pf.branch.problem) return rejected(state, 'NO_PROBLEM', 'Şubede çözülecek bir sorun yok.')
       const problem = PROBLEMS[pf.branch.problem]
-      const spent = spend(state, problem.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(problem.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, problem.cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, branch: { ...pf.branch, problem: null, health: Math.min(100, pf.branch.health + 5) }, oneOff: pf.oneOff + problem.cost } },
         'success',
@@ -789,7 +818,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'BUY_LATE': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Bu harcamalar yalnızca ay başında yapılır.')
       const item = lateItem(action.itemId)
       if (!item) return rejected(state, 'UNKNOWN_ITEM', 'Böyle bir harcama yok.')
       if (pf.level < item.level) return rejected(state, 'LEVEL_REQUIRED', `${item.label} için ${item.level}. seviye ofis gerekir.`)
@@ -797,8 +825,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       const wait = monthsUntil(pf.late, item, state.month)
       if (wait > 0) return rejected(state, 'COOLDOWN', `${item.label} için ${wait} ay beklemelisin.`)
       if (item.kind === 'party' && pf.employees.length === 0) return rejected(state, 'NO_TEAM', 'Önce ekibini kur.')
-      const spent = spend(state, item.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(item.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, item.cost)
+      if (typeof spent !== 'number') return spent
       const next: Portfolio = {
         ...pf,
         oneOff: pf.oneOff + item.cost,
@@ -816,14 +844,13 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'BUY_PERK': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Yatırımlar yalnızca ay başında yapılır.')
       const perk = PERKS[action.perkId]
       if (!perk) return rejected(state, 'UNKNOWN_PERK', 'Böyle bir yatırım yok.')
       if (pf.perks.includes(perk.id)) return rejected(state, 'PERK_OWNED', `${perk.label} zaten alındı.`)
       if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için ${perk.level}. seviye ofis gerekir.`)
       if (perk.requires && !pf.perks.includes(perk.requires)) return rejected(state, 'PERK_ORDER', `Önce ${PERKS[perk.requires].label} almalısın.`)
-      const spent = spend(state, perk.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(perk.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, perk.cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, perks: [...pf.perks, perk.id], oneOff: pf.oneOff + perk.cost } },
         'success',
@@ -833,12 +860,11 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'BUY_DESK': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Masa yalnızca ay başında alınır.')
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan masası için 2. seviye ofis gerekir.')
       if (pf.desks >= SEATS[pf.level]) return rejected(state, 'DESKS_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan masası olur.`)
       const cost = deskCost(pf.desks)
-      const spent = spend(state, cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, desks: pf.desks + 1, oneOff: pf.oneOff + cost } },
         'success',
@@ -848,7 +874,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'BUY_GEAR': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.')
       if (!(GEAR_ITEMS as readonly string[]).includes(action.item)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
       if (!desksOf(pf.desks).includes(action.desk)) return rejected(state, 'NO_SUCH_DESK', 'Bu ofiste böyle bir masa yok.')
@@ -857,8 +882,8 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       if (have >= want) return rejected(state, 'GEAR_OWNED', `${DESK_LABEL[action.desk]} için ${GEAR_LABEL[action.item]} zaten alındı.`)
       if (have < want - 1) return rejected(state, 'GEAR_ORDER', `Önce ${GEAR_LABEL.ergo} almalısın.`)
       const cost = GEAR_COST[action.item]
-      const spent = spend(state, cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, gear: { ...pf.gear, [action.desk]: want }, oneOff: pf.oneOff + cost } },
         'success',
@@ -868,7 +893,6 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'TRAIN': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Eğitim yalnızca ay başında planlanır.')
       const founder = action.target === 'founder'
       const person = founder ? null : pf.employees.find((item) => item.id === action.target)
       if (!founder && !person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
@@ -876,8 +900,9 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
       if (taken >= MAX_TRAININGS) return rejected(state, 'TRAINING_MAX', 'Bu kişi alabileceği tüm eğitimleri aldı.')
       const cost = founder ? founderCourseCost(taken) : trainingCost(person!.salary, taken)
       const loss = founder ? FOUNDER_COURSE_WEEK_LOSS : Math.floor(employeeCapacity(pf, person!) / WEEKS_PER_MONTH)
-      const spent = spend(state, cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      if (pf.weekMod - loss < WEEK_MOD_MIN) return rejected(state, 'TRAINING_TOO_MUCH', 'Bu ay daha fazla eğitim kapasiteyi kaldırmaz.')
+      const spent = charge(state, cost)
+      if (typeof spent !== 'number') return spent
       const next: Portfolio = {
         ...pf,
         oneOff: pf.oneOff + cost,
@@ -894,14 +919,13 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'BUY_DECOR': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Dekor yalnızca ay başında alınır.')
       const item = DECOR[action.decorId]
       if (!item) return rejected(state, 'UNKNOWN_DECOR', 'Böyle bir dekor yok.')
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Dekor için 2. seviye ofis gerekir.')
       if (pf.decor.includes(item.id)) return rejected(state, 'DECOR_OWNED', `${item.label} zaten ofiste.`)
       if (pf.reputation < item.reputation) return rejected(state, 'REPUTATION_LOW', `${item.label} için ${item.reputation} itibar gerekir.`)
-      const spent = spend(state, item.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(item.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, item.cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, decor: [...pf.decor, item.id], oneOff: pf.oneOff + item.cost, reputation: clampReputation(pf.reputation + DECOR_REPUTATION_GAIN) } },
         'success',
@@ -911,11 +935,10 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'HIRE_TEKIN': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'İşe alım yalnızca ay başında yapılır.')
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekin Abi için 2. seviye ofis gerekir.')
       if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekin Abi zaten ofiste.')
-      const spent = spend(state, TEKIN_COST)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(TEKIN_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, TEKIN_COST)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, tekin: true, oneOff: pf.oneOff + TEKIN_COST } },
         'success',
@@ -925,13 +948,12 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'SET_TEA': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Çay planı yalnızca ay başında yapılır.')
       if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekin Abi işe alınmalı.')
       if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
       if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
       const plan = TEA_PLANS[action.level]
-      const spent = spend(state, plan.cost)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(plan.cost)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, plan.cost)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + plan.cost } },
         'success',
@@ -941,13 +963,12 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'SET_OVERTIME': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Mesai planı ay başında yapılır.')
       if (!Number.isInteger(action.level) || action.level < 0 || action.level > MAX_OVERTIME) return rejected(state, 'BAD_OVERTIME', 'Geçersiz mesai planı.')
       return withFeedback({ ...state, portfolio: { ...pf, overtime: action.level } }, 'info', 'OVERTIME_SET', `${OVERTIME_PLANS[action.level].label} seçildi.`)
     }
 
     case 'NEGOTIATE': {
-      if (pf.week !== 1 || state.month % 12 !== 1) return rejected(state, 'NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.')
+      if (state.month % 12 !== 1) return rejected(state, 'NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.')
       const client = pf.clients.find((item) => item.id === action.clientId)
       if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
       if (!(RAISE_ASKS as readonly number[]).includes(action.ask)) return rejected(state, 'BAD_ASK', 'Geçersiz zam oranı.')
@@ -967,11 +988,10 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
     }
 
     case 'HAPPY_HOUR': {
-      if (pf.week !== 1) return rejected(state, 'SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.')
       if (pf.level < 2 || pf.employees.length === 0) return rejected(state, 'HAPPY_LOCKED', 'Happy Hour için 2. seviye ofis ve en az bir çalışan gerekir.')
       if (pf.capBonus > 0) return rejected(state, 'HAPPY_ACTIVE', 'Bu ay için Happy Hour zaten yapıldı.')
-      const spent = spend(state, HAPPY_HOUR_COST)
-      if (typeof spent === 'string') return rejected(state, spent, spent === 'INSUFFICIENT_CASH' ? `Kasada ${tl(HAPPY_HOUR_COST)} yok.` : 'Tutar güvenli sayı sınırını aşıyor.')
+      const spent = charge(state, HAPPY_HOUR_COST)
+      if (typeof spent !== 'number') return spent
       return withFeedback(
         { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_POINTS, oneOff: pf.oneOff + HAPPY_HOUR_COST } },
         'success',
@@ -1009,7 +1029,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
           event ? `${summary} · olay kartı var` : summary,
         )
       }
-      const workedPortfolio: Portfolio = { ...result.portfolio, priorityId: null }
+      const workedPortfolio = result.portfolio
       const closed = closeMonth(workedPortfolio, state.month, state.monthStartingCash)
       if (!Number.isSafeInteger(closed.report.endingCash)) {
         return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
@@ -1037,7 +1057,7 @@ function portfolioReducer(state: GameState, action: PortfolioAction): GameState 
             achievements: [...pf.achievements, ...won.map((item) => item.id)],
             priorityId: pf.priorityId !== null && departed.includes(pf.priorityId) ? null : pf.priorityId,
             collected: closed.report.income,
-            history: [...pf.history, closed.report].slice(-MAX_HISTORY),
+            history,
           },
         },
         departed.length > 0 || kind === 'warning' ? 'warning' : 'success',

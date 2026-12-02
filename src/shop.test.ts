@@ -6,7 +6,8 @@ import {
   type GameAction,
   type GameState,
 } from './game'
-import { capacityOf, createPortfolio, employeeErrorRate, FOUNDER_CAPACITY, offersFor, startMonth, type Employee } from './portfolio'
+import { WEEK_MOD_MIN } from './events'
+import { upgradeStatus, capacityOf, createPortfolio, employeeErrorRate, FOUNDER_CAPACITY, offersFor, startMonth, type Employee } from './portfolio'
 import { NO_GEAR, GEAR_CAPACITY, GEAR_COST, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_OFFERS, PERKS, gearCapacity, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -107,6 +108,21 @@ describe('training and Happy Hour', () => {
     expect(validateGameState(s).ok).toBe(true)
   })
 
+  it('refuses a course that would push the month capacity past the floor, and stays valid', () => {
+    const s = withTeam(start(5_000_000, 2))
+    const low: GameState = { ...s, portfolio: { ...s.portfolio!, weekMod: WEEK_MOD_MIN + 1 } }
+    const refused = run(low, { type: 'TRAIN', target: 'e1' })
+    expect(refused.feedback?.code).toBe('TRAINING_TOO_MUCH')
+    expect(refused.cash).toBe(low.cash)
+    expect(refused.portfolio!.employees[0].trainings).toBe(0)
+    let stacked = s
+    for (let i = 0; i < 6; i += 1) {
+      stacked = run(stacked, { type: 'TRAIN', target: 'founder' }, { type: 'TRAIN', target: 'e1' })
+      expect(stacked.portfolio!.weekMod).toBeGreaterThanOrEqual(WEEK_MOD_MIN)
+      expect(validateGameState(stacked).ok).toBe(true)
+    }
+  })
+
   it('Happy Hour adds points for one month only and cannot be doubled', () => {
     expect(run(start(5_000_000), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // level 1
     expect(run(start(5_000_000, 2), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // nobody to treat
@@ -125,6 +141,19 @@ describe('reputation', () => {
     expect(reputationDelta([{ late: false, penalty: 0 }], 0)).toBe(8)
     expect(reputationDelta([{ late: true, penalty: 0 }, { late: false, penalty: 1 }], 0)).toBe(-5)
     expect(reputationDelta([{ late: true, penalty: 0 }], 1)).toBeLessThan(0)
+  })
+
+  it('an empty month earns nothing; only departures still cost', () => {
+    expect(reputationDelta([], 0)).toBe(0)
+    expect(reputationDelta([], 2)).toBe(-10)
+  })
+
+  it('a clean month needs at least one delivery to count for moving up', () => {
+    const pf = { ...createPortfolio(7, 3, 0), level: 2 as const }
+    const report = { month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: 0, endingCash: 0, capacity: 48, workload: 0 }
+    expect(upgradeStatus({ ...pf, history: [report] }, 0).onTimeOk).toBe(false)
+    const line = { clientId: 'mavi-firin', payrolls: 3, fee: 100_000, done: 10, paid: 100_000, late: false, penalty: 0 }
+    expect(upgradeStatus({ ...pf, history: [{ ...report, lines: [line] }] }, 0).onTimeOk).toBe(true)
   })
 
   it('gates offers by client size', () => {

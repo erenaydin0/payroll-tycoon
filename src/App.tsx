@@ -1,4 +1,5 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import { useDialogFocus } from './useDialogFocus'
 import EventModal from './EventModal'
 import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
@@ -141,11 +142,13 @@ export default function App() {
   useEffect(() => {
     if (!playing) return
     const code = state.feedback?.code
-    if (state.phase !== 'week' || !state.portfolio || state.portfolio.event || (code !== 'WEEK_DONE' && code !== 'OVERTIME_SET' && code !== 'EVENT_RESOLVED' && code !== 'NEXT_MONTH_STARTED')) { setPlaying(false); return }
+    // OVERTIME_SET / NEXT_MONTH_STARTED cannot occur while playing (both only happen in week 1 before the first WORK_WEEK).
+    // The loop also pauses when the player leaves the office tab; "Devam et" resumes it.
+    if (tab !== 'office' || state.phase !== 'week' || !state.portfolio || state.portfolio.event || (code !== 'WEEK_DONE' && code !== 'EVENT_RESOLVED')) { setPlaying(false); return }
     const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const timer = window.setTimeout(() => dispatch({ type: 'WORK_WEEK' }), slow ? 1100 : 250)
     return () => window.clearTimeout(timer)
-  }, [playing, state])
+  }, [playing, state, tab])
 
   // After an event card is answered mid-month, the month plays on by itself.
   const hadEvent = useRef(false)
@@ -154,6 +157,12 @@ export default function App() {
     if (hadEvent.current && !has && state.phase === 'week' && (state.portfolio?.week ?? 1) > 1) setPlaying(true)
     hadEvent.current = has
   }, [state.portfolio?.event, state.phase, state.portfolio?.week])
+
+  // All tab changes go through here so a stale "open the offers page" request never lingers.
+  function goTab(next: TabId, offers = false) {
+    setOffersFirst(offers)
+    setTab(next)
+  }
 
   const onboarding = !state.profile
   const phaseText: Record<GameState['phase'], string> = {
@@ -177,7 +186,8 @@ export default function App() {
       lastSavedKey.current = meaningfulKey(fresh)
       lastLevel.current = 1
       setDraft({ company: '', founder: '', ...DEFAULT_LOOK })
-      setTab('office')
+      setPlaying(false)
+      goTab('office')
       dispatch({ type: 'LOAD_STATE', state: fresh })
     } catch {
       const message = 'Eski kayıt korunuyor. Yerel kayıt alanı değiştirilemedi.'
@@ -233,7 +243,8 @@ export default function App() {
       setRecoveryRequired(false)
       lastSavedKey.current = meaningfulKey(result.state)
       lastLevel.current = result.state.portfolio?.level ?? 1
-      setTab('office')
+      setPlaying(false)
+      goTab('office')
       dispatch({ type: 'LOAD_STATE', state: result.state })
     } catch {
       setImportMessage('Yedek yüklenemedi. Mevcut kayıt korundu; dosyayı ve depolama alanını kontrol et.')
@@ -248,7 +259,8 @@ export default function App() {
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
     lastLevel.current = stateToRestore.portfolio?.level ?? 1
-    setTab('office')
+    setPlaying(false)
+    goTab('office')
     dispatch({ type: 'LOAD_STATE', state: stateToRestore })
   }
 
@@ -280,14 +292,16 @@ export default function App() {
           <small>{topLabel}</small>
           <div className="progress-track" role="progressbar" aria-label="Ay ilerlemesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><span style={{ width: `${progress * 100}%` }} /></div>
         </div>
-        {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => setTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
+        {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => goTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>
 
-      {toast && !onboarding && (
-        <button type="button" className={`toast toast-${toast.kind}`} role="status" onClick={() => { if (toastTarget) setTab(toastTarget); setToast(null) }} aria-label={toastTarget ? 'Bildirime git' : 'Bildirimi kapat'}>
-          <span>{toast.message}</span>{toastTarget && <b className="toast-go">›</b>}
-        </button>
-      )}
+      <div className="toast-live" role="status" aria-live="polite">
+        {toast && !onboarding && (
+          <button type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
+            <span>{toast.message}</span>{toastTarget && <b className="toast-go" aria-hidden="true">›</b>}
+          </button>
+        )}
+      </div>
 
       <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
 
@@ -300,10 +314,10 @@ export default function App() {
       )}
 
       {tab === 'office' && !onboarding && (
-        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => { setOffersFirst(false); setTab(next) }} onOffers={() => { setOffersFirst(true); setTab('clients') }} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
+        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
       )}
 
-      {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} openOffers={offersFirst} />}
+      {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} />}
       {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
       {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}
@@ -320,15 +334,14 @@ export default function App() {
         />
       )}
 
-      {!onboarding && <BottomNav tab={tab} onChange={(next) => { setOffersFirst(false); setTab(next) }} badges={{ clients: offerBadge }} />}
+      {!onboarding && <BottomNav tab={tab} onChange={(next) => goTab(next)} badges={{ clients: offerBadge }} />}
 
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 
       {!onboarding && pf?.event && <EventModal state={state} dispatch={dispatch} />}
 
       {!onboarding && pf && isBankrupt(pf) && (
-        <div className="sheet-backdrop event-backdrop">
-          <div className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label="İflas">
+        <Dialog className="sheet event-sheet" role="alertdialog" label="İflas" backdropClass="sheet-backdrop event-backdrop">
             <div className="event-head"><span className="eyebrow">OYUN BİTTİ</span><h2>Şirket iflas etti</h2></div>
             <div className="sheet-body">
               <p className="event-body">Üç ay üst üste eksi bakiyeyle kapattın; bankalar kredi vermedi, çalışanlar maaşlarını alamadı. {state.profile?.companyName ?? 'Şirket'} {state.month - 1} ay ayakta kaldı, ulaştığın ofis: {OFFICE_NAMES[pf.level]}.</p>
@@ -337,8 +350,7 @@ export default function App() {
                 <button type="button" className="event-choice" onClick={() => fileInput.current?.click()}><strong>Yedeği yükle</strong><ul><li>Daha önce indirdiğin bir kayıtla devam et</li></ul></button>
               </div>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {recoveryRequired && (
@@ -352,8 +364,7 @@ export default function App() {
       )}
 
       {movedIn !== 0 && (
-        <div className="sheet-backdrop" onClick={() => setMovedIn(0)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Yeni ofis" onClick={(event) => event.stopPropagation()}>
+        <Dialog className="sheet" role="dialog" label="Yeni ofis" backdropClass="sheet-backdrop" onClose={() => setMovedIn(0)}>
             <div className="sheet-head"><h2>{OFFICE_NAMES[movedIn]}</h2></div>
             <div className="sheet-body">
               <section className="sheet-section">
@@ -362,12 +373,23 @@ export default function App() {
                   : movedIn === 3
                   ? <p><strong>Tekin Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
                   : <p><strong>Tekin Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Göksel Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}
-                <button type="button" onClick={() => { setMovedIn(0); setTab('office') }}>Tamam</button>
+                <button type="button" onClick={() => { setMovedIn(0); goTab('office') }}>Tamam</button>
               </section>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
+    </div>
+  )
+}
+
+/** Backdrop + dialog box with focus moved in on open and restored on close; Escape closes it only when `onClose` is given. */
+function Dialog({ className, role, label, backdropClass, onClose, children }: { className: string; role: 'dialog' | 'alertdialog'; label: string; backdropClass: string; onClose?: () => void; children: ReactNode }) {
+  const ref = useDialogFocus<HTMLDivElement>(onClose)
+  return (
+    <div className={backdropClass} onClick={onClose}>
+      <div ref={ref} tabIndex={-1} className={className} role={role} aria-modal="true" aria-label={label} onClick={(event) => event.stopPropagation()}>
+        {children}
+      </div>
     </div>
   )
 }

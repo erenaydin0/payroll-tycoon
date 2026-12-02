@@ -1,8 +1,9 @@
 /**
- * Payroll Tycoon - random event cards. A card is drawn at the start of weeks
- * 2-4 (plus the planned document-delay choice at the start of calendar month 4), shows two
- * choices with their costs and risks, and must be answered before the week can
- * be worked. Everything is deterministic from the save's seed.
+ * Payroll Tycoon - random event cards. A card may be drawn at the start of each
+ * week (week 1 is the month-start agenda; calendar month 4 always opens with the planned
+ * document-delay card), shows two choices with their costs and risks, and must be
+ * answered before any month-start decision or the week's work. Everything is
+ * deterministic from the save's seed.
  */
 import {
   ARCHETYPES,
@@ -343,7 +344,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
 
 export interface EventOutcome {
   portfolio: Portfolio
-  money: number // signed, applied to cash immediately and tracked in portfolio.eventNet
+  money: number // signed, tracked in portfolio.eventNet and booked to cash at month end
   message: string
   kind: 'info' | 'success' | 'warning'
 }
@@ -363,9 +364,9 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
-  /** Everyone as they were, except this person's morale shifts by `delta` (calm people take bad news lightly). */
   /** The client's satisfaction moves by `delta` (0..100). */
   const moodClient = (id: string | null, delta: number) => pf.clients.map((c) => (c.id === id ? { ...c, loyalty: Math.max(0, Math.min(100, c.loyalty + delta)) } : c))
+  /** Everyone as they were, except this person's morale shifts by `delta` (calm people take bad news lightly). */
   const moodOf = (id: string | undefined, delta: number) => pf.employees.map((e) => (e.id === id ? { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, delta)) } : e))
 
   switch (ev.id) {
@@ -374,6 +375,7 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
         : finish({ clients: moodClient(ev.clientId, URGENT_REFUSE_SATISFACTION) }, 0, `Acil işi geri çevirdin; ${client?.name} biraz bozuldu.`, 'warning')
     case 'sick':
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
         ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${ev.amount}.`, 'info')
         : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
@@ -394,6 +396,8 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
       return finish({ clients: moodClient(ev.clientId, RIVAL_REFUSE_SATISFACTION) }, 0, `${client?.name} indirim istemekten vazgeçti ve kaldı, ama biraz kırıldı.`, 'success')
     case 'referral': {
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
+      if (pf.clients.some((c) => c.id === client.id)) return finish({}, 0, `${client.name} zaten müşterin; tavsiye geçersiz kaldı.`, 'info')
+      if (pf.clients.length >= MAX_CLIENTS[pf.level]) return finish({}, 0, `Portföy dolu (en fazla ${MAX_CLIENTS[pf.level]} müşteri); ${client.name} tavsiyesi geçersiz kaldı.`, 'info')
       return finish({ clients: [...pf.clients, newClient(client)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {
@@ -413,14 +417,17 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     case 'tea':
       return finish({}, 0, choice === 'a' ? 'Tekin Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
     case 'wedding':
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
         ? finish({ weekMod: mod(ev.amount), employees: moodOf(person?.id, 10) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${ev.amount}; ekip bu karara sevindi.`, 'info')
         : finish({ riskBoost: boost(WEDDING_RISK), employees: moodOf(person?.id, -8) }, 0, `${person?.name} küs çalışıyor. Hata riski arttı.`, 'warning')
     case 'birthday':
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + BIRTHDAY_CAPACITY), employees: moodOf(person?.id, 8) }, -ev.amount, `${person?.name} pastayı görünce çok sevindi (−${money(ev.amount)}). Bu hafta ekip daha hızlı.`, 'success')
         : finish({}, 0, `${person?.name} yaş gününü sessizce geçirdi.`, 'info')
     case 'idea':
+      if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY), employees: moodOf(person?.id, 6) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
         : finish({}, 0, 'Fikir rafa kalktı.', 'info')

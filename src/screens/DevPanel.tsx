@@ -2,6 +2,7 @@ import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import Avatar from '../Avatar'
 import HelpButton from '../HelpButton'
+import ConfirmChip from '../ConfirmChip'
 import { employeeLook } from '../look'
 import {
   DEV_MAX,
@@ -88,7 +89,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
             <div className="client-top"><div><strong>{d.name}</strong><small>{devTitle(d.level)} {'★'.repeat(d.level)}{'☆'.repeat(DEV_MAX_LEVEL - d.level)}</small></div><span className="tag">{tl(devSalary(d))}/ay</span></div>
           </div>
           <small className="muted">Ayda +{devPoints(d)} proje puanı. {d.level < DEV_MAX_LEVEL ? `Bir sonraki unvana ${DEV_PROMOTION_MONTHS - (d.tenure % DEV_PROMOTION_MONTHS)} ay var.` : 'Takımın mimarı.'}</small>
-          {firstWeek && <div className="client-actions"><small>Çıkarırsan bir aylık maaş tazminat öder.</small><button type="button" className="chip" onClick={() => dispatch({ type: 'FIRE_DEV', devId: d.id })}>Yolları ayır</button></div>}
+          {firstWeek && <div className="client-actions"><small>Çıkarırsan bir aylık maaş tazminat öder.</small><ConfirmChip label="Yolları ayır" className="chip" onConfirm={() => dispatch({ type: 'FIRE_DEV', devId: d.id })} /></div>}
         </div>
       ))}
       {dev.team.length === 0 && <p className="empty-note">Yazılım ofisi boş. Aşağıdaki adaylardan birini al.</p>}

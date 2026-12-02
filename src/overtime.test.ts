@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
-import { capacityOf, createPortfolio, errorRisk, lacksOvertimeField, startMonth, upgradeOvertimeField } from './portfolio'
+import { OVERTIME_PLANS } from './crew'
+import { newClient, catalogEntry, capacityOf, createPortfolio, errorRisk, lacksOvertimeField, startMonth, upgradeOvertimeField } from './portfolio'
 
 function start(): GameState {
   return gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -17,6 +18,20 @@ describe('monthly overtime', () => {
     expect(very).toBeGreaterThan(busy)
     expect(errorRisk({ ...pf, overtime: 2 })).toBeGreaterThan(errorRisk(pf))
     expect(errorRisk({ ...pf, overtime: 2 })).toBeGreaterThan(errorRisk({ ...pf, overtime: 1 }))
+  })
+
+  it('adds exactly the stated plan risk, however big the extra capacity is', () => {
+    const pf = createPortfolio(7, 3, 0)
+    const team = {
+      ...pf,
+      level: 2 as const,
+      desks: 1,
+      clients: [newClient(catalogEntry('mavi-firin')!)],
+      employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'junior' as const, capacity: 30, salary: 100_000, trait: 'steady' as const, tenure: 0, trainings: 0, morale: 60, level: 1 }],
+    }
+    for (const level of [1, 2]) {
+      expect(errorRisk({ ...team, overtime: level }) - errorRisk(team)).toBe(OVERTIME_PLANS[level].risk)
+    }
   })
 
   it('is chosen at the start of the month and can be changed until then', () => {

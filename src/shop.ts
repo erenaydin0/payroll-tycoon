@@ -97,6 +97,7 @@ export function minReputationFor(payrolls: number): number {
 
 /** Monthly reputation change from this month's report lines (pure, so reports need no extra field). */
 export function reputationDelta(lines: readonly { late: boolean; penalty: number }[], departedCount: number): number {
+  if (lines.length === 0) return departedCount > 0 ? -5 * departedCount : 0 // no clients, no deliveries: nothing to be proud of
   const late = lines.filter((line) => line.late).length
   const errors = lines.filter((line) => line.penalty > 0).length
   return (late === 0 ? 5 : -3 * late) + (errors === 0 ? 3 : -2 * errors) - 5 * departedCount

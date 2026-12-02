@@ -1,4 +1,5 @@
 import './OfficeScene.css'
+import { Fragment } from 'react'
 
 import { TintedLayer, type Tint } from './recolor'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, type Look } from './look'
@@ -157,7 +158,7 @@ export default function OfficeScene({
         <div className={`office-scene__canvas level-${level}`}>
           {devView ? img('S5_Room') : branchView ? img('S6_Room') : level === 4 ? img('S4_Room') : level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
-          {!teamView && level >= 2 && decor.map((id) => img(`${p}Decor_${id}`))}
+          {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}

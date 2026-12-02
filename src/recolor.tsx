@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_COLORS, type Look, type LookStyle } from './look'
 
 type RGB = [number, number, number]
@@ -90,10 +90,11 @@ function render(src: string, tint: Tint): Promise<string> {
   })
 }
 
-/** The recoloured data URL of a sprite layer (the original until it is ready). */
-export function useTinted(src: string, tint: Tint): string {
+/** The recoloured data URL of a sprite layer: the previous tinted one while the new one renders, null before any is ready (never the default colours). */
+export function useTinted(src: string, tint: Tint): string | null {
   const key = `${src}|${JSON.stringify(tint)}`
   const [, setTick] = useState(0)
+  const last = useRef<string | null>(null)
   useEffect(() => {
     if (cache.has(key)) return
     let alive = true
@@ -104,15 +105,19 @@ export function useTinted(src: string, tint: Tint): string {
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
-  return cache.get(key) ?? src
+  const ready = cache.get(key)
+  if (ready) last.current = ready
+  return ready ?? last.current
 }
 
 /** A full-canvas sprite layer with the character's colours applied. */
 export function TintedLayer({ src, tint, className = '' }: { src: string; tint: Tint; className?: string }) {
-  return <img className={`office-scene__layer ${className}`.trim()} src={useTinted(src, tint)} alt="" draggable={false} />
+  const url = useTinted(src, tint)
+  return url ? <img className={`office-scene__layer ${className}`.trim()} src={url} alt="" draggable={false} /> : null
 }
 
 /** A plain <img> variant for avatars (positioned by the caller). */
 export function TintedImg({ src, tint, style }: { src: string; tint: Tint; style: React.CSSProperties }) {
-  return <img src={useTinted(src, tint)} alt="" draggable={false} style={style} />
+  const url = useTinted(src, tint)
+  return url ? <img src={url} alt="" draggable={false} style={style} /> : null
 }

@@ -14,13 +14,14 @@ import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
+import { useDialogFocus } from './useDialogFocus'
+import type { TabId } from './BottomNav'
+import type { GameAction, GameState } from './game'
+import type { Look } from './look'
 
 const loadWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
 
 const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
-import type { TabId } from './BottomNav'
-import type { GameAction, GameState } from './game'
-import type { Look } from './look'
 
 type Props = {
   state: GameState
@@ -65,11 +66,15 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
     const names = Object.keys(fresh)
     if (names.length === 0) return
     setMoods((current) => ({ ...current, ...fresh }))
-    timers.current.push(window.setTimeout(() => setMoods((current) => {
-      const next = { ...current }
-      for (const name of names) delete next[name]
-      return next
-    }), 3600))
+    const timer = window.setTimeout(() => {
+      timers.current = timers.current.filter((id) => id !== timer)
+      setMoods((current) => {
+        const next = { ...current }
+        for (const name of names) delete next[name]
+        return next
+      })
+    }, 3600)
+    timers.current.push(timer)
   }, [employees])
   useEffect(() => () => { timers.current.forEach((id) => window.clearTimeout(id)) }, [])
 
@@ -117,7 +122,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           </>
         )}
         {pf && (
-          <button type="button" className="fab-rep" onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
+          <button type="button" className={`fab-rep${pf.level >= 5 ? ' is-lowered' : ''}`} onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
             <MedalIcon /> {pf.reputation}
           </button>
         )}
@@ -173,7 +178,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         </Sheet>
       )}
 
-      <CoachModal tips={state.month <= 4 ? [] : coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
+      <CoachModal tips={state.month <= 4 ? [] : coachTips(state)} blocked={modalOpen || !pf || playing} onGo={go} />
     </main>
   )
 }
@@ -187,8 +192,9 @@ function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: 
   const report = state.phase === 'monthReport'
   const message = state.phase === 'week' && (playing || pf.week > 1) && state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''
   return (
-    <button type="button" className="month-cal" onClick={onOpen} aria-label="Ayın planı">
-      <ol className="month-weeks">
+    <div className="month-cal">
+      <div className="month-cal-list">
+      <ol className="month-weeks" aria-label="Ayın planı">
         {[1, 2, 3, 4].map((w) => {
           const due = pf.clients.filter((c) => catalogEntry(c.id)?.deadline === w).length
           const done = report || w < pf.week
@@ -201,8 +207,10 @@ function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: 
           )
         })}
       </ol>
-      {message && <small className="month-msg" role="status">{message}</small>}
-    </button>
+      <button type="button" className="month-cal-open" onClick={onOpen} aria-label="Ayın planını aç" />
+      </div>
+      <small className="month-msg" role="status">{message}</small>
+    </div>
   )
 }
 
@@ -271,10 +279,11 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
 }
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useDialogFocus<HTMLDivElement>(onClose)
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
-        <div className="sheet-head"><h2>{title}</h2><button type="button" className="sheet-close" aria-label="Kapat" onClick={onClose}>✕</button></div>
+      <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <div className="sheet-head"><h2>{title}</h2><button type="button" className="sheet-close" data-autofocus aria-label="Kapat" onClick={onClose}>✕</button></div>
         <div className="sheet-body">{children}</div>
       </div>
     </div>

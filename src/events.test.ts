@@ -17,6 +17,7 @@ import {
   founderErrorRate,
   goalsFor,
   catalogEntry,
+  MAX_CLIENTS,
   newClient,
   teamErrorRate,
   type Employee,
@@ -306,6 +307,38 @@ describe('events in the game loop', () => {
     if (result.ok) {
       expect(result.state.portfolio!.goals).toHaveLength(3)
       expect(result.state.portfolio!.event).toBeNull()
+    }
+  })
+})
+
+describe('stale event targets', () => {
+  it('a referral for a client already in the portfolio changes nothing', () => {
+    const pf = base()
+    const dup = event('referral', { clientId: 'deniz-kafe', amount: 50_000 })
+    const out = resolveEvent({ ...pf, event: dup }, 'a', 3)!
+    expect(out.portfolio.clients.filter((c) => c.id === 'deniz-kafe')).toHaveLength(1)
+    expect(out.money).toBe(0)
+  })
+
+  it('a referral over the client limit is dropped without the sign-up bonus', () => {
+    const pf = base()
+    const ids = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'deniz-kafe']
+    const full = { ...pf, level: 1 as const, clients: ids.slice(0, MAX_CLIENTS[1]).map((id) => newClient(catalogEntry(id)!)) }
+    const out = resolveEvent({ ...full, event: event('referral', { clientId: 'mor-dershane', amount: 50_000 }) }, 'a', 3)!
+    expect(out.portfolio.clients).toHaveLength(MAX_CLIENTS[1])
+    expect(out.money).toBe(0)
+  })
+
+  it('cards naming an employee who is gone resolve harmlessly', () => {
+    const pf = base()
+    for (const id of ['sick', 'wedding', 'birthday', 'idea'] as const) {
+      for (const choice of ['a', 'b'] as const) {
+        const out = resolveEvent({ ...pf, event: event(id, { employeeId: 'ghost', amount: 80_000 }) }, choice, 3)!
+        expect(out.money).toBe(0)
+        expect(out.portfolio.weekMod).toBe(0)
+        expect(out.portfolio.riskBoost).toBe(0)
+        expect(out.portfolio.event).toBeNull()
+      }
     }
   })
 })
