@@ -146,6 +146,14 @@ export default function App() {
     return () => window.clearTimeout(timer)
   }, [playing, state])
 
+  // After an event card is answered mid-month, the month plays on by itself.
+  const hadEvent = useRef(false)
+  useEffect(() => {
+    const has = !!state.portfolio?.event
+    if (hadEvent.current && !has && state.phase === 'week' && (state.portfolio?.week ?? 1) > 1) setPlaying(true)
+    hadEvent.current = has
+  }, [state.portfolio?.event, state.phase, state.portfolio?.week])
+
   const onboarding = !state.profile
   const phaseText: Record<GameState['phase'], string> = {
     offer: 'Sözleşme', documents: 'Evrak kontrolü', calculation: 'Hesap fişi',

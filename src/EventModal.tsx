@@ -1,5 +1,21 @@
 import type { GameAction, GameState } from './game'
 import { describeEvent } from './eventRules'
+import { capacityOf, catalogEntry, errorRisk, loadBand, newClient, utilizationPercent, weekPlan, workloadFor, workloadOf } from './portfolio'
+
+const bandWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
+
+/** What the card changes for the month, in the same words as the offer list: load now and after, and the week that gets tight. */
+function impactLine(pf: NonNullable<GameState['portfolio']>, ev: NonNullable<NonNullable<GameState['portfolio']>['event']>): string {
+  const capacity = capacityOf(pf)
+  const percent = utilizationPercent(workloadOf(pf.clients), capacity)
+  const now = `Şu an ekip: ${bandWord[loadBand(percent)]} (%${percent}) · hata riski %${errorRisk(pf)}`
+  const entry = ev.id === 'referral' && ev.clientId ? catalogEntry(ev.clientId) : undefined
+  if (!entry) return now
+  const after = utilizationPercent(workloadOf(pf.clients) + workloadFor(entry, entry.payrolls), capacity)
+  const before = weekPlan(pf).filter((row) => row.risk).map((row) => row.week)
+  const tight = weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((row) => row.risk).map((row) => row.week).filter((week) => !before.includes(week))
+  return `Kabul edersen: doluluk %${percent} → %${after}${tight.length > 0 ? ` · ${tight[0]}. hafta sıkışır` : ' · yeni gecikme görünmüyor'}`
+}
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -14,6 +30,7 @@ export default function EventModal({ state, dispatch }: Props) {
         <div className="event-head"><span className="eyebrow">OLAY · {pf.week}. HAFTA</span><h2>{view.title}</h2></div>
         <div className="sheet-body">
           <p className="event-body">{view.body}</p>
+          <p className="event-impact">{impactLine(pf, pf.event)}</p>
           <div className="event-choices">
             {view.choices.map((choice) => (
               <button key={choice.id} type="button" className="event-choice" onClick={() => dispatch({ type: 'RESOLVE_EVENT', choice: choice.id })}>

@@ -323,3 +323,4 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Ana ekran sadeleşti:** Doluluk ve Hata riski düğmeleri yerine "Ekip: Rahat / Dolu / Taşıyor" ve "Mesai" düğmeleri; haftalık teslim kartı ve altındaki notlar kaldırıldı. Oynarken dört çubuklu bir şerit ilerler. Üst çubukta "Hafta x/4" yok.
 - "Ayın ilk haftasında" metinleri "ay başında" oldu. Haftalık toast'lar kapatıldı.
 - Testler: 192 geçiyor, build temiz. Tarayıcıda görsel doğrulama bu oturumda yapılamadı (tarayıcı bağlantısı reddedildi); telefonda denenmeli.
+- Telefon geri bildirimi: olay kartlarına "Şu an ekip: … · hata riski" satırı, Tavsiye kartına "Kabul edersen: doluluk → · N. hafta sıkışır" önizlemesi eklendi. Olay yanıtlanınca ay kendiliğinden devam eder (ayar yok; ay ortasında yapılabilecek tek şey öncelik değişimi).
