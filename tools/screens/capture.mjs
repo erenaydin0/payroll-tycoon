@@ -111,6 +111,14 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const add = page.locator('.head-action', { hasText: 'Yeni müşteri' })
     if (await add.count() && await add.isEnabled()) { await add.click(); await shot('04-offers'); await page.locator('.back-button').click() }
     await tab('Ekip'); await shot('05-team')
+    const board = page.locator('.board-card button')
+    if (await board.count()) {
+      await board.click(); await page.waitForTimeout(200); await shot('05-board')
+      const auto = page.locator('.board-actions button', { hasText: 'Otomatik dağıt' })
+      if (await auto.isEnabled()) { await auto.click(); await page.waitForTimeout(200); await shot('05-board-auto') }
+      await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('05-board-bottom')
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+    }
     await tab('Yatırım'); await shot('06-invest-ekip')
     for (const [i, t] of ['Ofis', 'Etkinlik'].entries()) {
       const b = page.getByRole('tab', { name: t })

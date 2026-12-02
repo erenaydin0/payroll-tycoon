@@ -22,6 +22,10 @@ import {
   salaryTotal,
   utilizationPercent,
   workloadOf,
+  SPECIALTIES,
+  boardOpen,
+  employeeSpecialty,
+  founderSpecialty,
   type Candidate,
   type Employee,
   type Portfolio,
@@ -36,12 +40,14 @@ import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
+import BoardSheet, { boardSummary } from './BoardSheet'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
 export default function TeamScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
   const [hiring, setHiring] = useState(false)
+  const [board, setBoard] = useState(false)
   if (!pf) {
     return (
       <div className="screen">
@@ -60,10 +66,12 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
       </header>
       <TeamSummary pf={pf} />
+      <BoardCard pf={pf} firstWeek={firstWeek} onOpen={() => setBoard(true)} />
+      {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       <div className="card-list">
         <div className="client-card member">
           {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
-          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
+          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · {SPECIALTIES[founderSpecialty(pf)].label} uzmanı · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
         </div>
         {pf.employees.map((employee) => (
           <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
@@ -128,6 +136,23 @@ export default function TeamScreen({ state, dispatch }: Props) {
   )
 }
 
+/** Entry to the work assignment board: how many clients have someone looking after them. */
+function BoardCard({ pf, firstWeek, onOpen }: { pf: Portfolio; firstWeek: boolean; onOpen: () => void }) {
+  if (pf.clients.length === 0 || !boardOpen(pf)) return null
+  const { assigned, total } = boardSummary(pf)
+  return (
+    <div className="client-card board-card">
+      <div className="board-person-top">
+        <div className="board-person-name"><strong>İş dağıtımı</strong><small>{assigned > 0 ? `${assigned}/${total} müşterinin sorumlusu var · kalanı ortak havuzda` : 'Herkes ortak havuzdan çalışıyor'}</small></div>
+      </div>
+      <div className="client-actions">
+        <small>{firstWeek ? 'Uzmanlığı uyan kişi işi daha hızlı ve az hatayla yapar.' : 'Dağıtım ay başında değişir.'}</small>
+        <button type="button" className="chip chip-solid" onClick={onOpen}>{firstWeek ? 'Dağıt' : 'Gör'}</button>
+      </div>
+    </div>
+  )
+}
+
 function TeamSummary({ pf }: { pf: Portfolio }) {
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
@@ -151,7 +176,7 @@ function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Emplo
     <div className="client-card" id={`emp-${employee.id}`}>
       <div className="member">
       <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} />
-      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small>
+      <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {SPECIALTIES[employeeSpecialty(employee)].label} uzmanı · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small>
           <span className="level-row" aria-label={`Unvan: ${titleOf(employee.level)}`}><b>{titleOf(employee.level)}</b> {'★'.repeat(employee.level)}{'☆'.repeat(MAX_LEVEL - employee.level)}</span></div><span className="tag tag-ok">{tl(employee.salary)}/ay</span></div>
       </div>
       {pairs.has(employee.id) && <span className="effect-tag effect-high">Mentoru: {firstWord(pf.employees.find((e) => e.id === pairs.get(employee.id))?.name)} · kapasite +{MENTEE_CAPACITY}, hata payı −{MENTEE_ERROR}</span>}
@@ -214,7 +239,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
                 <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
               </div>
-              <small className="muted"><b>Unvanı: {titleOf(START_LEVEL[c.archetype] ?? 1)}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
+              <small className="muted"><b>Unvanı: {titleOf(START_LEVEL[c.archetype] ?? 1)}.</b> <b>Uzmanlık: {SPECIALTIES[employeeSpecialty(c)].label}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>

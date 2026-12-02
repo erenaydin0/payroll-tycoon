@@ -6,7 +6,7 @@ export type SpecialtyId = (typeof SPECIALTY_IDS)[number]
 
 /** `icon` is a catalog sector whose SectorIcon drawing stands for the whole group. */
 export const SPECIALTIES: Record<SpecialtyId, { label: string; icon: string }> = {
-  food: { label: 'Yeme-içme', icon: 'Lokanta' },
+  food: { label: 'Yeme-içme', icon: 'Fırın' },
   retail: { label: 'Perakende', icon: 'Market' },
   service: { label: 'Hizmet ve sağlık', icon: 'Kuaför' },
   industry: { label: 'Sanayi ve lojistik', icon: 'Fabrika' },

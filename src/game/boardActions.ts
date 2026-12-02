@@ -1,13 +1,15 @@
 /** The work assignment board: who looks after which client this month. */
 import { nameOf, portfolioUpdater } from './shared'
 import { rejected, type GameAction, type GameState } from './state'
-import { FOUNDER_ID, activeAssignments, autoAssign } from '../portfolio/board'
+import { autoAssign } from '../portfolio/autoAssign'
+import { FOUNDER_ID, activeAssignments, boardOpen } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
 
 export type BoardAction = Extract<GameAction, { type: 'ASSIGN_CLIENT' | 'AUTO_ASSIGN' | 'CLEAR_ASSIGN' }>
 
 export function boardActions(state: GameState, pf: Portfolio, action: BoardAction): GameState {
   const update = portfolioUpdater(state)
+  if (action.type !== 'CLEAR_ASSIGN' && !boardOpen(pf)) return rejected(state, 'BOARD_LOCKED', 'İş dağıtımı için ekipte en az bir çalışan olmalı.')
   switch (action.type) {
     case 'ASSIGN_CLIENT': {
       if (!pf.clients.some((c) => c.id === action.clientId)) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde değil.')

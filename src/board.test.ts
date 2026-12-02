@@ -10,6 +10,8 @@ import {
   applyWeek,
   autoAssign,
   boardLoads,
+  boardOpen,
+  lateDeliveries,
   boardPeople,
   personShare,
   shareBase,
@@ -174,6 +176,19 @@ describe('auto-assign', () => {
       boarded = rb.portfolio
     }
     expect(b).toBeGreaterThanOrEqual(a)
+  })
+
+  it('never makes the month forecast later than the shared pool', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const pf = { ...office(), seed, clients: ['kuzey-market', 'ege-kirtasiye', 'mavi-firin', 'cicek-atolyesi', 'deniz-kafe', 'yildiz-kuafor'].map((id) => newClient(catalogEntry(id)!)) }
+      expect(lateDeliveries({ ...pf, assign: autoAssign(pf) })).toBeLessThanOrEqual(lateDeliveries({ ...pf, assign: {} }))
+    }
+  })
+
+  it('stays shut while the founder works alone', () => {
+    const solo = { ...office(), employees: [] }
+    expect(boardOpen(solo)).toBe(false)
+    expect(outcome({ ...solo, assign: { 'mavi-firin': FOUNDER_ID } })).toEqual(outcome({ ...solo, assign: {} }))
   })
 })
 

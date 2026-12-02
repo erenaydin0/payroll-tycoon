@@ -45,10 +45,15 @@ export function boardPeople(pf: BoardView): BoardPerson[] {
   ]
 }
 
-/** Valid assignments only: the client is signed and the person is on the team. */
+/** The board needs a team: with nobody but the founder there is nothing to distribute. */
+export function boardOpen(pf: Pick<Portfolio, 'employees'>): boolean {
+  return pf.employees.length > 0
+}
+
+/** Valid assignments only: the client is signed, the person is on the team and the board is open. */
 export function activeAssignments(pf: BoardView): Map<string, string> {
   const out = new Map<string, string>()
-  if (!pf.assign) return out
+  if (!pf.assign || !boardOpen(pf)) return out
   for (const client of pf.clients) {
     const who = pf.assign[client.id]
     if (who === FOUNDER_ID || (who !== undefined && pf.employees.some((e) => e.id === who))) out.set(client.id, who)
@@ -99,7 +104,7 @@ export function assignedCost(person: Pick<BoardPerson, 'specialty'>, client: Pic
   return isMatch(person, client.id) ? Math.ceil((points * 100) / MATCH_SPEED_PERCENT) : points
 }
 
-type CapacityView = Parameters<typeof effectiveCapacity>[0] & BoardView
+export type CapacityView = Parameters<typeof effectiveCapacity>[0] & BoardView
 
 /** Each person's monthly budget on the board and what their assigned clients use of it. */
 export function boardLoads(pf: CapacityView): { person: BoardPerson; capacity: number; used: number; clients: string[] }[] {
@@ -124,29 +129,4 @@ export function clientRisk(pf: BoardView, clientId: string, teamRisk: number): n
   if (who === undefined) return teamRisk
   const person = boardPeople(pf).find((p) => p.id === who)!
   return isMatch(person, clientId) ? Math.max(0, teamRisk - MATCH_ERROR) : Math.min(60, teamRisk + MISMATCH_ERROR)
-}
-
-/**
- * "Otomatik dağıt": every client goes to the matching specialist with the most room left, earliest pay day
- * and biggest file first. A client nobody matches stays in the shared pool. Someone may take one file bigger
- * than their room when they have nothing yet; the pool covers the rest.
- */
-export function autoAssign(pf: CapacityView): Record<string, string> {
-  const loads = boardLoads({ ...pf, assign: {} }).map((row) => ({ person: row.person, room: row.capacity }))
-  const order = [...pf.clients]
-    .filter((c) => !c.settled && c.remaining > 0)
-    .sort((a, b) => catalogEntry(a.id)!.deadline - catalogEntry(b.id)!.deadline || b.remaining - a.remaining)
-  const out: Record<string, string> = {}
-  const busy = new Set<string>()
-  for (const client of order) {
-    const fits = loads
-      .filter((row) => isMatch(row.person, client.id) && row.room > 0)
-      .filter((row) => assignedCost(row.person, client) <= row.room || !busy.has(row.person.id))
-      .sort((a, b) => b.room - a.room)[0]
-    if (!fits) continue
-    out[client.id] = fits.person.id
-    fits.room -= assignedCost(fits.person, client)
-    busy.add(fits.person.id)
-  }
-  return out
 }

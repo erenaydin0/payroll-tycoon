@@ -15,6 +15,7 @@ import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
 import Sheet from './Sheet'
+import BoardSheet, { boardSummary } from './screens/BoardSheet'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import type { Look } from './look'
@@ -35,7 +36,7 @@ type Props = {
   blocked: boolean // another modal (event card, picker, move-in) is showing
 }
 
-type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person'
+type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board'
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
 export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked }: Props) {
@@ -180,6 +181,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
                 {debtMonths(pf.history) > 0 ? `⚠ Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : '⚠ Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.'} <b>Finans ›</b>
               </button>
             )}
+            {firstWeek && pf.employees.length > 0 && !pf.event && <button type="button" className="home-hint" onClick={() => setSheet('board')}>İş dağıtımı · {boardSummary(pf).assigned}/{boardSummary(pf).total} müşteri atandı <b>Dağıt ›</b></button>}
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
           </>
         ) : (
@@ -194,6 +196,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'details' && pf && (
         <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
       )}
+      {sheet === 'board' && pf && <BoardSheet state={state} dispatch={dispatch} onClose={() => setSheet(null)} />}
       {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonDetails state={state} personId={activePersonId ?? 'founder'} /></Sheet>}
       {sheet === 'goals' && pf && (
         <Sheet title="Aylık hedefler" onClose={() => setSheet(null)}>
