@@ -14,7 +14,7 @@ import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
-import { useDialogFocus } from './useDialogFocus'
+import Sheet from './Sheet'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
 import type { Look } from './look'
@@ -278,14 +278,3 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} puan/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><p className="screen-note">Bu sayılar kişinin ekip kapasitesine katkısını gösterir; teslimatları oyun ortak ekip kapasitesiyle dağıtır.</p></div>
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useDialogFocus<HTMLDivElement>(onClose)
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
-        <div className="sheet-head"><h2>{title}</h2><button type="button" className="sheet-close" data-autofocus aria-label="Kapat" onClick={onClose}>✕</button></div>
-        <div className="sheet-body">{children}</div>
-      </div>
-    </div>
-  )
-}

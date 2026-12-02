@@ -32,3 +32,18 @@ export const ClientsPlusIcon = (): ReactElement => (
 export const MedalIcon = (): ReactElement => (
   <svg {...base}><circle cx="12" cy="9" r="5.2" /><path d="M8.6 13.4 7 21l5-3 5 3-1.6-7.6" /><path d="M12 6.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" /></svg>
 )
+export const DownloadIcon = (): ReactElement => (
+  <svg {...base}><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M4.5 19.5h15" /></svg>
+)
+export const UploadIcon = (): ReactElement => (
+  <svg {...base}><path d="M12 15.5V4.5" /><path d="M7 9l5-5 5 5" /><path d="M4.5 19.5h15" /></svg>
+)
+export const HistoryIcon = (): ReactElement => (
+  <svg {...base}><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4.5v4h4" /><path d="M12 8v4.5l3 2" /></svg>
+)
+export const EditIcon = (): ReactElement => (
+  <svg {...base}><path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5z" /><path d="M13.8 7l3.2 3.2" /></svg>
+)
+export const ChevronIcon = (): ReactElement => (
+  <svg {...base}><path d="M9 5l7 7-7 7" /></svg>
+)

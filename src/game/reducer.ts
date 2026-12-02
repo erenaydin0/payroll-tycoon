@@ -21,6 +21,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const next: GameState = { ...state, profile: { companyName, founderName, style, skin, hair: look.hair, outfit: look.outfit, glasses: look.glasses } }
       return state.phase === 'offer' && state.month === 1
         ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
+        : state.profile && (state.profile.companyName !== companyName || state.profile.founderName !== founderName)
+        ? withFeedback(next, 'success', 'PROFILE_RENAMED', `İsimler güncellendi: ${companyName} · ${founderName}.`)
         : next
     }
 

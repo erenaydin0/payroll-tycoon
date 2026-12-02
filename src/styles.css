@@ -467,3 +467,23 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .confirm-inline { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .confirm-inline small { color: #9d4139; font-weight: 700; }
 .chip-danger { border-color: #9d4139; background: #9d4139; color: #fff; }
+/* Profile: name editing, achievements card, save rows with icons, monthly restore list */
+.profile-card .icon-button { margin-left: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #c9d1d6; border-radius: 10px; background: white; color: var(--navy); }
+.name-form { display: grid; gap: 10px; padding: 12px; border: 1px solid #d9d2c7; border-radius: 12px; background: white; }
+.name-form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+.name-form-actions .secondary-button { margin-top: 0; }
+.achievement-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px; border: 1px solid #e0cfa6; border-radius: 12px; background: #fbf4e2; color: var(--navy); text-align: left; }
+.achievement-medal { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #c28b2c; color: white; }
+.achievement-sum { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.achievement-sum small { color: #6b5a33; }
+.achievement-bar { display: block; height: 6px; border-radius: 3px; background: #ead9b0; overflow: hidden; }
+.achievement-bar b { display: block; height: 100%; background: #c28b2c; }
+.row-icon { display: flex; align-items: center; gap: 12px; }
+.row-icon svg { flex: none; color: var(--slate); }
+.row-icon span { display: grid; gap: 1px; }
+.row-icon small { color: #516779; font-weight: 500; font-size: 13px; }
+.row-icon:disabled { opacity: .55; }
+.restore-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.restore-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #d9d2c7; border-radius: 10px; background: white; }
+.restore-list li > div { display: grid; gap: 2px; min-width: 0; }
+.restore-list small { color: #516779; font-size: 13px; }

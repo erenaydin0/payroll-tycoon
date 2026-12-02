@@ -1,65 +1,69 @@
 import { useState } from 'react'
-import type { GameState } from '../game'
+import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, type GameState } from '../game'
 import { ACHIEVEMENTS } from '../achievements'
 import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
+import { tl } from '../format'
 import Avatar from '../Avatar'
+import Sheet from '../Sheet'
 import { lookOf } from '../look'
+import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, UploadIcon } from '../icons'
+
+export type RestoreOption = { index: number; month: number; cash: number; level: number }
 
 type Props = {
   state: GameState
   saveMessage: string
   importMessage: string
-  restoreOptions: { value: number; label: string }[]
+  restoreOptions: RestoreOption[]
   onDownload: () => void
   onUpload: () => void
   onRestore: (index: number) => void
+  onRename: (companyName: string, founderName: string) => void
   onFresh: () => void
 }
 
-
-export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onFresh }: Props) {
+export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onRename, onFresh }: Props) {
   const [confirming, setConfirming] = useState(false)
+  const [sheet, setSheet] = useState<'achievements' | 'restore' | null>(null)
+  const [editing, setEditing] = useState(false)
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
+  const got = state.portfolio?.achievements ?? []
   return (
     <div className="screen">
       <header className="screen-head"><h2>Profil</h2></header>
-      <div className="profile-card">
-        {profile ? <Avatar look={lookOf(profile)} scale={2} label={profile.founderName} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
-        <div>
-          <strong>{profile?.founderName ?? 'Kurucu'}</strong>
-          <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>
+      {editing && profile ? (
+        <NameForm company={profile.companyName} founder={profile.founderName} onCancel={() => setEditing(false)} onSave={(company, founder) => { onRename(company, founder); setEditing(false) }} />
+      ) : (
+        <div className="profile-card">
+          {profile ? <Avatar look={lookOf(profile)} scale={2} label={profile.founderName} /> : <span className="avatar" aria-hidden="true">{initials}</span>}
+          <div>
+            <strong>{profile?.founderName ?? 'Kurucu'}</strong>
+            <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>
+          </div>
+          {profile && <button type="button" className="icon-button" aria-label="Kurucu ve şirket adını değiştir" onClick={() => setEditing(true)}><EditIcon /></button>}
         </div>
-      </div>
+      )}
 
       {state.portfolio && (
-        <>
-          <h3 className="section-label">BAŞARIMLAR {state.portfolio.achievements.length}/{ACHIEVEMENTS.length}</h3>
-          <ul className="achievement-list">
-            {ACHIEVEMENTS.map((item) => {
-              const got = state.portfolio!.achievements.includes(item.id)
-              return (
-                <li key={item.id} className={got ? 'is-got' : ''}>
-                  <span aria-hidden="true">{got ? '★' : '☆'}</span>
-                  <div><strong>{item.title}</strong><small>{item.text}</small></div>
-                </li>
-              )
-            })}
-          </ul>
-        </>
+        <button type="button" className="achievement-card" onClick={() => setSheet('achievements')}>
+          <span className="achievement-medal"><MedalIcon /></span>
+          <span className="achievement-sum">
+            <strong>Başarımlar</strong>
+            <small>{got.length}/{ACHIEVEMENTS.length} açıldı</small>
+            <i className="achievement-bar"><b style={{ width: `${(got.length / ACHIEVEMENTS.length) * 100}%` }} /></i>
+          </span>
+          <ChevronIcon />
+        </button>
       )}
 
       <h3 className="section-label">KAYIT</h3>
       <div className="stack">
         <p className="save-status" role="status">{saveMessage}</p>
-        <button type="button" className="row-button" onClick={onDownload}>JSON yedeği indir</button>
-        <button type="button" className="row-button" onClick={onUpload}>JSON yedeği yükle</button>
-        <label htmlFor="restore-point" className="field-label">Kurtarma noktası</label>
-        <select id="restore-point" className="row-button" defaultValue="" onChange={(event) => { const index = Number(event.target.value); if (event.target.value !== '') onRestore(index); event.target.value = '' }}>
-          <option value="">Bir kayıt seç…</option>
-          {restoreOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
-        </select>
+        <button type="button" className="row-button row-icon" onClick={onDownload}><DownloadIcon /><span>Kayıt indir<small>Oyunu bir dosya olarak sakla</small></span></button>
+        <button type="button" className="row-button row-icon" onClick={onUpload}><UploadIcon /><span>Kayıt yükle<small>İndirdiğin bir kayıtla devam et</small></span></button>
+        <button type="button" className="row-button row-icon" onClick={() => setSheet('restore')} disabled={restoreOptions.length === 0}><HistoryIcon /><span>Önceki bir aya dön<small>{restoreOptions.length ? `${restoreOptions.length} ayın başı kayıtlı` : 'Henüz kayıtlı ay yok'}</small></span></button>
         {importMessage && <p role="status" className="save-status">{importMessage}</p>}
       </div>
 
@@ -68,13 +72,80 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
         {!confirming && <button type="button" className="row-button row-danger" onClick={() => setConfirming(true)}>Yeni oyun başlat</button>}
         {confirming && (
           <div className="confirm-box" role="alertdialog" aria-label="Yeni oyun onayı">
-            <p>Mevcut oyun ve kurtarma noktaları silinir. Önce JSON yedeği indirmeni öneririz.</p>
+            <p>Mevcut oyun ve kayıtlı aylar silinir. Önce kaydı indirmeni öneririz.</p>
             <button type="button" className="danger-button" onClick={() => { setConfirming(false); onFresh() }}>Evet, sil ve baştan başla</button>
             <button type="button" className="secondary-button" onClick={() => setConfirming(false)}>Vazgeç</button>
           </div>
         )}
       </div>
       <p className="sheet-foot">Payroll Tycoon · Oyun verisi yalnızca bu cihazda saklanır.</p>
+
+      {sheet === 'achievements' && state.portfolio && (
+        <Sheet title={`Başarımlar ${got.length}/${ACHIEVEMENTS.length}`} onClose={() => setSheet(null)}>
+          <ul className="achievement-list">
+            {[...ACHIEVEMENTS].sort((a, b) => Number(got.includes(b.id)) - Number(got.includes(a.id))).map((item) => {
+              const has = got.includes(item.id)
+              return (
+                <li key={item.id} className={has ? 'is-got' : ''}>
+                  <span aria-hidden="true">{has ? '★' : '☆'}</span>
+                  <div><strong>{item.title}</strong><small>{item.text}</small></div>
+                </li>
+              )
+            })}
+          </ul>
+        </Sheet>
+      )}
+
+      {sheet === 'restore' && (
+        <Sheet title="Önceki bir aya dön" onClose={() => setSheet(null)}>
+          <RestoreList state={state} options={restoreOptions} onRestore={(index) => { setSheet(null); onRestore(index) }} />
+        </Sheet>
+      )}
     </div>
+  )
+}
+
+function NameForm({ company, founder, onSave, onCancel }: { company: string; founder: string; onSave: (company: string, founder: string) => void; onCancel: () => void }) {
+  const [c, setC] = useState(company)
+  const [f, setF] = useState(founder)
+  return (
+    <form className="name-form" onSubmit={(event) => { event.preventDefault(); onSave(c, f) }}>
+      <label className="field"><span>Şirket adı</span><input id="rename-company" value={c} maxLength={COMPANY_NAME_MAX} onChange={(event) => setC(event.target.value)} autoComplete="off" /></label>
+      <label className="field"><span>Kurucu adı</span><input id="rename-founder" value={f} maxLength={FOUNDER_NAME_MAX} onChange={(event) => setF(event.target.value)} autoComplete="off" /></label>
+      <div className="name-form-actions">
+        <button type="button" className="secondary-button" onClick={onCancel}>Vazgeç</button>
+        <button type="submit" className="primary-button" disabled={!c.trim() || !f.trim()}>Kaydet</button>
+      </div>
+    </form>
+  )
+}
+
+function RestoreList({ state, options, onRestore }: { state: GameState; options: RestoreOption[]; onRestore: (index: number) => void }) {
+  const [asking, setAsking] = useState<number | null>(null)
+  return (
+    <>
+      <p className="sheet-note">Her ayın başı otomatik kaydedilir (son 12 ay). Bir aya dönersen oyun o ayın başından devam eder; ondan sonraki aylar silinir.</p>
+      <ul className="restore-list">
+        {options.map((option) => {
+          const current = option.month === state.month
+          return (
+            <li key={option.index}>
+              <div>
+                <strong>{option.month}. ay · {monthName(option.month)} başı{current ? ' (bu ay)' : ''}</strong>
+                <small>Kasa {tl(option.cash)} · {OFFICE_NAMES[option.level as keyof typeof OFFICE_NAMES]}</small>
+              </div>
+              {asking === option.index ? (
+                <span className="confirm-inline">
+                  <button type="button" className="chip chip-danger" onClick={() => onRestore(option.index)}>Dön</button>
+                  <button type="button" className="chip" onClick={() => setAsking(null)}>Vazgeç</button>
+                </span>
+              ) : (
+                <button type="button" className="chip" onClick={() => setAsking(option.index)}>{current ? 'Ayı baştan oyna' : 'Bu aya dön'}</button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }

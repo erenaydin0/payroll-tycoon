@@ -10,7 +10,7 @@ import SetupWizard from './SetupWizard'
 import { DEFAULT_LOOK, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
-import ProfileScreen from './screens/ProfileScreen'
+import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
 import { OFFICE_NAMES, isBankrupt } from './portfolio'
@@ -253,7 +253,7 @@ export default function App() {
     const result = saveGame(window.localStorage, stateToRestore)
     if (!result.ok) { setSaveMessage(result.error.message); return }
     setRestorePoints(result.restorePoints)
-    setSaveMessage('Kurtarma noktası yüklendi.')
+    setSaveMessage(`${stateToRestore.month}. ayın başına dönüldü.`)
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
     lastLevel.current = stateToRestore.portfolio?.level ?? 1
@@ -276,10 +276,9 @@ export default function App() {
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const progress = onboarding ? 0 : progressFor(state)
   const topLabel = onboarding ? 'Kurulum' : pf ? monthName(state.month) : `${state.month}. ay · ${phaseText[state.phase]}`
-  const restoreOptions = restorePoints.map((point, index) => ({
-    value: index,
-    label: `${point.month}. ay · ${point.portfolio ? (point.phase === 'week' ? 'Ay içinde' : 'Ay raporu') : phaseText[point.phase]}`,
-  }))
+  const restoreOptions: RestoreOption[] = restorePoints
+    .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
+    .sort((a, b) => b.month - a.month)
 
   return (
     <div className="game-frame">
@@ -328,6 +327,7 @@ export default function App() {
           onDownload={downloadBackup}
           onUpload={() => fileInput.current?.click()}
           onRestore={(index) => { const selected = restorePoints[index]; if (selected) restore(selected) }}
+          onRename={(companyName, founderName) => { if (state.profile) dispatch({ type: 'SET_PROFILE', ...state.profile, companyName, founderName }) }}
           onFresh={startFreshGame}
         />
       )}

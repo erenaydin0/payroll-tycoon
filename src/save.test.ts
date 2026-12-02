@@ -87,6 +87,26 @@ function lossMonth(): GameState {
   }
 }
 
+/** Real month-start states for months 1..count (month 1 is the offer screen; accepting moves to month 2). */
+function monthStarts(count: number): GameState[] {
+  const states: GameState[] = [createInitialState()]
+  let state = gameReducer(states[0], { type: 'ACCEPT_CLIENT' })
+  states.push(state)
+  while (states.length < count) {
+    for (let guard = 0; state.phase !== 'monthReport' && guard < 20; guard += 1) {
+      state = state.portfolio!.event
+        ? gameReducer(state, { type: 'RESOLVE_EVENT', choice: 'a' })
+        : gameReducer(state, { type: 'WORK_WEEK' })
+    }
+    state = gameReducer(state, { type: 'NEXT_MONTH' })
+    states.push(state)
+  }
+  expect(states.map((state) => state.month)).toEqual(
+    Array.from({ length: count }, (_, i) => i + 1),
+  )
+  return states
+}
+
 function cloneState(state: GameState): GameState {
   return JSON.parse(JSON.stringify(state)) as GameState
 }
@@ -142,40 +162,78 @@ describe('save and load', () => {
     expect(staleWeek.feedback).toMatchObject({ code: 'INVALID_PHASE' })
   })
 
-  it('keeps exactly the current state and the last three restore points', () => {
-    const states: GameState[] = []
+  it('keeps one restore point per month: the first save of that month', () => {
     const storage = createTestStorage()
+    const start = accepted()
+    expect(start.month).toBe(2)
+    saveGame(storage, start)
+    saveGame(storage, collected())
+    saveGame(storage, collected())
 
-    let state = createInitialState()
-    states.push(state)
-    expect(saveGame(storage, state)).toMatchObject({ ok: true })
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.restorePoints).toEqual([start])
+  })
 
-    state = gameReducer(state, { type: 'ACCEPT_CLIENT' })
-    states.push(state)
-    saveGame(storage, state)
+  it('adds a point when a new month starts and never replaces an existing one', () => {
+    const storage = createTestStorage()
+    const [m1, m2, m3] = monthStarts(3)
+    saveGame(storage, m1)
+    saveGame(storage, m2)
+    saveGame(storage, gameReducer(m2, { type: 'WORK_WEEK' }))
+    saveGame(storage, m3)
+    saveGame(storage, gameReducer(m3, { type: 'WORK_WEEK' }))
 
-    for (let week = 0; week < 3; week += 1) {
-      state = gameReducer(state, { type: 'WORK_WEEK' })
-      states.push(state)
-      saveGame(storage, state)
-    }
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.restorePoints).toEqual([m3, m2, m1])
+  })
 
-    const firstLoad = expectLoaded(loadGame(storage))
-    expect(firstLoad.state).toEqual(states[4])
-    expect(firstLoad.restorePoints).toEqual([states[3], states[2], states[1]])
-    expect(firstLoad.restorePoints).toHaveLength(MAX_RESTORE_POINTS)
+  it('drops later months when a state with a lower month is saved', () => {
+    const storage = createTestStorage()
+    const [m1, m2, m3] = monthStarts(3)
+    saveGame(storage, m1)
+    saveGame(storage, m2)
+    saveGame(storage, m3)
 
-    // Saving the same state again must not consume a restore point.
-    saveGame(storage, state)
-    expect(expectLoaded(loadGame(storage)).restorePoints).toEqual([states[3], states[2], states[1]])
+    saveGame(storage, m2)
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.state.month).toBe(2)
+    expect(loaded.restorePoints).toEqual([m2, m1])
+  })
 
-    state = gameReducer(state, { type: 'WORK_WEEK' })
-    states.push(state)
-    saveGame(storage, state)
+  it('caps restore points at 12 months, dropping the oldest', () => {
+    const storage = createTestStorage()
+    const states = monthStarts(MAX_RESTORE_POINTS + 3)
+    for (const state of states) saveGame(storage, state)
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.restorePoints).toHaveLength(MAX_RESTORE_POINTS)
+    expect(loaded.restorePoints[0]).toEqual(states[states.length - 1])
+    expect(loaded.restorePoints[MAX_RESTORE_POINTS - 1]).toEqual(states[3])
+  })
 
-    const secondLoad = expectLoaded(loadGame(storage))
-    expect(secondLoad.state).toEqual(states[5])
-    expect(secondLoad.restorePoints).toEqual([states[4], states[3], states[2]])
+  it('normalises an old multi-point payload on load', () => {
+    const [m1, m2, m3, m4] = monthStarts(4)
+    const m2later = gameReducer(m2, { type: 'WORK_WEEK' })
+    const m2latest = gameReducer(m2later, { type: 'WORK_WEEK' })
+    // Stored newest first; m4 is in the future of the current state (m3),
+    // and month 2 has three entries (the last one listed wins).
+    const loaded = expectLoaded(
+      loadGame(createTestStorage(payload(m3, [m4, m2latest, m2later, m2, m1]))),
+    )
+    expect(loaded.restorePoints).toEqual([m2, m1])
+    expect(loaded.state).toEqual(m3)
+  })
+
+  it('warns when more than 12 months of restore points are stored', () => {
+    const states = monthStarts(MAX_RESTORE_POINTS + 2)
+    const newestFirst = [...states].reverse()
+    const loaded = expectLoaded(
+      loadGame(createTestStorage(payload(newestFirst[0], newestFirst))),
+    )
+    expect(loaded.restorePoints).toHaveLength(MAX_RESTORE_POINTS)
+    expect(loaded.warnings).toContainEqual({
+      code: 'TRUNCATED_RESTORE_POINTS',
+      message: 'Yalnızca son 12 ayın kurtarma noktası tutulur.',
+    })
   })
 
   it('exports and imports a round-trip backup with restore points', () => {
@@ -191,6 +249,8 @@ describe('save and load', () => {
     const imported = expectLoaded(importGameJson(exported.json))
     expect(imported.state).toEqual(state)
     expect(imported.warnings).toEqual([])
+    // Points are months 2 and 1; `state` is month 2 so both stay, newest first.
+    expect(imported.restorePoints.map((p) => p.month)).toEqual([2, 1])
   })
 })
 
@@ -318,7 +378,7 @@ describe('untrusted input validation', () => {
     const loaded = expectLoaded(loadGame(storage))
     expect(loaded.recovered).toBe(true)
     expect(loaded.state).toEqual(goodNewest)
-    expect(loaded.restorePoints).toEqual([])
+    expect(loaded.restorePoints).toEqual([goodNewest])
     expect(loaded.warnings[0]).toMatchObject({
       code: 'RECOVERED_FROM_HISTORY',
     })
@@ -369,9 +429,11 @@ describe('storage failures', () => {
     saveGame(workingStorage, previous)
     expect(replaceWithFreshGame(workingStorage, fresh)).toEqual({
       ok: true,
-      restorePoints: [],
+      restorePoints: [fresh],
     })
-    expect(expectLoaded(loadGame(workingStorage)).state).toEqual(fresh)
+    const reloaded = expectLoaded(loadGame(workingStorage))
+    expect(reloaded.state).toEqual(fresh)
+    expect(reloaded.restorePoints).toEqual([fresh])
   })
 
   it('reports a missing save without writing anything', () => {
@@ -506,6 +568,6 @@ describe('storage failures', () => {
 
     const reloaded = expectLoaded(loadGame(storage))
     expect(reloaded.state).toEqual(next)
-    expect(reloaded.restorePoints).toEqual([goodHistory])
+    expect(reloaded.restorePoints.map((p) => p.month)).toEqual([next.month, goodHistory.month])
   })
 })

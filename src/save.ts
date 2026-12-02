@@ -13,7 +13,7 @@ import { isPlainObject } from './guards'
 
 export const SAVE_VERSION = 1 as const
 export const SAVE_STORAGE_KEY = 'payroll-tycoon.save'
-export const MAX_RESTORE_POINTS = 3
+export const MAX_RESTORE_POINTS = 12
 
 export interface SaveStorage {
   getItem(key: string): string | null
@@ -73,42 +73,32 @@ function loadFailure(code: SaveErrorCode, message: string): LoadResult {
   return { ok: false, error: { code, message }, restorePoints: [] }
 }
 
-function sortForStableJson(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortForStableJson)
-  }
-  if (isPlainObject(value)) {
-    const sorted: Record<string, unknown> = {}
-    for (const key of Object.keys(value).sort()) {
-      sorted[key] = sortForStableJson(value[key])
-    }
-    return sorted
-  }
-  return value
-}
-
-function stateKey(state: GameState): string {
-  return JSON.stringify(sortForStableJson(state))
-}
-
-function dedupeStates(
-  states: readonly GameState[],
-  exclude?: GameState,
+/**
+ * Restore-point rule: exactly one point per game month (that month's start),
+ * newest month first, at most MAX_RESTORE_POINTS months.
+ *
+ * Normalisation of a stored newest-first list:
+ *  - points with month > currentMonth are dropped (that future was discarded);
+ *  - if a month appears more than once, the LAST one in the list (the oldest
+ *    stored) is kept;
+ *  - `ensure`, when given, is added as the point for its month only if that
+ *    month has no point yet (it never replaces an existing one).
+ * Returns the uncapped list so callers can detect truncation.
+ */
+function normalizeRestorePoints(
+  points: readonly GameState[],
+  currentMonth: number,
+  ensure?: GameState,
 ): GameState[] {
-  const seen = new Set<string>()
-  if (exclude !== undefined) {
-    seen.add(stateKey(exclude))
+  const byMonth = new Map<number, GameState>()
+  for (const point of points) {
+    if (point.month > currentMonth) continue
+    byMonth.set(point.month, point)
   }
-  const result: GameState[] = []
-  for (const state of states) {
-    const key = stateKey(state)
-    if (seen.has(key)) {
-      continue
-    }
-    seen.add(key)
-    result.push(state)
+  if (ensure !== undefined && !byMonth.has(ensure.month)) {
+    byMonth.set(ensure.month, ensure)
   }
-  return result
+  return [...byMonth.values()].sort((a, b) => b.month - a.month)
 }
 
 function validRestorePoints(values: readonly unknown[]): GameState[] {
@@ -185,24 +175,25 @@ function parseSavePayload(raw: string): LoadResult {
     })
   }
 
-  const uniquePoints = dedupeStates(points)
-  if (uniquePoints.length > MAX_RESTORE_POINTS) {
+  const currentResult = validateGameState(parsed.current)
+  // When the current state is corrupt, the newest valid point becomes current.
+  const anchorMonth = currentResult.ok
+    ? currentResult.state.month
+    : Number.POSITIVE_INFINITY
+  const normalized = normalizeRestorePoints(points, anchorMonth)
+  if (normalized.length > MAX_RESTORE_POINTS) {
     warnings.push({
       code: 'TRUNCATED_RESTORE_POINTS',
-      message: `Yalnızca son ${MAX_RESTORE_POINTS} geçerli kurtarma noktası kullanılabilir.`,
+      message: `Yalnızca son ${MAX_RESTORE_POINTS} ayın kurtarma noktası tutulur.`,
     })
   }
-  const cappedPoints = uniquePoints.slice(0, MAX_RESTORE_POINTS)
+  const cappedPoints = normalized.slice(0, MAX_RESTORE_POINTS)
 
-  const currentResult = validateGameState(parsed.current)
   if (currentResult.ok) {
     return {
       ok: true,
       state: currentResult.state,
-      restorePoints: dedupeStates(
-        cappedPoints,
-        currentResult.state,
-      ).slice(0, MAX_RESTORE_POINTS),
+      restorePoints: cappedPoints,
       warnings,
       recovered: false,
     }
@@ -210,10 +201,6 @@ function parseSavePayload(raw: string): LoadResult {
 
   if (cappedPoints.length > 0) {
     const recoveredState = cappedPoints[0]
-    const remainingPoints = dedupeStates(
-      cappedPoints.slice(1),
-      recoveredState,
-    ).slice(0, MAX_RESTORE_POINTS)
     warnings.unshift({
       code: 'RECOVERED_FROM_HISTORY',
       message: `Geçerli kayıt bozuktu (${currentResult.reason}). En yeni geçerli kurtarma noktası yüklendi.`,
@@ -221,7 +208,7 @@ function parseSavePayload(raw: string): LoadResult {
     return {
       ok: true,
       state: recoveredState,
-      restorePoints: remainingPoints,
+      restorePoints: cappedPoints,
       warnings,
       recovered: true,
     }
@@ -323,8 +310,8 @@ function inspectExistingSave(raw: string | null): ExistingSave {
 }
 
 /**
- * Atomically replaces one storage payload. The previous valid current state
- * becomes the newest restore point. A failed write leaves the previous value
+ * Atomically replaces one storage payload. Restore points keep one state per
+ * game month (the month start: the first save seen for that month). A failed write leaves the previous value
  * untouched (the storage implementation must reject the write).
  */
 export function saveGame(
@@ -360,17 +347,11 @@ export function saveGame(
     return { ok: false, error: existing.error }
   }
 
-  const candidates: GameState[] =
-    existing.kind === 'usable'
-      ? [
-          ...(existing.current === null ? [] : [existing.current]),
-          ...existing.restorePoints,
-        ]
-      : []
-  const history = dedupeStates(candidates, checked.state).slice(
-    0,
-    MAX_RESTORE_POINTS,
-  )
+  const history = normalizeRestorePoints(
+    existing.kind === 'usable' ? existing.restorePoints : [],
+    checked.state.month,
+    checked.state,
+  ).slice(0, MAX_RESTORE_POINTS)
   const payload: SavePayload = {
     version: SAVE_VERSION,
     current: checked.state,
@@ -410,7 +391,9 @@ export function replaceWithFreshGame(
   storage: SaveStorage,
   state: GameState,
 ): SaveResult {
-  const exported = exportGameJson(state)
+  // A fresh game's restore points are just its own month point, the same as
+  // what saveGame would produce for the first save of a month.
+  const exported = exportGameJson(state, [state])
   if (!exported.ok) return { ok: false, error: exported.error }
   try {
     storage.setItem(SAVE_STORAGE_KEY, exported.json)
@@ -423,7 +406,7 @@ export function replaceWithFreshGame(
       },
     }
   }
-  return { ok: true, restorePoints: [] }
+  return { ok: true, restorePoints: [state] }
 }
 
 /**
@@ -463,10 +446,10 @@ export function exportGameJson(
   const payload: SavePayload = {
     version: SAVE_VERSION,
     current: checked.state,
-    restorePoints: dedupeStates(validPoints, checked.state).slice(
-      0,
-      MAX_RESTORE_POINTS,
-    ),
+    restorePoints: normalizeRestorePoints(
+      validPoints,
+      checked.state.month,
+    ).slice(0, MAX_RESTORE_POINTS),
   }
   return { ok: true, json: JSON.stringify(payload) }
 }

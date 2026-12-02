@@ -343,3 +343,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Kimse eski kayıt kullanmadığı için tüm göç kodu kaldırıldı: 15 `lacksX/upgradeX` çifti, `upgradeLegacyPortfolio`, `migrateLegacy`, `migrateGuidedMonth`, eski öğretici adımları (`documents`…`report`) ve doğrulamaları, `traitForName`. `Phase` artık `'offer' | 'week' | 'monthReport'`. Bugünkü biçimdeki kayıtlar aynen yüklenir; daha eski biçimdeki bir kayıt (veya yedek) artık reddedilir.
 - `game.ts` ve `portfolio.ts` artık yalnızca dışa aktaran ince dosyalar; kod `src/game/` (state, reducer, alan bazında eylem dosyaları: client/team/shop/dev/week, validate, money) ve `src/portfolio/` (model, catalog, capacity, week, month, validate, random) altında. Ortak tip korumaları `src/guards.ts`. En büyük kaynak dosya artık ~490 satır; döngüsel içe aktarma yok.
 - Testler: 189 (göç testleri silindi), build temiz.
+
+## P29 — Profil: başarımlar kartı, kayıt düğmeleri, aylık kayıt noktaları, isim değiştirme
+- Başarımlar profilde ayrı bir kart (madalya, sayaç, ilerleme çubuğu); dokununca liste açılır (açılanlar üstte).
+- "Kayıt indir" / "Kayıt yükle" ikonlu satır düğmeleri.
+- **Kayıt noktaları artık ay bazında:** her ayın ilk kaydı (ay başı) o ayın noktasıdır, son 12 ay tutulur (`MAX_RESTORE_POINTS = 12`). Önceden son 3 otomatik kayıttı (çoğu aynı aydan). Bir aya dönülünce sonraki ayların noktaları silinir. Liste "Önceki bir aya dön" penceresinde: ay, kasa, ofis; dönmeden önce onay.
+- Kurucu ve şirket adı profilden değiştirilebilir (mevcut `SET_PROFILE` eylemi, "İsimler güncellendi" bildirimi).
+- `Sheet` ortak bileşen oldu (`src/Sheet.tsx`). Testler: 194, build temiz.
