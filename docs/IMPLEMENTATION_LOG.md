@@ -386,3 +386,24 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - The home "Ofisin hazır" card no longer previews a pre-selected client (Mavi Fırın); the player picks from the starter list anyway.
 - Before the first contract, the Clients screen shows an empty state with a "Müşteri seç" button that opens the starter list (useful after closing the list without choosing), instead of a placeholder client card.
 - Screenshot tool: new `new-offer` scenario (company set up, no client yet).
+
+## P36 — Müşteri hikâyeleri
+
+Yedi çok aylı müşteri hikâyesi (`src/stories.ts`, 2–3 bölüm). Bir bölüm sıradan bir olay kartıdır (`id: 'story'`, `PendingEvent.story = { id, chapter }`); `EventModal` başlıkta "Hikâye · 1/3 · Müşteri adı" etiketi gösterir, Müşteriler ekranında devam eden hikâyesi olan karta küçük "hikâye" işareti konur.
+
+**Durum:** `portfolio.stories: Record<storyId, { chapter, choice, nextMonth }>`; `choice` bölüm başına bir harftir ('a'/'b', örn. "ab"). Eski kayıtlarda alan yoksa `validatePortfolio` `{}` ile doldurur (SAVE_VERSION 1 kalır, göç yok).
+
+**Sıklık kuralı:** `rollEvent` zaten "bu hafta kart var" zarını attıktan sonra, ofiste en az 3 müşteri varsa ve sırası gelmiş bir bölüm varsa, kartların %40'ı hikâye bölümü olur (ayrı tohumla, normal kartın yerine geçer). Ay başına en fazla 1 kart kuralı aynen sürer; hikâye kartı yığılmaz. Beklenen sıklık yaklaşık 3–4 ayda bir bölüm; olay/ay oranı değişmedi. Bölüm, müşterisi portföyde ve faturası o ay henüz tahsil edilmemişse çıkar (tahsil edilmiş müşterinin bordro/ücreti ay ortasında değişirse rapor tutarsız olurdu). Sonraki bölüm `nextMonth` (önceki bölümden 2–4 ay sonra) gelince açılır ve önceki seçimlere göre değişir.
+
+**Zincirler**
+- Mavi Fırın · İkinci şube (3): şubeyi üstlen (bordro +3, ücret +%8) ya da reddet → toplu indirim isteği / rakip ofis → memnunsa arkadaşını (teklif) getirir, kırgınsa gönlünü alırsın ya da gider.
+- Mert Nalbur · Sürekli değişen liste (3): sabırlı ol (kapasite −2, memnuniyet+) ya da tarih koy → not defteri / fatura itirazı → iki kez sabrettiysen tavsiye (teklif: Kuştaş, itibar +3), aksi halde sabit takvim önerisi ya da ayrılır.
+- Deniz Kafe · İK müdürü (2): Selin Hanım'a acil yardım et → büyük bir şirkete geçince seni teklif listesine getirir (itibar +2); yardım etmediysen yeni yöneticiyi ikna etmen gerekir.
+- Kuzey Market · Holding (2): holding satın aldı; yeni fiyat (+%10) ya da sabit fiyat → şubeleri de üstlen (bordro +4) ya da standart fiyat indirimi.
+- Sahil Pansiyon · Sezon (3): mevsimlik bordro (bordro +3) → sezon sonu taksit isteği → otelci arkadaş (teklif) ya da dargınlık.
+- Yıldız Kuaför · Tabela (2): vitrine ofis adı (−200 TL, itibar +3) → mahalle esnafından teklif, ya da yığın evrak.
+- Lale Eczanesi · Denetim (2): gece yarısı evrak hazırla → temiz denetim, prim (+800 TL) ya da tavsiye mektubu (itibar +3); hazırlamadıysan ceza, yine de yardım (−400 TL) ya da küstür.
+
+**Etkiler** yalnızca mevcut kaldıraçlar: ücret zammı (`raise`, en çok +%30), bordro sayısı, memnuniyet, itibar, tek seferlik para (`eventNet`, ay sonunda), haftalık kapasite, teklif listesine müşteri (seviye ve itibarı uygun, listede/portföyde olmayan ilk aday; olmazsa itibar +1) ve müşterinin ayrılması.
+
+Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hikâyeyi dışarıda bırakır (üç müşteri gerekir).

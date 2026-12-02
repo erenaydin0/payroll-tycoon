@@ -153,7 +153,7 @@ export function validateGameState(value: unknown): GameStateValidation {
         return invalid('Ay raporu kasa tutarlarıyla uyuşmuyor.')
       }
     }
-    return { ok: true, state: value as unknown as GameState }
+    return { ok: true, state: { ...value, portfolio: pf } as unknown as GameState } // pf carries defaulted fields (e.g. stories)
   }
 
   if (

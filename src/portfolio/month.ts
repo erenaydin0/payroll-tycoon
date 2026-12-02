@@ -65,6 +65,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     branch: null,
     tea: 0,
     overtime: 0,
+    stories: {},
     history: [],
   }
 }

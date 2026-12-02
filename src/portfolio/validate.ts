@@ -4,7 +4,7 @@ import { isValidBranch } from '../branch'
 import { MONTH_MOD_MIN } from '../calendar'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, isTraitId } from '../crew'
 import { isValidDevOffice } from '../dev'
-import { GOALS_PER_MONTH, GOAL_REWARD, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, type GoalResult, type PendingEvent } from '../events'
+import { GOALS_PER_MONTH, GOAL_REWARD, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
 import { errorPenalty } from './capacity'
@@ -17,10 +17,12 @@ export type PortfolioValidation = { ok: true; portfolio: Portfolio } | { ok: fal
 
 const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 
-export function validatePortfolio(value: unknown): PortfolioValidation {
+export function validatePortfolio(raw: unknown): PortfolioValidation {
+  // Saves from before the client stories have no `stories` field: default it.
+  const value = isPlainObject(raw) && !('stories' in raw) ? { ...raw, stories: {} } : raw
   if (
     !isPlainObject(value) ||
-    !hasExactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'history'])
+    !hasExactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -71,6 +73,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isInt(value.eventNet) || Math.abs(value.eventNet) > 100_000_000) return bad('Olay geliri geçersiz.')
   if (!isInt(value.eventsThisMonth) || value.eventsThisMonth < 0 || value.eventsThisMonth > MAX_EVENTS_PER_MONTH) return bad('Olay sayacı geçersiz.')
   if (value.event !== null && !isPendingEvent(value.event)) return bad('Olay kartı geçersiz.')
+  if (!isValidStories(value.stories)) return bad('Müşteri hikâyeleri geçersiz.')
   if (!Array.isArray(value.goals) || value.goals.length > GOALS_PER_MONTH) return bad('Hedef listesi geçersiz.')
   const goalIds = new Set<string>()
   for (const goal of value.goals as unknown[]) {

@@ -23,6 +23,8 @@ import {
   workloadOf,
   type Portfolio,
 } from '../portfolio'
+import { STORIES } from '../stories'
+import { STORY_CHAPTERS, STORY_IDS } from '../events'
 import HelpButton from '../HelpButton'
 import SectorIcon from '../SectorIcon'
 import EmptyState from '../EmptyState'
@@ -127,7 +129,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
             <div key={client.id} className={`client-card${isPriority ? ' is-priority' : ''}`}>
               <div className="client-top">
                 <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div>
-                  <strong>{entry.name}{isPriority && <span className="star-badge" aria-label="Öncelikli">★</span>}</strong>
+                  <strong>{entry.name}{isPriority && <span className="star-badge" aria-label="Öncelikli">★</span>}{storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}</strong>
                   <div className="client-facts">
                     <span>{client.payrolls} bordro · {tl(clientFee(client))}/ay{client.raise > 0 ? ` (+%${client.raise})` : ''}</span>
                     <span className={`loyalty loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>Memnuniyet <i><b style={{ width: `${client.loyalty}%` }} /></i> {client.loyalty}</span>
@@ -155,6 +157,11 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     ))}
     </div>
   )
+}
+
+/** A story chain for this client has started and still has chapters left. */
+function storyOpen(pf: Portfolio, clientId: string): boolean {
+  return STORY_IDS.some((id) => STORIES[id].clientId === clientId && pf.stories[id] !== undefined && pf.stories[id].chapter < STORY_CHAPTERS[id])
 }
 
 function riskWeeks(pf: Portfolio): number[] {

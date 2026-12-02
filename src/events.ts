@@ -4,7 +4,7 @@
  */
 import { isInt, isPlainObject } from './guards'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story'] as const
 export type EventId = (typeof EVENT_IDS)[number]
 
 /** An unanswered event card. Stored in the save so a reload shows the same card. */
@@ -14,6 +14,43 @@ export interface PendingEvent {
   employeeId: string | null
   /** Money (kuruş) or capacity points the card is about, fixed when the card is drawn. */
   amount: number
+  /** Set on (and only on) 'story' cards: which story chain and which chapter (1-based) the card tells. */
+  story?: { id: StoryId; chapter: number }
+}
+
+/** Client story chains (see stories.ts): ids and how many chapters each one has. */
+export const STORY_CHAPTERS = {
+  'mavi-firin-ikinci-sube': 3,
+  'mert-nalbur-degisen-liste': 3,
+  'deniz-kafe-ik-muduru': 2,
+  'kuzey-market-holding': 2,
+  'sahil-pansiyon-sezon': 3,
+  'yildiz-kuafor-tabela': 2,
+  'lale-eczanesi-denetim': 2,
+} as const
+export type StoryId = keyof typeof STORY_CHAPTERS
+export const STORY_IDS = Object.keys(STORY_CHAPTERS) as StoryId[]
+
+/** How far a story has got: the last finished chapter, the choices made so far ('a'/'b' per chapter) and the month the next chapter may appear. */
+export interface StoryProgress {
+  chapter: number
+  choice: string
+  nextMonth: number
+}
+
+export function isStoryId(value: unknown): value is StoryId {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(STORY_CHAPTERS, value)
+}
+
+export function isValidStories(value: unknown): value is Record<string, StoryProgress> {
+  if (!isPlainObject(value)) return false
+  return Object.entries(value).every(([id, raw]) =>
+    isStoryId(id) &&
+    isPlainObject(raw) &&
+    Object.keys(raw).length === 3 &&
+    isInt(raw.chapter) && raw.chapter >= 1 && raw.chapter <= STORY_CHAPTERS[id] &&
+    typeof raw.choice === 'string' && /^[ab]+$/.test(raw.choice) && raw.choice.length === raw.chapter &&
+    isInt(raw.nextMonth) && raw.nextMonth >= 0 && raw.nextMonth < 100_000)
 }
 
 export const MAX_EVENTS_PER_MONTH = 1
@@ -49,14 +86,18 @@ export const GOALS_PER_MONTH = 3
 export function isPendingEvent(value: unknown): value is PendingEvent {
   return (
     isPlainObject(value) &&
-    Object.keys(value).length === 4 &&
+    Object.keys(value).length === (value.story === undefined ? 4 : 5) &&
     typeof value.id === 'string' &&
     (EVENT_IDS as readonly string[]).includes(value.id) &&
     (value.clientId === null || typeof value.clientId === 'string') &&
     (value.employeeId === null || typeof value.employeeId === 'string') &&
     isInt(value.amount) &&
     value.amount >= 0 &&
-    value.amount < 100_000_000
+    value.amount < 100_000_000 &&
+    (value.id === 'story') === (value.story !== undefined) &&
+    (value.story === undefined ||
+      (isPlainObject(value.story) && Object.keys(value.story).length === 2 && isStoryId(value.story.id) && isInt(value.story.chapter) &&
+        value.story.chapter >= 1 && value.story.chapter <= STORY_CHAPTERS[value.story.id] && typeof value.clientId === 'string'))
   )
 }
 

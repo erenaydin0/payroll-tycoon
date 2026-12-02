@@ -20,6 +20,7 @@ import {
 } from './portfolio'
 import { minReputationFor } from './shop'
 import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { describeStory, resolveStory, rollStory } from './stories'
 import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
@@ -91,6 +92,9 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
   }
   if (rand() * 100 >= (week === 1 ? MONTH_START_CHANCE_PERCENT : EVENT_CHANCE_PERCENT)) return null
+  // A due client story chapter takes the place of this random card (never in addition to it).
+  const story = rollStory(pf, month, week)
+  if (story) return story
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
   const activeIds = pf.clients.map((c) => c.id)
@@ -166,6 +170,8 @@ export interface EventView {
   title: string
   body: string
   choices: [EventChoiceView, EventChoiceView]
+  /** Set for client story chapters: the "Hikâye · 1/3" tag and the client's name. */
+  story?: { tag: string; clientName: string }
 }
 
 export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): EventView {
@@ -176,6 +182,11 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
   const weekLeft = (points: number) => `Bu hafta kapasite −${points}`
 
   switch (ev.id) {
+    case 'story': {
+      const view = describeStory(ev, pf)
+      if (!view) return { id: ev.id, title: 'Müşteri hikâyesi', body: 'Bu hikâye kaldığı yerden devam edemiyor.', choices: [{ id: 'a', label: 'Tamam', effects: ['Değişiklik yok'] }, { id: 'b', label: 'Geç', effects: ['Değişiklik yok'] }] }
+      return { id: ev.id, title: view.title, body: view.body, choices: view.choices, story: { tag: view.tag, clientName: view.clientName } }
+    }
     case 'urgent':
       return {
         id: ev.id,
@@ -370,6 +381,10 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   const moodOf = (id: string | undefined, delta: number) => pf.employees.map((e) => (e.id === id ? { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, delta)) } : e))
 
   switch (ev.id) {
+    case 'story': {
+      const outcome = resolveStory(pf, ev, choice, month)
+      return outcome ? finish(outcome.changes, outcome.money, outcome.message, outcome.kind) : finish({}, 0, 'Hikâye kaldığı yerden devam edemedi.', 'info')
+    }
     case 'urgent':
       return choice === 'a'
         ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
