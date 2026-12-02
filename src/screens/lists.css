@@ -1,0 +1,13 @@
+.week-group { margin: 0 0 14px; }
+.week-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 0 2px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; color: inherit; opacity: 0.85; }
+.week-group-head b { font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; background: rgba(214, 120, 30, 0.18); color: #b45f0c; }
+.week-group.is-tight .week-group-head { opacity: 1; }
+.week-group.is-tight .card-list { border-left: 3px solid #e08a2e; padding-left: 8px; }
+
+.team-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.summary-cell { flex: 1 1 96px; min-width: 0; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(128, 128, 128, 0.25); background: rgba(128, 128, 128, 0.08); font: inherit; color: inherit; text-align: left; }
+.summary-cell small { font-size: 0.7rem; opacity: 0.75; }
+.summary-cell b { font-size: 0.95rem; white-space: nowrap; }
+button.summary-cell { cursor: pointer; }
+.summary-warn { background: rgba(214, 60, 40, 0.14); border-color: rgba(214, 60, 40, 0.45); }
+.summary-warn b { color: #c0392b; }

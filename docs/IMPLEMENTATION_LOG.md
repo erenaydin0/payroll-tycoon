@@ -350,3 +350,11 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - **Kayıt noktaları artık ay bazında:** her ayın ilk kaydı (ay başı) o ayın noktasıdır, son 12 ay tutulur (`MAX_RESTORE_POINTS = 12`). Önceden son 3 otomatik kayıttı (çoğu aynı aydan). Bir aya dönülünce sonraki ayların noktaları silinir. Liste "Önceki bir aya dön" penceresinde: ay, kasa, ofis; dönmeden önce onay.
 - Kurucu ve şirket adı profilden değiştirilebilir (mevcut `SET_PROFILE` eylemi, "İsimler güncellendi" bildirimi).
 - `Sheet` ortak bileşen oldu (`src/Sheet.tsx`). Testler: 194, build temiz.
+
+## P30 — Ekran önerileri: finans grafiği, rapor karşılaştırması, müşteri grupları, ekip özeti, yatırım sekmeleri
+- Pencereler (`Sheet`, yardım) artık `document.body` içine açılıyor: iOS kayan ekranın içindeki sabit öğeleri kesiyordu, liste kaymıyordu. Uzun listeler (başarımlar, önceki aylar) tam ekran.
+- Finans: son 12 ayın net sonucu (çubuk) ve kasa (çizgi) grafiği. Ay raporu: gelir, gider, net için geçen aya göre ▲/▼ farkı.
+- Müşteriler: kartlar ödeme haftasına göre gruplu ("2. hafta · 3 teslim"); sıkışık hafta ana ekran takvimiyle aynı kuralla işaretli.
+- Ekip: üstte ortalama moral, aylık maaş ve moral düşük kişi sayısı (dokununca o kişiye kayar).
+- Yatırım: Ekip / Ofis / Etkinlik sekmeleri; kapasite veya hatayı değiştiren her alımda "Doluluk %a → %b · Hata riski %a → %b" önizlemesi.
+- Yeni stil dosyaları: `screens/finance.css`, `lists.css`, `invest.css`. Testler 194, build temiz.

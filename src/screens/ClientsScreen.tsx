@@ -24,6 +24,7 @@ import {
   type Portfolio,
 } from '../portfolio'
 import HelpButton from '../HelpButton'
+import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean }
 type View = 'main' | 'offers'
@@ -56,6 +57,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
   const thisWeekPlan = state.phase === 'week' ? weekPlan(pf)[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
+  // Same rule as the home month calendar: a past week is done, otherwise tight when the plan flags risk.
+  const plan = weekPlan(pf)
+  const groups = [...new Set(pf.clients.map((c) => catalogEntry(c.id)!.deadline))].sort((a, b) => a - b).map((week) => ({
+    week,
+    clients: pf.clients.filter((c) => catalogEntry(c.id)!.deadline === week),
+    tight: state.phase === 'week' && week >= pf.week && !!plan.find((row) => row.week === week)?.risk,
+  }))
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
     <div className="screen">
@@ -93,8 +101,11 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
         </div>
       )}
       {pf.clients.length === 0 && <p className="empty-note">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</p>}
-      <div className="card-list">
-        {pf.clients.map((client) => {
+    {groups.map((group) => (
+      <section key={group.week} className={`week-group${group.tight ? ' is-tight' : ''}`} aria-label={`${group.week}. hafta teslimleri`}>
+        <h3 className="week-group-head"><span>{group.week}. hafta · {group.clients.length} teslim</span>{group.tight && <b>sıkışık</b>}</h3>
+        <div className="card-list">
+          {group.clients.map((client) => {
           const entry = catalogEntry(client.id)!
           const workload = clientWorkload(client)
           const done = workload - client.remaining
@@ -115,9 +126,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false }: P
               </div>
             </div>
           )
-        })}
-      </div>
-
+          })}
+        </div>
+      </section>
+    ))}
     </div>
   )
 }

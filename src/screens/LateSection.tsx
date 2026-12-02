@@ -1,7 +1,26 @@
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { monthName } from '../calendar'
-import { LATE_ITEMS, RIVAL_NAME, RIVAL_STEP, inSeason, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
+import { capacityOf, errorRisk, loadBand, utilizationPercent, workloadOf, type Portfolio } from '../portfolio'
+import { LATE_ITEMS, applyToTeam, RIVAL_NAME, RIVAL_STEP, inSeason, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
+
+/** One-line preview of what a purchase does to load and error risk; only changed numbers are shown. */
+export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) => Portfolio }) {
+  const next = apply(pf)
+  const workload = workloadOf(pf.clients)
+  const before = utilizationPercent(workload, capacityOf(pf))
+  const after = utilizationPercent(workload, capacityOf(next))
+  const riskBefore = errorRisk(pf)
+  const riskAfter = errorRisk(next)
+  const load = pf.clients.length > 0 && before !== after
+  const risk = riskBefore !== riskAfter
+  if (!load && !risk) return null
+  return (
+    <small className={`impact impact-${loadBand(after)} invest-impact`}>
+      {load && <>Doluluk %{before} → %{after}</>}{load && risk && ' · '}{risk && <>Hata riski %{riskBefore} → %{riskAfter}</>}
+    </small>
+  )
+}
 
 /** Late-game spending on the investment screen: office events, fairs and the fight with the rival. */
 export default function LateSection({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
@@ -18,6 +37,7 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     return (
       <div key={item.id} className="invest-card">
         <div className="client-top"><div><strong>{item.label}</strong><small>{item.blurb} Etki: {effects}.</small></div><span className="tag">{tl(item.cost)}</span></div>
+        {item.courses && <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} />}
         <div className="client-actions">
           <small>{note}</small>
           <button type="button" className="chip chip-solid" disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onClick={() => dispatch({ type: 'BUY_LATE', itemId: item.id })}>Katıl</button>

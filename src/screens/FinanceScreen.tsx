@@ -1,8 +1,55 @@
+import './finance.css'
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from '../game'
 import { signedTl, tl } from '../format'
 import { FOUNDER_LIVING, RENT, catalogEntry, clientFee, indexed, priceIndexPercent, salaryTotal } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
+
+interface ChartPoint { month: number; net: number; cash: number }
+
+function CashChart({ points }: { points: ChartPoint[] }) {
+  if (points.length < 2) return <p className="empty-note">Grafik için en az iki kapanmış ay gerekir.</p>
+  const W = 360
+  const n = points.length
+  const slot = W / n
+  const barW = Math.min(slot * 0.62, 28)
+  const maxAbs = Math.max(1, ...points.map((p) => Math.abs(p.net)))
+  const half = 34
+  const mid = half
+  const cashMin = Math.min(...points.map((p) => p.cash))
+  const cashMax = Math.max(...points.map((p) => p.cash))
+  const span = Math.max(1, cashMax - cashMin)
+  const cx = (i: number) => slot * i + slot / 2
+  const cy = (v: number) => 4 + (1 - (v - cashMin) / span) * 40
+  const first = points[0]
+  const last = points[n - 1]
+  return (
+    <div className="cash-chart" role="img" aria-label={`Son ${n} ayın net sonucu ve kasa grafiği`}>
+      <div className="cash-chart__row">
+        <small>AYLIK NET</small>
+        <svg viewBox={`0 0 ${W} ${half * 2}`} preserveAspectRatio="none">
+          <line x1="0" x2={W} y1={mid} y2={mid} stroke="var(--slate)" strokeWidth="1" opacity=".5" />
+          {points.map((p, i) => {
+            const h = Math.max(1, (Math.abs(p.net) / maxAbs) * (half - 2))
+            return <rect key={p.month} x={cx(i) - barW / 2} width={barW} y={p.net >= 0 ? mid - h : mid} height={h} rx="2" fill={p.net >= 0 ? 'var(--sage)' : 'var(--coral)'} />
+          })}
+        </svg>
+      </div>
+      <div className="cash-chart__row">
+        <small>KASA</small>
+        <svg viewBox={`0 0 ${W} 48`}>
+          <polyline points={points.map((p, i) => `${cx(i)},${cy(p.cash)}`).join(' ')} fill="none" stroke="var(--slate)" strokeWidth="2" strokeLinejoin="round" />
+          {points.map((p, i) => <circle key={p.month} cx={cx(i)} cy={cy(p.cash)} r="3" fill="var(--navy)" />)}
+        </svg>
+      </div>
+      <div className="cash-chart__axis"><span>{first.month}. ay</span><span>{last.month}. ay</span></div>
+      <div className="cash-chart__legend">
+        <span>Son net <strong className={last.net < 0 ? 'neg' : 'pos'}>{signedTl(last.net)}</strong></span>
+        <span>Kasa <strong>{tl(last.cash)}</strong></span>
+      </div>
+    </div>
+  )
+}
 
 export default function FinanceScreen({ state }: { state: GameState }) {
   const pf = state.portfolio
@@ -59,6 +106,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
       )}
 
       <h3 className="section-label">SON AYLAR</h3>
+      <CashChart points={[...history].reverse().slice(-12)} />
       {history.length === 0 && <p className="empty-note">Henüz kapanmış ay yok.</p>}
       <div className="card-list">
         {history.slice(0, 8).map((row) => (

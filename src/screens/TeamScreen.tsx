@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './lists.css'
 import type { GameAction, GameState } from '../game'
 import { signedTl, tl } from '../format'
 import { PlusIcon } from '../icons'
@@ -57,6 +58,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <h2>Ekip</h2>
         <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
       </header>
+      <TeamSummary pf={pf} />
       <div className="card-list">
         <div className="client-card member">
           {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
@@ -125,13 +127,27 @@ export default function TeamScreen({ state, dispatch }: Props) {
   )
 }
 
+function TeamSummary({ pf }: { pf: Portfolio }) {
+  if (pf.employees.length === 0) return null
+  const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
+  const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low')
+  const jump = () => document.getElementById(`emp-${unhappy[0].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  return (
+    <div className="team-summary" role="group" aria-label="Ekip özeti">
+      <div className={`summary-cell morale-${moraleBand(average)}`}><small>Ort. moral</small><b>{average}</b></div>
+      <div className="summary-cell"><small>Aylık maaş</small><b>{tl(salaryTotal(pf))}</b></div>
+      {unhappy.length > 0 && <button type="button" className="summary-cell summary-warn" onClick={jump} aria-label={`${unhappy.length} kişinin morali düşük, ilkine git`}><small>Morali düşük</small><b>{unhappy.length} kişi ›</b></button>}
+    </div>
+  )
+}
+
 function EmployeeCard({ pf, employee, onFire }: { pf: Portfolio; employee: Employee; onFire?: () => void }) {
   const a = ARCHETYPES[employee.archetype]
   const pairs = mentorships(pf.employees)
   const mentored = pairs.has(employee.id)
   const firstWord = (name?: string) => (name ?? '').split(' ')[0]
   return (
-    <div className="client-card">
+    <div className="client-card" id={`emp-${employee.id}`}>
       <div className="member">
       <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} />
       <div className="client-top"><div><strong>{employee.name}</strong><small>{a.label} · {employee.tenure} aydır ekipte · {TRAITS[employee.trait].label}</small>

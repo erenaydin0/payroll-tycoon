@@ -1,0 +1,11 @@
+.cash-chart { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #fff; color: var(--navy); }
+.cash-chart__row { display: grid; gap: 2px; }
+.cash-chart__row > small { color: var(--slate); font-size: 11px; font-weight: 750; letter-spacing: .06em; }
+.cash-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cash-chart__axis { display: flex; justify-content: space-between; color: var(--slate); font-size: 11px; }
+.cash-chart__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; }
+.cash-chart__legend strong.pos { color: #3f7d3a; }
+.cash-chart__legend strong.neg { color: #b5483a; }
+.month-diff { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.month-diff.good { color: #3f7d3a; }
+.month-diff.bad { color: #b5483a; }

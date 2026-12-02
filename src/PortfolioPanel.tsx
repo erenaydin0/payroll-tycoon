@@ -1,5 +1,6 @@
 import { formatMoney, type GameAction, type GameState } from './game'
-import { tl } from './format'
+import { signedTl, tl } from './format'
+import './screens/finance.css'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
@@ -111,10 +112,18 @@ export function goalsHolding(state: GameState): { holding: number; total: number
   return { holding: pf.goals.filter((goal) => goalLive(goal, pf, state.cash, percent) === 'ok').length, total: pf.goals.length }
 }
 
+function MonthDiff({ now, prev, upIsGood }: { now: number; prev: number; upIsGood: boolean }) {
+  const d = now - prev
+  if (d === 0) return null
+  const good = (d > 0) === upIsGood
+  return <span className={`month-diff ${good ? 'good' : 'bad'}`}>{d > 0 ? '▲' : '▼'} {tl(Math.abs(d))}</span>
+}
+
 export function MonthReport({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
+  const prev = pf.history.length > 1 ? pf.history[pf.history.length - 2] : undefined
   const percent = utilizationPercent(report.workload, report.capacity)
   const repChange = reputationDelta(report.lines, report.departed.length)
   const name = (id: string) => catalogEntry(id)?.name ?? id
@@ -139,6 +148,13 @@ export function MonthReport({ state }: { state: GameState }) {
         <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
         <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
       </div>
+      {prev && (
+        <div className="report-card">
+          <div><span>Gelir (önceki aya göre)</span><strong>{tl(report.income)}<MonthDiff now={report.income} prev={prev.income} upIsGood /></strong></div>
+          <div><span>Gider</span><strong>{tl(report.expenses)}<MonthDiff now={report.expenses} prev={prev.expenses} upIsGood={false} /></strong></div>
+          <div><span>Net</span><strong>{signedTl(report.net)}<MonthDiff now={report.net} prev={prev.net} upIsGood /></strong></div>
+        </div>
+      )}
       {pf.branch && <p className="screen-note">{CITIES[pf.branch.city].label} şubesi: {branchResult(pf.branch, report.month).net < 0 ? '−' : '+'} {formatMoney(Math.abs(branchResult(pf.branch, report.month).net))} (yukarıdaki satıra dahil).</p>}
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
       <p className="screen-note">İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b></p>
