@@ -244,7 +244,6 @@ export default function OfficeScene({
           })()}
         </div>
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
-        {companyName && <span className="office-scene__plate">{companyName}</span>}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>

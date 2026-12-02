@@ -373,3 +373,10 @@ Henüz yok: sözleşme/fiyat seçimi, olay kartları ve şikâyetler, ikinci ça
 - Yatırım: tüm alımlar ortak `ShopRow` (ad, tek satır etki, önizleme; sağda fiyatlı düğme). Masa açıklaması bölüm başında bir kez; alınanlar "✓ Alındı", kilitliler soluk ve gerekçeli.
 - Ana ekran: sahne kutusu neredeyse kenardan kenara, haplar sahnenin üst/alt boşluğunda (insanların üstüne binmez); 5. seviyede itibar hapı altta ortada. Kalabalık ofiste isim etiketleri çakışınca yukarı kaydırılır; Tekin Abi ve stajyer etiketleri ayaklarının altında.
 - `npm run screens`: `SCREENS_PORT` ve `SCREENS_OUT` ile paralel çalıştırılabilir. Testler 194, build temiz, taşma yok.
+
+## P33 — Home scene fills the phone, company name moved
+
+- `.home-stage` is a size container; the scene width is `min(100cqw + 16px, (100cqh − 100px) × 4/3, 640px)`, so it grows to the real space between the calendar and the bottom cards instead of a fixed `100dvh − 491px` guess (which left the scene small on iPhone Safari).
+- The rep / offers / goals pills now sit at the stage edges, not around the scene box.
+- The company name plate was removed from the scene (it collided with the rep pill); the name is now a title above the month calendar.
+- `npm run screens` captures at 740px height by default (Safari with toolbars); `SCREENS_HEIGHT` overrides it.

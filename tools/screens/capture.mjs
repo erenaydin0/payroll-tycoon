@@ -10,6 +10,8 @@ const PORT = Number(process.env.SCREENS_PORT ?? 5199)
 const OUT = process.env.SCREENS_OUT ?? 'screenshots'
 const BASE = `http://localhost:${PORT}`
 const WIDTHS = [360, 390, 430]
+// Safari on an iPhone leaves ~740px of viewport once its toolbars are shown.
+const HEIGHT = Number(process.env.SCREENS_HEIGHT ?? 740)
 const SCENARIOS = [
   { name: 'early-start', months: 3, stop: 'monthStart' },
   { name: 'mid-start', months: 20, stop: 'monthStart' },
@@ -35,7 +37,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
     const dir = `${OUT}/${sc.name}/${width}`
     mkdirSync(dir, { recursive: true })
-    const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
     await page.goto(BASE)

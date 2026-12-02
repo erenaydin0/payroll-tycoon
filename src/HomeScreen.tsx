@@ -113,6 +113,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const modalOpen = blocked || sheet !== null
   return (
     <main className="home">
+      {state.profile && <div className="home-title"><strong>{state.profile.companyName}</strong></div>}
       {pf && summary && <MonthCalendar state={state} playing={playing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
         <div className="home-stage__box">
