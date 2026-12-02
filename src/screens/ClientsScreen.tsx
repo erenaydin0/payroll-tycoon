@@ -75,6 +75,14 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     clients: pf.clients.filter((c) => catalogEntry(c.id)!.deadline === week),
     tight: state.phase === 'week' && week >= pf.week && !!plan.find((row) => row.week === week)?.risk,
   }))
+  // Capacity the team will put on each client before its pay day this month (the same simulation as the real weeks).
+  const planned = new Map(pf.clients.map((c) => {
+    const deadline = catalogEntry(c.id)!.deadline
+    const ahead = plan.filter((row) => row.week <= deadline).reduce((sum, row) => sum + (row.deliveries.find((d) => d.clientId === c.id)?.points ?? 0), 0)
+    return [c.id, clientWorkload(c) - c.remaining + ahead]
+  }))
+  const capacityLeft = state.phase === 'week' ? plan.reduce((sum, row) => sum + row.budget, 0) : 0
+  const workLeft = pf.clients.filter((c) => !c.settled && !c.late).reduce((sum, c) => sum + c.remaining, 0)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
@@ -86,6 +94,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </button>
       </header>
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
+      {pf.clients.length > 0 && state.phase === 'week' && (
+        <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
+          <div><strong>Ekip kapasitesi</strong><span>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</span></div>
+          <i aria-hidden="true"><b style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
+          <small>{workLeft > capacityLeft ? `${workLeft - capacityLeft} puan iş kapasiteye sığmıyor; bazı teslimler gecikebilir.` : `${capacityLeft - workLeft} puan boşta. Her müşterinin sağındaki oran, ödeme gününe kadar ona ayrılan iş gücü.`}</small>
+        </div>
+      )}
       {pf.clients.length > 0 && state.phase === 'week' && (plannedDone.length > 0 || plannedLate.length > 0) && (
         <div className="screen-note">{plannedDone.length ? `Bu hafta biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
       )}
@@ -117,6 +132,9 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const workload = clientWorkload(client)
           const done = workload - client.remaining
           const pct = Math.round((done / workload) * 100)
+          const share = Math.min(workload, planned.get(client.id) ?? done)
+          const sharePct = Math.round((share / workload) * 100)
+          const short = state.phase === 'week' && share < workload
           return (
             <div key={client.id} className="client-row">
               <SectorIcon sector={entry.sector} size={40} />
@@ -129,8 +147,9 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
               </div>
               <div className="client-row-side">
                 {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ {workload}/{workload}</span>
-                  : <span className={`row-status${client.late || client.lateStreak > 0 ? ' is-warn' : ''}`} role="progressbar" aria-label={`${entry.name} ilerleme ${done}/${workload}${client.late ? ', gecikti' : ''}`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done} title={client.late ? 'Gecikti' : client.lateStreak > 0 ? 'Geçen ay gecikti' : `${done}/${workload} puan`}>
-                      <i style={{ width: `${pct}%` }} aria-hidden="true" />{client.late ? '! ' : ''}{done}/{workload}
+                  : client.late ? <span className="row-status is-warn" title="Gecikti">! {done}/{workload}</span>
+                  : <span className={`row-status${short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${share}/${workload} puan iş gücü ayrıldı, ${done} puan yapıldı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share} title={`Ödeme gününe kadar ayrılan iş gücü ${share}/${workload} · yapılan ${done}`}>
+                      <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
                     </span>}
                 {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /></button>}
               </div>

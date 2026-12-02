@@ -58,3 +58,14 @@ button.summary-cell { cursor: pointer; }
 .drop-sheet { display: grid; gap: 10px; }
 .drop-sheet p { margin: 0; color: var(--text-soft); line-height: 1.45; }
 .drop-sheet .card-ident small { display: block; color: var(--text-muted); }
+.row-status i.row-plan { opacity: .1; }
+/* Clients page: how much of this month's capacity is already spoken for. */
+.capacity-card { display: grid; gap: 6px; margin-bottom: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.capacity-card > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.capacity-card strong { font-size: 14px; }
+.capacity-card span { font-size: 14px; font-weight: 800; color: var(--slate); }
+.capacity-card i { display: block; height: 8px; border-radius: 999px; background: #dfe5e9; overflow: hidden; }
+.capacity-card b { display: block; height: 100%; border-radius: inherit; background: var(--slate); }
+.capacity-card small { color: var(--text-muted); font-size: 12.5px; line-height: 1.35; }
+.capacity-card.is-over span { color: #b8622e; }
+.capacity-card.is-over b { background: #b8622e; }

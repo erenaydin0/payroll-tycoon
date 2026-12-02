@@ -447,3 +447,8 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - Müşteri satırındaki çıkış düğmesi kırmızı, köşeli bir düğme. Basınca "Yollar ayrılsın mı?" penceresi açılır: müşterinin bordro, ücret ve memnuniyeti, kaybedilecek aylık gelir ve ekipten kalkacak iş; "Evet, yolları ayır" / "Vazgeç". (Satır içi "Emin misin?" kalktı.)
 - İş ilerlemesi yüzde yerine oranla gösterilir: `3/7`, teslim edilince `✓ 7/7`; etiketin arkası orana göre dolar. Gecikmiş müşteride `! 3/7` turuncu.
 - İş dağıtım tahtasındaki müşteri satırları da aynı oranı gösterir (`0/11 puan`, `✓ 11/11`).
+
+## P41 — Müşteriler sayfasında ayrılan iş gücü
+
+- Müşteri satırındaki oran artık "ödeme gününe kadar bu müşteriye ayrılan iş gücü / gereken iş" (gerçek haftalarla aynı simülasyon, `weekPlan`). Ay başında, daha hiç çalışılmadan da dolu görünür: `8/8` tamamı karşılanıyor, turuncu `5/8` kapasite yetmiyor. Arka planda açık ton ayrılan kısmı, koyu ton yapılan kısmı gösterir.
+- Sayfanın üstünde "Ekip kapasitesi" kartı: kalan kapasitenin ne kadarı işe ayrıldı (`134/168 puan`), kaç puan boşta ya da kaç puan sığmıyor.
