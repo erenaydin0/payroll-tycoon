@@ -58,7 +58,7 @@ export default function ClientsScreen({ state, dispatch }: Props) {
   return (
     <div className="screen">
       <header className="screen-head">
-        <h2>Müşteriler</h2>
+        <h2>Müşteriler <small className="count-note">{pf.clients.length}/{MAX_CLIENTS[pf.level]}</small></h2>
         <button type="button" className="head-action" disabled={!firstWeek} onClick={() => setView('offers')}>
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
