@@ -5,11 +5,13 @@ import { MONTH_MOD_MIN } from '../calendar'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, isTraitId } from '../crew'
 import { isValidDevOffice } from '../dev'
 import { GOALS_PER_MONTH, GOAL_REWARD, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, type GoalResult, type PendingEvent } from '../events'
-import { hasExactKeys, isInt, isPlainObject } from '../guards'
+import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
 import { errorPenalty } from './capacity'
 import { catalogEntry, feeFor, payrollRange, workloadFor } from './catalog'
 import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_CLIENTS, MAX_HISTORY, MAX_RAISE, SEATS, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio } from './model'
+import { FOUNDER_ID } from './board'
+import { isSpecialtyId } from './specialty'
 import { payFor } from './week'
 import { HAPPY_HOUR_POINTS, MAX_OFFERS, MAX_TRAININGS, REPUTATION_MAX, TRAINING_CAPACITY, isValidDecorList, isValidGear, isValidPerkList } from '../shop'
 
@@ -20,7 +22,7 @@ const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
 export function validatePortfolio(value: unknown): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasExactKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'history'])
+    !hasKeys(value, ['level', 'week', 'priorityId', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'history'], ['assign', 'founderSpecialty'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -30,7 +32,8 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!Array.isArray(value.employees) || value.employees.length > SEATS[value.level]) return bad('Ekip bilgisi geçersiz.')
     const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
-    if (!isPlainObject(raw) || !hasExactKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'])) return false
+    if (!isPlainObject(raw) || !hasKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'], ['specialty'])) return false
+    if (raw.specialty !== undefined && !isSpecialtyId(raw.specialty)) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
     people.add(`${withTenure}:${raw.id}`)
     if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
@@ -103,6 +106,14 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (paidSum > value.collected) return bad('Tahsilat toplamı tutarsız.')
   if (value.priorityId !== null && (typeof value.priorityId !== 'string' || !ids.has(value.priorityId))) {
     return bad('Öncelik seçimi geçersiz.')
+  }
+  if (value.founderSpecialty !== undefined && !isSpecialtyId(value.founderSpecialty)) return bad('Kurucu uzmanlığı geçersiz.')
+  if (value.assign !== undefined) {
+    if (!isPlainObject(value.assign)) return bad('İş dağıtımı geçersiz.')
+    const staff = new Set((value.employees as { id: string }[]).map((e) => e.id))
+    for (const [clientId, who] of Object.entries(value.assign)) {
+      if (!ids.has(clientId) || typeof who !== 'string' || (who !== FOUNDER_ID && !staff.has(who))) return bad('İş dağıtımı geçersiz.')
+    }
   }
   if (!Array.isArray(value.offerIds) || value.offerIds.length > MAX_OFFERS) return bad('Teklif listesi geçersiz.')
   const offerSeen = new Set<string>()

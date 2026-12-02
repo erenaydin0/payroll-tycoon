@@ -1,4 +1,5 @@
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
+import { clientRisk, clientSpecialty } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod } from '../calendar'
 import { MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
@@ -66,6 +67,8 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     tea: 0,
     overtime: 0,
     history: [],
+    assign: {},
+    founderSpecialty: clientSpecialty(clients[0].id),
   }
 }
 
@@ -94,7 +97,7 @@ export function closeMonth(
     const done = workload - client.remaining
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
-    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, risk) ? errorPenalty(fee) : 0
+    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk)) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
     const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty - rivalLoss(portfolio.late)))
