@@ -17,7 +17,9 @@ import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfoli
 import Sheet from './Sheet'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
-import type { Look } from './look'
+import { GOKSEL_LOOK, employeeLook, type Look } from './look'
+import Avatar from './Avatar'
+import { sfx } from './sound'
 
 const loadWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
 
@@ -138,7 +140,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           founderName={state.profile?.founderName}
           goksel={pf?.goksel ?? false}
           intern={(pf?.intern ?? 0) > 0}
-          onPersonActivate={view !== 'payroll' ? undefined : (id) => { setActivePersonId(id); setSheet('person') }}
+          onPersonActivate={view !== 'payroll' ? undefined : (id) => { sfx('tap'); setActivePersonId(id); setSheet('person') }}
           caption={false}
         />
         {pf && pf.level >= 5 && (
@@ -194,7 +196,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'details' && pf && (
         <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
       )}
-      {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonDetails state={state} personId={activePersonId ?? 'founder'} /></Sheet>}
+      {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonCard state={state} look={look} personId={activePersonId ?? 'founder'} /><PersonDetails state={state} personId={activePersonId ?? 'founder'} />{state.portfolio?.employees.some((e) => e.id === activePersonId) && <button type="button" className="secondary-button person-team" onClick={() => { setSheet(null); go('team') }}>Ekip ekranında gör</button>}</Sheet>}
       {sheet === 'goals' && pf && (
         <Sheet title="Aylık hedefler" onClose={() => setSheet(null)}>
           <p className="sheet-note">Her ay üç hedef gelir. Ay sonunda tutan her hedef için bonus kasaya eklenir; hedefler kayıt yükleyince değişmez.</p>
@@ -307,3 +309,36 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} puan/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><p className="screen-note">Bu sayılar kişinin ekip kapasitesine katkısını gösterir; teslimatları oyun ortak ekip kapasitesiyle dağıtır.</p></div>
 }
 
+
+/** One-liners shown when a person in the scene is tapped; a new one each time. */
+const QUIPS: Record<string, readonly string[]> = {
+  founder: ['"Bu ay da maaşlar zamanında yatacak. Yatacak, değil mi?"', '"Garajdan buraya geldik, daha da gideriz."', '"Bir SGK bildirgesi daha, bir çay daha."'],
+  tekin: ['"Çay taze, demlik dolu. Bordro bekler, çay beklemez."', '"Abi bir şeker mi iki şeker mi, söyle de karışmasın."', '"Ben otuz yıldır çay veriyorum, bu ofis gibisini görmedim."', '"Kim ince belli istedi? Hepsi aynı anda istedi."'],
+  goksel: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Excel\'de makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
+  intern: ['"Bu bordro neden üç sayfa? Sormam yasak mı?"', '"Fotokopi makinesiyle aramız iyi."', '"Staj defterime ne yazayım sizce?"'],
+  low: ['"Biraz yoruldum açıkçası."', '"Bu ay mesai bitmedi bir türlü."', '"Bir çay molası iyi gelirdi."'],
+  high: ['"Bugün iyi gidiyor, dosyalar akıyor!"', '"Bu ekiple çalışmak güzel."', '"Ay sonunu iple çekiyorum."'],
+  mid: ['"Bordrolar sırada, sorun yok."', '"Bir müşteri yine son gün evrak yolladı."', '"Kahve mi çay mı, bugün ikisi de."'],
+}
+
+/** Portrait and a one-liner above the person's numbers. */
+function PersonCard({ state, look, personId }: { state: GameState; look: Look; personId: string }) {
+  const employee = state.portfolio?.employees.find((item) => item.id === personId)
+  const kind = personId === 'founder' || personId === 'tekin' || personId === 'goksel' || personId === 'intern'
+    ? personId
+    : employee ? (employee.morale < 40 ? 'low' : employee.morale >= 75 ? 'high' : 'mid') : 'mid'
+  const [pick] = useState(() => Math.random())
+  const lines = QUIPS[kind]
+  const quip = lines[Math.floor(pick * lines.length)]
+  const portrait = personId === 'tekin' ? <Avatar tekin scale={2} label="Tekin Abi" />
+    : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
+    : personId === 'goksel' ? <Avatar look={GOKSEL_LOOK} scale={2} label="Göksel Bey" />
+    : employee ? <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} /> : null
+  return (
+    <div className="person-card">
+      {portrait}
+      <p className="person-quip">{quip}</p>
+      {employee && <dl className="scene-facts person-pay"><div><dt>Maaş</dt><dd>{tl(employee.salary)} / ay</dd></div></dl>}
+    </div>
+  )
+}
