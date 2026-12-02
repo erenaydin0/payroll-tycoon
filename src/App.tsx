@@ -89,6 +89,7 @@ export default function App() {
   const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [playing, setPlaying] = useState(false)
+  const [offersFirst, setOffersFirst] = useState(false)
   const [draft, setDraft] = useState<{ company: string; founder: string } & Look>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
@@ -299,10 +300,10 @@ export default function App() {
       )}
 
       {tab === 'office' && !onboarding && (
-        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={setTab} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
+        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => { setOffersFirst(false); setTab(next) }} onOffers={() => { setOffersFirst(true); setTab('clients') }} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
       )}
 
-      {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} />}
+      {!onboarding && tab === 'clients' && <ClientsScreen state={state} dispatch={dispatch} openOffers={offersFirst} />}
       {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
       {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}
@@ -319,7 +320,7 @@ export default function App() {
         />
       )}
 
-      {!onboarding && <BottomNav tab={tab} onChange={setTab} badges={{ clients: offerBadge }} />}
+      {!onboarding && <BottomNav tab={tab} onChange={(next) => { setOffersFirst(false); setTab(next) }} badges={{ clients: offerBadge }} />}
 
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 

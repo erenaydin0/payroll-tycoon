@@ -27,29 +27,17 @@ import {
   DESK_IDS,
   desksOf,
   type DeskId,
-  REPUTATION_MAX,
   TRAINING_CAPACITY,
   TRAINING_ERROR_STEP,
   DECOR,
   DECOR_IDS,
   DECOR_REPUTATION_GAIN,
   founderCourseCost,
-  minReputationFor,
   trainingCost,
   type Perk,
 } from '../shop'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
-
-/** Next reputation threshold that opens bigger clients, or null when everything is open. */
-function nextTier(reputation: number): { at: number; label: string } | null {
-  const tiers = [
-    { at: minReputationFor(7), label: '7+ bordrolu müşteriler' },
-    { at: minReputationFor(10), label: '10+ bordrolu müşteriler' },
-    { at: minReputationFor(14), label: '14+ bordrolu büyük müşteriler' },
-  ]
-  return tiers.find((tier) => tier.at > reputation) ?? null
-}
 
 export default function InvestScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
@@ -62,19 +50,12 @@ export default function InvestScreen({ state, dispatch }: Props) {
     )
   }
   const open = pf.week === 1 && state.phase === 'week'
-  const tier = nextTier(pf.reputation)
   const happyLocked = pf.level < 2 || pf.employees.length === 0
 
   return (
     <div className="screen">
       <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Fiyatlar zamanla artmaz ama kira ve yaşam giderin her üç ayda %5 artar; erken yatırım daha kolay geri döner.</p></HelpButton></header>
       {!open && <p className="screen-note">Yatırımlar ay başında yapılır.</p>}
-
-      <div className="rep-card">
-        <div className="rep-head"><span>İTİBAR</span><strong>{pf.reputation}</strong></div>
-        <div className="bar" role="meter" aria-label="İtibar" aria-valuemin={0} aria-valuemax={REPUTATION_MAX} aria-valuenow={pf.reputation}><span style={{ width: `${pf.reputation}%` }} /></div>
-        <small>{tier ? `${tier.at} itibarda ${tier.label} teklif gönderir.` : 'Tüm müşteri büyüklükleri sana açık.'} Zamanında ve hatasız teslim itibarı artırır; gecikme ve hata düşürür.</small>
-      </div>
 
       <h3 className="section-label section-with-help">MASA EKİPMANI
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>

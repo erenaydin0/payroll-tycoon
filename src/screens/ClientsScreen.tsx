@@ -23,12 +23,12 @@ import {
 } from '../portfolio'
 import HelpButton from '../HelpButton'
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void }
+type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean }
 type View = 'main' | 'offers'
 
-export default function ClientsScreen({ state, dispatch }: Props) {
+export default function ClientsScreen({ state, dispatch, openOffers = false }: Props) {
   const pf = state.portfolio
-  const [view, setView] = useState<View>('main')
+  const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
 
   if (!pf) {
     return (

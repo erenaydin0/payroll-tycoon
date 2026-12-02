@@ -26,6 +26,9 @@ export const BackIcon = (): ReactElement => (
 export const PlusIcon = (): ReactElement => (
   <svg {...base} strokeWidth={2.2}><path d="M12 5v14M5 12h14" /></svg>
 )
-export const UserPlusIcon = (): ReactElement => (
-  <svg {...base}><circle cx="9" cy="8" r="3.4" /><path d="M2.8 20c.4-3.4 2.9-5.5 6.2-5.5s5.8 2.1 6.2 5.5" /><path d="M19 8v6M16 11h6" /></svg>
+export const ClientsPlusIcon = (): ReactElement => (
+  <svg {...base} viewBox="0 0 30 24" width={30}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><circle cx="17.5" cy="9" r="2.4" /><path d="M16.5 14.7c2.9.2 4.5 2 4.5 4.8" /><path d="M26 4v7M22.5 7.5h7" /></svg>
+)
+export const MedalIcon = (): ReactElement => (
+  <svg {...base}><circle cx="12" cy="9" r="5.2" /><path d="M8.6 13.4 7 21l5-3 5 3-1.6-7.6" /><path d="M12 6.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" /></svg>
 )

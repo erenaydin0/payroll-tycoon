@@ -3,7 +3,8 @@ import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
 import { coachTips } from './coach'
-import { UserPlusIcon } from './icons'
+import { ClientsPlusIcon, MedalIcon } from './icons'
+import ReputationCard from './ReputationCard'
 import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote } from './calendar'
 import { tl } from './format'
@@ -27,15 +28,16 @@ type Props = {
   look: Look
   primary: { label: string; disabled?: boolean; run: () => void } | null
   go: (tab: TabId) => void
+  onOffers: () => void // open the new-client page directly
   progress: number
   playing: boolean // the month is playing out week by week
   blocked: boolean // another modal (event card, picker, move-in) is showing
 }
 
-type Sheet = null | 'overtime' | 'details' | 'goals' | 'report' | 'person'
+type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person'
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
-export default function HomeScreen({ state, dispatch, look, primary, go, progress, playing, blocked }: Props) {
+export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
@@ -114,9 +116,14 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
             </button>
           </>
         )}
+        {pf && (
+          <button type="button" className="fab-rep" onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}>
+            <MedalIcon /> {pf.reputation}
+          </button>
+        )}
         {news > 0 && state.phase === 'week' && (
-          <button type="button" className="fab-offers" onClick={() => go('clients')} aria-label={`${news} yeni müşteri teklifi`}>
-            <UserPlusIcon /> {news}
+          <button type="button" className="fab-offers" onClick={onOffers} aria-label={`${news} yeni müşteri teklifi`}>
+            <ClientsPlusIcon /> {news}
           </button>
         )}
         {goals && (
@@ -147,6 +154,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
         {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
       </div>
 
+      {sheet === 'reputation' && pf && <Sheet title="İtibar" onClose={() => setSheet(null)}><ReputationCard state={state} /></Sheet>}
       {sheet === 'overtime' && pf && <Sheet title="Bu ayın mesaisi" onClose={() => setSheet(null)}><OvertimePicker state={state} dispatch={dispatch} close={() => setSheet(null)} /></Sheet>}
       {sheet === 'details' && pf && (
         <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>

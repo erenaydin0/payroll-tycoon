@@ -502,3 +502,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .month-msg { color: #43586a; font-size: 12px; overflow-wrap: anywhere; }
 .fab-offers { position: absolute; left: 4px; bottom: 6px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--navy); color: var(--cream); font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px #17273a55; }
 .fab-offers svg { width: 22px; height: 22px; }
+.fab-rep { position: absolute; left: 4px; top: 6px; z-index: 6; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--navy); color: var(--cream); font-size: 15px; font-weight: 800; box-shadow: 0 4px 14px #17273a55; }
+.fab-rep svg { width: 22px; height: 22px; }
+.fab-offers svg { width: 30px; }
