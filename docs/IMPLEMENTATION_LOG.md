@@ -441,3 +441,9 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 
 - **Öncelik özelliği kaldırıldı:** `priorityId`, `SET_PRIORITY` eylemi, müşteri kartındaki "☆ Öncelik" düğmesi ve "Öncelik ver" önerisi silindi. Haftalık kapasite artık her zaman ödeme günü en yakın müşteriden başlar; belirli bir müşteriye kişi ayırmak iş dağıtım tahtasıyla yapılır. Ay başı teklif önizlemesi "bu teklifi alırsan" diye hesaplanır.
 - **Müşteri kartı:** sektör ikonu yüksekliğinde tek satır: ikon, ad (+hikâye işareti), "bordro · ücret · ♥ memnuniyet" ve sağda durum: ilerleme yüzdesi, "✓ Teslim" ya da "Gecikti". İlerleme ve memnuniyet çubukları kalktı. "Bitir" artık küçük bir çıkış ikonu (onay ister); `ConfirmChip` ikonlu kullanımı destekler.
+
+## P40 — Yolları ayırma penceresi, oranlı iş gösterimi
+
+- Müşteri satırındaki çıkış düğmesi kırmızı, köşeli bir düğme. Basınca "Yollar ayrılsın mı?" penceresi açılır: müşterinin bordro, ücret ve memnuniyeti, kaybedilecek aylık gelir ve ekipten kalkacak iş; "Evet, yolları ayır" / "Vazgeç". (Satır içi "Emin misin?" kalktı.)
+- İş ilerlemesi yüzde yerine oranla gösterilir: `3/7`, teslim edilince `✓ 7/7`; etiketin arkası orana göre dolar. Gecikmiş müşteride `! 3/7` turuncu.
+- İş dağıtım tahtasındaki müşteri satırları da aynı oranı gösterir (`0/11 puan`, `✓ 11/11`).

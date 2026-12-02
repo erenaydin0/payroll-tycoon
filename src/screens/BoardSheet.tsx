@@ -1,6 +1,7 @@
 import './board.css'
 import type { GameAction, GameState } from '../game'
 import Sheet from '../Sheet'
+import { clientWorkload } from '../portfolio'
 import SectorIcon from '../SectorIcon'
 import {
   FOUNDER_ID,
@@ -104,7 +105,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
               <SectorIcon sector={entry?.sector ?? ''} size={30} />
               <span className="board-client-name">
                 <strong>{entry?.name}</strong>
-                <small>{SPECIALTIES[clientSpecialty(client.id)].label} · {entry?.deadline}. hafta · {client.settled ? 'teslim edildi' : `${client.remaining} puan`}</small>
+                <small>{SPECIALTIES[clientSpecialty(client.id)].label} · {entry?.deadline}. hafta · {client.settled ? `✓ ${clientWorkload(client)}/${clientWorkload(client)}` : `${clientWorkload(client) - client.remaining}/${clientWorkload(client)} puan`}</small>
               </span>
               <span className="board-who">
                 <b>{person ? firstName(nameOf(person.id)) : 'Havuz'}</b>

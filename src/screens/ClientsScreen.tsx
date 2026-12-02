@@ -3,7 +3,6 @@ import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { PlusIcon } from '../icons'
 import SubHead from './SubHead'
-import ConfirmChip from '../ConfirmChip'
 import {
   MAX_CLIENTS,
   MAX_RAISE,
@@ -28,6 +27,7 @@ import { STORY_CHAPTERS, STORY_IDS } from '../events'
 import HelpButton from '../HelpButton'
 import SectorIcon from '../SectorIcon'
 import EmptyState from '../EmptyState'
+import Sheet from '../Sheet'
 import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
@@ -36,6 +36,7 @@ type View = 'main' | 'offers'
 export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
+  const [dropId, setDropId] = useState<string | null>(null)
 
   if (!pf && state.phase === 'offer') {
     // No client yet: the starter list is one tap away from here too (e.g. after closing it without choosing).
@@ -74,6 +75,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     clients: pf.clients.filter((c) => catalogEntry(c.id)!.deadline === week),
     tight: state.phase === 'week' && week >= pf.week && !!plan.find((row) => row.week === week)?.risk,
   }))
+  const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
   return (
     <div className="screen">
@@ -126,10 +128,11 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 </small>
               </div>
               <div className="client-row-side">
-                {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ Teslim</span>
-                  : client.late ? <span className="row-status is-warn">Gecikti</span>
-                  : <span className={`row-status${client.lateStreak > 0 ? ' is-warn' : ''}`} role="progressbar" aria-label={`${entry.name} ilerleme`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title={client.lateStreak > 0 ? 'Geçen ay gecikti' : `${done}/${workload} puan`}>%{pct}</span>}
-                {firstWeek && <ConfirmChip label="Bitir" icon={<ExitIcon />} className="icon-chip" onConfirm={() => dispatch({ type: 'DROP_CLIENT', clientId: client.id })} />}
+                {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ {workload}/{workload}</span>
+                  : <span className={`row-status${client.late || client.lateStreak > 0 ? ' is-warn' : ''}`} role="progressbar" aria-label={`${entry.name} ilerleme ${done}/${workload}${client.late ? ', gecikti' : ''}`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={done} title={client.late ? 'Gecikti' : client.lateStreak > 0 ? 'Geçen ay gecikti' : `${done}/${workload} puan`}>
+                      <i style={{ width: `${pct}%` }} aria-hidden="true" />{client.late ? '! ' : ''}{done}/{workload}
+                    </span>}
+                {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /></button>}
               </div>
             </div>
           )
@@ -137,6 +140,16 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
       </section>
     ))}
+    {dropping && (
+      <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
+        <div className="drop-sheet">
+          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · {tl(clientFee(dropping))}/ay · ♥ {dropping.loyalty}</small></div></div>
+          <p>Sözleşme hemen biter: bu ay ve sonraki aylarda <strong>{tl(clientFee(dropping))}</strong> gelir gelmez, ekibin üstünden {clientWorkload(dropping)} puan iş kalkar. Geri dönüşü yok; ileride teklif olarak yeniden gelebilir.</p>
+          <button type="button" className="danger-button" onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null) }}>Evet, yolları ayır</button>
+          <button type="button" className="secondary-button" onClick={() => setDropId(null)}>Vazgeç</button>
+        </div>
+      </Sheet>
+    )}
     </div>
   )
 }

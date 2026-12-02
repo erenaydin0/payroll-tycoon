@@ -114,6 +114,8 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const cal = page.locator('.month-cal-open')
     if (await cal.count()) { await cal.click(); await page.waitForTimeout(200); await shot('02-office-plan'); await page.keyboard.press('Escape') }
     await tab('Müşteriler'); await shot('03-clients')
+    const exit = page.locator('.exit-button').first()
+    if (await exit.count()) { await exit.click(); await page.waitForTimeout(200); await shot('03b-drop'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const add = page.locator('.head-action', { hasText: 'Yeni müşteri' })
     if (await add.count() && await add.isEnabled()) { await add.click(); await shot('04-offers'); await page.locator('.back-button').click() }
     await tab('Ekip'); await shot('05-team')
