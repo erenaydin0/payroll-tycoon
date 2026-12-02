@@ -3,6 +3,8 @@ import { useDialogFocus } from './useDialogFocus'
 import { forecast } from './forecast'
 import EventModal from './EventModal'
 import { sfx } from './sound'
+import ConfirmChip from './ConfirmChip'
+import { FINALE_MONTH, finaleDue, finaleSummary } from './finale'
 import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
@@ -110,6 +112,7 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
   const [picking, setPicking] = useState(false)
+  const [finaleClosed, setFinaleClosed] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [playing, setPlaying] = useState(false)
@@ -373,6 +376,24 @@ export default function App() {
             </div>
         </Dialog>
       )}
+
+      {!onboarding && pf && !finaleClosed && finaleDue(state) && (() => {
+        const sum = finaleSummary(state, tl)!
+        return (
+          <Dialog className="sheet event-sheet finale-sheet" role="dialog" label="On yıl doldu" backdropClass="sheet-backdrop event-backdrop">
+            <div className="event-head"><span className="eyebrow">{FINALE_MONTH / 12} YIL DOLDU</span><h2>{sum.title.title}</h2></div>
+            <div className="sheet-body">
+              <p className="event-body">{state.profile?.companyName ?? 'Şirket'} garajda başladı, on yılı geride bıraktı. {sum.title.blurb}</p>
+              <p className="finale-score"><span>Puan</span><strong>{sum.score}</strong></p>
+              <dl className="scene-facts">{sum.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+              <div className="event-choices">
+                <button type="button" className="event-choice" onClick={() => setFinaleClosed(true)}><strong>Serbest oyuna devam et</strong><ul><li>Şirketin seninle kalır, oyun sürer</li></ul></button>
+              </div>
+              <p className="finale-fresh">Yeni bir garajla, yeni bir on yıl? <ConfirmChip label="Yeni oyun başlat" confirmLabel="Evet, sil" onConfirm={startFreshGame} /></p>
+            </div>
+          </Dialog>
+        )
+      })()}
 
       {recoveryRequired && (
         <div className="recovery-callout" role="alert">

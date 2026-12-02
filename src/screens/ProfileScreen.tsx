@@ -7,6 +7,7 @@ import { tl } from '../format'
 import Avatar from '../Avatar'
 import Sheet from '../Sheet'
 import { setSoundOn, soundOn } from '../sound'
+import { journeyYear } from '../finale'
 import { lookOf } from '../look'
 import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, UploadIcon } from '../icons'
 
@@ -43,6 +44,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
           <div>
             <strong>{profile?.founderName ?? 'Kurucu'}</strong>
             <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>
+            <small className="journey">{journeyYear(state.month) ? `On yıllık yolculuk: ${journeyYear(state.month)}. yıl` : 'On yıl tamam · serbest oyun'}</small>
           </div>
           {profile && <button type="button" className="icon-button" aria-label="Kurucu ve şirket adını değiştir" onClick={() => setEditing(true)}><EditIcon /></button>}
         </div>

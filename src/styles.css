@@ -536,3 +536,10 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .person-quip { margin: 0; font-style: italic; color: var(--text-soft); line-height: 1.35; }
 .person-pay { margin: 0; }
 .person-team { margin-top: 12px; min-height: 44px; }
+
+/* Ten-year finale */
+.finale-score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; padding: 10px 14px; border-radius: var(--radius-m); background: var(--navy); color: var(--cream); }
+.finale-score span { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.finale-score strong { font-family: var(--font-pixel); font-size: 28px; }
+.finale-sheet .scene-facts { margin-bottom: 12px; }
+.finale-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--text-muted); font-size: 14px; }

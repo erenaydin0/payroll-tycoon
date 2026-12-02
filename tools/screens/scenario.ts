@@ -50,3 +50,10 @@ export function scenario(months: number, stop: 'monthStart' | 'midMonth' | 'repo
   }
   return s
 }
+
+/** The ten-year finale screen: a healthy month-60 report relabelled as month 120 (the scripted bot goes bankrupt in the late game). */
+export function finaleFixture(): GameState {
+  const s = scenario(60, 'report')
+  const pf = s.portfolio!
+  return { ...s, month: 120, portfolio: { ...pf, history: pf.history.map((r, i) => (i === pf.history.length - 1 ? { ...r, month: 120 } : r)) } }
+}
