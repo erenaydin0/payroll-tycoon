@@ -611,3 +611,21 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* The scene sits straight on the page: no cream box behind wide levels. */
 .home-stage .office-scene__stage { background: transparent; }
+
+/* Notices live behind one chip on the scene; the list opens in a sheet. */
+.note-chip i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 900; color: #fff; background: var(--note-accent); }
+.note-chip.note-bad { animation: note-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes note-pulse { to { box-shadow: 0 0 0 4px #b23b3533, 0 2px 8px #17273a1f; } }
+.note-list { display: grid; gap: 8px; }
+
+/* Month close: weeks fill one after another, coins rise from the office. */
+.month-strip.is-closing .seg { position: relative; overflow: hidden; background: #dfe5e9; }
+.month-strip.is-closing .seg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #7fae86; transform-origin: left; animation: seg-fill .3s ease-out both; }
+.month-strip.is-closing li:nth-child(2) .seg::after { animation-delay: .3s; }
+.month-strip.is-closing li:nth-child(3) .seg::after { animation-delay: .6s; }
+.month-strip.is-closing li:nth-child(4) .seg::after { animation-delay: .9s; }
+@keyframes seg-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.coin-rise { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.coin-rise i { position: absolute; bottom: 30%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #b8861e; background: #f2c84b; color: #7a5a12; font-style: normal; font-size: 14px; font-weight: 900; opacity: 0; animation: coin-up 1.1s ease-out both; }
+@keyframes coin-up { 0% { opacity: 0; transform: translateY(20px) scale(.6); } 20% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-180px) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .note-chip.note-bad, .coin-rise i, .month-strip.is-closing .seg::after { animation: none; } }

@@ -461,3 +461,11 @@ Testler: `src/stories.test.ts` (12). `events.test.ts` kart çeşidi sayımı hik
 - İflas, iş dağıtımı ve takvim uyarıları bildirim kartı (toast) tarzında **not satırları** (`Hint`): ikon, metin, aksiyon.
 - Şirket adının yanında ofis seviyesi ve ay ("Genel merkez · 91. ay").
 - Sahne arkasındaki krem kutu kaldırıldı (geniş seviyelerde sahnenin altında açık bir dikdörtgen görünüyordu).
+
+## P43 — Bildirim çipi, moral uyarısı, kompakt ekip listesi, ay sonu animasyonu, tek parça ay raporu
+
+- Ofis sayfasındaki bildirim satırları (iş dağıtımı, takvim notu, iflas uyarısı) sahnenin sağ üstünde tek bir **bildirim çipine** taşındı; çip en ciddi bildirimin rengini ve ikonunu alır (iflas uyarısında nabız atar), dokununca "Bildirimler" sayfası açılır. Sahne yeniden büyüdü.
+- **Moral uyarısı**: morali 40'ın altına düşen çalışanlar bildirime düşer (25 altı kırmızı), Ekip ekranına götürür; çaycı varsa çay molası, yoksa mesaiyi hafifletmeyi önerir.
+- **Ekip sayfası** müşteriler sayfası tarzında: üstte ekip özeti kartı (kapasite, ortalama moral, maaş, morali düşükler), iş dağıtımı tek satır, her kişi avatar + ad + unvan yıldızları + rol · uzmanlık · ♥ moral ve sağda atanan iş/kapasite oranı. Ayrıntılar (mentorluk, terfi, hata payı, işten çıkarma, çay planı) satıra dokununca açılan sayfada.
+- **Ay sonu animasyonu**: son hafta bitince rapor hemen açılmaz; ay şeridindeki haftalar sırayla dolar, sahneden ₺ paraları yükselir ve dört "coin" sesi çalar (~1,8 sn), sonra rapor açılır. Kayıt yüklenince ya da azaltılmış hareket açıkken doğrudan açılır.
+- **Ay raporu** tek parça: "Ayrıntılar" bölümü kaldırıldı (müşteriler ve hedefler tekrar ediyordu). Tahsilat satırlarında sektör ikonu; altında "Gider ve diğerleri" (hata telafisi, olay, hedef bonusu, kira, kurucu, maaşlar, tek seferlik), geçen aya göre farkla ay sonucu, itibar değişimi, şube notu, yıl sonu kartı. `MonthReport` bileşeni silindi.

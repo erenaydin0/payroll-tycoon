@@ -41,6 +41,7 @@ import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 import BoardSheet, { boardSummary } from './BoardSheet'
 import { boardLoads } from '../portfolio'
+import Sheet from '../Sheet'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -48,6 +49,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
   const [hiring, setHiring] = useState(false)
   const [board, setBoard] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
   if (!pf) {
     return (
       <div className="screen">
@@ -68,60 +70,89 @@ export default function TeamScreen({ state, dispatch }: Props) {
       <TeamSummary pf={pf} />
       <BoardCard pf={pf} firstWeek={firstWeek} onOpen={() => setBoard(true)} />
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
-      <div className="card-list">
-        <div className="client-card">
-          <div className="member">
-          {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
-          <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · {SPECIALTIES[founderSpecialty(pf)].label} uzmanı · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
-          </div>
-          <WorkLoad pf={pf} personId="founder" />
-        </div>
+      <div className="row-list">
+        <PersonRow
+          avatar={state.profile ? <Avatar look={lookOf(state.profile)} scale={1} label={founderName} /> : null}
+          name={founderName} tag="Sen"
+          line={`Kurucu · ${SPECIALTIES[founderSpecialty(pf)].label}`}
+          pf={pf} personId="founder" onOpen={() => setOpen('founder')}
+        />
         {pf.employees.map((employee) => (
-          <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) : undefined} />
+          <PersonRow
+            key={employee.id}
+            id={`emp-${employee.id}`}
+            avatar={<Avatar look={employeeLook(employee.name)} scale={1} label={employee.name} />}
+            name={employee.name} stars={employee.level}
+            line={`${ARCHETYPES[employee.archetype].label} · ${SPECIALTIES[employeeSpecialty(employee)].label}`}
+            morale={employee.morale}
+            pf={pf} personId={employee.id} onOpen={() => setOpen(employee.id)}
+          />
         ))}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
-          <div className="client-card">
-            <div className="member">
-            <Avatar tekin scale={2} label="Tekir Abi" />
-            <div className="client-top"><div><strong>Tekir Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
-            </div>
-            <div className="client-actions">
-              <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
-              {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
-            </div>
-            {pf.tekin && (
-              <div className="tea-plan">
-                <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
-                {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
-                  <div className="tea-options">
-                    {TEA_PLANS.slice(1).map((plan, index) => (
-                      <button key={plan.label} type="button" className="chip" disabled={!firstWeek || state.cash < plan.cost || pf.employees.length === 0} onClick={() => dispatch({ type: 'SET_TEA', level: index + 1 })}>{plan.label} · {tl(plan.cost)} · +{plan.morale} moral, −{plan.capacity} kap.</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · tek seferlik ücret'}
+            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span>} onOpen={() => setOpen('tekin')} />
         )}
+        {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${GOKSEL_CAPACITY} kapasite`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
+        {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${INTERN_CAPACITY} kapasite`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       <p className="screen-note">
         {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
-      {pf.intern > 0 && (
-        <div className="client-card">
-          <div className="client-top"><div><strong>Stajyer</strong><small>{pf.intern} ay daha çalışacak · kapasite +{INTERN_CAPACITY}</small></div><span className="tag tag-ok">{tl(INTERN_PAY)}/ay</span></div>
-          <small className="muted">Yılda bir gelen öğrenci stajyer. Staj bitince ayrılır; bir sonraki yıl yeni bir başvuru gelir.</small>
-        </div>
-      )}
-      {pf.goksel && (
-        <div className="client-card">
-          <div className="member">
-            <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
-            <div className="client-top"><div><strong>Köksal Bey</strong><small>Bordro analisti · ayrı masasında</small></div><span className="tag tag-ok">{tl(GOKSEL_SALARY)}/ay</span></div>
-          </div>
-          <small className="muted">Dosyaları sadeleştirir: kapasite +{GOKSEL_CAPACITY} puan eşdeğeri, hata payı −{GOKSEL_ERROR}. Aylık sabit maaşı her ay giderlere yazılır.</small>
-        </div>
+      {open && (
+        <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
+          {open === 'founder' && (
+            <div className="client-card">
+              <div className="member">
+                {state.profile && <Avatar look={lookOf(state.profile)} scale={2} label={founderName} />}
+                <div className="client-top"><div><strong>{founderName}</strong><small>Kurucu · {SPECIALTIES[founderSpecialty(pf)].label} uzmanı · kapasite {FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %{founderErrorRate(pf.history.length, pf.founderTrainings)}</small></div><span className="tag">Sen</span></div>
+              </div>
+              <WorkLoad pf={pf} personId="founder" />
+            </div>
+          )}
+          {pf.employees.filter((e) => e.id === open).map((employee) => (
+            <EmployeeCard key={employee.id} pf={pf} employee={employee} onFire={firstWeek ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
+          ))}
+          {open === 'tekin' && (
+            <div className="client-card">
+              <div className="member">
+                <Avatar tekin scale={2} label="Tekir Abi" />
+                <div className="client-top"><div><strong>Tekir Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
+              </div>
+              <div className="client-actions">
+                <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
+                {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
+              </div>
+              {pf.tekin && (
+                <div className="tea-plan">
+                  <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
+                  {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
+                    <div className="tea-options">
+                      {TEA_PLANS.slice(1).map((plan, index) => (
+                        <button key={plan.label} type="button" className="chip" disabled={!firstWeek || state.cash < plan.cost || pf.employees.length === 0} onClick={() => dispatch({ type: 'SET_TEA', level: index + 1 })}>{plan.label} · {tl(plan.cost)} · +{plan.morale} moral, −{plan.capacity} kap.</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          {open === 'goksel' && (
+            <div className="client-card">
+              <div className="member">
+                <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
+                <div className="client-top"><div><strong>Köksal Bey</strong><small>Bordro analisti · ayrı masasında</small></div><span className="tag tag-ok">{tl(GOKSEL_SALARY)}/ay</span></div>
+              </div>
+              <small className="muted">Dosyaları sadeleştirir: kapasite +{GOKSEL_CAPACITY} puan eşdeğeri, hata payı −{GOKSEL_ERROR}. Aylık sabit maaşı her ay giderlere yazılır.</small>
+            </div>
+          )}
+          {open === 'intern' && (
+            <div className="client-card">
+              <div className="client-top"><div><strong>Stajyer</strong><small>{pf.intern} ay daha çalışacak · kapasite +{INTERN_CAPACITY}</small></div><span className="tag tag-ok">{tl(INTERN_PAY)}/ay</span></div>
+              <small className="muted">Yılda bir gelen öğrenci stajyer. Staj bitince ayrılır; bir sonraki yıl yeni bir başvuru gelir.</small>
+            </div>
+          )}
+        </Sheet>
       )}
       {pf.level >= 2 && (
         <div className="client-card desk-card">
@@ -144,15 +175,14 @@ function BoardCard({ pf, firstWeek, onOpen }: { pf: Portfolio; firstWeek: boolea
   if (pf.clients.length === 0 || !boardOpen(pf)) return null
   const { assigned, total } = boardSummary(pf)
   return (
-    <div className="client-card board-card">
-      <div className="board-person-top">
-        <div className="board-person-name"><strong>İş dağıtımı</strong><small>{assigned > 0 ? `${assigned}/${total} müşterinin sorumlusu var · kalanı ortak havuzda` : 'Herkes ortak havuzdan çalışıyor'}</small></div>
-      </div>
-      <div className="client-actions">
-        <small>{firstWeek ? 'Uzmanlığı uyan kişi işi daha hızlı ve az hatayla yapar.' : 'Dağıtım ay başında değişir.'}</small>
-        <button type="button" className="chip chip-solid" onClick={onOpen}>{firstWeek ? 'Dağıt' : 'Gör'}</button>
-      </div>
-    </div>
+    <button type="button" className="client-row board-row" onClick={onOpen}>
+      <span className="row-glyph" aria-hidden="true">⇄</span>
+      <span className="client-row-main">
+        <strong>İş dağıtımı</strong>
+        <small>{firstWeek ? (assigned > 0 ? 'Kalanı ortak havuzda · ay başında değişir' : 'Uzmanlığı uyan kişi daha hızlı çalışır') : 'Dağıtım ay başında değişir'}</small>
+      </span>
+      <span className="client-row-side"><span className={`row-status${assigned > 0 ? ' is-ok' : ''}`}>{assigned}/{total}</span><span className="row-chevron" aria-hidden="true">›</span></span>
+    </button>
   )
 }
 
@@ -160,13 +190,41 @@ function TeamSummary({ pf }: { pf: Portfolio }) {
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
   const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low')
-  const jump = () => document.getElementById(`emp-${unhappy[0].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const loads = boardLoads(pf)
+  const used = loads.reduce((sum, r) => sum + r.used, 0)
+  const total = capacityOf(pf)
   return (
-    <div className="team-summary" role="group" aria-label="Ekip özeti">
-      <div className={`summary-cell morale-${moraleBand(average)}`}><small>Ort. moral</small><b>{average}</b></div>
-      <div className="summary-cell"><small>Aylık maaş</small><b>{tl(salaryTotal(pf))}</b></div>
-      {unhappy.length > 0 && <button type="button" className="summary-cell summary-warn" onClick={jump} aria-label={`${unhappy.length} kişinin morali düşük, ilkine git`}><small>Morali düşük</small><b>{unhappy.length} kişi ›</b></button>}
+    <div className="capacity-card team-card" role="group" aria-label="Ekip özeti">
+      <div><strong>Ekip · {pf.employees.length + 1} kişi</strong><span>kapasite {total}</span></div>
+      <i aria-hidden="true"><b style={{ width: `${total > 0 ? Math.min(100, (used / total) * 100) : 0}%` }} /></i>
+      <small>
+        <span className={`loyalty-dot loyalty-${average < 40 ? 'low' : average < 75 ? 'mid' : 'high'}`}>♥ ort. moral {average}</span>
+        {' · '}maaş {tl(salaryTotal(pf))}/ay{used > 0 ? ` · ${used} puan kişilere atandı` : ''}
+        {unhappy.length > 0 && <><br /><em className="team-warn">Morali düşük: {unhappy.map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ')}</em></>}
+      </small>
     </div>
+  )
+}
+
+/** One compact line per person, like the clients list: portrait, name, role, and their share of work on the board. */
+function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, side, onOpen }: {
+  id?: string; avatar: React.ReactNode; name: string; tag?: string; stars?: number; line: string; morale?: number
+  pf?: Portfolio; personId?: string; side?: React.ReactNode; onOpen: () => void
+}) {
+  const load = pf && personId ? boardLoads(pf).find((r) => r.person.id === personId) : undefined
+  const pct = load && load.capacity > 0 ? Math.min(100, Math.round((load.used / load.capacity) * 100)) : 0
+  return (
+    <button type="button" id={id} className="client-row person-row" onClick={onOpen}>
+      <span className="row-avatar">{avatar}</span>
+      <span className="client-row-main">
+        <strong>{name}{tag && <span className="tag">{tag}</span>}{stars !== undefined && <span className="row-stars" aria-label={`Unvan ${titleOf(stars)}`}>{'★'.repeat(stars)}</span>}</strong>
+        <small>{line}{morale !== undefined && <> · <span className={`loyalty-dot loyalty-${moraleBand(morale)}`} aria-label={`Moral ${morale}`}>♥ {morale}</span></>}</small>
+      </span>
+      <span className="client-row-side">
+        {side ?? (load ? <span className={`row-status${load.used > load.capacity ? ' is-warn' : ''}`} title={`Atanan iş ${load.used} / kapasite ${load.capacity}`}><i style={{ width: `${pct}%` }} aria-hidden="true" />{load.used}/{load.capacity}</span> : null)}
+        <span className="row-chevron" aria-hidden="true">›</span>
+      </span>
+    </button>
   )
 }
 

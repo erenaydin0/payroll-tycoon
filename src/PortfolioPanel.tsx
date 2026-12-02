@@ -9,6 +9,7 @@ import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import { calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
+import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
 import {
   LATE_DISCOUNT_PERCENT,
@@ -115,63 +116,45 @@ export function goalsHolding(state: GameState): { holding: number; total: number
   return { holding: pf.goals.filter((goal) => goalLive(goal, pf, state.cash, percent) === 'ok').length, total: pf.goals.length }
 }
 
-function MonthDiff({ now, prev, upIsGood }: { now: number; prev: number; upIsGood: boolean }) {
-  const d = now - prev
-  if (d === 0) return null
-  const good = (d > 0) === upIsGood
-  return <span className={`month-diff ${good ? 'good' : 'bad'}`}>{d > 0 ? '▲' : '▼'} {tl(Math.abs(d))}</span>
-}
-
-export function MonthReport({ state }: { state: GameState }) {
+/** The rest of the month under the payments: costs, the result against last month, reputation and year-end notes. */
+function MonthCosts({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
-  if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
   const prev = pf.history.length > 1 ? pf.history[pf.history.length - 2] : undefined
-  const percent = utilizationPercent(report.workload, report.capacity)
   const repChange = reputationDelta(report.lines, report.departed.length)
   const name = (id: string) => catalogEntry(id)?.name ?? id
+  const penalty = report.lines.reduce((sum, line) => sum + line.penalty, 0)
+  const costs = [
+    penalty > 0 ? { label: 'Hata telafisi', note: report.lines.filter((l) => l.penalty > 0).map((l) => name(l.clientId)).join(', '), value: -penalty } : null,
+    report.eventNet !== 0 ? { label: pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi', note: '', value: report.eventNet } : null,
+    report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,
+    { label: 'Kira', note: '', value: -report.rent },
+    { label: 'Kurucu gideri', note: '', value: -report.founder },
+    report.salary > 0 ? { label: 'Çalışan maaşları', note: '', value: -report.salary } : null,
+    report.moveCost > 0 ? { label: 'Tek seferlik gider', note: '', value: -report.moveCost } : null,
+  ].filter((row): row is { label: string; note: string; value: number } => row !== null)
+  const diff = prev ? report.net - prev.net : 0
   return (
     <>
-      <h2>{report.month}. ay tamamlandı</h2>
-      <p>Doluluk %{percent}. Geç kalan işte tamamlanan kısım %{LATE_DISCOUNT_PERCENT} indirimle ödenir.</p>
-      <div className="report-card">
-        {report.lines.length === 0 && <div><span>Gelir</span><strong>0 TL</strong></div>}
-        {report.lines.map((line) => (
-          <div key={line.clientId}><span>{name(line.clientId)} <small className="muted">{line.payrolls} bordro</small>{line.late && <em className="late-flag"> geç</em>}</span><strong>+ {formatMoney(line.paid)}</strong></div>
+      <h3 className="section-label">GİDER VE DİĞERLERİ</h3>
+      <ul className="mc-rows mc-costs">
+        {costs.map((row) => (
+          <li key={row.label} className="mc-row">
+            <span>{row.label}{row.note && <small> · {row.note}</small>}</span>
+            <b className={row.value < 0 ? 'is-neg' : ''}>{signedTl(row.value)}</b>
+          </li>
         ))}
-        {report.lines.filter((line) => line.penalty > 0).map((line) => (
-          <div key={`e-${line.clientId}`}><span>Hata telafisi <small className="muted">{name(line.clientId)}</small></span><strong>− {formatMoney(line.penalty)}</strong></div>
-        ))}
-        {report.eventNet !== 0 && <div><span>{pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi'}</span><strong>{report.eventNet < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.eventNet))}</strong></div>}
-        {report.goalBonus > 0 && <div><span>Hedef bonusu <small className="muted">{report.goals.filter((g) => g.met).length}/{report.goals.length}</small></span><strong>+ {formatMoney(report.goalBonus)}</strong></div>}
-        <div><span>Kira</span><strong>− {formatMoney(report.rent)}</strong></div>
-        <div><span>Kurucu gideri</span><strong>− {formatMoney(report.founder)}</strong></div>
-        {report.salary > 0 && <div><span>Çalışan maaşları</span><strong>− {formatMoney(report.salary)}</strong></div>}
-        {report.moveCost > 0 && <div><span>Tek seferlik gider</span><strong>− {formatMoney(report.moveCost)}</strong></div>}
-        <div className="report-total"><span>Dönem sonucu</span><strong>{report.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(report.net))}</strong></div>
-        <div className="report-cash"><span>Dönem sonu kasa</span><strong>{formatMoney(report.endingCash)}</strong></div>
-      </div>
-      {prev && (
-        <div className="report-card">
-          <div><span>Gelir (önceki aya göre)</span><strong>{tl(report.income)}<MonthDiff now={report.income} prev={prev.income} upIsGood /></strong></div>
-          <div><span>Gider</span><strong>{tl(report.expenses)}<MonthDiff now={report.expenses} prev={prev.expenses} upIsGood={false} /></strong></div>
-          <div><span>Net</span><strong>{signedTl(report.net)}<MonthDiff now={report.net} prev={prev.net} upIsGood /></strong></div>
-        </div>
-      )}
-      {pf.branch && <p className="screen-note">{CITIES[pf.branch.city].label} şubesi: {branchResult(pf.branch, report.month).net < 0 ? '−' : '+'} {formatMoney(Math.abs(branchResult(pf.branch, report.month).net))} (yukarıdaki satıra dahil).</p>}
+        <li className="mc-row mc-total">
+          <span>Ay sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
+          <b className={report.net < 0 ? 'is-neg' : ''}>{signedTl(report.net)}</b>
+        </li>
+      </ul>
+      <p className="mc-foot">
+        İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b>
+        {report.lines.some((l) => l.late) && ` · geç teslimler %${LATE_DISCOUNT_PERCENT} indirimle ödendi`}
+        {pf.branch && ` · ${CITIES[pf.branch.city].label} şubesi ${signedTl(branchResult(pf.branch, report.month).net)} (dahil)`}
+      </p>
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
-      <p className="screen-note">İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b></p>
-      {report.goals.length > 0 && (
-        <ul className="goal-list">
-          {report.goals.map((goal) => (
-            <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
-              <span className="goal-mark" aria-hidden="true">{goal.met ? '✓' : '✗'}</span>
-              <span className="goal-text">{goalText(goal)}</span>
-              <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
-            </li>
-          ))}
-        </ul>
-      )}
       {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} üst üste iki ay gecikme yüzünden sözleşmeyi bitirdi.</p>}
     </>
   )
@@ -251,7 +234,7 @@ export function monthStars(lines: readonly { late: boolean; penalty: number }[])
   return (1 + (lines.some((l) => l.late) ? 0 : 1) + (lines.some((l) => l.penalty > 0) ? 0 : 1)) as 1 | 2 | 3
 }
 
-/** Full-screen "month closed" celebration body: payments one by one, a running total, stars, goals, collapsible details. */
+/** Full-screen "month closed" body: payments one by one, a running total, stars, goals, then costs and the result. */
 export function MonthClose({ state, onNext, onClose }: { state: GameState; onNext: () => void; onClose: () => void }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
@@ -312,6 +295,7 @@ export function MonthClose({ state, onNext, onClose }: { state: GameState; onNex
       <ul className="mc-rows" aria-label="Müşteri ödemeleri">
         {lines.slice(0, shown).map((line) => (
           <li key={line.clientId} className="mc-row">
+            {catalogEntry(line.clientId) && <SectorIcon sector={catalogEntry(line.clientId)!.sector} size={26} />}
             <span>{name(line.clientId)}</span>
             {line.late && <em className="mc-tag is-late">gecikti</em>}
             {line.penalty > 0 && <em className="mc-tag">hata</em>}
@@ -319,10 +303,7 @@ export function MonthClose({ state, onNext, onClose }: { state: GameState; onNex
           </li>
         ))}
       </ul>
-      <details className="mc-details">
-        <summary>Ayrıntılar</summary>
-        <MonthReport state={state} />
-      </details>
+      {done && <MonthCosts state={state} />}
       <div className="mc-actions">
         <button type="button" className="primary-button" onClick={onNext}>Sonraki aya geç</button>
         <button type="button" className="link-button" onClick={onClose}>Kapat</button>

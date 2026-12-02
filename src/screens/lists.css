@@ -69,3 +69,16 @@ button.summary-cell { cursor: pointer; }
 .capacity-card small { color: var(--text-muted); font-size: 12.5px; line-height: 1.35; }
 .capacity-card.is-over span { color: #b8622e; }
 .capacity-card.is-over b { background: #b8622e; }
+
+/* Team page in the clients-page style: compact person rows, details in a sheet. */
+.row-list { display: grid; gap: 8px; margin-bottom: 10px; }
+button.client-row { width: 100%; min-height: 56px; color: var(--navy); text-align: left; font: inherit; }
+button.client-row:active { transform: scale(.99); }
+.row-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; background: #e9e4d8; }
+.row-glyph { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #e3ebef; color: var(--slate); font-size: 20px; font-weight: 900; }
+.client-row-main .tag { flex: none; padding: 1px 7px; font-size: 11px; }
+.row-stars { flex: none; color: #c99a2e; font-size: 12px; letter-spacing: -1px; }
+.row-chevron { color: var(--text-muted); font-size: 20px; font-weight: 700; line-height: 1; }
+.board-row { margin-bottom: 10px; }
+.team-card small { line-height: 1.45; }
+.team-card .team-warn { font-style: normal; font-weight: 800; color: #b23b35; font-size: 12.5px; }
