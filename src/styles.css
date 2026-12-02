@@ -487,3 +487,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .restore-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #d9d2c7; border-radius: 10px; background: white; }
 .restore-list li > div { display: grid; gap: 2px; min-width: 0; }
 .restore-list small { color: #516779; font-size: 13px; }
+/* Sheets scroll inside themselves; a full sheet covers the whole screen (long lists). */
+.sheet-body { flex: 1 1 auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+.sheet-backdrop-full { align-items: stretch !important; }
+.sheet.sheet-full { width: min(100%, 640px); height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); box-shadow: none; }

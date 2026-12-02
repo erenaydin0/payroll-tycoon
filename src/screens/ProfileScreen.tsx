@@ -81,7 +81,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       <p className="sheet-foot">Payroll Tycoon · Oyun verisi yalnızca bu cihazda saklanır.</p>
 
       {sheet === 'achievements' && state.portfolio && (
-        <Sheet title={`Başarımlar ${got.length}/${ACHIEVEMENTS.length}`} onClose={() => setSheet(null)}>
+        <Sheet full title={`Başarımlar ${got.length}/${ACHIEVEMENTS.length}`} onClose={() => setSheet(null)}>
           <ul className="achievement-list">
             {[...ACHIEVEMENTS].sort((a, b) => Number(got.includes(b.id)) - Number(got.includes(a.id))).map((item) => {
               const has = got.includes(item.id)
@@ -97,7 +97,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       )}
 
       {sheet === 'restore' && (
-        <Sheet title="Önceki bir aya dön" onClose={() => setSheet(null)}>
+        <Sheet full title="Önceki bir aya dön" onClose={() => setSheet(null)}>
           <RestoreList state={state} options={restoreOptions} onRestore={(index) => { setSheet(null); onRestore(index) }} />
         </Sheet>
       )}
