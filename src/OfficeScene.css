@@ -13,7 +13,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: 14px;
-  background: #cfe0e3;
+  background: var(--cream);
 }
 
 .office-scene__canvas { position: absolute; }

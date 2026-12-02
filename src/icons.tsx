@@ -26,3 +26,6 @@ export const BackIcon = (): ReactElement => (
 export const PlusIcon = (): ReactElement => (
   <svg {...base} strokeWidth={2.2}><path d="M12 5v14M5 12h14" /></svg>
 )
+export const UserPlusIcon = (): ReactElement => (
+  <svg {...base}><circle cx="9" cy="8" r="3.4" /><path d="M2.8 20c.4-3.4 2.9-5.5 6.2-5.5s5.8 2.1 6.2 5.5" /><path d="M19 8v6M16 11h6" /></svg>
+)

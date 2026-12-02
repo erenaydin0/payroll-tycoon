@@ -17,6 +17,7 @@ export interface PendingEvent {
 
 export const MAX_EVENTS_PER_MONTH = 1
 export const EVENT_CHANCE_PERCENT = 30
+export const MONTH_START_CHANCE_PERCENT = 20 // the month-start agenda card
 export const WEEK_MOD_MIN = -60
 export const WEEK_MOD_MAX = 12
 export const RISK_BOOST_MAX = 40

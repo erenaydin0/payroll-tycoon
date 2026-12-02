@@ -119,9 +119,13 @@ describe('event cards', () => {
     const fresh = createPortfolio(5, 2, 0)
     for (let week = 1; week <= 4; week += 1) expect(rollEvent(fresh, 2, week)).toBeNull()
     const pf = base()
+    // The month-start agenda is an occasional card (about one month in five), never every month.
+    let agendas = 0
     for (let month = 3; month < 80; month += 1) {
-      if (month !== 4) expect(rollEvent(pf, month, 1)).toBeNull()
+      if (month !== 4 && rollEvent(pf, month, 1)) agendas += 1
     }
+    expect(agendas).toBeGreaterThan(0)
+    expect(agendas).toBeLessThan(40)
     const documentDelay = rollEvent(pf, 4, 1)!
     expect(documentDelay.id).toBe('outage')
     expect(describeEvent(documentDelay, pf, 4).title).toBe('Bordro belgeleri gecikti')

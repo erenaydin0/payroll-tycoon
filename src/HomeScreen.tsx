@@ -3,6 +3,7 @@ import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
 import { coachTips } from './coach'
+import { UserPlusIcon } from './icons'
 import { GoalsList, MonthReport, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote } from './calendar'
 import { tl } from './format'
@@ -31,7 +32,7 @@ type Props = {
   blocked: boolean // another modal (event card, picker, move-in) is showing
 }
 
-type Sheet = null | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'delivery'
+type Sheet = null | 'overtime' | 'details' | 'goals' | 'report' | 'person'
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
 export default function HomeScreen({ state, dispatch, look, primary, go, progress, playing, blocked }: Props) {
@@ -39,7 +40,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
-  const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>(null)
   // The month report opens by itself once, when a month closes.
   useEffect(() => {
     if (state.phase === 'monthReport') setSheet('report')
@@ -77,17 +77,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
   const note = calendarNote(state.month)
   const firstWeek = pf?.week === 1 && state.phase === 'week'
   const news = pf && firstWeek ? pf.offerIds.length : 0
-  const negotiate = !!pf && firstWeek && state.month % 12 === 1
-  const canHire = !!pf && firstWeek && pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0
   const modalOpen = blocked || sheet !== null
-  const openClients = pf?.clients.filter((client) => !client.settled) ?? []
-  const outlook = pf ? weekPlan(pf) : []
-  const overdueClient = openClients.find((client) => client.late)
-  const forecastRiskId = outlook.find((row) => row.risk)?.deliveries.find((item) => item.late)?.clientId
-  const nextClient = [...openClients].sort((a, b) => (catalogEntry(a.id)?.deadline ?? 5) - (catalogEntry(b.id)?.deadline ?? 5))[0]
-  const deliveryTarget = overdueClient ?? openClients.find((client) => client.id === forecastRiskId) ?? nextClient
-  const deliveryAtRisk = !!overdueClient || !!forecastRiskId
-
   return (
     <main className="home">
       {pf && summary && <MonthCalendar state={state} playing={playing} onOpen={() => setSheet('details')} />}
@@ -113,11 +103,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
           goksel={pf?.goksel ?? false}
           intern={(pf?.intern ?? 0) > 0}
           onPersonActivate={view !== 'payroll' ? undefined : (id) => { setActivePersonId(id); setSheet('person') }}
-          deliveryCue={deliveryTarget ? {
-            label: `${deliveryAtRisk ? 'Teslim riski' : 'Sıradaki'} · ${catalogEntry(deliveryTarget.id)?.name ?? deliveryTarget.id}`,
-            atRisk: deliveryAtRisk,
-            onActivate: () => { setActiveDeliveryId(deliveryTarget.id); setSheet('delivery') },
-          } : undefined}
           caption={false}
         />
         {pf && pf.level >= 5 && (
@@ -128,6 +113,11 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
               {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : view === 'branch' && pf.branch ? `${CITIES[pf.branch.city].label} şubesi · ${pf.branch.clients} müşteri` : 'Bordro ofisi'}
             </button>
           </>
+        )}
+        {news > 0 && state.phase === 'week' && (
+          <button type="button" className="fab-offers" onClick={() => go('clients')} aria-label={`${news} yeni müşteri teklifi`}>
+            <UserPlusIcon /> {news}
+          </button>
         )}
         {goals && (
           <button type="button" className="fab-goals" onClick={() => setSheet('goals')} aria-label={`Aylık hedefler, ${goals.holding} / ${goals.total} tutuyor`}>
@@ -149,8 +139,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
               </button>
             )}
             {note && state.phase === 'week' && <button type="button" className="home-hint hint-warn" onClick={() => setSheet('details')}>⚠ {note.title}: kapasite {note.capacity} <b>Ayrıntı ›</b></button>}
-            {(news > 0 || negotiate) && <button type="button" className="home-hint" onClick={() => go('clients')}>{[news > 0 ? state.month === 3 ? `${news} teklifi teslim yüküyle karşılaştır` : `${news} yeni müşteri teklifi` : '', negotiate ? 'zam pazarlığı açık' : ''].filter(Boolean).join(' · ')} <b>Müşteriler ›</b></button>}
-            {canHire && news === 0 && !negotiate && <button type="button" className="home-hint" onClick={() => go('team')}>İşe alım açık <b>Ekip ›</b></button>}
           </>
         ) : (
           <div className="home-card"><TutorialPanel state={state} /></div>
@@ -163,7 +151,6 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
       {sheet === 'details' && pf && (
         <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
       )}
-      {sheet === 'delivery' && pf && activeDeliveryId && <Sheet title="Teslim ayrıntısı" onClose={() => setSheet(null)}><DeliveryDetails state={state} clientId={activeDeliveryId} dispatch={dispatch} go={go} close={() => setSheet(null)} /></Sheet>}
       {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonDetails state={state} personId={activePersonId ?? 'founder'} /></Sheet>}
       {sheet === 'goals' && pf && (
         <Sheet title="Aylık hedefler" onClose={() => setSheet(null)}>
@@ -186,6 +173,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, progres
 /** The month at a glance: four weeks with their pay days. Done weeks are green, the running one pulses, tight weeks are amber. */
 function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: boolean; onOpen: () => void }) {
   const pf = state.portfolio!
+  // What the month start still has open: shown in the first week's box instead of hint bars.
+  const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < SEATS[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
   const plan = weekPlan(pf)
   const report = state.phase === 'monthReport'
   const message = state.phase === 'week' && (playing || pf.week > 1) && state.feedback?.code === 'WEEK_DONE' ? state.feedback.message : ''
@@ -199,7 +188,7 @@ function MonthCalendar({ state, playing, onOpen }: { state: GameState; playing: 
           const now = !done && w === pf.week && (playing || pf.week > 1)
           return (
             <li key={w} className={`${done ? 'is-done' : ''} ${tight ? 'is-tight' : ''} ${now ? 'is-now' : ''}`}>
-              <b>{w}</b><span>{done ? 'bitti' : due > 0 ? `${due} teslim` : w === 1 ? 'hazırlık' : 'boş'}</span>
+              <b>{w}. Hafta</b><span>{done ? 'bitti' : w === 1 && open.length > 0 ? open.join(' · ') : due > 0 ? `${due} teslim` : w === 1 ? 'hazırlık' : 'boş'}</span>
             </li>
           )
         })}
@@ -228,29 +217,6 @@ function OvertimePicker({ state, dispatch, close }: { state: GameState; dispatch
       })}
       {!open && <p className="screen-note">Mesai ay başında seçilir.</p>}
       <button type="button" className="primary-button sheet-primary" onClick={close}>Tamam</button>
-    </div>
-  )
-}
-
-function DeliveryDetails({ state, clientId, dispatch, go, close }: { state: GameState; clientId: string; dispatch: (action: GameAction) => void; go: (tab: TabId) => void; close: () => void }) {
-  const pf = state.portfolio
-  const client = pf?.clients.find((item) => item.id === clientId)
-  if (!pf || !client) return <p>Bu teslim artık portföyde görünmüyor.</p>
-  const entry = catalogEntry(clientId)
-  const plan = weekPlan(pf)
-  const risk = plan.find((row) => row.deliveries.some((item) => item.clientId === clientId && item.late))
-  const total = workloadOf([{ id: client.id, payrolls: client.payrolls }])
-  return (
-    <div className="scene-detail">
-      <h3>{entry?.name ?? client.id}</h3>
-      <p>Ödeme günü {entry?.deadline}. hafta · {client.payrolls} bordro</p>
-      <dl className="scene-facts">
-        <div><dt>Gereken iş</dt><dd>{client.remaining}/{total} puan</dd></div>
-        <div><dt>Teslim durumu</dt><dd>{client.settled ? 'Tamamlandı' : client.late ? 'Gecikmiş' : risk ? `${risk.week}. hafta gecikme riski` : 'Plana göre yetişiyor'}</dd></div>
-      </dl>
-      <p className="screen-note">İş, ekibin ortak kapasitesiyle dağıtılır; bu gösterge kişisel görev ataması değildir.</p>
-      {!client.settled && state.phase === 'week' && <button type="button" className="secondary-button" onClick={() => dispatch({ type: 'SET_PRIORITY', clientId: pf.priorityId === clientId ? null : clientId })}>{pf.priorityId === clientId ? 'Bu ayın önceliğini kaldır' : 'Bu ayın önceliği yap'}</button>}
-      <button type="button" className="link-button" onClick={() => { close(); go('clients') }}>Müşteri ayrıntılarını aç</button>
     </div>
   )
 }

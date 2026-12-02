@@ -504,7 +504,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         },
         'success',
         'CONTRACT_ACCEPTED',
-        `${state.client.name} ile çalışmaya başladın. Önce müşteri kartına bak, sonra “Ayı çalış”a bas.`,
+        `${state.client.name} ile çalışmaya başladın. Önce müşteri kartına bak, sonra “Bordroları hesapla”ya bas.`,
       )
     }
 

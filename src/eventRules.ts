@@ -19,7 +19,7 @@ import {
 } from './portfolio'
 import { minReputationFor } from './shop'
 import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
-import { EVENT_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
+import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
 const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
@@ -75,12 +75,12 @@ export function impressionBand(score: number): ImpressionBand {
 const impressionText = { great: 'çok iyi', fine: 'iyi', weak: 'zayıf' } as const
 const VISIT_LOYALTY = { great: 15, fine: 6, weak: -6 } as const
 
-/** Maybe draw a card for `week` (2..4). Returns null when none is due. */
+/** Maybe draw a card for `week` (1..4; week 1 is the month-start agenda). Returns null when none is due. */
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.event !== null) return null
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
   if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
-  if (week < 2 || week > 4) return null
+  if (week < 1 || week > 4) return null
   const rand = mulberry32((pf.seed * 997 + month * 131 + week * 17) >>> 0)
   // Scheduled cards: the yearly internship request (never later than October) and an occasional big-client visit.
   if (week === 2 && pf.level >= INTERN_MIN_LEVEL && pf.intern === 0 && (month - 1) % 12 === internMonthIndex(pf.seed, month)) {
@@ -89,7 +89,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
     return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
   }
-  if (rand() * 100 >= EVENT_CHANCE_PERCENT) return null
+  if (rand() * 100 >= (week === 1 ? MONTH_START_CHANCE_PERCENT : EVENT_CHANCE_PERCENT)) return null
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
   const activeIds = pf.clients.map((c) => c.id)

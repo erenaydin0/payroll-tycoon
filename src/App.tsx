@@ -255,7 +255,7 @@ export default function App() {
   const primary: { label: string; disabled?: boolean; run: () => void } | null =
     onboarding ? null :
     state.portfolio ? (state.phase === 'week'
-      ? { label: playing ? 'Ay oynuyor…' : state.portfolio.week === 1 ? 'Ayı çalış' : 'Devam et', disabled: playing, run: () => { setPlaying(true); dispatch({ type: 'WORK_WEEK' }) } }
+      ? { label: playing ? 'Hesaplanıyor…' : state.portfolio.week === 1 ? 'Bordroları hesapla' : 'Devam et', disabled: playing, run: () => { setPlaying(true); dispatch({ type: 'WORK_WEEK' }) } }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
