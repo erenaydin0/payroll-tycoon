@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { isBankrupt, UPGRADES, SEATS, MAX_CLIENTS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
@@ -43,10 +43,9 @@ const fill = (s: GameState, target: number): GameAction[] => {
   let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
   const cap = capacityOf(pf)
   const out: GameAction[] = []
-  let count = pf.clients.length
   for (const id of [...pf.offerIds].sort((a, b) => workloadFor(catalogEntry(a)!, catalogEntry(a)!.payrolls) - workloadFor(catalogEntry(b)!, catalogEntry(b)!.payrolls))) {
     const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
-    if (load + w <= cap * target && count < MAX_CLIENTS[pf.level]) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w; count += 1 }
+    if (load + w <= cap * target) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w }
   }
   return out
 }

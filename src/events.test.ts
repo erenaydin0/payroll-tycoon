@@ -17,7 +17,6 @@ import {
   founderErrorRate,
   goalsFor,
   catalogEntry,
-  MAX_CLIENTS,
   newClient,
   teamErrorRate,
   type Employee,
@@ -89,14 +88,13 @@ describe('error rate and experience', () => {
 
 describe('goals', () => {
   it('draws three distinct goals deterministically', () => {
-    const a = goalsFor(3, 4, 2, 1, 1_000_000)
-    expect(goalsFor(3, 4, 2, 1, 1_000_000)).toEqual(a)
+    const a = goalsFor(3, 4, 2, 1_000_000)
+    expect(goalsFor(3, 4, 2, 1_000_000)).toEqual(a)
     expect(a).toHaveLength(3)
     expect(new Set(a.map((g) => g.id)).size).toBe(3)
     const seen = new Set<string>()
-    for (let month = 2; month < 60; month += 1) for (const g of goalsFor(3, month, 2, 1, 1_000_000)) seen.add(g.id)
+    for (let month = 2; month < 60; month += 1) for (const g of goalsFor(3, month, 2, 1_000_000)) seen.add(g.id)
     expect(seen.size).toBe(GOAL_IDS.length)
-    expect(goalsFor(3, 4, 6, 1, 0).some((g) => g.id === 'clients')).toBe(false)
   })
 
   it('pays a bonus for each met goal at close', () => {
@@ -308,13 +306,13 @@ describe('stale event targets', () => {
     expect(out.money).toBe(0)
   })
 
-  it('a referral over the client limit is dropped without the sign-up bonus', () => {
+  it('a referral is accepted however many clients the office already has', () => {
     const pf = base()
     const ids = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'deniz-kafe']
-    const full = { ...pf, level: 1 as const, clients: ids.slice(0, MAX_CLIENTS[1]).map((id) => newClient(catalogEntry(id)!)) }
+    const full = { ...pf, level: 1 as const, clients: ids.map((id) => newClient(catalogEntry(id)!)) }
     const out = resolveEvent({ ...full, event: event('referral', { clientId: 'mor-dershane', amount: 50_000 }) }, 'a', 3)!
-    expect(out.portfolio.clients).toHaveLength(MAX_CLIENTS[1])
-    expect(out.money).toBe(0)
+    expect(out.portfolio.clients).toHaveLength(ids.length + 1)
+    expect(out.money).toBe(50_000)
   })
 
   it('cards naming an employee who is gone resolve harmlessly', () => {

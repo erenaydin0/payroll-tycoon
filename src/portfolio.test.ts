@@ -10,7 +10,6 @@ import {
   CLIENT_CATALOG,
   FOUNDER_CAPACITY,
   FOUNDER_LIVING,
-  MAX_CLIENTS,
   MOVE_COST,
   RENT,
   ARCHETYPES,
@@ -119,13 +118,14 @@ describe('offers and limits', () => {
     expect(run(later, { type: 'ACCEPT_OFFER', offerId: later.portfolio!.offerIds[0] }).feedback).toMatchObject({ code: 'OFFERS_CLOSED' })
   })
 
-  it('caps active clients by office level', () => {
+  it('has no client cap by office level', () => {
     const base = portfolioStart()
     const ids = ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'ege-kirtasiye', 'yesil-oto', 'mert-nalbur']
     const full: GameState = { ...base, portfolio: { ...withClients(base.portfolio!, ids), offerIds: ['deniz-kafe'] } }
-    expect(full.portfolio!.clients).toHaveLength(MAX_CLIENTS[1])
     expect(validateGameState(full).ok).toBe(true)
-    expect(run(full, { type: 'ACCEPT_OFFER', offerId: 'deniz-kafe' }).feedback).toMatchObject({ code: 'CLIENT_LIMIT' })
+    const after = run(full, { type: 'ACCEPT_OFFER', offerId: 'deniz-kafe' })
+    expect(after.portfolio!.clients).toHaveLength(ids.length + 1)
+    expect(validateGameState(after).ok).toBe(true)
   })
 
   it('hiring needs level 2', () => {

@@ -24,7 +24,6 @@ export const LATE_DISCOUNT_PERCENT = 25
 export const MAX_HISTORY = 12
 
 export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000, 4: 600_000, 5: 1_000_000 }
-export const MAX_CLIENTS: Record<OfficeLevel, number> = { 1: 6, 2: 9, 3: 12, 4: 15, 5: 18 }
 
 export interface UpgradeSpec {
   clients: number // minimum client count

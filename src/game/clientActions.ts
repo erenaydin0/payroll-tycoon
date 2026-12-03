@@ -2,7 +2,7 @@
 import { nameOf, portfolioUpdater } from './shared'
 import { rejected, type GameAction, type GameState } from './state'
 import { catalogEntry, newClient, raiseAccepted } from '../portfolio/catalog'
-import { MAX_CLIENTS, MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
+import { MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
 
 export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'NEGOTIATE' }>
 
@@ -12,9 +12,6 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
     case 'ACCEPT_OFFER': {
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
       if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
-      if (pf.clients.length >= MAX_CLIENTS[pf.level]) {
-        return rejected(state, 'CLIENT_LIMIT', `Bu ofiste aynı anda en fazla ${MAX_CLIENTS[pf.level]} müşteri yönetebilirsin.`)
-      }
       return update(
         {
           ...pf,

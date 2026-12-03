@@ -9,7 +9,6 @@ import { pruneBoard } from './portfolio/board'
 import {
   ARCHETYPES,
   CLIENT_CATALOG,
-  MAX_CLIENTS,
   catalogEntry,
   clientFee,
   employeeCapacity,
@@ -151,7 +150,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   }
   // Tekir Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
   if (pf.level >= 2 && pf.tekin && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
-  if (referrals.length > 0 && pf.clients.length < MAX_CLIENTS[pf.level]) {
+  if (referrals.length > 0) {
     options.push(() => {
       const e = pick(referrals)
       return { id: 'referral', clientId: e.id, employeeId: null, amount: round1000(feeFor(e, e.payrolls) * 0.5) }
@@ -414,7 +413,6 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     case 'referral': {
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
       if (pf.clients.some((c) => c.id === client.id)) return finish({}, 0, `${client.name} zaten müşterin; tavsiye geçersiz kaldı.`, 'info')
-      if (pf.clients.length >= MAX_CLIENTS[pf.level]) return finish({}, 0, `Portföy dolu (en fazla ${MAX_CLIENTS[pf.level]} müşteri); ${client.name} tavsiyesi geçersiz kaldı.`, 'info')
       return finish({ clients: [...pf.clients, newClient(client, month)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {

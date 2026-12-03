@@ -6,7 +6,6 @@
  * a new offer in the offer list, a client leaving.
  */
 import {
-  MAX_CLIENTS,
   MAX_RAISE,
   catalogEntry,
   mulberry32,
@@ -468,7 +467,7 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
     reputation = clampReputation(reputation + (fx.reputation ?? 0))
     if (fx.offer) {
       const offer = eligibleOffer(pf, fx.offer)
-      if (offer && clients.length < MAX_CLIENTS[pf.level]) {
+      if (offer) {
         offerIds = [...pf.offerIds, offer]
         message += ` Teklif listene ${catalogEntry(offer)!.name} eklendi.`
       } else {

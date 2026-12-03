@@ -9,7 +9,7 @@ import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
 import { errorPenalty } from './capacity'
 import { catalogEntry, feeFor, payrollRange, workloadFor } from './catalog'
-import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_CLIENTS, MAX_HISTORY, MAX_RAISE, SEATS, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio } from './model'
+import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, SEATS, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio } from './model'
 import { FOUNDER_ID } from './board'
 import { isSpecialtyId } from './specialty'
 import { payFor } from './week'
@@ -84,7 +84,7 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
     goalIds.add(goal.id)
   }
 
-  if (!Array.isArray(value.clients) || value.clients.length > MAX_CLIENTS[level]) return bad('Müşteri listesi geçersiz.')
+  if (!Array.isArray(value.clients)) return bad('Müşteri listesi geçersiz.')
   const ids = new Set<string>()
   let paidSum = 0
   for (const raw of value.clients as unknown[]) {

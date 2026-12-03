@@ -8,20 +8,20 @@ import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type Por
 import { NO_LATE, fairBonus, nextRival, rivalLoss } from '../lateGame'
 import { capacityOf, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientFee, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { FOUNDER_LIVING, LOYALTY_LEAVE, MAX_CLIENTS, RENT, UPGRADES, candidatesFor, indexed, type Employee, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, UPGRADES, candidatesFor, indexed, type Employee, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
 import { payFor } from './week'
 import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
-export function goalsFor(seed: number, month: number, clientCount: number, level: OfficeLevel, cash: number): PortfolioGoal[] {
+export function goalsFor(seed: number, month: number, clientCount: number, cash: number): PortfolioGoal[] {
   const pool: PortfolioGoal[] = [
     { id: 'ontime', target: 0 },
     { id: 'load', target: 0 },
     { id: 'cash', target: Math.max(0, cash) + GOAL_CASH_STEP },
     { id: 'noerror', target: 0 },
   ]
-  if (clientCount < MAX_CLIENTS[level]) pool.push({ id: 'clients', target: clientCount + 1 })
+  pool.push({ id: 'clients', target: clientCount + 1 })
   const rand = mulberry32((seed * 211 + month * 37) >>> 0)
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1))
@@ -47,7 +47,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     riskBoost: 0,
     eventNet: 0,
     eventsThisMonth: 0,
-    goals: goalsFor(seed, month, clients.length, 1, cash),
+    goals: goalsFor(seed, month, clients.length, cash),
     reputation: REPUTATION_START,
     perks: [],
     gear: { ...NO_GEAR },
@@ -224,7 +224,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       riskBoost: 0,
       eventNet: 0,
       eventsThisMonth: 0,
-      goals: goalsFor(portfolio.seed, month, clients.length, portfolio.level, cash),
+      goals: goalsFor(portfolio.seed, month, clients.length, cash),
     },
   }
 }

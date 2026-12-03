@@ -4,7 +4,6 @@ import { tl } from '../format'
 import { PlusIcon } from '../icons'
 import SubHead from './SubHead'
 import {
-  MAX_CLIENTS,
   MAX_RAISE,
   RAISE_ASKS,
   loyaltyBand,
@@ -88,7 +87,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   return (
     <div className="screen">
       <header className="screen-head">
-        <h2>Müşteriler <small className="count-note">{pf.clients.length}/{MAX_CLIENTS[pf.level]}</small></h2>
+        <h2>Müşteriler <small className="count-note">{pf.clients.length}</small></h2>
         <button type="button" className="head-action" disabled={!firstWeek} onClick={() => setView('offers')}>
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
@@ -196,7 +195,6 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
           const after = utilizationPercent(workload + workloadFor(entry, entry.payrolls), capacity)
-          const full = pf.clients.length >= MAX_CLIENTS[pf.level]
           const newRisk = riskWeeks({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((week) => !before.includes(week))
           const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] })[0] : undefined
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
@@ -207,7 +205,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
               {preview && <small className="offer-forecast">Bu teklifi alırsan bu hafta: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
               <div className="client-actions">
                 <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
-                <button type="button" className="chip chip-solid" disabled={full} onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>{full ? 'Liste dolu' : 'Kabul et'}</button>
+                <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
               </div>
             </div>
           )
