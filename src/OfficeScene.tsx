@@ -54,6 +54,12 @@ const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 /** How far (in tiles) two people squeezed at one small desk sit from its centre. */
 const CRAMPED_SHIFT = 0.42
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
+const COFFEE_CUP = { width: 11, height: 13 }
+// Place each successive cup along the front edge, clear of hands and monitors.
+const CUP_SPOTS: readonly Pos[] = [
+  { du: 2.86, dv: 2.67 }, { du: 2.48, dv: 2.62 }, { du: 2.11, dv: 2.69 },
+  { du: 1.74, dv: 2.63 }, { du: 1.37, dv: 2.57 },
+]
 
 type Person = { p: string; level: ArtLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high'; labelDy?: number }
 
@@ -91,6 +97,24 @@ function AtDesk({ p, look, papers }: Person) {
 function At({ pos, level, children }: { pos: Pos; level: ArtLevel; children: React.ReactNode }) {
   const { x, y } = pixelOffset(pos)
   return <div className="office-scene__layer" style={{ transform: `translate(${(x / CANVAS[level].w) * 100}%, ${(y / CANVAS[level].h) * 100}%)` }}>{children}</div>
+}
+
+function DeskCoffee({ level, count, wide }: { level: ArtLevel; count: number; wide: boolean }) {
+  const { w, h } = CANVAS[level]
+  const head = HEAD_ORIGIN[level]
+  // The desk plane's isometric origin sits 7 pixels left and 13 above the head sprite origin.
+  const deskX = head.x - 7
+  const deskY = head.y - 13
+  const spots = CUP_SPOTS.slice(0, count)
+    .map((spot, index) => ({ ...spot, du: spot.du + (wide && index % 2 === 1 ? 1.7 : 0) }))
+    .sort((a, b) => depthOf(a) - depthOf(b))
+  return spots.map((spot) => {
+    const { x, y } = pixelOffset(spot)
+    return <img key={spot.du} className="office-scene__layer office-coffee-cup" src={layerSrc('OvertimeCup')} alt="" draggable={false} style={{
+      left: `${(deskX + x - 5) / w * 100}%`, top: `${(deskY + y - 11) / h * 100}%`,
+      width: `${COFFEE_CUP.width / w * 100}%`, height: `${COFFEE_CUP.height / h * 100}%`,
+    }} />
+  })
 }
 
 /**
@@ -217,11 +241,9 @@ export default function OfficeScene({
               <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
               {gearAt(group) >= 2 && (group.people.length ? group.people : [group]).map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
-              {!teamView && coffeeCups > 0 && group.people.length > 0 && group.desk !== 'Analyst' && (
+              {!teamView && coffeeCups > 0 && group.people.length > 0 && (
                 <At pos={group.pos} level={level}>
-                  <span className="office-coffee" aria-hidden="true" style={{ left: `${(HEAD_ORIGIN[level].x + 26) / CANVAS[level].w * 100}%`, top: `${(HEAD_ORIGIN[level].y + 27) / CANVAS[level].h * 100}%` }}>
-                    {Array.from({ length: coffeeCups }, (_, index) => <i key={index} />)}
-                  </span>
+                  <DeskCoffee level={level} count={coffeeCups} wide={group.desk === 'Wide'} />
                 </At>
               )}
             </div>

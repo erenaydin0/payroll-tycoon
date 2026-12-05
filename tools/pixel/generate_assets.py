@@ -713,6 +713,21 @@ def blink(skin):
 
 
 # --------------------------------------------------------------------------- desk
+def overtime_cup():
+    """Takeaway coffee cup, with its bottom edge on the desktop."""
+    cv = Canvas(11, 13)
+    cv.sprite(0, 0, [
+        '...ddddd...', '..dllllld..', '.dlcccllld.', 'ddllllllldd', '.ddddddddd.',
+        '.dLrrrrRrd.', '..dLrrRrd..', '..dLwRwrd..', '..dLrrRrd..', '..dLrrRrd..',
+        '...dRRrd...', '...dddddss.', '....ssssss.',
+    ], {
+        'd': hexc('#51312f'), 'l': hexc('#fff0cb'), 'c': hexc('#79503c'),
+        'L': hexc('#fab291'), 'r': hexc('#d26655'), 'R': hexc('#a64239'),
+        'w': hexc('#fff0cb'), 's': hexc('#24364b', 78),
+    })
+    return cv
+
+
 def desk(span=1):
     """One work slot (span 1) or a shared desk for two neighbouring slots (span 2). Level 1 keeps its scarred table."""
     cv = Canvas(W, H)
@@ -1022,6 +1037,7 @@ def main():
     use_scene(1)
     l1 = build('')
     l1['PT_PIX_Room_S1_v001.png'] = l1.pop('PT_PIX_Room_v001.png')   # keep the original file name
+    l1['PT_PIX_OvertimeCup_v001.png'] = overtime_cup()
     use_scene(2)
     l2 = build('S2_')
     l2['PT_PIX_S2_Tekin_a_v001.png'] = tekin('a')

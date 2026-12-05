@@ -179,7 +179,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           pings={pings}
           decor={pf?.decor ?? []}
           sales={pf?.perks.includes('sales') ?? false}
-          coffeeCups={pf?.overtime === 2 ? pf.week : 0}
+          coffeeCups={pf && pf.overtime > 0 ? pf.week + pf.overtime - 1 : 0}
           happyHour={(pf?.capBonus ?? 0) > 0}
           tekin={pf?.tekin ?? false}
           companyName={state.profile?.companyName}
