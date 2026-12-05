@@ -159,7 +159,6 @@ export type GameAction =
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
-  | { type: 'PLAN_CLIENT_WEEK'; clientId: string; week: number }
   | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
   | { type: 'SWAP_SEATS'; personId: string; otherId: string }
   | { type: 'AUTO_ASSIGN' }

@@ -9,7 +9,7 @@ import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
 import { errorPenalty } from './capacity'
 import { catalogEntry, clientPayrollMax, feeFor, payrollRange, workloadFor, type CatalogClient } from './catalog'
-import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, SEATS, TEAM_CAP, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio } from './model'
+import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, SEATS, TEAM_CAP, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio, type PortfolioClient } from './model'
 import { FOUNDER_ID } from './board'
 import { isSpecialtyId } from './specialty'
 import { payFor } from './week'
@@ -211,5 +211,11 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
       return bad('Dönem raporu aritmetiği tutarsız.')
     }
   }
-  return { ok: true, portfolio: value as unknown as Portfolio }
+  const portfolio = value as unknown as Portfolio
+  const clients = value.clients as (PortfolioClient & { plannedWeek?: number })[]
+  // Older saves retain the work already done; remaining work uses the automatic schedule.
+  if (clients.some((client) => 'plannedWeek' in client)) {
+    return { ok: true, portfolio: { ...portfolio, clients: clients.map(({ plannedWeek: _week, ...client }) => client) } }
+  }
+  return { ok: true, portfolio }
 }

@@ -42,18 +42,21 @@ describe('office strategy', () => {
     expect(assignmentTeams(fired.portfolio!).get(big)).toEqual([specialist.id])
   })
 
-  it('schedules the same allocations in the live week and forecast, including the SGK capacity cut', () => {
+  it('automatically schedules old and new portfolios by deadline in the live week and forecast', () => {
     expect(FILING_CAPACITY_PERCENT).toBe(95)
-    const base = headquarters()
-    const planned = gameReducer(base, { type: 'PLAN_CLIENT_WEEK', clientId: big, week: 3 }).portfolio!
-    const rows = weekPlan(planned)
-    expect(rows.slice(0, 2).map((row) => row.deliveries[0].points)).toEqual([0, 0])
-    expect(rows[2].budget).toBe(Math.floor(weekBudget(effectiveCapacity(planned), 3) * FILING_CAPACITY_PERCENT / 100))
-    const afterFirst = applyWeek(planned).portfolio
+    const original = headquarters().portfolio!
+    const legacy = { ...original, clients: original.clients.map((c) => c.id === big ? { ...c, plannedWeek: 3 } : c) }
+    const loaded = validatePortfolio(JSON.parse(JSON.stringify(legacy)))
+    expect(loaded).toEqual({ ok: true, portfolio: original })
+    const pf = loaded.ok ? loaded.portfolio : original
+    const rows = weekPlan(pf)
+    expect(rows[0].deliveries.find((row) => row.clientId === 'karakoy-gulluoglan')?.completed).toBe(true)
+    expect(rows[0].deliveries.find((row) => row.clientId === big)?.points).toBeGreaterThan(0)
+    expect(rows[2].budget).toBe(Math.floor(weekBudget(effectiveCapacity(pf), 3) * FILING_CAPACITY_PERCENT / 100))
+    const afterFirst = applyWeek(pf).portfolio
     const afterSecond = applyWeek({ ...afterFirst, week: 2 }).portfolio
     const live = applyWeek({ ...afterSecond, week: 3 })
-    expect(rows[2].deliveries[0].points).toBe(live.done[0].points)
-    expect(gameReducer(base, { type: 'PLAN_CLIENT_WEEK', clientId: big, week: 4 }).feedback?.code).toBe('BAD_WEEK')
+    expect(rows[2].deliveries.find((row) => row.clientId === big)?.points).toBe(live.done.find((row) => row.id === big)?.points ?? 0)
   })
 
   it('enables sector-wide delegation at headquarters and cleans up a departed manager', () => {

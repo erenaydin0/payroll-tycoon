@@ -70,6 +70,7 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
       </div>
 
       <h3 className="section-label">TESLİM TAKVİMİ</h3>
+      <p className="screen-note">Oyun hazırlığı teslim tarihine ve haftalık kapasiteye göre planlar.</p>
       <div className="week-chart" role="list" aria-label="Haftalık teslim yükü">
         {plan.map((row) => {
           const assigned = row.deliveries.filter((delivery) => delivery.points > 0 || delivery.late)

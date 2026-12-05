@@ -51,7 +51,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'NEGOTIATE':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
-    case 'PLAN_CLIENT_WEEK':
     case 'SET_DEPARTMENT':
     case 'SWAP_SEATS':
     case 'ASSIGN_CLIENT':

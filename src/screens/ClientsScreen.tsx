@@ -27,7 +27,6 @@ import HelpButton from '../HelpButton'
 import SectorIcon from '../SectorIcon'
 import EmptyState from '../EmptyState'
 import Sheet from '../Sheet'
-import BoardSheet from './BoardSheet'
 import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
@@ -36,7 +35,6 @@ type View = 'main' | 'offers'
 export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
-  const [planning, setPlanning] = useState(false)
   const [dropId, setDropId] = useState<string | null>(null)
 
   if (!pf && state.phase === 'offer') {
@@ -66,11 +64,11 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
 
   const firstWeek = pf.week === 1
   const offers = firstWeek ? pf.offerIds.length : 0
-  const thisWeekPlan = state.phase === 'week' ? weekPlan(pf)[0] : undefined
+  const plan = weekPlan(pf)
+  const thisWeekPlan = state.phase === 'week' ? plan[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   // Same rule as the home month calendar: a past week is done, otherwise tight when the plan flags risk.
-  const plan = weekPlan(pf)
   const groups = [...new Set(pf.clients.map((c) => catalogEntry(c.id)!.deadline))].sort((a, b) => a - b).map((week) => ({
     week,
     clients: pf.clients.filter((c) => catalogEntry(c.id)!.deadline === week),
@@ -93,8 +91,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
       </header>
-      {pf.clients.length > 0 && <button type="button" className="secondary-button" onClick={() => setPlanning(true)}>İş takvimini aç</button>}
-      {planning && <BoardSheet state={state} dispatch={dispatch} onClose={() => setPlanning(false)} />}
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
       {pf.clients.length > 0 && state.phase === 'week' && (
         <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
@@ -144,7 +140,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 <strong>{entry.name}{storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}</strong>
                 <small>
                   {client.payrolls} bordro · {tl(clientFee(client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
-                  {(client.plannedWeek ?? 1) > 1 && ` · Başlangıç ${client.plannedWeek}. hafta`}
                   {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
                 </small>
               </div>

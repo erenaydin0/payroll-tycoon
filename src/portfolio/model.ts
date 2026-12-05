@@ -118,7 +118,6 @@ export interface PortfolioClient {
   raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
-  plannedWeek?: number // first week the office schedules this client
   since?: number // month the contract was signed (for long-relationship achievements)
 }
 

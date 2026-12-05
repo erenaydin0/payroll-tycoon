@@ -4,24 +4,14 @@ import { rejected, type GameAction, type GameState } from './state'
 import { autoAssign } from '../portfolio/autoAssign'
 import { FOUNDER_ID, boardOpen, canShare, clientSpecialty, manualAssignments } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
-import { catalogEntry } from '../portfolio/catalog'
 import { isSpecialtyId } from '../portfolio/specialty'
 
-export type BoardAction = Extract<GameAction, { type: 'PLAN_CLIENT_WEEK' | 'SET_DEPARTMENT' | 'SWAP_SEATS' | 'ASSIGN_CLIENT' | 'AUTO_ASSIGN' | 'CLEAR_ASSIGN' }>
+export type BoardAction = Extract<GameAction, { type: 'SET_DEPARTMENT' | 'SWAP_SEATS' | 'ASSIGN_CLIENT' | 'AUTO_ASSIGN' | 'CLEAR_ASSIGN' }>
 
 export function boardActions(state: GameState, pf: Portfolio, action: BoardAction): GameState {
   const update = portfolioUpdater(state)
-  if (action.type !== 'CLEAR_ASSIGN' && action.type !== 'PLAN_CLIENT_WEEK' && !boardOpen(pf)) return rejected(state, 'BOARD_LOCKED', 'İş dağıtımı için ekipte en az bir çalışan olmalı.')
+  if (action.type !== 'CLEAR_ASSIGN' && !boardOpen(pf)) return rejected(state, 'BOARD_LOCKED', 'İş dağıtımı için ekipte en az bir çalışan olmalı.')
   switch (action.type) {
-    case 'PLAN_CLIENT_WEEK': {
-      const client = pf.clients.find((c) => c.id === action.clientId)
-      if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde değil.')
-      const deadline = catalogEntry(client.id)!.deadline
-      if (!Number.isInteger(action.week) || action.week < 1 || action.week > deadline) return rejected(state, 'BAD_WEEK', 'İş, teslim haftasından sonraya planlanamaz.')
-      const clients = pf.clients.map((c) => c.id === client.id ? { ...c, plannedWeek: action.week } : c)
-      return update({ ...pf, clients }, 'info', 'WEEK_PLANNED', `${nameOf(client.id)} · başlangıç ${action.week}. hafta.`)
-    }
-
     case 'SET_DEPARTMENT': {
       if (pf.level !== 5 || !isSpecialtyId(action.specialty)) return rejected(state, 'DEPARTMENT_LOCKED', 'Departmanlar Genel Merkez’de açılır.')
       const departments = { ...pf.departments }

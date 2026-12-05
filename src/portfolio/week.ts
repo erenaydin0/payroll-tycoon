@@ -31,7 +31,6 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
   const weekTotal = weekCapacityBudget(portfolio)
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
-    .filter(({ client }) => (client.plannedWeek ?? 1) <= portfolio.week)
     .sort((a, b) => {
       const da = catalogEntry(a.client.id)!.deadline
       const db = catalogEntry(b.client.id)!.deadline

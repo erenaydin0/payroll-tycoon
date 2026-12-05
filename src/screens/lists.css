@@ -80,15 +80,50 @@ button.client-row:active { transform: scale(.99); }
 .row-stars { flex: none; color: #c99a2e; font-size: 12px; letter-spacing: -1px; }
 .row-chevron { color: var(--text-muted); font-size: 20px; font-weight: 700; line-height: 1; }
 .board-row { margin-bottom: 10px; }
-.team-card small { line-height: 1.45; }
-.team-card .team-warn { font-style: normal; font-weight: 800; color: #b23b35; font-size: 12.5px; }
-.team-card { width: 100%; color: var(--navy); text-align: left; font: inherit; }
-button.team-card:active { transform: scale(.99); }
-.team-card .team-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: inherit; color: inherit; }
-.team-card .team-card-head > span { font-size: 14px; font-weight: 800; color: var(--slate); }
-.team-card small span { font-size: inherit; }
-.team-card .status-board span { font-size: 13px; color: var(--slate); }
-.team-card .status-board .status-go { font-size: 12.5px; }
+.team-screen { min-width: 0; }
+.team-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.team-card small, .team-metrics dt { color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+.team-card .team-warn { font-weight: 750; color: var(--bad); }
+.team-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 8px; }
+.team-card-head strong { font-size: 15px; }
+.team-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.team-metrics > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 8px; }
+.team-metrics dd { margin: 3px 0 0; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.team-board-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-warm);
+  color: var(--navy);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.team-board-action > span:first-child { display: grid; gap: 2px; font-size: 14px; }
+.team-list-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; margin: 0 2px 6px; }
+.team-list-heading h3 { margin: 0; color: var(--navy); font-size: 14px; }
+.team-list-heading > span { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; }
+.team-screen .person-row .client-row-main strong { flex-wrap: wrap; overflow: visible; }
+.team-screen .person-row .person-name { min-width: 0; overflow-wrap: anywhere; }
+.team-screen .person-row .client-row-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
 
 /* Shop items (investments, desks) in the clients-page style: icon tile, name, one line, price pill; details in a sheet. */
 .item-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; font-size: 22px; line-height: 1; }

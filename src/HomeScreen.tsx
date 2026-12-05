@@ -246,7 +246,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'reputation' && pf && <Sheet title="İtibar" onClose={() => setSheet(null)}><ReputationCard state={state} /></Sheet>}
       {sheet === 'overtime' && pf && <Sheet title="Bu ayın mesaisi" onClose={() => setSheet(null)}><OvertimePicker state={state} dispatch={dispatch} close={() => setSheet(null)} /></Sheet>}
       {sheet === 'details' && pf && (
-        <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /><button type="button" className="secondary-button" onClick={() => setSheet('board')}>İş takvimini aç</button></Sheet>
+        <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
       )}
       {sheet === 'board' && pf && <BoardSheet state={state} dispatch={dispatch} onClose={() => setSheet(null)} />}
       {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonCard state={state} look={look} personId={activePersonId ?? 'founder'} /><PersonDetails state={state} personId={activePersonId ?? 'founder'} />{state.portfolio?.employees.some((e) => e.id === activePersonId) && <button type="button" className="secondary-button person-team" onClick={() => { setSheet(null); go('team') }}>Ekip ekranında gör</button>}</Sheet>}

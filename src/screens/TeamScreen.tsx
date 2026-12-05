@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
-import { capacityText, signedTl, tl } from '../format'
+import { signedTl, tl } from '../format'
 import { officeLoad } from '../loadView'
 import { PlusIcon } from '../icons'
 import SubHead from './SubHead'
@@ -63,9 +63,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
   }
   if (hiring) return <HireView state={state} pf={pf} dispatch={dispatch} back={() => setHiring(false)} />
   const firstWeek = pf.week === 1
+  const canDistribute = (pf.clients.length > 0 || pf.level === 5) && boardOpen(pf)
   const founderName = state.profile?.founderName ?? 'Kurucu'
   return (
-    <div className="screen">
+    <div className="screen team-screen">
       <header className="screen-head">
         <h2>Ekip</h2>
         {SEATS[pf.level] === 0
@@ -76,14 +77,19 @@ export default function TeamScreen({ state, dispatch }: Props) {
           ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="Masalar dolu: işe almak için önce masa al"><span aria-hidden="true">🔒</span> Önce masa al</button>
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
-      <TeamSummary pf={pf} onBoard={(pf.clients.length > 0 || pf.level === 5) && boardOpen(pf) ? () => setBoard(true) : undefined} />
-      {pf.employees.length > 0 && pf.clients.length > 0 && <p className="screen-note">Kişilerin yanındaki sayı yalnızca ona atanmış müşterilerin işidir. Atanmamış müşteriler ortak havuzda: boşta görünen kişinin kapasitesi o işlere gider, sınırını aşan kişinin fazlasını da havuz karşılar. Toplam iş ve kapasite Müşteriler sekmesindekiyle aynıdır.</p>}
+      <TeamSummary pf={pf} canEdit={state.phase === 'week' && firstWeek && !pf.event} onBoard={canDistribute ? () => setBoard(true) : undefined} />
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
+      {pf.employees.length > 0 && (
+        <div className="team-list-heading">
+          <h3>Çalışanlar</h3>
+          <span>İş / kapasite <HelpButton title="İş ve kapasite"><p>İlk sayı kişiye atanan iş yükünü, ikinci sayı kapasitesini gösterir. Atanmayan işler ve boş kapasite ortak havuzda buluşur.</p></HelpButton></span>
+        </div>
+      )}
       <div className="row-list">
         <PersonRow
           avatar={state.profile ? <Avatar look={lookOf(state.profile)} scale={1} label={founderName} /> : null}
           name={founderName} tag="Sen"
-          line={`Kurucu · ${SPECIALTIES[founderSpecialty(pf)].label}`}
+          line={SPECIALTIES[founderSpecialty(pf)].label}
           pf={pf} personId="founder" onOpen={() => setOpen('founder')}
         />
         {pf.employees.map((employee) => (
@@ -92,7 +98,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             id={`emp-${employee.id}`}
             avatar={<Avatar look={employeeLook(employee.name)} scale={1} label={employee.name} />}
             name={employee.name} stars={employee.level}
-            line={`${ARCHETYPES[employee.archetype].label} · ${SPECIALTIES[employeeSpecialty(employee)].label}`}
+            line={SPECIALTIES[employeeSpecialty(employee)].label}
             morale={employee.morale}
             pf={pf} personId={employee.id} onOpen={() => setOpen(employee.id)}
           />
@@ -105,9 +111,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${GOKSEL_CAPACITY} kapasite`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${INTERN_CAPACITY} kapasite`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
       </div>
-      <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan alınamaz. 2. seviye ofiste 2 çalışan masası olur; masa paylaşırsa 4 çalışan sığar.' : `Çalışan ${pf.employees.length}/${TEAM_CAP[pf.level]} (${pf.desks} masa, masa başına en fazla ${PEOPLE_PER_DESK}) · ekip kapasitesi ${capacityText(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
-      </p>
+      {pf.level === 1 && <p className="screen-note">İşe alım 2. seviye ofiste açılır.</p>}
       {open && (
         <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
           {open === 'founder' && (
@@ -167,8 +171,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <div className="row-list">
           <ShopRow
             icon="🗄️" tint="#e3ebef"
-            name={`Çalışan masaları · ${pf.desks} masa (en fazla ${SEATS[pf.level]})`}
-            effect={`${pf.employees.length} çalışan ${pf.desks} masada; bir masada en fazla ${PEOPLE_PER_DESK} kişi oturur. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}`}
+            name="Çalışan masaları"
+            effect={`${pf.desks}/${SEATS[pf.level]} masa · Masa başına ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? 'Masa paylaşanların kapasitesi %5 düşer, moralleri biraz bozulur.' : ''}`}
             owned={pf.desks >= SEATS[pf.level]}
             note={!firstWeek ? 'Masa ay başında alınır.' : state.cash < deskCost(pf.desks) ? 'Kasa yetmiyor.' : ''}
             cost={deskCost(pf.desks)} label="Masa al"
@@ -184,34 +188,30 @@ export default function TeamScreen({ state, dispatch }: Props) {
   )
 }
 
-/** Who besides the employees is in the monthly salary total, so the figure matches the head count. */
-function salaryExtras(pf: Portfolio): string {
-  const extra = [pf.goksel ? 'Köksal Bey' : '', pf.tekin ? 'Tekir Abi' : '', pf.intern > 0 ? 'stajyer' : ''].filter(Boolean)
-  return extra.length ? ` (${extra.join(', ')} dahil)` : ''
-}
-
-function TeamSummary({ pf, onBoard }: { pf: Portfolio; onBoard?: () => void }) {
+function TeamSummary({ pf, canEdit, onBoard }: { pf: Portfolio; canEdit: boolean; onBoard?: () => void }) {
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
-  const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low')
-  const used = boardLoads(pf).reduce((sum, r) => sum + r.used, 0)
-  const total = capacityOf(pf)
+  const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low').length
+  const support = [pf.tekin && 'Tekir Abi', pf.goksel && 'Köksal Bey', pf.intern > 0 && 'stajyer'].filter(Boolean)
   const board = onBoard ? boardSummary(pf) : null
-  const body = (
-    <>
-      <span className="team-card-head"><strong>Ekip · sen + {pf.employees.length} çalışan</strong><span>kapasite {total}</span></span>
-      <i aria-hidden="true"><b style={{ width: `${total > 0 ? Math.min(100, (used / total) * 100) : 0}%` }} /></i>
-      <small>
-        <span className={`loyalty-dot loyalty-${moraleBand(average)}`}>♥ ort. moral {average}</span>
-        {' · '}maaş {tl(salaryTotal(pf))}/ay{salaryExtras(pf)}
-        {unhappy.length > 0 && <><br /><em className="team-warn">Morali düşük: {unhappy.map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ')}</em></>}
-      </small>
-      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı{used > 0 ? ` (${used} puan)` : ''}{board.total > board.assigned ? ` · ${board.total - board.assigned} havuzda` : ''}</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
-    </>
+  return (
+    <section className="team-card" aria-label="Ekip özeti">
+      <div className="team-card-head"><strong>Sen + {pf.employees.length} çalışan</strong>{pf.employees.length < TEAM_CAP[pf.level] && <small>En fazla {TEAM_CAP[pf.level]} çalışan</small>}</div>
+      <dl className="team-metrics">
+        <div><dt>Aylık kapasite</dt><dd>{capacityOf(pf)} puan</dd></div>
+        <div><dt>Ort. moral</dt><dd className={`loyalty-dot loyalty-${moraleBand(average)}`}>{average}/100</dd></div>
+        <div><dt>Aylık maaş</dt><dd>{tl(salaryTotal(pf))}</dd></div>
+      </dl>
+      {support.length > 0 && <small>{support.join(', ')} maaş toplamına dahil.</small>}
+      {unhappy > 0 && <small className="team-warn">{unhappy} çalışanın morali düşük.</small>}
+      {board && (
+        <button type="button" className="team-board-action" onClick={onBoard}>
+          <span><strong>İş dağıtımı</strong><small>{board.total ? `${board.assigned} atandı · ${board.total - board.assigned} ortak havuzda` : 'Henüz müşteri yok'}</small></span>
+          <span className="status-go">{canEdit ? 'Dağıt' : 'Gör'} ›</span>
+        </button>
+      )}
+    </section>
   )
-  return onBoard
-    ? <button type="button" className="capacity-card team-card is-link" onClick={onBoard} aria-label="Ekip özeti. İş dağıtımını aç">{body}</button>
-    : <div className="capacity-card team-card" role="group" aria-label="Ekip özeti">{body}</div>
 }
 
 /** One compact line per person, like the clients list: portrait, name, role, and their share of work on the board. */
@@ -227,7 +227,7 @@ function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, s
     <button type="button" id={id} className="client-row person-row" onClick={onOpen}>
       <span className="row-avatar">{avatar}</span>
       <span className="client-row-main">
-        <strong>{name}{tag && <span className="tag">{tag}</span>}{stars !== undefined && <span className="row-stars" aria-label={`Unvan ${titleOf(stars)}`}>{'★'.repeat(stars)}</span>}</strong>
+        <strong><span className="person-name">{name}</span>{tag && <span className="tag">{tag}</span>}{stars !== undefined && <span className="row-stars" aria-label={`Unvan ${titleOf(stars)}`}>{'★'.repeat(stars)}</span>}</strong>
         <small>{line}{morale !== undefined && <> · <span className={`loyalty-dot loyalty-${moraleBand(morale)}`} aria-label={`Moral ${morale}`}>♥ {morale}</span></>}</small>
       </span>
       <span className="client-row-side">

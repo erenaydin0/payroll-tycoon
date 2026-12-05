@@ -121,7 +121,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const add = page.locator('.head-action', { hasText: 'Yeni müşteri' })
     if (await add.count() && await add.isEnabled()) { await add.click(); await shot('04-offers'); await page.locator('.back-button').click() }
     await tab('Ekip'); await shot('05-team')
-    const board = page.locator('.team-card.is-link')
+    const board = page.locator('.team-board-action')
     if (await board.count()) {
       await board.click(); await page.waitForTimeout(200); await shot('05-board')
       const auto = page.locator('.board-actions button', { hasText: 'Otomatik dağıt' })
