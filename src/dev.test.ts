@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PERKS } from './shop'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { capacityOf, createPortfolio, salaryTotal, teamErrorRate, upgradeStatus, UPGRADES } from './portfolio'
 import {
@@ -81,7 +82,7 @@ describe('level 5: software office', () => {
     expect(teamErrorRate(base) - teamErrorRate(done)).toBeGreaterThanOrEqual(Math.min(PROGRAM_ERROR, teamErrorRate(base) - 1))
     expect(salaryTotal(done)).toBe(PROGRAM_MAINTENANCE)
     const owned = { ...base, perks: ['software' as const] }
-    expect(capacityOf({ ...owned, dev: done.dev }) - capacityOf(owned)).toBe(PROGRAM_CAPACITY - 3)
+    expect(capacityOf({ ...owned, dev: done.dev }) - capacityOf(owned)).toBe(PROGRAM_CAPACITY - PERKS.software.capacity)
   })
 
   it('programmers move up a level after long service and more points shorten the project', () => {

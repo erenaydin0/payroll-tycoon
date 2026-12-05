@@ -17,8 +17,11 @@ export interface Perk {
   blurb: string
 }
 
+/** Error-rate points the bought program removes for the whole team (the own program, when finished, replaces it). */
+export const SOFTWARE_ERROR = 1
+
 export const PERKS: Record<PerkId, Perk> = {
-  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: null, capacity: 3, blurb: 'Tablo yerine hazır bir program. Küçük bir destek: kapasite +3.' },
+  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: null, capacity: 8, blurb: 'Tablo yerine hazır bir program: kapasite +8 ve tüm ekipte hata payı −1.' },
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 

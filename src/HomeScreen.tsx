@@ -177,6 +177,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           moods={moods}
           pings={pings}
           decor={pf?.decor ?? []}
+          sales={pf?.perks.includes('sales') ?? false}
           tekin={pf?.tekin ?? false}
           companyName={state.profile?.companyName}
           founderName={state.profile?.founderName}

@@ -1036,6 +1036,22 @@
         "height": 160
       },
       "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Decor_sales_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Decor_sales_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
     }
   ]
 }

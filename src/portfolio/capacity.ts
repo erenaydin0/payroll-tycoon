@@ -4,7 +4,7 @@ import { PROGRAM_CAPACITY, PROGRAM_ERROR, devSalaryTotal, moduleTotals, programD
 import { clientWorkload } from './catalog'
 import { ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
-import { PERKS, TRAINING_CAPACITY, TRAINING_ERROR_STEP, gearCapacity, perkCapacity } from '../shop'
+import { PERKS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, gearCapacity, perkCapacity } from '../shop'
 
 // ---------------------------------------------------------- load and capacity
 /** With `people` employees on `desks` desks, the first 2 × (people − desks) of them sit two to a desk. */
@@ -104,7 +104,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
     weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued, mentored.has(employee.id))
   }
   const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : 0) - moduleTotals(portfolio.dev).error)
+  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.perks.includes('software') ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */

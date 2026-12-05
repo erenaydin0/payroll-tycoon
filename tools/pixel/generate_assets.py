@@ -478,8 +478,8 @@ def cabinet():
 GOLD = {'g': hexc('#e8b83a'), 'G': hexc('#f6d46a'), 'd': hexc('#b98a1c')}
 DECOR_SPOTS = {
     2: {'plant': (0.4, 3.3), 'frame': ('left', 3.0, 3.7), 'trophy': (5.2, 4.1)},
-    3: {'plant': (0.5, 6.2), 'frame': ('right', 0.2, 0.8), 'trophy': (3.6, 6.2)},
-    4: {'plant': (0.5, 6.4), 'frame': ('right', 0.2, 0.8), 'trophy': (6.2, 6.5)},
+    3: {'plant': (0.5, 6.2), 'frame': ('right', 0.2, 0.8), 'trophy': (3.6, 6.2), 'sales': (8.0, 4.4)},
+    4: {'plant': (0.5, 6.4), 'frame': ('right', 0.2, 0.8), 'trophy': (6.2, 6.5), 'sales': (10.0, 3.8)},
 }
 
 
@@ -506,6 +506,16 @@ def decor(item):
             quad(cv, [(a + .1, 0, z0 + 6), (b - .1, 0, z0 + 6), (b - .1, 0, z0 + 7), (a + .1, 0, z0 + 7)], C['ink'])
             quad(cv, [(a + .1, 0, z0 + 9), (b - .1, 0, z0 + 9), (b - .1, 0, z0 + 10), (a + .1, 0, z0 + 10)], C['slate'])
             cv.set(*P((a + b) / 2, 0, z0 + 3), C['coral'])
+    elif item == 'sales':
+        # the sales corner (a shop perk): a roll-up banner behind a small counter with brochures
+        u, v = spot
+        quad(cv, [(u + .15, v - .05, 0), (u + .75, v - .05, 0), (u + .75, v - .05, 30), (u + .15, v - .05, 30)], C['coral'], C['ink'])
+        quad(cv, [(u + .22, v - .05, 22), (u + .68, v - .05, 22), (u + .68, v - .05, 26), (u + .22, v - .05, 26)], C['cream'])
+        quad(cv, [(u + .22, v - .05, 15), (u + .68, v - .05, 15), (u + .68, v - .05, 17), (u + .22, v - .05, 17)], C['cream'])
+        quad(cv, [(u + .3, v - .05, 6), (u + .6, v - .05, 6), (u + .6, v - .05, 11), (u + .3, v - .05, 11)], C['navy'])
+        box(cv, u, u + 0.9, v, v + 0.45, 0, 11, C['teal_l'], C['teal'], C['teal_d'], C['ink'])
+        box(cv, u + .15, u + .4, v + .1, v + .3, 11, 13, C['white'], C['cream_d'], C['cream_dd'], C['ink'])
+        box(cv, u + .5, u + .75, v + .1, v + .3, 11, 12, C['sage'], C['sage_d'], C['sage_d'], C['ink'])
     else:
         u, v = spot
         box(cv, u, u + 0.4, v, v + 0.4, 0, 7, C['slate_l'], C['slate'], C['slate_d'], C['ink'])
@@ -945,6 +955,8 @@ def main():
         if LEVEL >= 2:
             for item in ('plant', 'frame', 'trophy'):
                 layers[f'PT_PIX_{prefix}Decor_{item}_v001.png'] = decor(item)
+        if LEVEL >= 3:
+            layers[f'PT_PIX_{prefix}Decor_sales_v001.png'] = decor('sales')
         return layers
 
     use_scene(1)

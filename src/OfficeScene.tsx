@@ -30,6 +30,7 @@ type OfficeSceneProps = {
   desks?: number // employee desks bought
   gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
   decor?: string[] // bought decorations (levels 2 and 3)
+  sales?: boolean // the sales corner perk: a stand with a banner (modern office and up)
   tekin?: boolean // Tekir Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
   pings?: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] // week-result bubbles, x/y in % of the scene
@@ -136,6 +137,7 @@ export default function OfficeScene({
   desks = 0,
   gear,
   decor = [],
+  sales = false,
   tekin = false,
   moods = {},
   pings = [],
@@ -191,6 +193,7 @@ export default function OfficeScene({
           {devView ? img('S5_Room') : branchView ? img('S6_Room') : level === 4 ? img('S4_Room') : level === 3 ? img('S3_Room') : level === 2 ? img('S2_Room') : img('Room_S1')}
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
+          {!teamView && sales && level >= 3 && img(`${p}Decor_sales`)}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}

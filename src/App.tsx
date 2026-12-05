@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useDialogFocus } from './useDialogFocus'
+import { usePreloadNextOffice } from './preloadOffice'
 import { forecast } from './forecast'
 import EventModal from './EventModal'
 import { sfx } from './sound'
@@ -308,6 +309,7 @@ export default function App() {
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
+  usePreloadNextOffice(pf?.level)
   // The month's expected net (same estimate as the finance screen); booked when the month closes.
   const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
