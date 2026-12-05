@@ -17,6 +17,7 @@ import {
   mulberry32,
   newClient,
   type Portfolio,
+  coolingOff,
 } from './portfolio'
 import { minReputationFor } from './shop'
 import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
@@ -97,7 +98,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (story) return story
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
-  const activeIds = pf.clients.map((c) => c.id)
+  const activeIds = [...pf.clients.map((c) => c.id), ...coolingOff(pf.history, month)]
   const referrals = CLIENT_CATALOG.filter((e) => !activeIds.includes(e.id) && e.deadline > week && (e.minLevel ?? 1) <= pf.level && minReputationFor(e.payrolls) <= pf.reputation)
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]
 

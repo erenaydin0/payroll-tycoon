@@ -440,7 +440,7 @@ export default function App() {
             <div className="sheet-body">
               <section className="sheet-section">
                 {movedIn === 2
-                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar hazır, çaylar benden. Müşteriler sekmesinden ekibe bir uzman alabilirsiniz.”</p>
+                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Çaylar benden. Masalar henüz yok; Ekip sekmesinden önce bir masa alın, sonra aynı yerden ilk elemanınızı işe alabilirsiniz.”</p>
                   : movedIn === 3
                   ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
                   : <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}

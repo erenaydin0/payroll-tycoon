@@ -3,7 +3,8 @@ import { useDialogFocus } from './useDialogFocus'
 import { sfx } from './sound'
 import type { GameAction, GameState } from './game'
 import { describeEvent } from './eventRules'
-import { capacityOf, catalogEntry, errorRisk, loadBand, newClient, utilizationPercent, weekPlan, workloadFor, workloadOf } from './portfolio'
+import { capacityOf, catalogEntry, errorRisk, loadBand, utilizationPercent, workloadFor, workloadOf } from './portfolio'
+import { squeezeText } from './squeeze'
 
 const bandWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
 
@@ -15,9 +16,8 @@ function impactLine(pf: NonNullable<GameState['portfolio']>, ev: NonNullable<Non
   const entry = ev.id === 'referral' && ev.clientId ? catalogEntry(ev.clientId) : undefined
   if (!entry) return now
   const after = utilizationPercent(workloadOf(pf.clients) + workloadFor(entry, entry.payrolls), capacity)
-  const before = weekPlan(pf).filter((row) => row.risk).map((row) => row.week)
-  const tight = weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((row) => row.risk).map((row) => row.week).filter((week) => !before.includes(week))
-  return `Kabul edersen: doluluk %${percent} → %${after}${tight.length > 0 ? ` · ${tight[0]}. hafta sıkışır` : ' · yeni gecikme görünmüyor'}`
+  const squeeze = squeezeText(pf, entry)
+  return `Kabul edersen: doluluk %${percent} → %${after}${squeeze ? ` · ${squeeze}` : ' · yeni gecikme görünmüyor'}`
 }
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }

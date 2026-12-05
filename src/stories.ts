@@ -13,6 +13,7 @@ import {
   workloadFor,
   type Portfolio,
   type PortfolioClient,
+  coolingOff,
 } from './portfolio'
 import { MAX_OFFERS, clampReputation, minReputationFor } from './shop'
 import { STORY_CHAPTERS, STORY_IDS, WEEK_MOD_MAX, WEEK_MOD_MIN, type PendingEvent, type StoryId } from './events'
@@ -431,7 +432,7 @@ function eligibleOffer(pf: Portfolio, pool: readonly string[]): string | undefin
   if (pf.offerIds.length >= MAX_OFFERS) return undefined
   return pool.find((id) => {
     const entry = catalogEntry(id)
-    return !!entry && !pf.clients.some((client) => client.id === id) && !pf.offerIds.includes(id) && (entry.minLevel ?? 1) <= pf.level && minReputationFor(entry.payrolls) <= pf.reputation
+    return !!entry && !pf.clients.some((client) => client.id === id) && !pf.offerIds.includes(id) && !coolingOff(pf.history, (pf.history[pf.history.length - 1]?.month ?? 0) + 1).includes(id) && (entry.minLevel ?? 1) <= pf.level && minReputationFor(entry.payrolls) <= pf.reputation
   })
 }
 

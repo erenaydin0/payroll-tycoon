@@ -1,4 +1,5 @@
 import { formatMoney } from './game'
+import { capacityOf, effectiveCapacity, type Portfolio } from './portfolio'
 
 /** Whole lira for the screen: 83.899,33 TL -> 83.899 TL. The game still counts in kuruş. */
 export const tl = (minor: number): string => formatMoney(Math.round(minor / 100) * 100).replace(/,00 TL$/, ' TL')
@@ -19,3 +20,10 @@ export const percentOf = (n: number): string => `%${n}'${possessive(n)}`
 
 /** Signed amount for statements: "+ 1.500 TL" / "− 450 TL". */
 export const signedTl = (minor: number): string => `${minor < 0 ? '−' : '+'} ${tl(Math.abs(minor))}`
+
+/** Team capacity as a stat, plus this month's figure when events, the calendar or load change it ("48 · bu ay 44"). */
+export function capacityText(pf: Portfolio): string {
+  const nominal = capacityOf(pf)
+  const month = effectiveCapacity(pf) + pf.weekMod
+  return month === nominal ? `${nominal} puan` : `${nominal} puan · bu ay ${month}`
+}

@@ -8,7 +8,7 @@ import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type Por
 import { NO_LATE, fairBonus, nextRival, rivalLoss } from '../lateGame'
 import { capacityOf, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientFee, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, UPGRADES, candidatesFor, indexed, type Employee, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, coolingOff, UPGRADES, candidatesFor, indexed, type Employee, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
 import { payFor } from './week'
 import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
@@ -208,7 +208,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
       week: 1,
         clients,
-      offerIds: offersFor(portfolio.seed, month, clients.map((client) => client.id), portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
+      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio.history, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
       collected: 0,
       oneOff: 0,
       capBonus: 0,

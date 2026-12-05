@@ -15,6 +15,8 @@ export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
 export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4, 4: 6, 5: 6 } // employees each office can seat
 export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis', 4: 'Yönetim katı', 5: 'Genel merkez' }
+/** The same names in the dative, for "... taşındınız". */
+export const OFFICE_NAMES_TO: Record<OfficeLevel, string> = { 1: 'Garaj ofise', 2: 'Küçük bordro ofisine', 3: 'Modern ofise', 4: 'Yönetim katına', 5: 'Genel merkeze' }
 export const HOT_DESK_PERCENT = 95
 export const FATIGUE_LOAD_PERCENT = 85
 export const FATIGUE_LOSS_PERCENT = 15
@@ -123,6 +125,14 @@ export interface ReportLine {
   paid: number
   late: boolean
   penalty: number // error compensation for this client (0 = no error)
+}
+
+/** Months a client who walked away stays off the offer list (and out of referrals and story offers). */
+export const DEPARTED_COOLDOWN = 4
+
+/** Clients who left at a month end within the last DEPARTED_COOLDOWN months, as of `month`. */
+export function coolingOff(history: readonly Pick<PortfolioReport, 'month' | 'departed'>[], month: number): string[] {
+  return history.filter((report) => month - report.month <= DEPARTED_COOLDOWN).flatMap((report) => report.departed)
 }
 
 export interface PortfolioReport {

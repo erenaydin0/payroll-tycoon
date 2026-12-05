@@ -3,7 +3,7 @@ import { monthName } from '../calendar'
 import { charge, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
-import { OFFICE_NAMES, SEATS, type Portfolio } from '../portfolio/model'
+import { OFFICE_NAMES_TO, SEATS, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
 import { DECOR, DECOR_REPUTATION_GAIN, DESK_LABEL, GEAR_COST, GEAR_ITEMS, GEAR_LABEL, GEAR_LEVEL, PERKS, clampReputation, deskCost, desksOf } from '../shop'
 
@@ -25,7 +25,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES[level]}'e taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
+        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan koltuğu var.' : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
       )
     }
 

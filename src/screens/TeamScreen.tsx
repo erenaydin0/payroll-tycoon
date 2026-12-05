@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
-import { signedTl, tl } from '../format'
+import { capacityText, signedTl, tl } from '../format'
 import { PlusIcon } from '../icons'
 import SubHead from './SubHead'
 import ConfirmChip from '../ConfirmChip'
@@ -99,7 +99,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${INTERN_CAPACITY} kapasite`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityOf(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
+        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityText(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
       {open && (
         <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>

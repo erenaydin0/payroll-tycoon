@@ -274,10 +274,13 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
           {[1, 2, 3, 4].map((w) => {
             const due = pf.clients.filter((c) => catalogEntry(c.id)?.deadline === w)
             const done = report || w < pf.week
-            const tight = !done && !!plan.find((row) => row.week === w)?.risk
+            const row = plan.find((r) => r.week === w)
+            const tight = !done && !!row?.risk
+            // Close to the week's capacity but still on time: warn early, before it turns into a delay.
+            const busy = !done && !tight && !!row && row.due > 0 && row.due >= row.budget * 0.85
             const now = !done && w === pf.week && (playing || pf.week > 1)
             return (
-              <li key={w} className={`${done ? 'is-done' : ''}${tight ? ' is-tight' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${done ? ', bitti' : tight ? ', sıkışık' : ''}`}>
+              <li key={w} className={`${done ? 'is-done' : ''}${tight ? ' is-tight' : ''}${busy ? ' is-busy' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${done ? ', bitti' : tight ? ', gecikme var' : busy ? ', dolu' : ''}`}>
                 <i className="seg" aria-hidden="true" />
                 <span className="wk">{w}. hf</span>
                 <span className="icons" aria-hidden="true">

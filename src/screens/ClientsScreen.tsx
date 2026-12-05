@@ -22,6 +22,7 @@ import {
   workloadOf,
   type Portfolio,
 } from '../portfolio'
+import { squeezeText } from '../squeeze'
 import { STORIES } from '../stories'
 import { STORY_CHAPTERS, STORY_IDS } from '../events'
 import HelpButton from '../HelpButton'
@@ -177,15 +178,10 @@ function storyOpen(pf: Portfolio, clientId: string): boolean {
   return STORY_IDS.some((id) => STORIES[id].clientId === clientId && pf.stories[id] !== undefined && pf.stories[id].chapter < STORY_CHAPTERS[id])
 }
 
-function riskWeeks(pf: Portfolio): number[] {
-  return weekPlan(pf).filter((row) => row.risk).map((row) => row.week)
-}
-
 function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
   const capacity = capacityOf(pf)
   const workload = workloadOf(pf.clients)
   const percent = utilizationPercent(workload, capacity)
-  const before = riskWeeks(pf)
   return (
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
@@ -195,7 +191,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
           const after = utilizationPercent(workload + workloadFor(entry, entry.payrolls), capacity)
-          const newRisk = riskWeeks({ ...pf, clients: [...pf.clients, newClient(entry)] }).filter((week) => !before.includes(week))
+          const squeeze = squeezeText(pf, entry)
           const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] })[0] : undefined
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
@@ -204,7 +200,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
               <ul className="kv-info"><li>{tl(feeFor(entry, entry.payrolls))}/ay</li><li>{entry.payrolls} bordro</li><li>ödeme {entry.deadline}. hafta</li></ul>
               {preview && <small className="offer-forecast">Bu teklifi alırsan bu hafta: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
               <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{newRisk.length > 0 ? ` · ${newRisk[0]}. hafta sıkışır` : ''}</small>
+                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{squeeze ? ` · ${squeeze}` : ''}</small>
                 <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
               </div>
             </div>

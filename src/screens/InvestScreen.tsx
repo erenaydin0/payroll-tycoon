@@ -3,7 +3,7 @@ import { useState } from 'react'
 import LateSection, { Impact, ItemTile, ShopLine, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
-import { tl } from '../format'
+import { capacityText, tl } from '../format'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 import './invest.css'
@@ -12,7 +12,6 @@ import EmptyState from '../EmptyState'
 import {
   ARCHETYPES,
   FOUNDER_CAPACITY,
-  capacityOf,
   employeeErrorRate,
   founderErrorRate,
   type Employee,
@@ -137,7 +136,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <LateSection state={state} dispatch={dispatch} />
       </>}
       </div>
-      <p className="screen-note">Ekip kapasitesi şu an {capacityOf(pf)}.</p>
+      <p className="screen-note">Ekip kapasitesi {capacityText(pf)}.</p>
     </div>
   )
 }

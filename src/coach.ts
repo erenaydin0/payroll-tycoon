@@ -18,12 +18,15 @@ export function coachTips(state: GameState): Tip[] {
     )
   }
   if (state.month === 3 && pf.week === 1 && state.phase === 'week') {
-    tips.push({ id: 'coach-overtime', title: 'Mesai', text: 'Ayın başında ekibin mesai tempoyu seçebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Alttaki Mesai düğmesinden aç.' })
+    tips.push(
+      { id: 'coach-overtime', title: 'Mesai', text: 'Ayın başında ekibin mesai tempoyu seçebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Alttaki Mesai düğmesinden aç.' },
+      { id: 'coach-soon', title: 'Yakında açılacaklar', text: '5 müşteriye ve 25.000 TL kasaya ulaşınca 2. seviye ofise taşınabilirsin. Orada masa alıp eleman işe alırsın, işleri ekibe dağıtırsın ve Tekir Abi çay molası verir. Aylar geçtikçe müşterilerin hikâyeleri, sürpriz olaylar ve yıl başında zam pazarlığı da gelir.', go: { label: 'Yatırım’a bak', tab: 'invest' } },
+    )
   }
   // The general tips wait until the first months' own introduction (and its events) is over.
   if (state.month < 5) return tips
   tips.push(
-    { id: 'goals', title: 'Aylık hedefler', text: 'Sağ alttaki hedef düğmesi bu ayın üç hedefini gösterir. Tutan her hedef için ay sonunda bonus alırsın.' },
+    { id: 'goals', title: 'Aylık hedefler', text: 'Sağ üstteki hedef düğmesi (🎯) bu ayın üç hedefini gösterir. Tutan her hedef için ay sonunda bonus alırsın.' },
     { id: 'load', title: 'Ekip durumu', text: 'Ekranın altındaki Ekip düğmesi iş yükünün ekibe sığıp sığmadığını söyler: Rahat, Dolu ya da Taşıyor. Dolu ve Taşıyor’da verim ve hata payı kötüleşir. Ayrıntı için dokun.' },
     { id: 'invest', title: 'Yatırım', text: 'Kasan birikince ekipman, eğitim ve Happy Hour ile kapasiteni büyüt. İtibarın arttıkça büyük müşteriler teklif gönderir.', go: { label: 'Yatırım’a git', tab: 'invest' } },
   )

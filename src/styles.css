@@ -563,10 +563,12 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .month-strip-weeks li { display: grid; gap: 3px; min-width: 0; }
 .month-strip-weeks .seg { display: block; height: 6px; border-radius: 999px; background: #dfe5e9; }
 .month-strip-weeks li.is-done .seg { background: #7fae86; }
-.month-strip-weeks li.is-tight .seg { background: #e0a25f; }
+.month-strip-weeks li.is-busy .seg { background: #e3b64a; }
+.month-strip-weeks li.is-tight .seg { background: #c2503f; }
 .month-strip-weeks li.is-now .seg { background: var(--slate); animation: week-pulse .9s ease-in-out infinite alternate; }
 .month-strip-weeks .wk { color: var(--text-muted); font-size: 11px; font-weight: 800; }
-.month-strip-weeks li.is-tight .wk { color: #b8622e; }
+.month-strip-weeks li.is-tight .wk { color: #a3392f; }
+.month-strip-weeks li.is-busy .wk { color: #94701c; }
 .month-strip-weeks .icons { display: flex; align-items: center; gap: 2px; min-height: 22px; }
 .month-strip-weeks .ico { display: grid; border-radius: 6px; }
 .month-strip-weeks .ico.is-settled { opacity: .35; }
@@ -648,9 +650,9 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .topbar.is-negative .cash-pill strong { color: #9d2f2f; }
 .coin-icon { flex: none; }
 .cash-pill:has(strong.is-up) .coin-icon { animation: coin-bounce .5s ease-out 2; }
-.cash-float { position: absolute; right: 0; top: -2px; z-index: 30; padding: 1px 6px; border-radius: 999px; background: #2f6b46; color: #fff; font-size: 11.5px; font-style: normal; font-weight: 850; white-space: nowrap; pointer-events: none; animation: cash-float 1.4s ease-out both; }
+.cash-float { position: absolute; right: 4px; top: calc(100% + 4px); z-index: 30; padding: 1px 6px; border-radius: 999px; background: #2f6b46; color: #fff; font-size: 11.5px; font-style: normal; font-weight: 850; white-space: nowrap; pointer-events: none; animation: cash-float 1.4s ease-out both; }
 .cash-float.is-neg { background: #b23b35; }
-@keyframes cash-float { 0% { opacity: 0; transform: translateY(14px); } 15% { opacity: 1; transform: translateY(24px); } 80% { opacity: 1; transform: translateY(30px); } 100% { opacity: 0; transform: translateY(34px); } }
+@keyframes cash-float { 0% { opacity: 0; transform: translateY(-6px); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(4px); } 100% { opacity: 0; transform: translateY(8px); } }
 @keyframes coin-bounce { 40% { transform: translateY(-4px) rotate(-12deg); } 100% { transform: none; } }
 .top-profile { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--navy); }
 .top-profile[aria-pressed='true'] { background: #e3ebef; }
