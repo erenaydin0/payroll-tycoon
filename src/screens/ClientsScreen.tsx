@@ -150,7 +150,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                   : <span className={`row-status${short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${share}/${workload} puan iş gücü ayrıldı, ${done} puan yapıldı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share} title={`Ödeme gününe kadar ayrılan iş gücü ${share}/${workload} · yapılan ${done}`}>
                       <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
                     </span>}
-                {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /></button>}
+                {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /><span>Ayrıl</span></button>}
               </div>
             </div>
           )

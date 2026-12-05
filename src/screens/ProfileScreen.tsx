@@ -67,7 +67,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
         <p className="save-status" role="status">{saveMessage}</p>
         <button type="button" className="row-button row-icon" onClick={onDownload}><DownloadIcon /><span>Kayıt indir<small>Oyunu bir dosya olarak sakla</small></span></button>
         <button type="button" className="row-button row-icon" onClick={onUpload}><UploadIcon /><span>Kayıt yükle<small>İndirdiğin bir kayıtla devam et</small></span></button>
-        <button type="button" className="row-button row-icon" onClick={() => setSheet('restore')} disabled={restoreOptions.length === 0}><HistoryIcon /><span>Önceki bir aya dön<small>{restoreOptions.length ? `${restoreOptions.length} ayın başı kayıtlı` : 'Henüz kayıtlı ay yok'}</small></span></button>
+        <button type="button" className="row-button row-icon" onClick={() => setSheet('restore')} disabled={restoreOptions.length === 0}><HistoryIcon /><span>Önceki bir aya dön<small>{restoreOptions.length ? `${restoreOptions.length} ay başı kaydı var` : 'Henüz kayıtlı ay yok'}</small></span></button>
         {importMessage && <p role="status" className="save-status">{importMessage}</p>}
       </div>
 

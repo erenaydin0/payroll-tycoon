@@ -9,7 +9,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { capacityOutlook, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, SEATS, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
@@ -57,13 +57,15 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   // The month report opens by itself once, when a month closes. Right after the last week it first plays a short
   // close animation (weeks fill up, coins rise from the office); after a reload it opens at once.
   const [closing, setClosing] = useState(false)
+  const [animateReport, setAnimateReport] = useState(false)
   const lastPhase = useRef(state.phase)
   useEffect(() => {
     const from = lastPhase.current
     lastPhase.current = state.phase
     if (state.phase !== 'monthReport') { setClosing(false); setSheet((current) => (current === 'report' ? null : current)); return }
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (from !== 'week' || still) { setSheet('report'); return }
+    if (from !== 'week' || still) { setAnimateReport(false); setSheet('report'); return }
+    setAnimateReport(true)
     setClosing(true)
     const ticks = [0, 1, 2, 3].map((i) => window.setTimeout(() => sfx('coin'), 200 + i * 300))
     const open = window.setTimeout(() => { setClosing(false); setSheet('report') }, CLOSING_MS)
@@ -186,8 +188,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         {pf && (
           <div className="scene-chips">
             <div>
-              <button type="button" className="scene-chip" onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}><MedalIcon /> {pf.reputation}</button>
-              {news > 0 && state.phase === 'week' && <button type="button" className="scene-chip is-new" onClick={onOffers} aria-label={`${news} yeni müşteri teklifi`}><ClientsPlusIcon /> {news}</button>}
+              <button type="button" className="scene-chip" onClick={() => setSheet('reputation')} aria-label={`İtibar ${pf.reputation}`}><MedalIcon /> <small className="chip-label">İtibar</small> {pf.reputation}</button>
+              {news > 0 && state.phase === 'week' && <button type="button" className="scene-chip is-new" onClick={onOffers} aria-label={`${news} yeni müşteri teklifi`}><ClientsPlusIcon /> <small className="chip-label">Teklif</small> {news}</button>}
             </div>
             <div>
               {notes.length > 0 && <button type="button" className={`scene-chip note-chip note-${worst}`} onClick={() => setSheet('notes')} aria-label={`${notes.length} bildirim`}><i aria-hidden="true">{notes.find((n) => n.kind === worst)!.icon}</i> {notes.length}</button>}
@@ -201,7 +203,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       <div className="home-bottom">
         {pf && summary ? (
           <>
-            {state.phase === 'week' && <StatusCard state={state} band={summary.band} percent={summary.percent} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} onCalendar={note ? () => setSheet('calendar') : undefined} />}
+            {state.phase === 'week' && <StatusCard state={state} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} onCalendar={note ? () => setSheet('calendar') : undefined} />}
           </>
         ) : (
           <div className="home-card"><TutorialPanel /></div>
@@ -241,11 +243,11 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       )}
       {sheet === 'report' && pf && state.phase === 'monthReport' && (
         <Sheet full title={`${monthName(state.month)} kapandı`}>
-          <MonthClose state={state} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} />
+          <MonthClose state={state} animate={animateReport} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} />
         </Sheet>
       )}
 
-      <CoachModal tips={state.month <= 4 ? [] : coachTips(state)} blocked={modalOpen || !pf || playing} onGo={go} />
+      <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf || playing} onGo={go} />
     </main>
   )
 }
@@ -293,10 +295,13 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
 }
 
 /** The month in one card, like the clients page: capacity spoken for, then the team mood and the overtime plan. */
-function StatusCard({ state, band, percent, onBoard, onOvertime, onCalendar }: { state: GameState; band: 'ok' | 'tight' | 'over'; percent: number; onBoard?: () => void; onOvertime: () => void; onCalendar?: () => void }) {
+function StatusCard({ state, onBoard, onOvertime, onCalendar }: { state: GameState; onBoard?: () => void; onOvertime: () => void; onCalendar?: () => void }) {
   const pf = state.portfolio!
   const { capacityLeft, workLeft } = capacityOutlook(pf)
   const over = workLeft > capacityLeft
+  // Same figures as the line above, so a capacity cut (event, calendar) moves the percentage too.
+  const percent = utilizationPercent(workLeft, capacityLeft)
+  const band = loadBand(percent)
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
   const body = (

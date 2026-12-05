@@ -24,10 +24,11 @@ function readSeen(): string[] {
 /** One short first-run hint at a time, as a modal; each is shown once per browser. */
 export default function CoachModal({ tips, blocked = false, onGo }: { tips: readonly Tip[]; blocked?: boolean; onGo: (tab: TabId) => void }) {
   const [seen, setSeen] = useState<string[]>(readSeen)
-  const tip = tips.find((item) => !seen.includes(item.id))
+  const left = tips.filter((item) => !seen.includes(item.id))
+  const tip = left[0]
   if (!tip || blocked) return null
-  const dismiss = (then?: () => void) => {
-    const next = [...seen, tip.id]
+  const dismiss = (then?: () => void, all = false) => {
+    const next = [...seen, ...(all ? left.map((item) => item.id) : [tip.id])]
     setSeen(next)
     try { window.localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
     then?.()
@@ -35,13 +36,14 @@ export default function CoachModal({ tips, blocked = false, onGo }: { tips: read
   return (
     <div className="coach-backdrop" role="dialog" aria-modal="true" aria-label={tip.title}>
       <div className="coach-card">
-        <span className="coach-eyebrow">İPUCU</span>
+        <span className="coach-eyebrow">İPUCU{left.length > 1 ? ` · ${left.length - 1} tane daha` : ''}</span>
         <h2>{tip.title}</h2>
         <p>{tip.text}</p>
         <div className="coach-actions">
           {tip.go && <button type="button" className="secondary-button" onClick={() => dismiss(() => onGo(tip.go!.tab))}>{tip.go.label}</button>}
           <button type="button" className="primary-button" onClick={() => dismiss()}>Anladım</button>
         </div>
+        {left.length > 1 && <button type="button" className="link-button coach-skip" onClick={() => dismiss(undefined, true)}>İpuçlarını atla</button>}
       </div>
     </div>
   )

@@ -96,7 +96,7 @@ export function useTinted(src: string, tint: Tint): string | null {
   const [, setTick] = useState(0)
   const last = useRef<string | null>(null)
   useEffect(() => {
-    if (cache.has(key)) return
+    if (!src || cache.has(key)) return
     let alive = true
     void render(src, tint).then((url) => {
       cache.set(key, url)
@@ -118,6 +118,9 @@ export function TintedLayer({ src, tint, className = '' }: { src: string; tint: 
 
 /** A plain <img> variant for avatars (positioned by the caller). */
 export function TintedImg({ src, tint, style }: { src: string; tint: Tint; style: React.CSSProperties }) {
-  const url = useTinted(src, tint)
+  // Nothing to recolour (Tekir Abi): show the sprite file itself instead of waiting on a canvas copy, which iOS could leave blank.
+  const plain = Object.keys(tint).length === 0
+  const tinted = useTinted(plain ? '' : src, tint)
+  const url = plain ? src : tinted
   return url ? <img src={url} alt="" draggable={false} style={style} /> : null
 }

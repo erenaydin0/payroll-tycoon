@@ -40,7 +40,7 @@ import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 import BoardSheet, { boardSummary } from './BoardSheet'
-import { boardLoads } from '../portfolio'
+import { boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
 import { ShopRow } from './LateSection'
 
@@ -66,7 +66,9 @@ export default function TeamScreen({ state, dispatch }: Props) {
     <div className="screen">
       <header className="screen-head">
         <h2>Ekip</h2>
-        <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>
+        {SEATS[pf.level] === 0
+          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="İşe alım kilitli: 2. seviye ofiste açılır"><span aria-hidden="true">🔒</span> İşe al · 2. seviye</button>
+          : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
       <TeamSummary pf={pf} onBoard={pf.clients.length > 0 && boardOpen(pf) ? () => setBoard(true) : undefined} />
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
@@ -204,7 +206,9 @@ function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, s
   id?: string; avatar: React.ReactNode; name: string; tag?: string; stars?: number; line: string; morale?: number
   pf?: Portfolio; personId?: string; side?: React.ReactNode; onOpen: () => void
 }) {
-  const load = pf && personId ? boardLoads(pf).find((r) => r.person.id === personId) : undefined
+  // Working alone, the founder carries all of the month's open work: show the same figure as the office's "Bu ay" card.
+  const solo = pf && personId === 'founder' && pf.employees.length === 0 ? capacityOutlook(pf) : undefined
+  const load = solo ? { used: solo.workLeft, capacity: solo.capacityLeft } : pf && personId ? boardLoads(pf).find((r) => r.person.id === personId) : undefined
   const pct = load && load.capacity > 0 ? Math.min(100, Math.round((load.used / load.capacity) * 100)) : 0
   return (
     <button type="button" id={id} className="client-row person-row" onClick={onOpen}>

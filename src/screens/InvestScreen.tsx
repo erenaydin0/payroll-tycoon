@@ -76,7 +76,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <h3 className="section-label section-with-help">MASA EKİPMANI
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
       </h3>
-      <p className="screen-note desk-note">Oturan olan masaların ekipmanı kapasiteye eklenir.</p>
+      <p className="screen-note desk-note">Yalnızca üzerinde oturulan masaların ekipmanı kapasiteye eklenir.</p>
       <div className="card-list">
         {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}

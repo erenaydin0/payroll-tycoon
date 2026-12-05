@@ -53,7 +53,7 @@ button.summary-cell { cursor: pointer; }
 .client-row .confirm-inline { display: flex; align-items: center; gap: 4px; }
 .client-row .confirm-inline small { font-size: 12px; }
 .row-status i { position: absolute; inset: 0 auto 0 0; z-index: -1; background: currentColor; opacity: .16; }
-.exit-button { flex: none; display: grid; place-items: center; width: 34px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: #b23b35; color: #fff; }
+.exit-button { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; width: auto; height: 30px; min-height: 0; padding: 0 8px; border: 0; border-radius: 8px; background: #b23b35; color: #fff; }
 .exit-button:active { transform: scale(.95); }
 .drop-sheet { display: grid; gap: 10px; }
 .drop-sheet p { margin: 0; color: var(--text-soft); line-height: 1.45; }

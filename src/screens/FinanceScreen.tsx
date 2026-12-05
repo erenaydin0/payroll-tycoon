@@ -2,7 +2,7 @@ import EmptyState from '../EmptyState'
 import { forecast } from '../forecast'
 import './finance.css'
 import type { GameState } from '../game'
-import { signedTl, tl } from '../format'
+import { percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientFee, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
@@ -101,7 +101,7 @@ export default function FinanceScreen({ state }: { state: GameState }) {
           </div>}
           {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her üç ayda +%5).</p>}
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
-            <p className="feedback feedback-warning">Gelirinin %{share}'i tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>
+            <p className="feedback feedback-warning">Gelirinin {percentOf(share)} tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>
           )}
         </>
       )}

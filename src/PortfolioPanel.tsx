@@ -1,5 +1,5 @@
 import { formatMoney, type GameAction, type GameState } from './game'
-import { signedTl, tl } from './format'
+import { percentOf, signedTl, tl } from './format'
 import './screens/finance.css'
 import './monthClose.css'
 import { useEffect, useState } from 'react'
@@ -62,7 +62,7 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
         <div className={`risk-row risk-${riskBand(risk)}`}>
           <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){pf.riskBoost > 0 ? ` · bu ay +${pf.riskBoost} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
-            <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin %{ERROR_PENALTY_PERCENT}'i telafi olarak ödenir.</p>
+            <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin {percentOf(ERROR_PENALTY_PERCENT)} telafi olarak ödenir.</p>
             <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri bu ay riski yükseltir.</p>
           </HelpButton>
         </div>
@@ -99,7 +99,7 @@ export function GoalsList({ state }: { state: GameState }) {
         const live = goalLive(goal, pf, state.cash, percent)
         return (
           <li key={goal.id} className={`goal goal-${live}`}>
-            <span className="goal-mark" aria-hidden="true">{live === 'ok' ? '✓' : live === 'fail' ? '✗' : '○'}</span>
+            <GoalMark state={live === 'ok' ? 'ok' : live === 'fail' ? 'fail' : 'open'} />
             <span className="goal-text">{goalText(goal)}</span>
             <b className="goal-reward">+{tl(GOAL_REWARD[goal.id])}</b>
           </li>
@@ -203,10 +203,10 @@ function YearEnd({ report, history }: { report: { month: number }; history: Para
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** Counts a number toward its target (instant under reduced motion). */
-function useCountUp(target: number, ms = 450): number {
-  const [value, setValue] = useState(() => (reducedMotion() ? target : 0))
+function useCountUp(target: number, ms = 450, still = false): number {
+  const [value, setValue] = useState(() => (still || reducedMotion() ? target : 0))
   useEffect(() => {
-    if (reducedMotion()) { setValue(target); return }
+    if (still || reducedMotion()) { setValue(target); return }
     let raf = 0
     let from = 0
     let start = 0
@@ -219,7 +219,7 @@ function useCountUp(target: number, ms = 450): number {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [target, ms])
+  }, [target, ms, still])
   return value
 }
 
@@ -235,11 +235,26 @@ export function monthStars(lines: readonly { late: boolean; penalty: number }[])
 }
 
 /** Full-screen "month closed" body: payments one by one, a running total, stars, goals, then costs and the result. */
-export function MonthClose({ state, onNext }: { state: GameState; onNext: () => void }) {
+/** Goal status as a drawn icon: the ✗/○ glyphs are missing from some iOS fonts and left an empty slot. */
+function GoalMark({ state }: { state: 'ok' | 'fail' | 'open' }) {
+  return (
+    <span className="goal-mark" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="14" height="14">
+        {state === 'ok' && <path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
+        {state === 'fail' && <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />}
+        {state === 'open' && <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />}
+      </svg>
+    </span>
+  )
+}
+
+/** `animate` plays the payments in one by one; off when the report is reopened (tab switch, reload), so it shows at once. */
+export function MonthClose({ state, onNext, animate = true }: { state: GameState; onNext: () => void; animate?: boolean }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
   const lines = report?.lines ?? []
-  const [shown, setShown] = useState(() => (reducedMotion() ? lines.length : 0))
+  const still = !animate || reducedMotion()
+  const [shown, setShown] = useState(() => (still ? lines.length : 0))
   useEffect(() => {
     if (shown >= lines.length) return
     const timer = window.setTimeout(() => setShown((n) => n + 1), 150)
@@ -249,14 +264,14 @@ export function MonthClose({ state, onNext }: { state: GameState; onNext: () => 
   // A tick for every collected line, then the till (or a groan) and a fanfare for goals met.
   useEffect(() => { if (shown > 0 && !done) sfx('tick') }, [shown, done])
   useEffect(() => {
-    if (!done || !report) return
+    if (!done || !report || !animate) return
     sfx(report.net < 0 ? 'bad' : 'cash')
     if (!report.goals.some((g) => g.met)) return
     const timer = window.setTimeout(() => sfx('goal'), 450)
     return () => window.clearTimeout(timer)
   }, [done, report])
   const running = lines.slice(0, shown).reduce((sum, l) => sum + l.paid, 0)
-  const shownValue = useCountUp(done ? (report?.net ?? 0) : running)
+  const shownValue = useCountUp(done ? (report?.net ?? 0) : running, 450, still)
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
   const stars = monthStars(lines)
   const label = stars === 3 ? 'Kusursuz ay' : stars === 2 ? 'İyi ay' : 'Zor ay'
@@ -281,7 +296,7 @@ export function MonthClose({ state, onNext }: { state: GameState; onNext: () => 
               <ul className="goal-list">
                 {report.goals.map((goal) => (
                   <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
-                    <span className="goal-mark" aria-hidden="true">{goal.met ? '✓' : '✗'}</span>
+                    <GoalMark state={goal.met ? 'ok' : 'fail'} />
                     <span className="goal-text">{goalText(goal)}</span>
                     <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
                   </li>

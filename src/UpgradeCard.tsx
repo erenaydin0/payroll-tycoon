@@ -3,7 +3,7 @@ import { tl } from './format'
 import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
-  2: '2 çalışan koltuğu (masalar ayrıca alınır), ekipman, dekor, Tekir Abi.',
+  2: '2 çalışan koltuğu (masalar ayrıca alınır), ekipman, dekor ve ofisin çaycısı Tekir Abi.',
   3: '4 çalışan koltuğu, 12 müşteri, büyük müşteriler, satış köşesi ve Basit Bordro Programı.',
   4: '6 çalışan koltuğu, 15 müşteri, holding ve hastane müşterileri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
   5: 'Üst katta yazılım ofisi: yazılımcı işe al, kendi bordro programımızı geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',

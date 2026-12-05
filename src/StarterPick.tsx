@@ -11,7 +11,7 @@ export default function StarterPick({ state, dispatch, onClose }: { state: GameS
         <button type="button" className="back-button" onClick={onClose} aria-label="Geri"><BackIcon /></button>
         <h2>İlk müşterini seç</h2>
       </header>
-      <p className="screen-note">Kurulum 3/3 · Aylık ücret, bordro yükü ve ödeme gününü karşılaştırarak ilk müşterini seç.</p>
+      <p className="screen-note">Son adım · Aylık ücret, bordro yükü ve ödeme gününü karşılaştırarak ilk müşterini seç.</p>
       <div className="starter-list" role="radiogroup" aria-label="İlk müşteri">
         {STARTER_IDS.map((id) => {
           const entry = catalogEntry(id)!
