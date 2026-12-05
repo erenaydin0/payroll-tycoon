@@ -59,23 +59,7 @@ function appReducer(state: GameState, action: AppAction): GameState {
 }
 
 function CashAmount({ cash }: { cash: number }) {
-  const [shown, setShown] = useState(cash)
-  const from = useRef(cash)
-  useEffect(() => {
-    const start = from.current
-    if (start === cash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { from.current = cash; setShown(cash); return }
-    const t0 = performance.now()
-    let raf = 0
-    const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / 600)
-      const v = p >= 1 ? cash : Math.round(start + (cash - start) * (1 - (1 - p) ** 3))
-      from.current = v
-      setShown(v)
-      if (p < 1) raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [cash])
+  // The till shows the real amount at once (a count-up disagreed with other cards while it ran); the change floats below the pill.
   // A floating "+x" / "−x" over the till for each change, keyed so every change replays it.
   const [bump, setBump] = useState<{ id: number; delta: number } | null>(null)
   const lastCash = useRef(cash)
@@ -89,7 +73,7 @@ function CashAmount({ cash }: { cash: number }) {
   }, [cash])
   return (
     <strong aria-hidden="true" className={bump ? (bump.delta > 0 ? 'is-up' : 'is-down') : ''}>
-      {tl(shown)}
+      {tl(cash)}
       {bump && <em key={bump.id} className={`cash-float${bump.delta < 0 ? ' is-neg' : ''}`}>{bump.delta > 0 ? '+' : '−'}{tl(Math.abs(bump.delta))}</em>}
     </strong>
   )

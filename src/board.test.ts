@@ -254,3 +254,14 @@ describe('board after event cards', () => {
     expect(out.portfolio.assign).toEqual({ 'mavi-firin': 'e1' })
   })
 })
+
+describe('auto assign keeps existing specialists', () => {
+  it('never moves a client off the matching specialist it already had', () => {
+    const pf = office()
+    const first = autoAssign(pf)
+    const kept = Object.entries(first)
+    expect(kept.length).toBeGreaterThan(0)
+    const again = autoAssign({ ...pf, assign: first })
+    for (const [clientId, personId] of kept) expect(again[clientId]).toBe(personId)
+  })
+})

@@ -1,5 +1,5 @@
 /** "Otomatik dağıt": fills the board with sensible specialist assignments. */
-import { assignedCost, boardLoads, isMatch, type CapacityView } from './board'
+import { activeAssignments, assignedCost, boardLoads, isMatch, type CapacityView } from './board'
 import { catalogEntry } from './catalog'
 import type { Portfolio } from './model'
 import { weekPlan } from './week'
@@ -14,6 +14,7 @@ export function lateDeliveries(pf: Portfolio): number {
  * first. A client nobody matches stays in the shared pool. Someone may take one file bigger than their room
  * when they have nothing yet; the pool covers the rest. An assignment that would make any delivery late in
  * the month's forecast is skipped, so the button never makes the plan worse than the shared pool.
+ * Clients already with a matching specialist (or already delivered) keep their person: the button only fills gaps.
  */
 export function autoAssign(pf: Portfolio): Record<string, string> {
   const view: CapacityView = pf
@@ -23,8 +24,17 @@ export function autoAssign(pf: Portfolio): Record<string, string> {
     .sort((a, b) => catalogEntry(a.id)!.deadline - catalogEntry(b.id)!.deadline || b.remaining - a.remaining)
   const out: Record<string, string> = {}
   const busy = new Set<string>()
-  let late = lateDeliveries({ ...pf, assign: {} })
+  const current = activeAssignments(pf)
+  for (const client of pf.clients) {
+    const who = current.get(client.id)
+    const row = who === undefined ? undefined : loads.find((r) => r.person.id === who)
+    if (!row || (!client.settled && !isMatch(row.person, client.id))) continue
+    out[client.id] = row.person.id
+    if (!client.settled && client.remaining > 0) { row.room -= assignedCost(row.person, client); busy.add(row.person.id) }
+  }
+  let late = lateDeliveries({ ...pf, assign: out })
   for (const client of order) {
+    if (out[client.id] !== undefined) continue
     const fits = loads
       .filter((row) => isMatch(row.person, client.id) && row.room > 0)
       .filter((row) => assignedCost(row.person, client) <= row.room || !busy.has(row.person.id))

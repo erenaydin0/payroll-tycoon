@@ -31,7 +31,7 @@ export function boardActions(state: GameState, pf: Portfolio, action: BoardActio
         { ...pf, assign },
         'info',
         'AUTO_ASSIGNED',
-        count > 0 ? `${count} müşteri uzmanına verildi; kalanlar ortak havuzda.` : 'Uzmanlığa uyan boş yer yok; tüm işler ortak havuzda.',
+        count > 0 ? `${count} müşteri uzmanında; kalanlar ortak havuzda.` : 'Uzmanlığa uyan boş yer yok; tüm işler ortak havuzda.',
       )
     }
 

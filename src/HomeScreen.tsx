@@ -45,6 +45,9 @@ type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' |
 
 type Note = { key: string; kind: 'info' | 'warn' | 'bad'; icon: string; action: string; run: () => void; text: string }
 
+/** The month whose calendar card was last opened by itself; module-level so switching tabs does not open it again. */
+let calendarShownMonth = 0
+
 /** How long the month-close animation plays before the report opens. */
 const CLOSING_MS = 1800
 
@@ -131,6 +134,13 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const summary = pf ? loadSummary(state) : null
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
   const note = calendarNote(state.month)
+  // A calendar month (minimum wage, mid-year raise, year end) explains itself once, as a card, at the start of the month.
+  useEffect(() => {
+    if (!note || !pf || state.phase !== 'week' || pf.week !== 1 || playing || blocked || sheet !== null) return
+    if (calendarShownMonth === state.month) return
+    calendarShownMonth = state.month
+    setSheet('calendar')
+  }, [note, pf, state.phase, state.month, playing, blocked, sheet])
   const firstWeek = pf?.week === 1 && state.phase === 'week'
   const news = pf && firstWeek ? pf.offerIds.length : 0
   const modalOpen = blocked || sheet !== null

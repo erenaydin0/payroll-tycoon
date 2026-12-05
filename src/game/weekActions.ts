@@ -55,7 +55,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
         cash: closed.report.endingCash,
         reputation: closed.reputation,
       })
-      const wonText = won.length > 0 ? ` Başarım: ${won.map((item) => item.title).join(', ')}.` : ''
+      const wonText = won.length > 0 ? ` · Başarım: ${won.map((item) => item.title).join(', ')}` : ''
       return withFeedback(
         {
           ...state,
