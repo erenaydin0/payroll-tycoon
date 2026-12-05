@@ -235,7 +235,7 @@ export function monthStars(lines: readonly { late: boolean; penalty: number }[])
 }
 
 /** Full-screen "month closed" body: payments one by one, a running total, stars, goals, then costs and the result. */
-export function MonthClose({ state, onNext, onClose }: { state: GameState; onNext: () => void; onClose: () => void }) {
+export function MonthClose({ state, onNext }: { state: GameState; onNext: () => void }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
   const lines = report?.lines ?? []
@@ -306,7 +306,6 @@ export function MonthClose({ state, onNext, onClose }: { state: GameState; onNex
       {done && <MonthCosts state={state} />}
       <div className="mc-actions">
         <button type="button" className="primary-button" onClick={onNext}>Sonraki aya geç</button>
-        <button type="button" className="link-button" onClick={onClose}>Kapat</button>
       </div>
     </div>
   )

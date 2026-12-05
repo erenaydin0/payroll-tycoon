@@ -132,6 +132,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const firstWeek = pf?.week === 1 && state.phase === 'week'
   const news = pf && firstWeek ? pf.offerIds.length : 0
   const modalOpen = blocked || sheet !== null
+  // The month is closed but its report is not on screen yet (close animation, or the first frame after a reload): moving on is not allowed.
+  const reportPending = state.phase === 'monthReport' && sheet !== 'report'
   const notes: Note[] = []
   if (pf && state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0)) {
     notes.push({ key: 'debt', kind: 'bad', icon: '!', action: 'Finans', run: () => go('finance'), text: debtMonths(pf.history) > 0 ? `Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : 'Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.' })
@@ -204,8 +206,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         ) : (
           <div className="home-card"><TutorialPanel /></div>
         )}
-        {primary && <button type="button" className="primary-button" disabled={primary.disabled} onClick={primary.run}>{primary.label}</button>}
-        {state.phase === 'monthReport' && <button type="button" className="link-button" onClick={() => setSheet('report')}>Ay raporunu aç</button>}
+        {primary && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{closing ? 'Ay kapanıyor…' : primary.label}</button>}
       </div>
 
       {sheet === 'calendar' && note && pf && (
@@ -239,8 +240,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         </Sheet>
       )}
       {sheet === 'report' && pf && state.phase === 'monthReport' && (
-        <Sheet full title={`${monthName(state.month)} kapandı`} onClose={() => setSheet(null)}>
-          <MonthClose state={state} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} onClose={() => setSheet(null)} />
+        <Sheet full title={`${monthName(state.month)} kapandı`}>
+          <MonthClose state={state} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} />
         </Sheet>
       )}
 

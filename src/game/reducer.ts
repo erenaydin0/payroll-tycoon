@@ -2,7 +2,7 @@
 import { calendarNote, monthName } from '../calendar'
 import { rollEvent } from '../eventRules'
 import { portfolioReducer } from './portfolioActions'
-import { CLIENT, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, safeAdd, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameAction, type GameState } from './state'
+import { COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, safeAdd, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameAction, type GameState } from './state'
 import { lookOf } from '../look'
 import { catalogEntry } from '../portfolio/catalog'
 import { createPortfolio, isBankrupt, startMonth } from '../portfolio/month'
@@ -20,7 +20,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const look = lookOf({ style, skin, hair: action.hair, outfit: action.outfit, glasses: action.glasses })
       const next: GameState = { ...state, profile: { companyName, founderName, style, skin, hair: look.hair, outfit: look.outfit, glasses: look.glasses } }
       return state.phase === 'offer' && state.month === 1
-        ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. ${CLIENT.name} teklifini incele ve sözleşmeyi kabul et.`)
+        ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. İlk müşterini seç ve sözleşmeyi imzala.`)
         : state.profile && (state.profile.companyName !== companyName || state.profile.founderName !== founderName)
         ? withFeedback(next, 'success', 'PROFILE_RENAMED', `İsimler güncellendi: ${companyName} · ${founderName}.`)
         : next

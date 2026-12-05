@@ -243,7 +243,7 @@ export function createInitialState(): GameState {
     feedback: makeFeedback(
       'info',
       'OFFER_READY',
-      'Mavi Fırın teklifini incele ve sözleşmeyi kabul et.',
+      'İlk müşterini seç ve sözleşmeyi imzala.',
     ),
   }
 }
