@@ -32,11 +32,6 @@ button.summary-cell { cursor: pointer; }
 /* Clients screen before the first contract: the button that reopens the starter list. */
 .starter-pick-button { margin-top: 12px; }
 
-/* Team card: assigned work against capacity, deliberately faint (secondary information). */
-.workload { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); opacity: .7; }
-.workload i { flex: 1; height: 4px; border-radius: 999px; background: #d9dee2; overflow: hidden; }
-.workload b { display: block; height: 100%; border-radius: inherit; background: var(--slate); opacity: .55; }
-
 /* Client list: one compact row per client, as tall as the sector icon. */
 .client-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
 .client-row-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
@@ -124,6 +119,48 @@ button.client-row:active { transform: scale(.99); }
 .team-screen .person-row .client-row-main strong { flex-wrap: wrap; overflow: visible; }
 .team-screen .person-row .person-name { min-width: 0; overflow-wrap: anywhere; }
 .team-screen .person-row .client-row-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
+
+/* Staff sheets use the same metric grid as the team overview. */
+.employee-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.employee-profile { margin: 0; }
+.employee-identity { display: flex; align-items: center; gap: 10px; }
+.employee-identity > div:last-child { display: grid; min-width: 0; gap: 2px; }
+.employee-identity strong { font-size: 16px; }
+.employee-profile .staff-hire { justify-self: start; min-height: 44px; }
+.employee-workload { display: grid; gap: 5px; padding: 8px 10px; border-radius: 8px; background: var(--surface-warm); }
+.employee-workload strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+.employee-workload.is-over strong { color: var(--bad); }
+.employee-workload.is-over .bar > span { background: var(--bad); }
+.employee-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+.employee-section-label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
+.employee-section-label :is(h3, strong) { margin: 0; font-size: 14px; }
+.employee-section-label h3 { font-weight: 650; }
+.employee-section .board-field select { min-height: 44px; font-size: 16px; }
+.employee-fold { display: block; padding: 0; }
+.employee-fold summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; font-size: 14px; cursor: pointer; list-style: none; }
+.employee-fold summary::-webkit-details-marker { display: none; }
+.employee-fold summary > span:first-child { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.employee-fold summary > .tag { max-width: 47%; white-space: normal; }
+.employee-fold summary small { color: var(--text-muted); font-size: 12px; line-height: 1.35; }
+.employee-fold summary::after { content: ''; flex: none; width: 7px; height: 7px; margin-inline: 1px 3px; border-right: 2px solid var(--slate); border-bottom: 2px solid var(--slate); transform: rotate(45deg); }
+.employee-fold[open] summary::after { transform: rotate(225deg); }
+.employee-fold > p, .employee-effects { margin: 0 12px; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.employee-fold > p, .employee-effects dd { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+.employee-effects { display: grid; gap: 8px; }
+.employee-effects dt { font-size: 13px; font-weight: 750; }
+.employee-effects dd { margin: 2px 0 0; }
+.employee-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
 
 /* Shop items (investments, desks) in the clients-page style: icon tile, name, one line, price pill; details in a sheet. */
 .item-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; font-size: 22px; line-height: 1; }
