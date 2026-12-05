@@ -532,6 +532,65 @@ def decor(item):
     return cv
 
 
+def happy_hour():
+    """Party decorations fitted to the payroll rooms' walls and open floor."""
+    cv = Canvas(W, H)
+    colors = (C['coral'], GOLD['G'], C['teal_l'], hexc('#ac9bce'))
+
+    for left_wall, end in ((True, V - .35), (False, U - .65)):
+        start = .35
+        flags = round((end - start) / .58)
+
+        def hook(t, drop=0):
+            along = start + (end - start) * t
+            height = WALL - 3 - 22 * t * (1 - t) - drop
+            return P(0, along, height) if left_wall else P(along, 0, height)
+
+        for i in range(flags):
+            a, b = i / flags, (i + 1) / flags
+            fill = colors[(i + int(left_wall)) % len(colors)]
+            cv.line(hook(a), hook(b), C['wood_dd'])
+            cv.poly([hook(a + .08 / flags), hook(b - .14 / flags), hook((a + b) / 2, 9)], fill, shade(fill, .71))
+        for t in (0, 1):
+            x, y = hook(t)
+            cv.rect(x - 1, y - 1, 3, 2, GOLD['d'])
+
+    # A weighted balloon bunch near the entrance, outside the work areas.
+    anchor = P(1.15, V - 1.03)
+    balloons = [(-10, -27, colors[0]), (10, -27, colors[2]), (0, -36, colors[1])]
+    balloon_shape = [
+        '...oooo...', '..ollffo..', '.ollffffo.', 'olfffffffo', 'offffffffo',
+        'offfffffso', 'offffffsso', '.offfssso.', '..osssoo..', '...ooo....', '....s.....',
+    ]
+    for dx, dy, fill in balloons:
+        x, y = anchor[0] + dx, anchor[1] + dy
+        cv.line(anchor, (x + 1, y - 14), C['slate'])
+    for dx, dy, fill in balloons:
+        x, y = anchor[0] + dx, anchor[1] + dy
+        cv.sprite(x - 4, y - 24, balloon_shape, {'o': shade(fill, .62), 'l': C['white'], 'f': fill, 's': shade(fill, .83)})
+    cv.rect(anchor[0] - 2, anchor[1] - 2, 5, 3, C['slate_d'])
+
+    # The modern office sets the meeting table. The other rooms use a small buffet table.
+    u, v, top = {2: (2.8, 4.03, 16), 3: (1.58, 4.79, 9), 4: (4.65, 6.28, 16)}[LEVEL]
+    if LEVEL != 3:
+        quad(cv, [(u, v + .07, 0), (u + 1.60, v + .07, 0), (u + 1.66, v + .83, 0), (u + .08, v + .83, 0)], hexc('#24364b', 70))
+        for du, dv in ((.08, .08), (1.36, .08), (.08, .60), (1.36, .60)):
+            box(cv, u + du, u + du + .10, v + dv, v + dv + .10, 1, 14, C['wood'], C['wood_d'], C['wood_dd'], C['wood_dd'])
+        box(cv, u, u + 1.54, v, v + .77, 13, top, C['cream'], C['wood_m'], C['wood_d'], C['wood_dd'])
+    quad(cv, [(u + .31, v, top), (u + .68, v, top), (u + .68, v + .77, top), (u + .31, v + .77, top)], C['coral'])
+    cv.line(P(u + .37, v, top), P(u + .37, v + .77, top), C['white'])
+
+    x, y = P(u + .54, v + .42, top)
+    cv.poly([(x - 9, y), (x - 4, y - 5), (x + 6, y - 5), (x + 9, y - 2), (x + 4, y + 3), (x - 5, y + 3)], C['white'], C['slate_l'])
+    for dx, dy in ((-5, -2), (1, -4), (2, 0)):
+        cv.sprite(x + dx - 2, y + dy - 3, ['.gg..', 'gGgGd', 'dggdd', '.dd..'], GOLD)
+    for du, dv in ((.91, .20), (1.16, .52), (1.40, .29)):
+        x, y = P(u + du, v + dv, top)
+        cv.sprite(x - 3, y - 6, ['.tttt..', '.lttt..', '..tt...', '..lt...', '.lttt..', '.sssss.', '..sss..'],
+                  {'t': C['coral_d'], 'l': C['white'], 's': C['teal_d']})
+    return cv
+
+
 # --------------------------------------------------------------------------- founder
 FOUNDER_X, FOUNDER_Y = 125, 52
 SKINS = {1: '#f0b890', 2: '#d39a70', 3: '#9a6847'}
@@ -955,6 +1014,7 @@ def main():
         if LEVEL >= 2:
             for item in ('plant', 'frame', 'trophy'):
                 layers[f'PT_PIX_{prefix}Decor_{item}_v001.png'] = decor(item)
+            layers[f'PT_PIX_{prefix}Decor_HappyHour_v001.png'] = happy_hour()
         if LEVEL >= 3:
             layers[f'PT_PIX_{prefix}Decor_sales_v001.png'] = decor('sales')
         return layers

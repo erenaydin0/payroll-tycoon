@@ -238,6 +238,14 @@
       "version": "v001"
     },
     {
+      "filename": "PT_PIX_S2_Decor_HappyHour_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
       "filename": "PT_PIX_S2_Decor_frame_v001.png",
       "dimensions": {
         "width": 290,
@@ -487,6 +495,14 @@
     },
     {
       "filename": "PT_PIX_S3_Chair_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 346,
         "height": 220
@@ -767,6 +783,14 @@
     },
     {
       "filename": "PT_PIX_S4_Chair_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 390,
         "height": 238

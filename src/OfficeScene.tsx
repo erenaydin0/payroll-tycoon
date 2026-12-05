@@ -155,6 +155,7 @@ export default function OfficeScene({
   const devView = view === 'dev' && officeLevel >= 5
   const branchView = view === 'branch' && officeLevel >= 5
   const teamView = devView || branchView
+  const celebrating = !teamView && level >= 2 && happyHour
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
   const p = devView ? 'S5_' : branchView ? 'S6_' : level === 4 ? 'S4_' : level === 3 ? 'S3_' : level === 2 ? 'S2_' : ''
@@ -200,7 +201,7 @@ export default function OfficeScene({
   return (
     <section
       className="office-scene"
-      aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}`}
+      aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
       <div className={`office-scene__stage${completed ? ' is-done' : ''}`}>
         <div className={`office-scene__canvas level-${level}`}>
@@ -208,6 +209,7 @@ export default function OfficeScene({
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
           {!teamView && sales && level >= 3 && img(`${p}Decor_sales`)}
+          {celebrating && img(`${p}Decor_HappyHour`)}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
@@ -267,7 +269,6 @@ export default function OfficeScene({
             )
           })()}
         </div>
-        {!teamView && happyHour && <span className="office-happy-hour" role="status">🎉 Happy Hour</span>}
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
