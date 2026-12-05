@@ -9,7 +9,8 @@ import {
 } from './game'
 import {
   MAX_RAISE,
-  TEKIN_COST,
+  TEKIN_SALARY,
+  salaryTotal,
   catalogEntry,
   clientFee,
   closeMonth,
@@ -58,12 +59,12 @@ describe('first client choice', () => {
 })
 
 describe('Tekir Abi', () => {
-  it('is hired once for a one-off fee at level 2 or higher', () => {
+  it('is hired once at level 2 or higher and paid monthly with the salaries', () => {
     const s = atMonth(5)
     const hired = run(s, { type: 'HIRE_TEKIN' })
     expect(hired.portfolio!.tekin).toBe(true)
-    expect(hired.cash).toBe(s.cash - TEKIN_COST)
-    expect(hired.portfolio!.oneOff).toBe(TEKIN_COST)
+    expect(hired.cash).toBe(s.cash)
+    expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIN_SALARY)
     expect(validateGameState(hired).ok).toBe(true)
     expect(run(hired, { type: 'HIRE_TEKIN' }).feedback?.code).toBe('TEKIN_HIRED')
     expect(run(atMonth(5, 1), { type: 'HIRE_TEKIN' }).feedback?.code).toBe('LEVEL_REQUIRED')

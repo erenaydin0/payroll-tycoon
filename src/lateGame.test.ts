@@ -60,6 +60,8 @@ describe('late-game spending', () => {
     const s = hq(4)
     const hot = { ...s, portfolio: { ...s.portfolio!, late: { ...NO_LATE, rival: 60 } } }
     expect(run(hot, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late.rival).toBe(30)
+    const calm = { ...s, portfolio: { ...s.portfolio!, late: { ...NO_LATE, rival: 0 } } }
+    expect(run(calm, { type: 'BUY_LATE', itemId: 'campaign' }).feedback?.code).toBe('NO_PRESSURE')
   })
 
   it('bad values are refused', () => {

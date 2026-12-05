@@ -18,7 +18,7 @@ import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
-import { OFFICE_NAMES, isBankrupt } from './portfolio'
+import { OFFICE_NAMES, TEKIN_SALARY, isBankrupt } from './portfolio'
 import {
   createInitialState,
   gameReducer,
@@ -426,10 +426,14 @@ export default function App() {
             <div className="sheet-body">
               <section className="sheet-section">
                 {movedIn === 2
-                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Çaylar benden. Masalar henüz yok; Ekip sekmesinden önce bir masa alın, sonra aynı yerden ilk elemanınızı işe alabilirsiniz.”</p>
+                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar henüz yok; Ekip sekmesinden önce bir masa alın, sonra aynı yerden ilk elemanınızı işe alabilirsiniz. Beni de oradan işe alırsanız çaylar benden.” (aylık {tl(TEKIN_SALARY)})</p>
                   : movedIn === 3
-                  ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört koltuk boş, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
-                  : <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>}
+                  ? (pf?.tekin
+                    ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört masalık yer var, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
+                    : <p>Cam duvarlı yeni ofiste dört masalık yer var. Büyük müşteriler artık kapını çalacak. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)
+                  : (pf?.tekin
+                    ? <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>
+                    : <p>Yönetim katına hoş geldin. Şu gözlüklü beyefendi Köksal Bey: dosyaları sadeleştirmekte üstüne yok, maaşı da ona göre. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)}
                 <button type="button" onClick={() => { setMovedIn(0); goTab('office') }}>Tamam</button>
               </section>
             </div>

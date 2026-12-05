@@ -15,7 +15,7 @@ import {
   GOKSEL_SALARY,
   SEATS,
   TEAM_CAP,
-  TEKIN_COST,
+  TEKIN_SALARY,
   capacityOf,
   employeeErrorRate,
   founderErrorRate,
@@ -75,6 +75,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
       <TeamSummary pf={pf} onBoard={pf.clients.length > 0 && boardOpen(pf) ? () => setBoard(true) : undefined} />
+      {pf.employees.length > 0 && pf.clients.length > 0 && <p className="screen-note">Kişilerin yanındaki sayı yalnızca ona atanmış müşterilerin işidir. Atanmamış müşteriler ortak havuzda: boşta görünen kişinin kapasitesi o işlere gider, sınırını aşan kişinin fazlasını da havuz karşılar. Toplam iş ve kapasite Müşteriler sekmesindekiyle aynıdır.</p>}
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       <div className="row-list">
         <PersonRow
@@ -96,8 +97,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
         ))}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
-          <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · tek seferlik ücret'}
-            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span>} onOpen={() => setOpen('tekin')} />
+          <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
+            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{tl(TEKIN_SALARY)}/ay</span>} onOpen={() => setOpen('tekin')} />
         )}
         {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${GOKSEL_CAPACITY} kapasite`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${INTERN_CAPACITY} kapasite`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
@@ -123,11 +124,11 @@ export default function TeamScreen({ state, dispatch }: Props) {
             <div className="client-card">
               <div className="member">
                 <Avatar tekin scale={2} label="Tekir Abi" />
-                <div className="client-top"><div><strong>Tekir Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{pf.tekin ? 'Ekipte' : tl(TEKIN_COST)}</span></div>
+                <div className="client-top"><div><strong>Tekir Abi</strong><small>Çaycı · ofisin gönül ağası</small></div><span className={`tag${pf.tekin ? ' tag-ok' : ''}`}>{tl(TEKIN_SALARY)}/ay</span></div>
               </div>
               <div className="client-actions">
-                <small>{pf.tekin ? 'Çay dağıtır, ofise hava katar. Maaşı yok.' : 'Tek seferlik ücretle işe alınır; aylık gideri yok. Çay olaylarını getirir.'}</small>
-                {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek || state.cash < TEKIN_COST} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
+                <small>{pf.tekin ? `Çay dağıtır, ofise hava katar. Aylık ${tl(TEKIN_SALARY)} maaşı ekip maaşlarıyla birlikte ödenir.` : `Aylık ${tl(TEKIN_SALARY)} maaşla işe alınır; giriş ücreti yok. Çay molası ve çay olaylarını getirir.`}</small>
+                {!pf.tekin && <button type="button" className="chip chip-solid" disabled={!firstWeek} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
               </div>
               {pf.tekin && (
                 <div className="tea-plan">
@@ -181,6 +182,12 @@ export default function TeamScreen({ state, dispatch }: Props) {
   )
 }
 
+/** Who besides the employees is in the monthly salary total, so the figure matches the head count. */
+function salaryExtras(pf: Portfolio): string {
+  const extra = [pf.goksel ? 'Köksal Bey' : '', pf.tekin ? 'Tekir Abi' : '', pf.intern > 0 ? 'stajyer' : ''].filter(Boolean)
+  return extra.length ? ` (${extra.join(', ')} dahil)` : ''
+}
+
 function TeamSummary({ pf, onBoard }: { pf: Portfolio; onBoard?: () => void }) {
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
@@ -190,14 +197,14 @@ function TeamSummary({ pf, onBoard }: { pf: Portfolio; onBoard?: () => void }) {
   const board = onBoard ? boardSummary(pf) : null
   const body = (
     <>
-      <span className="team-card-head"><strong>Ekip · {pf.employees.length + 1} kişi</strong><span>kapasite {total}</span></span>
+      <span className="team-card-head"><strong>Ekip · sen + {pf.employees.length} çalışan</strong><span>kapasite {total}</span></span>
       <i aria-hidden="true"><b style={{ width: `${total > 0 ? Math.min(100, (used / total) * 100) : 0}%` }} /></i>
       <small>
         <span className={`loyalty-dot loyalty-${moraleBand(average)}`}>♥ ort. moral {average}</span>
-        {' · '}maaş {tl(salaryTotal(pf))}/ay
+        {' · '}maaş {tl(salaryTotal(pf))}/ay{salaryExtras(pf)}
         {unhappy.length > 0 && <><br /><em className="team-warn">Morali düşük: {unhappy.map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ')}</em></>}
       </small>
-      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı{used > 0 ? ` · ${used} puan` : ''}</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
+      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı{used > 0 ? ` (${used} puan)` : ''}{board.total > board.assigned ? ` · ${board.total - board.assigned} havuzda` : ''}</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
     </>
   )
   return onBoard

@@ -2,7 +2,7 @@
 import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_CAPACITY, PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
-import { ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, TEKIN_SALARY, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
 import { PERKS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, gearCapacity, perkCapacity } from '../shop'
 
@@ -45,8 +45,8 @@ export function capacityOf(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'g
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; intern?: number; dev?: DevOffice }): number {
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev) : 0) + (portfolio.goksel ? GOKSEL_SALARY : 0) + ((portfolio.intern ?? 0) > 0 ? INTERN_PAY : 0)
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }): number {
+  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.tekin ? TEKIN_SALARY : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev) : 0) + (portfolio.goksel ? GOKSEL_SALARY : 0) + ((portfolio.intern ?? 0) > 0 ? INTERN_PAY : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {

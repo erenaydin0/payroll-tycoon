@@ -4,7 +4,7 @@ import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { employeeCapacity } from '../portfolio/capacity'
-import { SEATS, TEAM_CAP, TEKIN_COST, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
+import { SEATS, TEAM_CAP, TEKIN_SALARY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
 import { FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost } from '../shop'
 
 export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
@@ -80,13 +80,11 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
     case 'HIRE_TEKIN': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekir Abi için 2. seviye ofis gerekir.')
       if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekir Abi zaten ofiste.')
-      const spent = charge(state, TEKIN_COST)
-      if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, tekin: true, oneOff: pf.oneOff + TEKIN_COST } },
+        { ...state, portfolio: { ...pf, tekin: true } },
         'success',
         'TEKIN_HIRED',
-        `Tekir Abi işe başladı (tek seferlik ${tl(TEKIN_COST)}). İlk çayı o getirdi.`,
+        `Tekir Abi işe başladı (aylık ${tl(TEKIN_SALARY)}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
       )
     }
 

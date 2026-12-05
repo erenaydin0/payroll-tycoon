@@ -687,3 +687,5 @@ body:has(.sheet-full) .toast { display: none; }
 body:has(.home-bottom .primary-button) .toast { bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
 .status-card-foot .tone-risk-mid { color: #a8742a; }
 .status-card-foot .tone-risk-high { color: #b23b35; }
+.primary-button:disabled { opacity: .5; cursor: not-allowed; }
+.primary-button:disabled:hover { background: var(--slate); }

@@ -74,7 +74,7 @@ export function ShopRow({ icon, tint, name, effect, extra, note, cost, owned = f
             {!owned && note && <p className="shop-note">{note}</p>}
             {owned
               ? <p className="owned-mark">✓ Alındı</p>
-              : <button type="button" className="primary-button" disabled={disabled} onClick={() => { onBuy(); setOpen(false) }}>{label ?? 'Satın al'} · {tl(cost)}</button>}
+              : <button type="button" className="primary-button" disabled={disabled} onClick={() => { onBuy(); setOpen(false) }}>{disabled && note ? `🔒 ${note}` : `${label ?? 'Satın al'} · ${tl(cost)}`}</button>}
           </div>
         </Sheet>
       )}
@@ -94,12 +94,13 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const wait = monthsUntil(pf.late, item, state.month)
     const noTeam = item.kind === 'party' && pf.employees.length === 0
     const season = inSeason(item, state.month)
-    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : state.cash < item.cost ? 'Kasa yetmiyor' : ''
+    const calm = !!item.rival && pf.late.rival === 0
+    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < item.cost ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
     const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
       <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label="Katıl" note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
-        cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
+        cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || calm || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )
   }
   const parties = visible('party')

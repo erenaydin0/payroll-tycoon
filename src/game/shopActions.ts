@@ -102,6 +102,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const wait = monthsUntil(pf.late, item, state.month)
       if (wait > 0) return rejected(state, 'COOLDOWN', `${item.label} için ${wait} ay beklemelisin.`)
       if (item.kind === 'party' && pf.employees.length === 0) return rejected(state, 'NO_TEAM', 'Önce ekibini kur.')
+      if (item.rival && pf.late.rival === 0) return rejected(state, 'NO_PRESSURE', 'Rakip baskısı şu an yok; kampanya boşa gider.')
       const spent = charge(state, item.cost)
       if (typeof spent !== 'number') return spent
       const next: Portfolio = {

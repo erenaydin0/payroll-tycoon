@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gameReducer, createInitialState, validateGameState, type GameAction, type GameState } from './game'
 import { MORALE_START, TEA_PLANS, TRAITS, TRAIT_IDS, clampMorale, moraleErrorShift, moraleFactorPercent, moraleShift } from './crew'
-import { candidatesFor, capacityOf, createPortfolio, employeeCapacity, employeeErrorRate, nextEmployees, TEKIN_COST, type Employee } from './portfolio'
+import { candidatesFor, capacityOf, createPortfolio, employeeCapacity, employeeErrorRate, nextEmployees, type Employee } from './portfolio'
 import { resolveEvent } from './eventRules'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -91,7 +91,7 @@ describe('tea breaks', () => {
     expect(validateGameState(tea).ok).toBe(true)
     expect(run(tea, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('TEA_SET')
     expect(run(hired, { type: 'SET_TEA', level: 9 }).feedback?.code).toBe('BAD_TEA')
-    expect(hired.cash).toBe(s.cash - TEKIN_COST)
+    expect(hired.cash).toBe(s.cash)
   })
 
   it('a save cannot claim a tea plan without Tekir Abi', () => {
