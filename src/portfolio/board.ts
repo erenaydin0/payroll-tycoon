@@ -7,9 +7,10 @@
  * specialty makes that work faster and safer; a mismatch only adds a little error risk.
  */
 import { capacityOf, effectiveCapacity, employeeCapacity } from './capacity'
-import { catalogEntry } from './catalog'
-import { FOUNDER_CAPACITY, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { catalogEntry, clientWorkload } from './catalog'
+import { FOUNDER_CAPACITY, GOKSEL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialty'
+import { hasTalent } from '../crew'
 import { TRAINING_CAPACITY } from '../shop'
 
 export const FOUNDER_ID = 'founder'
@@ -36,7 +37,7 @@ export function founderSpecialty(pf: Pick<Portfolio, 'founderSpecialty' | 'clien
   return pf.founderSpecialty ?? (pf.clients[0] ? clientSpecialty(pf.clients[0].id) : 'food')
 }
 
-type BoardView = Pick<Portfolio, 'employees' | 'desks' | 'founderTrainings' | 'founderSpecialty' | 'clients' | 'assign'>
+type BoardView = Pick<Portfolio, 'employees' | 'desks' | 'founderTrainings' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
 
 export function boardPeople(pf: BoardView): BoardPerson[] {
   return [
@@ -50,23 +51,64 @@ export function boardOpen(pf: Pick<Portfolio, 'employees'>): boolean {
   return pf.employees.length > 0
 }
 
-/** Valid assignments only: the client is signed, the person is on the team and the board is open. */
-export function activeAssignments(pf: BoardView): Map<string, string> {
-  const out = new Map<string, string>()
-  if (!pf.assign || !boardOpen(pf)) return out
-  for (const client of pf.clients) {
-    const who = pf.assign[client.id]
-    if (who === FOUNDER_ID || (who !== undefined && pf.employees.some((e) => e.id === who))) out.set(client.id, who)
-  }
-  return out
+export const JOINT_WORKLOAD = 50
+
+export function canShare(client: PortfolioClient): boolean {
+  return clientWorkload(client) >= JOINT_WORKLOAD
 }
 
-/** Drops assignments whose client or person has left. Returns the same object when nothing changes. */
+export function manualAssignments(pf: BoardView): NonNullable<Portfolio['assign']> {
+  if (!boardOpen(pf)) return {}
+  const valid = new Set([FOUNDER_ID, ...pf.employees.map((e) => e.id)])
+  const kept: NonNullable<Portfolio['assign']> = {}
+  for (const client of pf.clients) {
+    const raw = pf.assign?.[client.id]
+    const owners = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((id) => valid.has(id))
+    if (owners.length === 2) kept[client.id] = [owners[0], owners[1]]
+    else if (owners.length === 1) kept[client.id] = owners[0]
+  }
+  return kept
+}
+
+/** Direct assignments take precedence. A department manager delegates to specialists with the lightest load. */
+export function assignmentTeams(pf: BoardView): Map<string, string[]> {
+  const assigned = new Map(Object.entries(manualAssignments(pf)).map(([id, who]) => [id, Array.isArray(who) ? who : [who]]))
+  if (pf.level < 5 || !pf.departments || !boardOpen(pf)) return assigned
+  const loads = new Map(pf.employees.map((e) => [e.id, 0]))
+  const order = [...pf.clients].sort((a, b) => catalogEntry(a.id)!.deadline - catalogEntry(b.id)!.deadline || clientWorkload(b) - clientWorkload(a))
+  for (const client of order) {
+    const owners = assigned.get(client.id)
+    if (owners) for (const id of owners) loads.set(id, (loads.get(id) ?? 0) + clientWorkload(client) / owners.length)
+  }
+  for (const client of order) {
+    if (assigned.has(client.id)) continue
+    const specialty = clientSpecialty(client.id)
+    const manager = pf.departments[specialty]
+    if (!manager) continue
+    const team = pf.employees.filter((e) => e.id === manager || (employeeSpecialty(e) === specialty && !Object.values(pf.departments!).includes(e.id)))
+    team.sort((a, b) => (loads.get(a.id) ?? 0) / a.capacity - (loads.get(b.id) ?? 0) / b.capacity)
+    const owners = team.slice(0, canShare(client) ? 2 : 1).map((e) => e.id)
+    if (!owners.length) continue
+    assigned.set(client.id, owners)
+    for (const id of owners) loads.set(id, (loads.get(id) ?? 0) + clientWorkload(client) / owners.length)
+  }
+  return assigned
+}
+
+export function activeAssignments(pf: BoardView): Map<string, string> {
+  return new Map([...assignmentTeams(pf)].map(([id, owners]) => [id, owners[0]]))
+}
+
 export function pruneBoard<T extends BoardView>(pf: T): T {
-  if (!pf.assign) return pf
-  const kept = activeAssignments(pf)
-  if (kept.size === Object.keys(pf.assign).length) return pf
-  return { ...pf, assign: Object.fromEntries(kept) }
+  const assign = manualAssignments(pf)
+  const departments = pf.departments && Object.fromEntries(
+    Object.entries(pf.departments).filter(([, id]) => pf.employees.some((e) => e.id === id && e.level >= 3)),
+  )
+  return {
+    ...pf,
+    ...(pf.assign && { assign }),
+    ...(departments && { departments }),
+  }
 }
 
 export function isMatch(person: Pick<BoardPerson, 'specialty'>, clientId: string): boolean {
@@ -104,6 +146,11 @@ export function assignedCost(person: Pick<BoardPerson, 'specialty'>, client: Pic
   return isMatch(person, client.id) ? Math.ceil((points * 100) / MATCH_SPEED_PERCENT) : points
 }
 
+export function assignedPoints(owners: readonly string[], personId: string, points: number): number {
+  if (owners.length === 1) return points
+  return owners[0] === personId ? Math.ceil(points / 2) : Math.floor(points / 2)
+}
+
 export type CapacityView = Parameters<typeof effectiveCapacity>[0] & BoardView
 
 /** Each person's monthly budget on the board and what their assigned clients use of it. */
@@ -111,22 +158,27 @@ export function boardLoads(pf: CapacityView): { person: BoardPerson; capacity: n
   const people = boardPeople(pf)
   const total = shareBase(pf, people)
   const month = effectiveCapacity(pf)
-  const assigned = activeAssignments(pf)
+  const assigned = assignmentTeams(pf)
   return people.map((person) => {
-    const clients = pf.clients.filter((c) => assigned.get(c.id) === person.id)
+    const clients = pf.clients.filter((c) => assigned.get(c.id)?.includes(person.id))
     return {
       person,
       capacity: personShare(month, person.nominal, total),
-      used: clients.reduce((sum, c) => sum + assignedCost(person, c), 0),
+      used: clients.reduce((sum, c) => sum + assignedCost(person, { ...c, remaining: assignedPoints(assigned.get(c.id)!, person.id, c.remaining) }), 0),
       clients: clients.map((c) => c.id),
     }
   })
 }
 
 /** Error risk for one client: the team risk, moved a little by who is assigned to it. */
-export function clientRisk(pf: BoardView, clientId: string, teamRisk: number): number {
-  const who = activeAssignments(pf).get(clientId)
-  if (who === undefined) return teamRisk
-  const person = boardPeople(pf).find((p) => p.id === who)!
-  return isMatch(person, clientId) ? Math.max(0, teamRisk - MATCH_ERROR) : Math.min(60, teamRisk + MISMATCH_ERROR)
+export function clientRisk(pf: BoardView & { goksel?: boolean }, clientId: string, teamRisk: number, teams = assignmentTeams(pf)): number {
+  const owners = teams.get(clientId)
+  const adjusted = owners ? (boardPeople(pf).some((p) => owners.includes(p.id) && isMatch(p, clientId)) ? -MATCH_ERROR : MISMATCH_ERROR) : 0
+  const shield = pf.goksel && catalogEntry(clientId)?.sector === 'Holding' ? GOKSEL_HOLDING_ERROR : 0
+  return Math.min(60, Math.max(0, teamRisk + adjusted - shield))
+}
+
+export function clientTalentBonus(pf: BoardView, clientId: string, teams = assignmentTeams(pf)): number {
+  const owners = teams.get(clientId)
+  return pf.employees.some((e) => owners?.includes(e.id) && hasTalent(e, 'client')) ? 1 : 0
 }

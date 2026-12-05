@@ -1,5 +1,7 @@
+import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
+import { TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
 /** The weekly allocation of capacity, the week plan forecast and week-end collection. */
-import { activeAssignments, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
+import { assignmentTeams, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
 import { effectiveCapacity, weekBudget } from './capacity'
 import { catalogEntry, clientFee } from './catalog'
 import { LATE_DISCOUNT_PERCENT, WEEKS_PER_MONTH, type Portfolio } from './model'
@@ -13,7 +15,10 @@ export interface WeekPlanRow {
 }
 
 function weekCapacityBudget(portfolio: Portfolio): number {
-  return Math.max(0, weekBudget(effectiveCapacity(portfolio), portfolio.week) + portfolio.weekMod)
+  const base = weekBudget(effectiveCapacity(portfolio), portfolio.week)
+  const capacity = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
+  const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? TEA_BREAK_CAPACITY : 0
+  return Math.max(0, capacity + portfolio.weekMod - tea)
 }
 
 /**
@@ -26,6 +31,7 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
   const weekTotal = weekCapacityBudget(portfolio)
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
+    .filter(({ client }) => (client.plannedWeek ?? 1) <= portfolio.week)
     .sort((a, b) => {
       const da = catalogEntry(a.client.id)!.deadline
       const db = catalogEntry(b.client.id)!.deadline
@@ -34,14 +40,20 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
   const taken = new Map<string, number>()
   const open = new Map(portfolio.clients.map((client) => [client.id, client.settled ? 0 : client.remaining]))
   let budget = weekTotal
-  const assigned = activeAssignments(portfolio)
+  const assigned = assignmentTeams(portfolio)
   if (assigned.size > 0) {
     const people = boardPeople(portfolio)
     const total = shareBase(portfolio, people)
+    const crisis = portfolio.crisisLoss ?? 0
+    const protectedIds = new Set(crisis > 0 ? portfolio.employees.filter((e) => hasTalent(e, 'crisis')).map((e) => e.id) : [])
+    const protectedNominal = people.reduce((sum, p) => sum + (protectedIds.has(p.id) ? p.nominal : 0), 0)
+    const protectedShares = new Map(people.filter((p) => protectedIds.has(p.id)).map((p) => [p.id, personShare(weekTotal + crisis, p.nominal, total)]))
+    const protectedBudget = [...protectedShares.values()].reduce((sum, share) => sum + share, 0)
     for (const person of people) {
-      const mine = order.filter(({ client }) => assigned.get(client.id) === person.id)
+      const mine = order.filter(({ client }) => assigned.get(client.id)?.includes(person.id))
       if (mine.length === 0) continue
-      const share = personShare(weekTotal, person.nominal, total)
+      const available = protectedShares.get(person.id) ?? personShare(Math.max(0, weekTotal - protectedBudget), person.nominal, total - protectedNominal)
+      const share = Math.min(budget, available)
       let left = share
       for (const { client } of mine) {
         const { work, cost } = personWork(left, open.get(client.id)!, isMatch(person, client.id))
@@ -63,30 +75,30 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
 /** Remaining weeks of the month, simulated with the same allocation as work. */
 export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
   const rows: WeekPlanRow[] = []
-  let clients = portfolio.clients.map((client) => ({ ...client }))
+  let forecast = portfolio
   for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
     const sim = {
-      ...portfolio,
-      clients,
+      ...forecast,
       week,
       weekMod: week === portfolio.week ? portfolio.weekMod : 0,
+      crisisLoss: week === portfolio.week ? portfolio.crisisLoss : 0,
     }
     const budget = weekCapacityBudget(sim)
-    const due = clients
+    const due = sim.clients
       .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
       .reduce((sum, client) => sum + client.remaining, 0)
     const result = applyWeek(sim)
     const completed = new Set(result.collectedNow.map((item) => item.id))
     const late = new Set(result.newlyLate)
     const allocations = new Map(result.done.map((item) => [item.id, item.points]))
-    const deliveries = clients.map((client) => ({
+    const deliveries = sim.clients.map((client) => ({
       clientId: client.id,
       points: allocations.get(client.id) ?? 0,
       completed: completed.has(client.id),
       late: late.has(client.id),
       alreadyLate: client.late,
     }))
-    clients = result.portfolio.clients
+    forecast = result.portfolio
     rows.push({ week, budget, due, risk: result.newlyLate.length > 0, deliveries })
   }
   return rows
@@ -137,8 +149,11 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     }
     return next
   })
+  const employees = portfolio.tekin && week === TEA_BREAK_WEEK
+    ? portfolio.employees.map((employee) => ({ ...employee, morale: clampMorale(employee.morale + TEA_BREAK_MORALE) }))
+    : portfolio.employees
   return {
-    portfolio: { ...portfolio, clients, collected },
+    portfolio: { ...portfolio, clients, collected, employees },
     done: portfolio.clients.map((client) => ({ id: client.id, points: taken.get(client.id) ?? 0 })).filter((row) => row.points > 0),
     collectedNow,
     newlyLate,

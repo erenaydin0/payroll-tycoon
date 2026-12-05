@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { createPortfolio, type Employee, type OfficeLevel } from './portfolio'
-import { LATE_ITEMS, NO_LATE, fairBonus, lateItem, nextRival, rivalLoss } from './lateGame'
+import { createPortfolio, startMonth, type Employee, type OfficeLevel } from './portfolio'
+import { LATE_ITEMS, NO_LATE, fairBonus, lateItem } from './lateGame'
+import { RIVAL_IDS, marketPressure, nextRivalFirms, rivalFirms, rivalLoss } from './rivals'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2 })
@@ -52,14 +53,17 @@ describe('late-game spending', () => {
     expect(run(hq(2), { type: 'BUY_LATE', itemId: 'newyear' }).feedback?.code).toBe('LEVEL_REQUIRED')
   })
 
-  it('the rival grows only on the top floors and the campaign pushes it back', () => {
-    expect(nextRival(10, 3)).toBe(0)
-    expect(nextRival(10, 4)).toBe(13)
+  it('the leading firm drives pressure and the campaign pushes it back', () => {
     expect(rivalLoss({ rival: 29 })).toBe(0)
-    expect([30, 60, 90].map((rival) => rivalLoss({ rival }))).toEqual([3, 5, 7])
+    expect([30, 50, 51, 100].map((rival) => rivalLoss({ rival }))).toEqual([3, 3, 0, 0])
     const s = hq(4)
     const hot = { ...s, portfolio: { ...s.portfolio!, late: { ...NO_LATE, rival: 60 } } }
-    expect(run(hot, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late.rival).toBe(30)
+    expect(marketPressure(run(hot, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late)).toBe(30)
+    const firms = rivalFirms(hot.portfolio.late)
+    const crowded = { ...hot, portfolio: { ...hot.portfolio, late: { last: {}, firms: { ...firms, pusula: { ...firms.pusula, pressure: 72 } } } } }
+    const after = rivalFirms(run(crowded, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late)
+    expect(after.pusula.pressure).toBe(42)
+    expect(after.kartal.pressure).toBe(60)
     const calm = { ...s, portfolio: { ...s.portfolio!, late: { ...NO_LATE, rival: 0 } } }
     expect(run(calm, { type: 'BUY_LATE', itemId: 'campaign' }).feedback?.code).toBe('NO_PRESSURE')
   })
@@ -67,7 +71,31 @@ describe('late-game spending', () => {
   it('bad values are refused', () => {
     const s = hq(4)
     const bad = JSON.parse(JSON.stringify(s)) as { portfolio: { late: Record<string, unknown> } }
-    bad.portfolio.late.rival = 500
+    bad.portfolio.late = { last: {}, rival: 500 }
     expect(validateGameState(bad).ok).toBe(false)
+  })
+})
+
+describe('rival market', () => {
+  it('carries Kartal pressure and offer history when loading a single-rival save', () => {
+    const s = hq(4)
+    const state = { ...s, month: 36, portfolio: { ...s.portfolio!, late: { last: {}, rival: 52 }, rivalOfferMonth: 35 } }
+    expect(validateGameState(state).ok).toBe(true)
+    const migrated = startMonth(state.portfolio, 37, state.cash).portfolio
+    const firms = rivalFirms(migrated.late)
+    expect(firms.kartal.lastOffer).toBe(35)
+    expect(firms.kartal.pressure).toBeGreaterThanOrEqual(52)
+    expect(Object.keys(firms)).toEqual(RIVAL_IDS)
+  })
+
+  it('starts with five small firms and their growth separates over a ten-year run', () => {
+    const initial = rivalFirms(NO_LATE)
+    expect(RIVAL_IDS).toHaveLength(5)
+    let firms = initial
+    for (let month = 2; month <= 120; month += 1) firms = nextRivalFirms(firms, 9, month, month < 55 ? 1 : 4)
+    expect(firms.mahalle.level).toBeLessThanOrEqual(2)
+    expect(Object.values(firms).some((firm) => firm.level >= 4)).toBe(true)
+    expect(new Set(Object.values(firms).map((firm) => firm.clients)).size).toBeGreaterThan(2)
+    expect(Object.values(nextRivalFirms(initial, 9, 2, 1)).every((firm) => firm.level === 1 && firm.pressure === 0)).toBe(true)
   })
 })

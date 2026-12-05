@@ -114,15 +114,22 @@ describe('levels, visits and the yearly intern', () => {
   it('promotion needs time, mood and room to grow, and a yes lifts level, pay, capacity and mood', async () => {
     const { eligibleForPromotion, monthsToPromotion, MAX_LEVEL, PROMOTION_CAPACITY } = await import('./crew')
     const fresh = person({ tenure: 2 })
-    expect(eligibleForPromotion(fresh)).toBe(false)
-    expect(monthsToPromotion(fresh)).toBe(4)
-    expect(eligibleForPromotion(person({ tenure: 6, morale: 40 }))).toBe(false)
-    const ready = person({ tenure: 6, morale: 70 })
-    expect(eligibleForPromotion(ready)).toBe(true)
-    expect(eligibleForPromotion({ ...ready, level: MAX_LEVEL, tenure: 99 })).toBe(false)
+    expect(eligibleForPromotion(fresh, 2)).toBe(false)
+    expect(monthsToPromotion(fresh, 2)).toBe(10)
+    expect(monthsToPromotion(fresh, 8)).toBe(14)
+    expect(eligibleForPromotion(person({ tenure: 24, morale: 40 }), 2)).toBe(false)
+    const ready = person({ tenure: 12, morale: 70 })
+    expect(eligibleForPromotion(ready, 4)).toBe(true)
+    expect(eligibleForPromotion(ready, 5)).toBe(false)
+    expect(eligibleForPromotion({ ...ready, level: MAX_LEVEL, tenure: 99 }, 2)).toBe(false)
     const pf = { ...team(start(), ready).portfolio!, event: { id: 'promotion' as const, clientId: null, employeeId: 'e1', amount: 135_000 } }
     const out = resolveEvent(pf, 'a', 5)!.portfolio.employees[0]
     expect(out.level).toBe(ready.level + 1)
+    expect(out.promotedAtTenure).toBe(12)
+    expect(eligibleForPromotion({ ...out, tenure: 23 }, 2)).toBe(false)
+    expect(eligibleForPromotion({ ...out, tenure: 24 }, 2)).toBe(true)
+    const outdated = { ...pf, employees: [fresh] }
+    expect(resolveEvent(outdated, 'a', 5)!.portfolio.employees[0].level).toBe(fresh.level)
     expect(out.salary).toBe(135_000)
     expect(out.capacity).toBe(ready.capacity + PROMOTION_CAPACITY)
     expect(out.morale).toBeGreaterThan(ready.morale)
@@ -200,7 +207,7 @@ describe('levels, visits and the yearly intern', () => {
 
 describe('mentoring', () => {
   it('a level 5 employee teaches the least experienced colleague and nobody else', async () => {
-    const { mentorships, MENTEE_CAPACITY, MENTOR_CAPACITY, MENTEE_ERROR, MENTEE_PROMOTION_MONTHS, PROMOTION_MONTHS, eligibleForPromotion, monthsToPromotion } = await import('./crew')
+    const { mentorships, MENTEE_CAPACITY, MENTOR_CAPACITY, MENTEE_ERROR, PROMOTION_MONTHS, monthsToPromotion } = await import('./crew')
     const master = person({ id: 'm', level: 5 })
     const junior = person({ id: 'j', level: 1 })
     const mid = person({ id: 'k', level: 3 })
@@ -218,12 +225,9 @@ describe('mentoring', () => {
     expect(employeeCapacity(taught, mid)).toBe(34)
     const steady = person({ level: 2, tenure: 0 })
     expect(employeeErrorRate(steady, false, true)).toBe(employeeErrorRate(steady, false) - MENTEE_ERROR)
-    // taught people become promotable sooner
-    const e = person({ level: 2, tenure: MENTEE_PROMOTION_MONTHS, morale: 70 })
-    expect(eligibleForPromotion(e)).toBe(false)
-    expect(eligibleForPromotion(e, true)).toBe(true)
-    expect(monthsToPromotion(person({ level: 2, tenure: 0 }), true)).toBe(MENTEE_PROMOTION_MONTHS)
-    expect(monthsToPromotion(person({ level: 2, tenure: 0 }))).toBe(PROMOTION_MONTHS)
+    const mentoredRisk = employeeErrorRate(steady, false, true)
+    expect(monthsToPromotion(steady, mentoredRisk)).toBeLessThan(monthsToPromotion(steady, employeeErrorRate(steady, false)))
+    expect(monthsToPromotion(steady, 2)).toBe(PROMOTION_MONTHS)
   })
 
   it('the student gets a little morale every month', async () => {

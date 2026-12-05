@@ -1,5 +1,7 @@
 /** Game state, actions, constants and the small state helpers. */
 import type { ModuleId } from '../dev'
+import type { EventChoice } from '../events'
+import type { SpecialtyId } from '../portfolio/specialty'
 import { catalogEntry } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 import type { DecorId, DeskId, GearItem, PerkId } from '../shop'
@@ -141,7 +143,7 @@ export type GameAction =
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'WORK_WEEK' }
-  | { type: 'RESOLVE_EVENT'; choice: 'a' | 'b' }
+  | { type: 'RESOLVE_EVENT'; choice: EventChoice }
   | { type: 'ACCEPT_CLIENT' }
   | { type: 'SET_STARTER'; catalogId: string }
   | { type: 'HIRE_TEKIN' }
@@ -156,7 +158,10 @@ export type GameAction =
   | { type: 'SET_TEA'; level: number }
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
-  | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null } // 'founder', an employee id, or null for the shared pool
+  | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
+  | { type: 'PLAN_CLIENT_WEEK'; clientId: string; week: number }
+  | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
+  | { type: 'SWAP_SEATS'; personId: string; otherId: string }
   | { type: 'AUTO_ASSIGN' }
   | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }

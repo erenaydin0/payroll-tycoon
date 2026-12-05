@@ -38,6 +38,9 @@ export function calendarRisk(month: number): number {
   return calendarNote(month)?.risk ?? 0
 }
 
+export const FILING_WEEK = 3
+export const FILING_CAPACITY_PERCENT = 95
+
 export const MONTH_MOD_MIN = -8
 
 export function isYearEnd(month: number): boolean {

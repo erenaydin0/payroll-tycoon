@@ -102,7 +102,8 @@ export function titleOf(level: number): string {
 }
 /** Where each kind of hire starts: a fresh graduate at 1, an experienced expert at 3. */
 export const START_LEVEL: Record<string, number> = { junior: 1, steady: 2, expert: 3, tired: 2 }
-export const PROMOTION_MONTHS = 6 // months on the team needed for each step up
+export const PROMOTION_MONTHS = 12
+export const PROMOTION_ERROR_BASELINE = 4
 export const PROMOTION_RAISE_PERCENT = 12
 export const PROMOTION_CAPACITY = 3
 export const PROMOTION_ERROR = 1
@@ -112,14 +113,18 @@ export function promotionsOf(employee: { level: number; archetype: string }): nu
   return Math.max(0, employee.level - (START_LEVEL[employee.archetype] ?? 1))
 }
 
-/** Ready for the next level: long enough on the team since the last step, in a good mood and not yet at the top. */
-export function eligibleForPromotion(employee: { level: number; archetype: string; tenure: number; morale: number }, mentored = false): boolean {
-  const step = mentored ? MENTEE_PROMOTION_MONTHS : PROMOTION_MONTHS
-  return employee.level < MAX_LEVEL && employee.tenure >= step * (promotionsOf(employee) + 1) && employee.morale >= 50
+type PromotionProgress = { level: number; archetype: string; tenure: number; promotedAtTenure?: number }
+
+/** An error rate above the baseline lengthens the wait by one month per percentage point. */
+export function monthsToPromotion(employee: PromotionProgress, errorRate: number): number {
+  // Old saves recorded rank and total tenure; approximate earlier steps using their six-month rule.
+  const previous = employee.promotedAtTenure ?? Math.min(employee.tenure, promotionsOf(employee) * 6)
+  const required = PROMOTION_MONTHS + Math.max(0, Math.ceil(errorRate - PROMOTION_ERROR_BASELINE))
+  return Math.max(0, required - (employee.tenure - previous))
 }
 
-export function monthsToPromotion(employee: { level: number; archetype: string; tenure: number }, mentored = false): number {
-  return Math.max(0, (mentored ? MENTEE_PROMOTION_MONTHS : PROMOTION_MONTHS) * (promotionsOf(employee) + 1) - employee.tenure)
+export function eligibleForPromotion(employee: PromotionProgress & { morale: number }, errorRate: number): boolean {
+  return employee.level < MAX_LEVEL && employee.morale >= 50 && monthsToPromotion(employee, errorRate) === 0
 }
 
 // ---------------------------------------------------------------- yearly intern (from the modern office on)
@@ -149,7 +154,6 @@ export const MENTEE_CAPACITY = 2
 export const MENTOR_CAPACITY = 2 // the mentor's time spent teaching
 export const MENTEE_ERROR = 1
 export const MENTEE_MORALE = 1 // extra morale per month
-export const MENTEE_PROMOTION_MONTHS = 4 // instead of PROMOTION_MONTHS
 
 /** Mentee id -> mentor id. Each mentor takes the lowest-level colleague who is not already a mentor or mentored (ties: earlier hire). */
 export function mentorships(employees: readonly { id: string; level: number }[]): Map<string, string> {
@@ -162,3 +166,19 @@ export function mentorships(employees: readonly { id: string; level: number }[])
   }
   return pairs
 }
+
+export const TALENTS = {
+  client: { name: 'Müşteri Dostu', level: 2, detail: 'Ay sonunda sorumlu olduğu müşterilere +1 memnuniyet.' },
+  crisis: { name: 'Kriz Çözen', level: 3, detail: 'Acil bordro ve arızalarda kendi kapasite payını korur.' },
+  leader: { name: 'Takım Lideri', level: 4, detail: 'Masa arkadaşın Asistan ise onun hata payını yarıya indirir.' },
+} as const
+
+export type Talent = keyof typeof TALENTS
+
+export function hasTalent(person: { level: number }, talent: Talent): boolean {
+  return person.level >= TALENTS[talent].level
+}
+
+export const TEA_BREAK_MORALE = 4
+export const TEA_BREAK_CAPACITY = 1
+export const TEA_BREAK_WEEK = 2

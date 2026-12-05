@@ -44,7 +44,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
           <div>
             <strong>{profile?.founderName ?? 'Kurucu'}</strong>
             <small>{profile?.companyName ?? 'Şirket'} · {state.portfolio ? OFFICE_NAMES[state.portfolio.level] : OFFICE_NAMES[1]} · {state.month}. ay ({monthName(state.month)})</small>
-            <small className="journey">{journeyYear(state.month) ? `On yıllık yolculuk: ${journeyYear(state.month)}. yıl` : 'On yıl tamam · serbest oyun'}</small>
+            <small className="journey">{journeyYear(state.month) ? `On yıllık yolculuk: ${journeyYear(state.month)}. yıl` : 'On yıl tamam · Sonsuz Mod'}</small>
           </div>
           {profile && <button type="button" className="icon-button" aria-label="Kurucu ve şirket adını değiştir" onClick={() => setEditing(true)}><EditIcon /></button>}
         </div>

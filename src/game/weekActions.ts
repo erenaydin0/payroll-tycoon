@@ -4,8 +4,9 @@ import { resolveEvent, rollEvent } from '../eventRules'
 import { nameOf, tl } from './shared'
 import { rejected, withFeedback, type FeedbackKind, type GameAction, type GameState } from './state'
 import { MAX_HISTORY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
-import { closeMonth } from '../portfolio/month'
+import { closeMonth, journeyStats, updateJourney } from '../portfolio/month'
 import { applyWeek } from '../portfolio/week'
+import { TEA_BREAK_MORALE, TEA_BREAK_WEEK } from '../crew'
 import { clampReputation } from '../shop'
 
 export type WeekAction = Extract<GameAction, { type: 'RESOLVE_EVENT' | 'WORK_WEEK' }>
@@ -29,16 +30,17 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
       const delivered = result.collectedNow.length
       const late = result.newlyLate.length
       const summary = `${pf.week}. hafta bitti` + (delivered ? ` · ${delivered} teslim (${tl(gained)} ay sonunda)` : '') + (late ? ` · ${late} gecikti` : '')
+      const teaBreak = pf.tekin && pf.employees.length > 0 && pf.week === TEA_BREAK_WEEK ? ` · Tekir Abi’nin molası: moral +${TEA_BREAK_MORALE}` : ''
       const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
       if (pf.week < WEEKS_PER_MONTH) {
         const nextWeek = pf.week + 1
-        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0 }
+        const advanced: Portfolio = { ...result.portfolio, week: nextWeek, weekMod: 0, crisisLoss: 0 }
         const event = rollEvent(advanced, state.month, nextWeek)
         return withFeedback(
           { ...state, portfolio: { ...advanced, event } },
           kind,
           'WEEK_DONE',
-          event ? `${summary} · olay kartı var` : summary,
+          event ? `${summary}${teaBreak} · olay kartı var` : summary + teaBreak,
         )
       }
       const workedPortfolio = result.portfolio
@@ -71,6 +73,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
             achievements: [...pf.achievements, ...won.map((item) => item.id)],
             collected: closed.report.income,
             history,
+            journey: updateJourney(journeyStats(workedPortfolio), closed.report, workedPortfolio.clients),
           },
         },
         departed.length > 0 || kind === 'warning' ? 'warning' : 'success',

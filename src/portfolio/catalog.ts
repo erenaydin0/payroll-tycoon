@@ -1,7 +1,7 @@
 /** The client catalog, client terms (fees, workload, loyalty) and monthly offers. */
 import { LOYALTY_START, type OfficeLevel, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
-import { MAX_OFFERS, REPUTATION_MAX, minReputationFor, offerCountFor, type PerkId } from '../shop'
+import { REPUTATION_MAX, minReputationFor, offerCountFor, offerLimitFor, type PerkId } from '../shop'
 
 export interface CatalogClient {
   id: string
@@ -10,6 +10,7 @@ export interface CatalogClient {
   payrolls: number // starting payroll count
   complexity: number // tenths: 10 = 1.0
   deadline: number // pay-day week (2..4): payrolls must be delivered by the end of it
+  growthMax?: number // ceiling for long-running story expansions
   minLevel?: OfficeLevel // only offered to offices of this level or bigger (default 1)
 }
 
@@ -35,7 +36,7 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   // Parody names of real firms: small local chains first, then bigger Turkish companies, then foreign giants for the headquarters.
   { id: 'simit-sarnici', name: 'Simit Sarnıcı', sector: 'Simitçi', payrolls: 5, complexity: 10, deadline: 2 },
   { id: 'kahve-dunyam', name: 'Kahve Dünyam', sector: 'Kahve', payrolls: 6, complexity: 11, deadline: 3 },
-  { id: 'ahmet-efendi-kahveci', name: 'Ahmet Efendi Kahveci', sector: 'Kahveci', payrolls: 4, complexity: 10, deadline: 4 },
+  { id: 'ahmet-efendi-kahveci', name: 'Ahmet Efendi Kahveci', sector: 'Kahveci', payrolls: 3, complexity: 10, deadline: 4, growthMax: 25 },
   { id: 'modo-dondurma', name: 'Modo Dondurma', sector: 'Dondurma', payrolls: 7, complexity: 11, deadline: 3 },
   { id: 'kofteci-yasuf', name: 'Köfteci Yasuf', sector: 'Köfteci', payrolls: 8, complexity: 10, deadline: 2 },
   { id: 'cigkofteci-veli-usta', name: 'Çiğköfteci Veli Usta', sector: 'Çiğ köfte', payrolls: 5, complexity: 10, deadline: 3 },
@@ -43,7 +44,7 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'hamdi-lokantasi', name: 'Hamdi Lokantası', sector: 'Lokanta', payrolls: 12, complexity: 11, deadline: 3 },
   { id: 'karakoy-gulluoglan', name: 'Karaköy Güllüoğlan', sector: 'Baklava', payrolls: 10, complexity: 12, deadline: 2 },
   { id: 'devleti-kebap', name: 'Devleti Kebap', sector: 'Kebap', payrolls: 11, complexity: 11, deadline: 4 },
-  { id: 'carsi-bakkal', name: 'Çarşı Bakkal', sector: 'Bakkal', payrolls: 3, complexity: 10, deadline: 3 },
+  { id: 'carsi-bakkal', name: 'Çarşı Bakkal', sector: 'Bakkal', payrolls: 3, complexity: 10, deadline: 3, growthMax: 20 },
   { id: 'cayci-cemal', name: 'Çaycı Cemal', sector: 'Çay ocağı', payrolls: 3, complexity: 10, deadline: 2 },
   { id: 'kustas', name: 'Kuştaş', sector: 'Nalbur', payrolls: 13, complexity: 10, deadline: 4 },
   { id: 'tekzan-kirtasiye', name: 'Tekzan Kırtasiye', sector: 'Kırtasiye', payrolls: 6, complexity: 10, deadline: 3 },
@@ -98,12 +99,38 @@ export const CLIENT_CATALOG: readonly CatalogClient[] = [
   { id: 'nestlo', name: 'Nestlo', sector: 'Gıda', payrolls: 74, complexity: 12, deadline: 4, minLevel: 5 },
   { id: 'pfizar', name: 'Pfizar', sector: 'İlaç', payrolls: 78, complexity: 14, deadline: 3, minLevel: 5 },
   { id: 'simens', name: 'Simens', sector: 'Mühendislik', payrolls: 84, complexity: 14, deadline: 4, minLevel: 5 },
+  { id: 'bag-firini', name: 'Bağ Fırını', sector: 'Fırın', payrolls: 6, complexity: 10, deadline: 2, minLevel: 2 },
+  { id: 'kiraz-kafe', name: 'Kiraz Kafe', sector: 'Kafe', payrolls: 5, complexity: 11, deadline: 4, minLevel: 2 },
+  { id: 'ferah-kuafor', name: 'Ferah Kuaför', sector: 'Kuaför', payrolls: 4, complexity: 12, deadline: 3, minLevel: 2 },
+  { id: 'yakamoz-cicek', name: 'Yakamoz Çiçek', sector: 'Çiçekçi', payrolls: 3, complexity: 11, deadline: 4, minLevel: 2 },
+  { id: 'sari-nalbur', name: 'Sarı Nalbur', sector: 'Nalbur', payrolls: 8, complexity: 10, deadline: 3, minLevel: 2 },
+  { id: 'gunay-pansiyon', name: 'Günay Pansiyon', sector: 'Pansiyon', payrolls: 9, complexity: 11, deadline: 2, minLevel: 2 },
+  { id: 'badem-kirtasiye', name: 'Badem Kırtasiye', sector: 'Kırtasiye', payrolls: 7, complexity: 10, deadline: 4, minLevel: 2 },
+  { id: 'mor-eczane', name: 'Mor Eczane', sector: 'Eczane', payrolls: 12, complexity: 12, deadline: 3, minLevel: 2 },
+  { id: 'ocak-lokantasi', name: 'Ocak Lokantası', sector: 'Lokanta', payrolls: 14, complexity: 11, deadline: 4, minLevel: 2 },
+  { id: 'gokkusagi-dershane', name: 'Gökkuşağı Dershanesi', sector: 'Dershane', payrolls: 16, complexity: 11, deadline: 2, minLevel: 2 },
+  { id: 'kavsak-market', name: 'Kavşak Market', sector: 'Market', payrolls: 19, complexity: 11, deadline: 3, minLevel: 2 },
+  { id: 'ruzgar-kargo', name: 'Rüzgâr Kargo', sector: 'Kargo', payrolls: 23, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'inci-otel', name: 'İnci Otel', sector: 'Otel', payrolls: 28, complexity: 12, deadline: 4, minLevel: 3 },
+  { id: 'ipek-magazalari', name: 'İpek Mağazaları', sector: 'Giyim', payrolls: 31, complexity: 12, deadline: 3, minLevel: 3 },
+  { id: 'delta-metal', name: 'Delta Metal', sector: 'Fabrika', payrolls: 34, complexity: 11, deadline: 4, minLevel: 3 },
+  { id: 'akarsu-market', name: 'Akarsu Marketleri', sector: 'Market zinciri', payrolls: 37, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'gunes-hastanesi', name: 'Güneş Hastanesi', sector: 'Hastane', payrolls: 49, complexity: 12, deadline: 4, minLevel: 4 },
+  { id: 'meric-holding', name: 'Meriç Holding', sector: 'Holding', payrolls: 55, complexity: 12, deadline: 3, minLevel: 4 },
+  { id: 'zirve-lojistik', name: 'Zirve Lojistik', sector: 'Lojistik', payrolls: 44, complexity: 12, deadline: 4, minLevel: 4 },
+  { id: 'sedef-mobilya', name: 'Sedef Mobilya', sector: 'Mobilya', payrolls: 47, complexity: 11, deadline: 3, minLevel: 4 },
+  { id: 'ada-finans', name: 'Ada Finans', sector: 'Banka', payrolls: 66, complexity: 13, deadline: 4, minLevel: 5 },
+  { id: 'orbit-teknoloji', name: 'Orbit Teknoloji', sector: 'Teknoloji', payrolls: 72, complexity: 13, deadline: 3, minLevel: 5 },
+  { id: 'kuzey-enerji', name: 'Kuzey Enerji', sector: 'Enerji', payrolls: 78, complexity: 14, deadline: 4, minLevel: 5 },
+  { id: 'teras-kahve', name: 'Teras Kahve', sector: 'Kahve zinciri', payrolls: 63, complexity: 12, deadline: 3, minLevel: 5 },
 ]
 
 export const FEE_PER_PAYROLL = 25_000 // kuruş at complexity 1.0
 
+const CATALOG_BY_ID = new Map(CLIENT_CATALOG.map((client) => [client.id, client]))
+
 export function catalogEntry(id: string): CatalogClient | undefined {
-  return CLIENT_CATALOG.find((entry) => entry.id === id)
+  return CATALOG_BY_ID.get(id)
 }
 
 // ------------------------------------------------------------ client terms
@@ -120,6 +147,10 @@ export function workloadFor(entry: CatalogClient, payrolls: number): number {
 
 export function payrollRange(entry: CatalogClient): { min: number; max: number } {
   return { min: Math.max(2, Math.ceil(entry.payrolls * 0.7)), max: Math.floor(entry.payrolls * 1.4) + 1 }
+}
+
+export function clientPayrollMax(entry: CatalogClient): number {
+  return entry.growthMax ?? payrollRange(entry).max
 }
 
 export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'> & { raise?: number }): number {
@@ -193,15 +224,16 @@ export function offersFor(
     pool.length = 0
     for (let i = 0; i < Math.max(top.length, rest.length); i += 1) { if (top[i]) pool.push(top[i]); if (rest[i]) pool.push(rest[i]) }
   }
-  const selected = pool.slice(0, Math.min(MAX_OFFERS, offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
+  const selected = pool.slice(0, Math.min(offerLimitFor(level), offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
   if (month === 3 && selected.length > 0) {
     // The second played month is the first deliberate portfolio comparison:
     // keep two eligible offers with different deadlines on the board.
     const firstDeadline = catalogEntry(selected[0])!.deadline
     const alternative = pool.find((id) => catalogEntry(id)!.deadline !== firstDeadline)
-    if (alternative && !selected.some((id) => catalogEntry(id)!.deadline !== firstDeadline)) {
-      if (selected.length < 2) selected.push(alternative)
-      else selected[1] = alternative
+    if (alternative && (selected.length < 2 || catalogEntry(selected[1])!.deadline === firstDeadline)) {
+      const existing = selected.indexOf(alternative)
+      if (existing >= 2) selected[existing] = selected[1]
+      selected[1] = alternative
     }
   }
   return selected

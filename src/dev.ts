@@ -8,7 +8,7 @@ export const DEV_MAX_LEVEL = 5
 export const DEV_TITLES = ['', 'Stajyer yazılımcı', 'Yazılımcı', 'Kıdemli yazılımcı', 'Teknik lider', 'Mimar'] as const
 export const DEV_SALARY = [0, 180_000, 260_000, 360_000, 480_000, 640_000] as const // per month, by level
 export const DEV_POINTS = [0, 2, 4, 6, 9, 12] as const // project points a programmer adds each month, by level
-export const DEV_PROMOTION_MONTHS = 8 // tenure that earns the next level
+export const DEV_PROMOTION_MONTHS = 12 // tenure that earns the next level
 
 export const PROGRAM_POINTS = 90
 export const PROGRAM_COST = 2_500_000 // one-off start fee for the project

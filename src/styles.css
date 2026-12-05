@@ -690,3 +690,10 @@ body:has(.sheet-full) .toast { display: none; }
 .status-card-foot .tone-risk-high { color: #b23b35; }
 .primary-button:disabled { opacity: .5; cursor: not-allowed; }
 .primary-button:disabled:hover { background: var(--slate); }
+
+.rival-portrait { display: flex; align-items: center; gap: 9px; }
+.rival-portrait strong, .rival-portrait strong small { display: block; }
+.rival-portrait strong small { margin-top: 2px; color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.anniversary-card { margin: 14px 0; padding: 12px; border-block: 3px double #927358; background: #f8eee0; color: #412e22; }
+.anniversary-card p { margin: 0; font-size: 13px; }
+.anniversary-card h3 { margin: 4px 0; font-family: Georgia, serif; font-size: 21px; line-height: 1.15; }

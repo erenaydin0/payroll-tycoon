@@ -8,6 +8,7 @@
 import {
   MAX_RAISE,
   catalogEntry,
+  clientPayrollMax,
   mulberry32,
   payrollRange,
   workloadFor,
@@ -15,7 +16,7 @@ import {
   type PortfolioClient,
   coolingOff,
 } from './portfolio'
-import { MAX_OFFERS, clampReputation, minReputationFor } from './shop'
+import { clampReputation, minReputationFor, offerLimitFor } from './shop'
 import { STORY_CHAPTERS, STORY_IDS, WEEK_MOD_MAX, WEEK_MOD_MIN, type PendingEvent, type StoryId } from './events'
 
 const money = (minor: number): string => `${Math.round(Math.abs(minor) / 100).toLocaleString('tr-TR')} TL`
@@ -29,6 +30,7 @@ export interface StoryFx {
   money?: number // signed kuruş, booked at month end
   loyalty?: number
   raise?: number // fee raise, percentage points
+  payrollTarget?: number // branch expansion increases the roster to this headcount
   payrolls?: number // more payrolls (workload follows)
   reputation?: number
   weekMod?: number // signed capacity points for this week
@@ -56,9 +58,52 @@ interface StoryDef {
   chapter: (index: number, path: string) => StoryChapter
 }
 
+const GROWTH_STORIES = {
+  'ahmet-efendi-subeler': {
+    clientId: 'ahmet-efendi-kahveci',
+    ages: [12, 30, 54],
+    targets: [8, 15, 25],
+    titles: ['Ahmet Efendi ikinci dükkânı açıyor', 'Kahveci semt dışına çıkıyor', 'Ahmet Efendi artık bir zincir'],
+    lines: [
+      '“İlk işe giriş dosyalarımızı hatırlıyor musun? Şimdi yan mahallede bir dükkân açıyoruz.”',
+      '“Kahveyi kendimiz kavurmaya başladık. Yeni şubelerle birlikte bordroları tek yerde toplayalım mı?”',
+      '“Beş şubenin bordrosu var. İlk dükkândaki masayı hâlâ saklıyorum. Bu işi yine birlikte yürütelim mi?”',
+    ],
+  },
+  'carsi-bakkal-subeler': {
+    clientId: 'carsi-bakkal',
+    ages: [10, 24, 48],
+    targets: [6, 12, 20],
+    titles: ['Bakkalın ikinci kasası', 'Çarşı Bakkal yeni mahallede', 'Bakkaldan üç şubeli markete'],
+    lines: [
+      '“Komşu dükkânı tuttuk. Akşam vardiyasına üç kişi daha geliyor.”',
+      '“Pazarın oradaki dükkân bizim oldu. İki ekibin bordrosunu aynı ofis yapabilir mi?”',
+      '“Üç mağaza ve bir depo. Küçük defterde başladığımız işi bir de bu ölçekte deneyelim.”',
+    ],
+  },
+} as const
+
 const c = (label: string, result: string, fx: StoryFx): StoryChoice => ({ label, result, fx })
 
+function growthStory(id: keyof typeof GROWTH_STORIES): StoryDef {
+  const spec = GROWTH_STORIES[id]
+  return {
+    clientId: spec.clientId,
+    chapter: (index) => ({
+      title: spec.titles[index - 1],
+      body: spec.lines[index - 1],
+      delay: 12,
+      choices: [
+        c('Yeni ekibi de üstlen', 'Yeni şubelerin bordrosu da ofisine emanet.', { payrollTarget: spec.targets[index - 1], loyalty: 5, reputation: 2 }),
+        c('Mevcut ekiple devam et', 'Mevcut bordrolar sende kaldı. Yeni şubeler kendi dosyalarını tutacak.', { loyalty: -2 }),
+      ],
+    }),
+  }
+}
+
 export const STORIES: Record<StoryId, StoryDef> = {
+  'ahmet-efendi-subeler': growthStory('ahmet-efendi-subeler'),
+  'carsi-bakkal-subeler': growthStory('carsi-bakkal-subeler'),
   // A bakery opens a second branch, then asks for a discount (or is lured away), then refers a friend (or walks).
   'mavi-firin-ikinci-sube': {
     clientId: 'mavi-firin',
@@ -352,8 +397,14 @@ export const STORIES: Record<StoryId, StoryDef> = {
 /** The next chapter (1-based) this story can show in `month`, or null when it is finished, waiting, or its client is not in the portfolio. */
 export function nextChapter(pf: Portfolio, id: StoryId, month: number): number | null {
   // A client whose invoice is already collected this month is left alone: changing its payrolls or fee now would break the month's books.
-  if (!pf.clients.some((client) => client.id === STORIES[id].clientId && !client.settled)) return null
+  const client = pf.clients.find((item) => item.id === STORIES[id].clientId && !item.settled)
+  if (!client) return null
   const progress = pf.stories[id]
+  if (id === 'ahmet-efendi-subeler' || id === 'carsi-bakkal-subeler') {
+    const age = GROWTH_STORIES[id].ages[progress?.chapter ?? 0]
+    const since = client.since ?? pf.history.find((report) => report.lines.some((line) => line.clientId === client.id))?.month ?? month
+    if (age === undefined || month - since < age) return null
+  }
   if (!progress) return 1
   if (progress.chapter >= STORY_CHAPTERS[id] || month < progress.nextMonth) return null
   return progress.chapter + 1
@@ -363,9 +414,18 @@ export function nextChapter(pf: Portfolio, id: StoryId, month: number): number |
  * A story chapter due this week, or null. Called after the event dice already said "a card is due";
  * uses its own seed so the ordinary random cards are untouched when no story is drawn.
  */
+export function rollGrowthStory(pf: Portfolio, month: number): PendingEvent | null {
+  for (const id of ['ahmet-efendi-subeler', 'carsi-bakkal-subeler'] as const) {
+    const chapter = nextChapter(pf, id, month)
+    if (chapter !== null) return { id: 'story', clientId: STORIES[id].clientId, employeeId: null, amount: 0, story: { id, chapter } }
+  }
+  return null
+}
+
 export function rollStory(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.clients.length < STORY_MIN_CLIENTS) return null
   const due = STORY_IDS.flatMap((id) => {
+    if (id === 'ahmet-efendi-subeler' || id === 'carsi-bakkal-subeler') return []
     const chapter = nextChapter(pf, id, month)
     return chapter === null ? [] : [{ id, chapter }]
   })
@@ -388,6 +448,7 @@ export function storyEffectLines(fx: StoryFx): string[] {
   if (fx.money) lines.push(`${fx.money > 0 ? '+' : '−'}${money(fx.money)} (ay sonunda)`)
   if (fx.loyalty) lines.push(`Müşteri memnuniyeti ${fx.loyalty > 0 ? '+' : '−'}${Math.abs(fx.loyalty)}`)
   if (fx.raise) lines.push(`Aylık ücret +%${fx.raise}`)
+  if (fx.payrollTarget) lines.push(`Bordro sayısı ${fx.payrollTarget} kişiye çıkar`)
   if (fx.payrolls) lines.push(`Bordro sayısı +${fx.payrolls}`)
   if (fx.reputation) lines.push(`İtibar ${fx.reputation > 0 ? '+' : '−'}${Math.abs(fx.reputation)}`)
   if (fx.weekMod) lines.push(`Bu hafta kapasite ${fx.weekMod > 0 ? '+' : '−'}${Math.abs(fx.weekMod)}`)
@@ -429,7 +490,7 @@ export interface StoryOutcome {
 
 /** The first offer id of the pool that can still join the offer list. */
 function eligibleOffer(pf: Portfolio, pool: readonly string[]): string | undefined {
-  if (pf.offerIds.length >= MAX_OFFERS) return undefined
+  if (pf.offerIds.length >= offerLimitFor(pf.level)) return undefined
   return pool.find((id) => {
     const entry = catalogEntry(id)
     return !!entry && !pf.clients.some((client) => client.id === id) && !pf.offerIds.includes(id) && !coolingOff(pf.history, (pf.history[pf.history.length - 1]?.month ?? 0) + 1).includes(id) && (entry.minLevel ?? 1) <= pf.level && minReputationFor(entry.payrolls) <= pf.reputation
@@ -454,7 +515,8 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
     clients = pf.clients.map((client) => {
       if (client.id !== target) return client
       const entry = catalogEntry(client.id)!
-      const payrolls = fx.payrolls ? Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls) : client.payrolls
+      const payrolls = fx.payrollTarget ? Math.max(client.payrolls, Math.min(clientPayrollMax(entry), fx.payrollTarget))
+        : fx.payrolls ? Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls) : client.payrolls
       const extraWork = workloadFor(entry, payrolls) - workloadFor(entry, client.payrolls)
       return {
         ...client,

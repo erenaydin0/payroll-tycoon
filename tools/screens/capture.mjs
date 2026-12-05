@@ -102,7 +102,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
 
     await shot('01-office')
     const finale = page.locator('.finale-sheet')
-    if (await finale.count()) { await page.locator('.finale-sheet .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('01-finale-bottom'); await finale.getByText('Serbest oyuna devam et').click(); await page.waitForTimeout(200) }
+    if (await finale.count()) { await page.locator('.finale-sheet .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('01-finale-bottom'); await finale.getByRole('button', { name: /Sonsuz Mod’a geç/ }).click(); await page.waitForTimeout(200) }
     if (await page.locator('.sheet-full').count()) {
       await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
       await shot('01-month-close-bottom')

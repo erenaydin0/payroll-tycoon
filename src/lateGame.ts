@@ -5,6 +5,8 @@
  */
 import { MAX_TRAININGS, TRAINING_CAPACITY } from './shop'
 import { MORALE_TRAINING_GAIN, clampMorale } from './crew'
+import { isValidRivalFirms, RIVAL_PROFILES, type RivalFirms } from './rivals'
+import { isInt, isPlainObject } from './guards'
 
 export type LateKind = 'party' | 'fair' | 'rival'
 
@@ -46,22 +48,15 @@ export const monthOfYear = (month: number): number => ((month - 1) % 12) + 1
 export const inSeason = (item: LateItem, month: number): boolean => item.month === undefined || monthOfYear(month) === item.month
 export const lateItem = (id: string): LateItem | undefined => LATE_ITEMS.find((item) => item.id === id)
 
-export const RIVAL_NAME = 'Kartal Bordro'
-export const RIVAL_GROWTH = 3 // pressure points a month on the top floors
-export const RIVAL_STEP = 30 // pressure points that cost every client one satisfaction point a month
+export const RIVAL_NAME = RIVAL_PROFILES.kartal.name
+export const RIVAL_FOUNDER = RIVAL_PROFILES.kartal.founder
 
 export interface LateState {
   last: Record<string, number> // item id -> month it was last bought
-  rival: number // 0..100 pressure of the competitor
+  rival?: number // pressure from saves with only Kartal Bordro
+  firms?: RivalFirms
 }
 export const NO_LATE: LateState = { last: {}, rival: 0 }
-
-/**
- * Satisfaction every client loses each month to the rival's offers: nothing below RIVAL_STEP, then 3 points,
- * and 2 more for every further step (30 → 3, 60 → 5, 90 → 7). A clean month only adds 2, so from the first
- * step on even happy clients slowly drift away until a campaign pushes the rival back.
- */
-export const rivalLoss = (late: Pick<LateState, 'rival'>): number => (late.rival < RIVAL_STEP ? 0 : 3 + 2 * (Math.floor(late.rival / RIVAL_STEP) - 1))
 
 export function monthsUntil(late: LateState, item: LateItem, month: number): number {
   const last = late.last[item.id]
@@ -70,10 +65,6 @@ export function monthsUntil(late: LateState, item: LateItem, month: number): num
 
 /** One more offer arrives the month after a fair. */
 export const fairBonus = (late: LateState, month: number): number => (LATE_ITEMS.some((item) => item.kind === 'fair' && late.last[item.id] === month - 1) ? 1 : 0)
-
-export function nextRival(rival: number, level: number): number {
-  return level >= 4 ? Math.min(100, rival + RIVAL_GROWTH) : 0
-}
 
 type Person = { trainings: number; capacity: number; morale: number; trait: string }
 
@@ -87,10 +78,8 @@ export function applyToTeam<T extends Person>(team: T[], item: LateItem): T[] {
 }
 
 export function isValidLate(value: unknown, level: number): value is LateState {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const v = value as Record<string, unknown>
-  if (Object.keys(v).length !== 2 || !('last' in v) || !('rival' in v)) return false
-  if (!Number.isInteger(v.rival) || (v.rival as number) < 0 || (v.rival as number) > 100 || (level < 4 && v.rival !== 0)) return false
-  if (typeof v.last !== 'object' || v.last === null || Array.isArray(v.last)) return false
-  return Object.entries(v.last).every(([id, month]) => LATE_IDS.includes(id) && Number.isInteger(month) && (month as number) >= 1 && (month as number) < 100_000)
+  if (!isPlainObject(value) || Object.keys(value).length !== 2 || !isPlainObject(value.last)) return false
+  if (!Object.entries(value.last).every(([id, month]) => LATE_IDS.includes(id) && isInt(month) && month >= 1 && month < 100_000)) return false
+  if (value.firms !== undefined) return isValidRivalFirms(value.firms, level)
+  return isInt(value.rival) && value.rival >= 0 && value.rival <= (level >= 4 ? 100 : 0)
 }

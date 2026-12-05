@@ -1,5 +1,5 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
-import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
+import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_CAPACITY, PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
 import { ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, TEKIN_SALARY, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
@@ -21,6 +21,12 @@ export function deskPieces(people: number, desks: number): { span: 1 | 2; people
   while (next < people) { pieces.push({ span: 1, people: [next] }); next += 1 }
   while (pieces.length < desks) pieces.push({ span: 1, people: [] })
   return pieces
+}
+
+export function deskMate(pf: Pick<Portfolio, 'employees' | 'desks'>, id: string): Employee | undefined {
+  const index = pf.employees.findIndex((e) => e.id === id)
+  if (index < 0 || index >= sharedPeople(pf.employees.length, pf.desks)) return undefined
+  return pf.employees[index ^ 1]
 }
 
 /** Capacity of one employee: a shared desk costs 5%, mood and traits scale the rest. */
@@ -91,6 +97,13 @@ export function founderErrorRate(monthsPlayed: number, courses = 0): number {
   return Math.max(FOUNDER_ERROR_MIN, FOUNDER_ERROR_START - monthsPlayed - TRAINING_ERROR_STEP * courses)
 }
 
+/** Only the unprotected share of the team loses capacity during a crisis. */
+export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], points: number): number {
+  const total = capacityOf({ ...pf, overtime: 0 })
+  const protectedPoints = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
+  return points - Math.floor(points * Math.min(1, protectedPoints / Math.max(1, total)))
+}
+
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
 export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'monthMod' | 'overtime'>): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
@@ -101,7 +114,10 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
   let weighted = FOUNDER_CAPACITY * founderErrorRate(portfolio.history.length, portfolio.founderTrainings)
   const mentored = mentorships(portfolio.employees)
   for (const employee of portfolio.employees) {
-    weighted += employeeCapacity(portfolio, employee) * employeeErrorRate(employee, fatigued, mentored.has(employee.id))
+    const mate = deskMate(portfolio, employee.id)
+    const rate = employeeErrorRate(employee, fatigued, mentored.has(employee.id))
+    const led = employee.level === 1 && mate && hasTalent(mate, 'leader')
+    weighted += employeeCapacity(portfolio, employee) * (led ? rate / 2 : rate)
   }
   const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
   return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.perks.includes('software') ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)

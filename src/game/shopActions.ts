@@ -3,6 +3,7 @@ import { monthName } from '../calendar'
 import { charge, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
+import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
 import { OFFICE_NAMES_TO, SEATS, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
 import { DECOR, DECOR_REPUTATION_GAIN, DESK_LABEL, GEAR_COST, GEAR_ITEMS, GEAR_LABEL, GEAR_LEVEL, PERKS, clampReputation, deskCost, desksOf } from '../shop'
@@ -25,7 +26,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi ilk çayı getirdi.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan masasına yer var.' : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Üst katta yazılım ofisi açıldı: ekranın yanındaki oklarla geçiş yapabilirsin.'}`,
+        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ' Cam duvarlı yeni ofiste 4 çalışan masasına yer var.' : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
       )
     }
 
@@ -102,7 +103,9 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const wait = monthsUntil(pf.late, item, state.month)
       if (wait > 0) return rejected(state, 'COOLDOWN', `${item.label} için ${wait} ay beklemelisin.`)
       if (item.kind === 'party' && pf.employees.length === 0) return rejected(state, 'NO_TEAM', 'Önce ekibini kur.')
-      if (item.rival && pf.late.rival === 0) return rejected(state, 'NO_PRESSURE', 'Rakip baskısı şu an yok; kampanya boşa gider.')
+      const firms = restoreRivalFirms(pf.late, pf.seed, state.month, pf.rivalOfferMonth)
+      const lead = leadRival(firms)
+      if (item.rival && firms[lead].pressure === 0) return rejected(state, 'NO_PRESSURE', 'Rakip baskısı şu an yok; kampanya boşa gider.')
       const spent = charge(state, item.cost)
       if (typeof spent !== 'number') return spent
       const next: Portfolio = {
@@ -111,13 +114,16 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         employees: applyToTeam(pf.employees, item),
         reputation: item.reputation ? clampReputation(pf.reputation + item.reputation) : pf.reputation,
         clients: item.loyalty ? pf.clients.map((c) => ({ ...c, loyalty: Math.min(100, c.loyalty + item.loyalty!) })) : pf.clients,
-        late: { last: { ...pf.late.last, [item.id]: state.month }, rival: Math.max(0, pf.late.rival - (item.rival ?? 0)) },
+        late: {
+          ...(item.rival ? { firms: { ...firms, [lead]: { ...firms[lead], pressure: Math.max(0, firms[lead].pressure - item.rival) } } } : pf.late),
+          last: { ...pf.late.last, [item.id]: state.month },
+        },
       }
       return withFeedback(
         { ...state, cash: spent, portfolio: next },
         'success',
         'LATE_BOUGHT',
-        `${item.label} tamam (${tl(item.cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ' Rakibin baskısı hafifledi.' : ' Ekip memnun.'}`,
+        `${item.label} tamam (${tl(item.cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ` ${RIVAL_PROFILES[lead].name} baskısı hafifledi.` : ' Ekip memnun.'}`,
       )
     }
   }

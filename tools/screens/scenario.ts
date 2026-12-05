@@ -3,7 +3,7 @@
  * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
  */
 import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
-import { MAX_CLIENTS, SEATS, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
+import { SEATS, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
 import { PEOPLE_PER_DESK, deskCost } from '../../src/shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -20,11 +20,10 @@ function policy(s: GameState): GameAction[] {
   }
   if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
   let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
-  let count = pf.clients.length
   const cap = capacityOf(pf)
   for (const id of pf.offerIds) {
     const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
-    if (load + w <= cap * 0.95 && count < MAX_CLIENTS[pf.level]) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w; count += 1 }
+    if (load + w <= cap * 0.95) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w }
   }
   return out
 }

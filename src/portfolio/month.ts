@@ -1,14 +1,15 @@
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
-import { clientRisk, clientSpecialty } from './board'
+import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
 import { MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
 import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
-import { NO_LATE, fairBonus, nextRival, rivalLoss } from '../lateGame'
-import { capacityOf, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
-import { averageLoyalty, catalogEntry, clientFee, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, coolingOff, UPGRADES, candidatesFor, indexed, type Employee, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { NO_LATE, fairBonus } from '../lateGame'
+import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
+import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
+import { averageLoyalty, catalogEntry, clientFee, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
+import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, coolingOff, UPGRADES, candidatesFor, indexed, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
 import { payFor } from './week'
 import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
@@ -61,12 +62,13 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     goksel: false,
     intern: 0,
     dev: NO_DEV,
-    late: NO_LATE,
+    late: { last: {}, firms: rivalFirms(NO_LATE) },
     branch: null,
     tea: 0,
     overtime: 0,
     stories: {},
     history: [],
+    journey: { payrolls: 0, complete: true, longest: null },
     assign: {},
     founderSpecialty: clientSpecialty(clients[0].id),
   }
@@ -88,8 +90,9 @@ export function closeMonth(
   let founderExpense: number
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
-  const departed: string[] = []
+  const departed = [...(portfolio.rivalDepartures ?? [])]
   const risk = errorRisk(portfolio)
+  const teams = assignmentTeams(portfolio)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
     const fee = clientFee(client)
@@ -97,10 +100,10 @@ export function closeMonth(
     const done = workload - client.remaining
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
-    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk)) ? errorPenalty(fee) : 0
+    const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk, teams)) ? errorPenalty(fee) : 0
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
     const streak = late ? client.lateStreak + 1 : 0
-    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty - rivalLoss(portfolio.late)))
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
     if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
     else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
   }
@@ -161,9 +164,47 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   return portfolio.employees.map((e, index) => {
     const crowded = index < shared
     const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > 85 ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -1 : 0)
-    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
+    const mate = deskMate(portfolio, e.id)
+    const pairedMorale = mate?.trait === 'cheerful' && e.trait === 'cheerful' ? 2 : mate?.trait === 'steady' && load >= 85 ? 1 : 0
+    const good = pairedMorale + TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })
+}
+
+export function updateJourney(stats: JourneyStats, report: PortfolioReport, clients: readonly Pick<PortfolioClient, 'id' | 'since'>[]): JourneyStats {
+  let { payrolls, longest } = stats
+  for (const line of report.lines) {
+    const entry = catalogEntry(line.clientId)!
+    if (line.done === workloadFor(entry, line.payrolls)) payrolls += line.payrolls
+    const client = clients.find((c) => c.id === line.clientId)
+    const months = Math.max(1, report.month - (client?.since ?? report.month) + 1)
+    if (!longest || months > longest.months) longest = { clientId: line.clientId, months }
+  }
+  return { ...stats, payrolls, longest }
+}
+
+export function journeyStats(pf: Pick<Portfolio, 'history' | 'clients' | 'journey'>): JourneyStats {
+  if (pf.journey) return pf.journey
+  const first = pf.history[0]?.month ?? 2
+  const complete = first <= 2 && pf.history.every((report, index) => report.month === first + index)
+  let stats: JourneyStats = { payrolls: 0, complete, longest: null }
+  const joined = new Map<string, number>()
+  let previous = 0
+  for (const report of pf.history) {
+    if (report.month !== previous + 1) joined.clear()
+    const active = new Set(report.lines.map((line) => line.clientId))
+    for (const id of joined.keys()) if (!active.has(id)) joined.delete(id)
+    const clients = report.lines.map((line) => {
+      const saved = pf.clients.find((c) => c.id === line.clientId && c.since !== undefined && c.since <= report.month)
+      const since = saved?.since ?? joined.get(line.clientId) ?? report.month
+      joined.set(line.clientId, since)
+      return { id: line.clientId, since }
+    })
+    stats = updateJourney(stats, report, clients)
+    for (const id of report.departed) joined.delete(id)
+    previous = report.month
+  }
+  return stats
 }
 
 export interface PayrollChange {
@@ -174,6 +215,7 @@ export interface PayrollChange {
 
 /** Fresh month: payroll counts drift a little, full workloads, new offers. */
 export function startMonth(portfolio: Portfolio, month: number, cash: number): { portfolio: Portfolio; changes: PayrollChange[] } {
+  const firms = restoreRivalFirms(portfolio.late, portfolio.seed, month, portfolio.rivalOfferMonth)
   const rand = mulberry32((portfolio.seed * 31 + month * 7_654_321) >>> 0)
   const changes: PayrollChange[] = []
   const clients = portfolio.clients.map((client) => {
@@ -182,12 +224,22 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     let payrolls = client.payrolls
     if (rand() < 0.25) {
       const step = rand() < 0.5 ? -1 : 1
-      payrolls = Math.min(max, Math.max(min, payrolls + step))
+      const ceiling = payrolls > max ? clientPayrollMax(entry) : max
+      payrolls = Math.min(ceiling, Math.max(min, payrolls + step))
+    }
+    let since = client.since
+    if (since === undefined) {
+      since = month
+      for (const report of [...portfolio.history].reverse()) {
+        if (report.month !== since - 1 || !report.lines.some((line) => line.clientId === client.id) || report.departed.includes(client.id)) break
+        since = report.month
+      }
     }
     if (payrolls !== client.payrolls) changes.push({ id: client.id, from: client.payrolls, to: payrolls })
     return {
       ...client,
       payrolls,
+      since,
       remaining: workloadFor(entry, payrolls),
       late: false,
       settled: false,
@@ -216,14 +268,16 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       overtime: 0,
       intern: Math.max(0, portfolio.intern - 1),
       dev: advanceDev(portfolio.dev),
-      late: { ...portfolio.late, rival: nextRival(portfolio.late.rival, portfolio.level) },
+      late: { last: portfolio.late.last, firms: nextRivalFirms(firms, portfolio.seed, month, portfolio.level) },
       branch: portfolio.branch ? advanceBranch(portfolio.branch, portfolio.seed, month) : null,
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
+      crisisLoss: 0,
       riskBoost: calendarRisk(month),
       eventNet: 0,
       eventsThisMonth: 0,
+      rivalDepartures: [],
       goals: goalsFor(portfolio.seed, month, clients.length, cash),
     },
   }

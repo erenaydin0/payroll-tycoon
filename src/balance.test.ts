@@ -3,6 +3,7 @@ import { createInitialState, gameReducer, validateGameState, type GameAction, ty
 import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
+import { marketPressure } from './rivals'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
@@ -157,7 +158,7 @@ describe('balance report (informational)', () => {
         )
       }
     }
-  })
+  }, 30_000)
 })
 
 describe('economy guard rails', () => {
@@ -242,7 +243,7 @@ const withLate: Policy = (s) => {
   for (const item of LATE_ITEMS) {
     if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0) continue
     if (!inSeason(item, s.month)) continue
-    if (item.kind === 'rival' && pf.late.rival < 30) continue
+    if (item.kind === 'rival' && marketPressure(pf.late) < 30) continue
     if (item.kind === 'party' && pf.employees.length === 0) continue
     const reserve = pf.level < 5 ? UPGRADES[(pf.level + 1) as 2 | 3 | 4 | 5].cash : 8_000_000 // keep saving for the next office
     if (cash >= item.cost + reserve) { out.push({ type: 'BUY_LATE', itemId: item.id }); cash -= item.cost }
@@ -282,7 +283,7 @@ function playLong(policy: Policy, seed: number, months: number) {
     low = Math.min(low, s.cash)
     s = run(s, { type: 'NEXT_MONTH' })
   }
-  return { bankruptAt, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: s.portfolio!.late.rival, branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { bankruptAt, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 describe('long game report (informational)', () => {

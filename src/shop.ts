@@ -83,14 +83,19 @@ export const FOUNDER_COURSE_WEEK_LOSS = 12 // the founder is away for a week: al
 
 export const REPUTATION_START = 12
 export const REPUTATION_MAX = 100
-export const MAX_OFFERS = 6
+export const MAX_OFFERS = 10
+
+export function offerLimitFor(level: number): number {
+  return level >= 5 ? MAX_OFFERS : level === 4 ? MAX_OFFERS - 1 : 6
+}
 
 /** How many proposals a month brings: reputation, client satisfaction (average loyalty), the sales corner and the office size raise it; a seeded roll adds or removes one. */
 export function offerCountFor(reputation: number, perks: readonly PerkId[], level: number, roll: number, satisfaction = 50): number {
   const mood = satisfaction >= 65 ? 1 : satisfaction < 35 ? -1 : 0 // happy clients recommend you, unhappy ones warn others
   const base = 2 + (reputation >= 40 ? 1 : 0) + (reputation >= 70 ? 1 : 0) + (perks.includes('sales') ? 1 : 0) + (level >= 3 ? 1 : 0) + mood
   const swing = roll < 0.25 ? -1 : roll > 0.75 ? 1 : 0
-  return Math.max(1, Math.min(MAX_OFFERS, base + swing))
+  const market = level >= 4 ? level - 2 : 0
+  return Math.max(1, Math.min(offerLimitFor(level), base + swing + market))
 }
 
 /** Reputation a client demands before they will even send a proposal. */

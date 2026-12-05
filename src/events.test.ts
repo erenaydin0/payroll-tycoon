@@ -160,7 +160,7 @@ describe('event cards', () => {
         expect(describeEvent(ev, p).choices).toHaveLength(2)
       }
     }
-    expect(seen.size).toBe(EVENT_IDS.length - 1) // every card except client stories (those need three clients, see stories.test.ts)
+    expect([...seen].sort()).toEqual(EVENT_IDS.filter((id) => id !== 'story' && id !== 'rival-attack').sort())
     expect(drawn / 1200).toBeGreaterThan(0.2)
     expect(drawn / 1200).toBeLessThan(0.4)
     // no employees: sick/raise never come up

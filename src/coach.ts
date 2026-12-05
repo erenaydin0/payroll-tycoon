@@ -7,7 +7,7 @@ import { OFFICE_NAMES, UPGRADES, type OfficeLevel } from './portfolio'
 const LEVEL_NEWS: Record<2 | 3 | 4 | 5, string> = {
   2: 'Artık ekip kurabilirsin: Ekip sekmesinden masa al, sonra eleman işe al. Bir masaya iki kişi oturabilir ama paylaşanların kapasitesi %5 düşer, morali biraz bozulur. İş dağıtımıyla müşterileri kişilere atarsın. Tekir Abi çay molası verir; ekipman ve dekorla kapasite ile moral artar. Happy Hour ve müşteri ziyaretleri de açıldı.',
   3: 'Modern ofiste 4 masa var (paylaşırsan 8 çalışan). Büyük müşteriler (tekstil, lojistik, market zincirleri) teklif göndermeye başlar ve her ay bir teklif daha gelir. Yatırım sekmesinde Basit Bordro Programı ile Satış köşesi açıldı. Yılda bir stajyer başvurusu gelir.',
-  4: 'Yönetim katında 6 masa var (paylaşırsan 12 çalışan). Köksal Bey ayrı masasında bordroları sadeleştirir: kapasite artar, hata payı düşer (aylık maaşı var). Holding, hastane ve büyük perakende müşterileri gelir. Bir rakip firma da sahneye çıkar: baskısı her ay artar, Yatırım sekmesinde takip edebilirsin.',
+  4: 'Yönetim katında 6 masa var (paylaşırsan 12 çalışan). Köksal Bey ayrı masasında bordroları sadeleştirir: kapasite artar, hata payı düşer (aylık maaşı var). Holding, hastane ve büyük perakende müşterileri gelir. Baskısı %50’yi aşan firmalar müşterilerine teklif götürebilir. Rakiplerin gelişimini Yatırım’daki Rakipler sekmesinden takip edebilirsin.',
   5: 'Genel merkezde üst katta yazılım ofisi açıldı. Ekranın iki yanındaki oklarla ofisler arasında geçersin. Yazılımcı işe alıp kendi bordro programını geliştirebilir, modül ekleyebilir ve şube açabilirsin.',
 }
 

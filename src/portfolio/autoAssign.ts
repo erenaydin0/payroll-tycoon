@@ -1,5 +1,5 @@
 /** "Otomatik dağıt": fills the board with sensible specialist assignments. */
-import { activeAssignments, assignedCost, boardLoads, isMatch, type CapacityView } from './board'
+import { activeAssignments, manualAssignments, assignedCost, assignedPoints, boardLoads, isMatch, type CapacityView } from './board'
 import { catalogEntry } from './catalog'
 import type { Portfolio } from './model'
 import { weekPlan } from './week'
@@ -16,16 +16,28 @@ export function lateDeliveries(pf: Portfolio): number {
  * the month's forecast is skipped, so the button never makes the plan worse than the shared pool.
  * Clients already with a matching specialist (or already delivered) keep their person: the button only fills gaps.
  */
-export function autoAssign(pf: Portfolio): Record<string, string> {
+export function autoAssign(pf: Portfolio): NonNullable<Portfolio['assign']> {
   const view: CapacityView = pf
   const loads = boardLoads({ ...view, assign: {} }).map((row) => ({ person: row.person, room: row.capacity }))
   const order = [...pf.clients]
     .filter((c) => !c.settled && c.remaining > 0)
     .sort((a, b) => catalogEntry(a.id)!.deadline - catalogEntry(b.id)!.deadline || b.remaining - a.remaining)
-  const out: Record<string, string> = {}
+  const out: NonNullable<Portfolio['assign']> = {}
+  const manual = manualAssignments(pf)
   const busy = new Set<string>()
   const current = activeAssignments(pf)
   for (const client of pf.clients) {
+    const joint = manual[client.id]
+    if (Array.isArray(joint)) {
+      out[client.id] = joint
+      for (const row of loads.filter((r) => joint.includes(r.person.id))) {
+        row.room -= assignedCost(row.person, { ...client, remaining: assignedPoints(joint, row.person.id, client.remaining) })
+        busy.add(row.person.id)
+      }
+      continue
+    }
+    // Department clients keep their manager's automatic distribution.
+    if (!manual[client.id] && current.has(client.id)) continue
     const who = current.get(client.id)
     const row = who === undefined ? undefined : loads.find((r) => r.person.id === who)
     if (!row || (!client.settled && !isMatch(row.person, client.id))) continue
@@ -34,7 +46,7 @@ export function autoAssign(pf: Portfolio): Record<string, string> {
   }
   let late = lateDeliveries({ ...pf, assign: out })
   for (const client of order) {
-    if (out[client.id] !== undefined) continue
+    if (out[client.id] !== undefined || (!manual[client.id] && current.has(client.id))) continue
     const fits = loads
       .filter((row) => isMatch(row.person, client.id) && row.room > 0)
       .filter((row) => assignedCost(row.person, client) <= row.room || !busy.has(row.person.id))

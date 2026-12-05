@@ -2,9 +2,11 @@
  * Payroll Tycoon - data for random event cards and monthly goals.
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
-import { isInt, isPlainObject } from './guards'
+import { hasKeys, isInt, isPlainObject } from './guards'
+import { isRivalId, type RivalId } from './rivals'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack'] as const
+export type EventChoice = 'a' | 'b' | 'c'
 export type EventId = (typeof EVENT_IDS)[number]
 
 /** An unanswered event card. Stored in the save so a reload shows the same card. */
@@ -16,11 +18,14 @@ export interface PendingEvent {
   amount: number
   /** Set on (and only on) 'story' cards: which story chain and which chapter (1-based) the card tells. */
   story?: { id: StoryId; chapter: number }
+  rivalId?: RivalId // old rival cards default to Kartal Bordro
 }
 
 /** Client story chains (see stories.ts): ids and how many chapters each one has. */
 export const STORY_CHAPTERS = {
   'mavi-firin-ikinci-sube': 3,
+  'ahmet-efendi-subeler': 3,
+  'carsi-bakkal-subeler': 3,
   'mert-nalbur-degisen-liste': 3,
   'deniz-kafe-ik-muduru': 2,
   'kuzey-market-holding': 2,
@@ -86,7 +91,8 @@ export const GOALS_PER_MONTH = 3
 export function isPendingEvent(value: unknown): value is PendingEvent {
   return (
     isPlainObject(value) &&
-    Object.keys(value).length === (value.story === undefined ? 4 : 5) &&
+    hasKeys(value, ['id', 'clientId', 'employeeId', 'amount'], ['story', 'rivalId']) &&
+    (value.rivalId === undefined || ((value.id === 'rival' || value.id === 'rival-attack') && isRivalId(value.rivalId))) &&
     typeof value.id === 'string' &&
     (EVENT_IDS as readonly string[]).includes(value.id) &&
     (value.clientId === null || typeof value.clientId === 'string') &&

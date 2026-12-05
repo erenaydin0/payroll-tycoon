@@ -30,6 +30,8 @@ type OfficeSceneProps = {
   desks?: number // employee desks bought
   gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
   decor?: string[] // bought decorations (levels 2 and 3)
+  coffeeCups?: number
+  happyHour?: boolean
   sales?: boolean // the sales corner perk: a stand with a banner (modern office and up)
   tekin?: boolean // Tekir Abi has been hired
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
@@ -140,6 +142,8 @@ export default function OfficeScene({
   gear,
   decor = [],
   sales = false,
+  coffeeCups = 0,
+  happyHour = false,
   tekin = false,
   moods = {},
   pings = [],
@@ -209,8 +213,15 @@ export default function OfficeScene({
               {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} labelDy={person.id ? labelDy[person.id] : 0} /></At>)}
               <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
-              {gearAt(group) >= 2 && group.people.map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
+              {gearAt(group) >= 2 && (group.people.length ? group.people : [group]).map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
+              {!teamView && coffeeCups > 0 && group.people.length > 0 && group.desk !== 'Analyst' && (
+                <At pos={group.pos} level={level}>
+                  <span className="office-coffee" aria-hidden="true" style={{ left: `${(HEAD_ORIGIN[level].x + 26) / CANVAS[level].w * 100}%`, top: `${(HEAD_ORIGIN[level].y + 27) / CANVAS[level].h * 100}%` }}>
+                    {Array.from({ length: coffeeCups }, (_, index) => <i key={index} />)}
+                  </span>
+                </At>
+              )}
             </div>
           ))}
           {onPersonActivate && groups.flatMap((group) => group.people.map(({ pos, person }) => {
@@ -256,6 +267,7 @@ export default function OfficeScene({
             )
           })()}
         </div>
+        {!teamView && happyHour && <span className="office-happy-hour" role="status">🎉 Happy Hour</span>}
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}

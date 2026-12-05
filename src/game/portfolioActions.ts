@@ -35,6 +35,9 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   SET_OVERTIME: ['SHOP_CLOSED', 'Mesai planı ay başında yapılır.'],
   NEGOTIATE: ['NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.'],
   HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
+  PLAN_CLIENT_WEEK: ['BOARD_CLOSED', 'Hafta planı yalnızca ay başında yapılır.'],
+  SET_DEPARTMENT: ['BOARD_CLOSED', 'Departman yöneticisi ay başında atanır.'],
+  SWAP_SEATS: ['BOARD_CLOSED', 'Masa yerleri ay başında değiştirilir.'],
   ASSIGN_CLIENT: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
   AUTO_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
   CLEAR_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
@@ -55,7 +58,7 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
 
   const next = route(state, pf, action)
   // A client or person who left takes their board assignments with them.
-  return next.portfolio && next.portfolio !== pf && next.portfolio.assign ? { ...next, portfolio: pruneBoard(next.portfolio) } : next
+  return next.portfolio && next.portfolio !== pf ? { ...next, portfolio: pruneBoard(next.portfolio) } : next
 }
 
 function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action: PortfolioAction): GameState {
@@ -90,6 +93,9 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'RESOLVE_EVENT':
     case 'WORK_WEEK':
       return weekActions(state, pf, action)
+    case 'PLAN_CLIENT_WEEK':
+    case 'SET_DEPARTMENT':
+    case 'SWAP_SEATS':
     case 'ASSIGN_CLIENT':
     case 'AUTO_ASSIGN':
     case 'CLEAR_ASSIGN':

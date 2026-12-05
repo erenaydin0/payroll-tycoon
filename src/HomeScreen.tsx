@@ -6,10 +6,10 @@ import { coachTips } from './coach'
 import { ClientsPlusIcon, MedalIcon } from './icons'
 import ReputationCard from './ReputationCard'
 import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
-import { calendarNote, monthName } from './calendar'
+import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
-import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, TEAM_CAP, capacityOf, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
+import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
@@ -179,6 +179,8 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           pings={pings}
           decor={pf?.decor ?? []}
           sales={pf?.perks.includes('sales') ?? false}
+          coffeeCups={pf?.overtime === 2 ? pf.week : 0}
+          happyHour={(pf?.capBonus ?? 0) > 0}
           tekin={pf?.tekin ?? false}
           companyName={state.profile?.companyName}
           founderName={state.profile?.founderName}
@@ -192,7 +194,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
             <button type="button" className="scene-arrow scene-arrow--left" onClick={() => setView(views[(views.indexOf(view) + views.length - 1) % views.length])} aria-label="Önceki ofis">‹</button>
             <button type="button" className="scene-arrow scene-arrow--right" onClick={() => setView(views[(views.indexOf(view) + 1) % views.length])} aria-label="Sonraki ofis">›</button>
             <button type="button" className="scene-view-chip is-bottom" onClick={() => go('team')}>
-              {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : view === 'branch' && pf.branch ? `${CITIES[pf.branch.city].label} şubesi · ${pf.branch.clients} müşteri` : 'Bordro ofisi'}
+              {view === 'dev' ? `Yazılım ofisi · ${programDone(pf.dev) ? 'program hazır' : pf.dev.started ? `program %${Math.round((pf.dev.points / PROGRAM_POINTS) * 100)}` : `${pf.dev.team.length} kişi`}` : view === 'branch' && pf.branch ? `${CITIES[pf.branch.city].label} şubesi · ${pf.branch.clients} müşteri` : 'Genel Merkez · Bordro'}
             </button>
           </>
         )}
@@ -244,7 +246,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'reputation' && pf && <Sheet title="İtibar" onClose={() => setSheet(null)}><ReputationCard state={state} /></Sheet>}
       {sheet === 'overtime' && pf && <Sheet title="Bu ayın mesaisi" onClose={() => setSheet(null)}><OvertimePicker state={state} dispatch={dispatch} close={() => setSheet(null)} /></Sheet>}
       {sheet === 'details' && pf && (
-        <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /></Sheet>
+        <Sheet title="Ofis durumu" onClose={() => setSheet(null)}><PlanDetails state={state} dispatch={dispatch} /><button type="button" className="secondary-button" onClick={() => setSheet('board')}>İş takvimini aç</button></Sheet>
       )}
       {sheet === 'board' && pf && <BoardSheet state={state} dispatch={dispatch} onClose={() => setSheet(null)} />}
       {sheet === 'person' && <Sheet title="Ofis ekibi" onClose={() => setSheet(null)}><PersonCard state={state} look={look} personId={activePersonId ?? 'founder'} /><PersonDetails state={state} personId={activePersonId ?? 'founder'} />{state.portfolio?.employees.some((e) => e.id === activePersonId) && <button type="button" className="secondary-button person-team" onClick={() => { setSheet(null); go('team') }}>Ekip ekranında gör</button>}</Sheet>}
@@ -295,7 +297,7 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
             return (
               <li key={w} className={`${done ? 'is-done' : ''}${tight ? ' is-tight' : ''}${busy ? ' is-busy' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${done ? ', bitti' : tight ? ', gecikme var' : busy ? ', dolu' : ''}`}>
                 <i className="seg" aria-hidden="true" />
-                <span className="wk">{w}. hf</span>
+                <span className="wk">{w}. hf{w === FILING_WEEK ? ' · SGK' : ''}</span>
                 <span className="icons" aria-hidden="true">
                   {due.slice(0, 3).map((c) => <span key={c.id} className={`ico${c.settled ? ' is-settled' : ''}${late.has(c.id) || c.late ? ' is-late' : ''}`}><SectorIcon sector={catalogEntry(c.id)!.sector} size={18} /></span>)}
                   {due.length > 3 && <span className="more">+{due.length - 3}</span>}
@@ -386,10 +388,10 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   if (personId === 'tekin') {
     if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
     const tea = TEA_PLANS[pf.tea]
-    return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">Bu ayın ortak ofis etkisi; kişiye özel iş ataması değildir.</p></div>
+    return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −{TEA_BREAK_CAPACITY} kapasite.</p></div>
   }
   if (personId === 'goksel') {
-    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} puan/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Katkı ekip toplamına dahildir; bordro işleri kişilere atanmaz.</p></div>
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} puan/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0

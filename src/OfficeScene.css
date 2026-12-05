@@ -235,3 +235,11 @@
   64.01%, 100% { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) { .office-scene__intern, .office-scene__intern-flip { animation: none !important; } .office-scene__intern { transform: translate(var(--ax), var(--ay)); } }
+
+.office-coffee { position: absolute; display: flex; align-items: flex-end; gap: 1px; transform: rotate(-9deg); pointer-events: none; }
+.office-coffee i { display: block; width: clamp(3px, 1.3cqw, 7px); height: clamp(4px, 1.65cqw, 9px); border: 1px solid #53372f; border-top: 2px solid #faf0d7; background: linear-gradient(to bottom, #3f2a21 0 28%, #ce8258 28%); box-shadow: 1px 1px #0003; }
+.office-coffee i:nth-child(even) { transform: translateY(-2px); }
+.office-happy-hour { position: absolute; z-index: 3; top: 11%; left: 50%; transform: translateX(-50%); padding: 4px 9px; border: 2px solid #77432d; border-radius: 9px; background: #fff4d8; color: #573626; font-size: 12px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: happy-hour-in 450ms ease-out both; }
+.office-happy-hour::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 8px; height: 8px; border-right: 2px solid #77432d; border-bottom: 2px solid #77432d; background: #fff4d8; transform: rotate(45deg); }
+@keyframes happy-hour-in { from { opacity: 0; transform: translate(-50%, 5px) scale(.85); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .office-happy-hour { animation: none; } }

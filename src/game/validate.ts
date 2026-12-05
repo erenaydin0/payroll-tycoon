@@ -132,6 +132,8 @@ export function validateGameState(value: unknown): GameStateValidation {
     const checked = validatePortfolio(value.portfolio)
     if (!checked.ok) return invalid(checked.reason)
     const pf = checked.portfolio
+    const month = value.month
+    if (Object.values(pf.late.firms ?? {}).some((firm) => firm.lastOffer > month) || (pf.rivalOfferMonth ?? 0) > month || (pf.journey?.longest?.months ?? 0) > month) return invalid('Müşteri veya rakip kaydının ayı geçersiz.')
     if (value.phase === 'week') {
       const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
       // Income and event money wait for month end, so mid-month cash only reflects one-off costs.

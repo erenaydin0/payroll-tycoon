@@ -11,18 +11,22 @@ import {
   CLIENT_CATALOG,
   catalogEntry,
   clientFee,
+  clientSpecialty,
   employeeCapacity,
+  employeeErrorRate,
   errorRisk,
   feeFor,
   mulberry32,
   newClient,
+  protectedCrisisLoss,
   type Portfolio,
   coolingOff,
 } from './portfolio'
+import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
 import { minReputationFor } from './shop'
-import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
-import { describeStory, resolveStory, rollStory } from './stories'
-import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventId, type PendingEvent } from './events'
+import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
+import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
 const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
@@ -94,6 +98,20 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
   if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
   if (week < 1 || week > 4) return null
+  if (pf.level >= 4 && week === 1 && month - (pf.rivalOfferMonth ?? 0) >= RIVAL_ATTACK_INTERVAL) {
+    const firms = rivalFirms(pf.late)
+    const rivalId = RIVAL_IDS.filter((id) => firms[id].pressure > RIVAL_ATTACK_THRESHOLD)
+      .sort((a, b) => firms[a].lastOffer - firms[b].lastOffer || firms[b].pressure - firms[a].pressure)[0]
+    if (rivalId) {
+      const rival = RIVAL_PROFILES[rivalId]
+      const match = (id: string) => Number(clientSpecialty(id) === rival.specialty)
+      const target = [...pf.clients].filter((c) => !c.settled)
+        .sort((a, b) => match(b.id) - match(a.id) || a.loyalty - b.loyalty || clientFee(b) - clientFee(a))[0]
+      if (target) return { id: 'rival-attack', rivalId, clientId: target.id, employeeId: null, amount: Math.round(clientFee(target) * rival.discount / 100) }
+    }
+  }
+  const growth = week === 1 ? rollGrowthStory(pf, month) : null
+  if (growth) return growth
   const rand = mulberry32((pf.seed * 997 + month * 131 + week * 17) >>> 0)
   // Scheduled cards: the yearly internship request (never later than October) and an occasional big-client visit.
   if (week === 2 && pf.level >= INTERN_MIN_LEVEL && pf.intern === 0 && (month - 1) % 12 === internMonthIndex(pf.seed, month)) {
@@ -118,9 +136,11 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       const c = pick(open)
       return { id: 'urgent', clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.2) }
     })
-    options.push(() => {
+    if (marketPressure(pf.late) <= RIVAL_ATTACK_THRESHOLD) options.push(() => {
       const c = pick(open)
-      return { id: 'rival', clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.1) }
+      const rivals = RIVAL_IDS.filter((id) => RIVAL_PROFILES[id].specialty === clientSpecialty(c.id))
+      const rivalId = pick(rivals.length ? rivals : RIVAL_IDS)
+      return { id: 'rival', rivalId, clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.1) }
     })
   }
   if (pf.employees.length > 0) {
@@ -135,7 +155,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: BIRTHDAY_COST }))
     options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: IDEA_COST }))
     const mentees = mentorships(pf.employees)
-    const ready = pf.employees.filter((e) => eligibleForPromotion(e, mentees.has(e.id)))
+    const ready = pf.employees.filter((e) => eligibleForPromotion(e, employeeErrorRate(e, false, mentees.has(e.id))))
     if (ready.length > 0) {
       options.push(() => {
         const e = pick(ready)
@@ -171,7 +191,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
 }
 
 export interface EventChoiceView {
-  id: 'a' | 'b'
+  id: EventChoice
   label: string
   effects: string[]
 }
@@ -180,7 +200,7 @@ export interface EventView {
   id: EventId
   title: string
   body: string
-  choices: [EventChoiceView, EventChoiceView]
+  choices: EventChoiceView[]
   /** Set for client story chapters: the "Hikâye · 1/3" tag and the client's name. */
   story?: { tag: string; clientName: string }
 }
@@ -190,6 +210,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
   const person = pf.employees.find((e) => e.id === ev.employeeId)
   const risk = errorRisk(pf)
   const riskAfter = (extra: number) => `Hata riski %${risk} → %${Math.min(60, risk + extra)} bu ay`
+  const crisisLoss = (points: number) => protectedCrisisLoss(pf, points)
   const weekLeft = (points: number) => `Bu hafta kapasite −${points}`
 
   switch (ev.id) {
@@ -204,7 +225,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Acil bordro',
         body: `${client?.name} bu hafta içinde ek bir bordro hazırlanmasını istiyor. Ek ücret ödemeye hazır.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret (ay sonunda)`, weekLeft(URGENT_CAPACITY_LOSS), riskAfter(URGENT_RISK), `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`] },
+          { id: 'a', label: 'Kabul et', effects: [`+${money(ev.amount)} ek ücret (ay sonunda)`, weekLeft(crisisLoss(URGENT_CAPACITY_LOSS)), riskAfter(URGENT_RISK), `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`] },
           { id: 'b', label: 'Geri çevir', effects: [`Müşteri memnuniyeti ${URGENT_REFUSE_SATISFACTION}`] },
         ],
       }
@@ -226,7 +247,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
           body: 'Müşterinin gelecek bordro dosyasındaki düzeltme evrakları portala geç düştü. Hızlı aktarım için servis çağırabilir ya da bekletebilirsin.',
           choices: [
             { id: 'a', label: 'Hızlı aktarım al', effects: [`−${money(ev.amount)} masraf (ay sonunda)`] },
-            { id: 'b', label: 'Bir hafta bekle', effects: [weekLeft(OUTAGE_WAIT_LOSS), riskAfter(OUTAGE_WAIT_RISK)] },
+            { id: 'b', label: 'Bir hafta bekle', effects: [weekLeft(crisisLoss(OUTAGE_WAIT_LOSS)), riskAfter(OUTAGE_WAIT_RISK)] },
           ],
         }
       }
@@ -236,14 +257,28 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         body: 'Ofisteki bilgisayarlardan biri açılmıyor. Teknik servis hemen gelebilir.',
         choices: [
           { id: 'a', label: 'Hemen onar', effects: [`−${money(ev.amount)} (ay sonunda)`] },
-          { id: 'b', label: 'Bekle', effects: [weekLeft(OUTAGE_WAIT_LOSS), riskAfter(OUTAGE_WAIT_RISK)] },
+          { id: 'b', label: 'Bekle', effects: [weekLeft(crisisLoss(OUTAGE_WAIT_LOSS)), riskAfter(OUTAGE_WAIT_RISK)] },
         ],
       }
+    case 'rival-attack': {
+      const rivalId = ev.rivalId ?? 'kartal'
+      const rival = RIVAL_PROFILES[rivalId]
+      return {
+        id: ev.id,
+        title: `${rival.name} müşterine teklif verdi`,
+        body: `${rival.name} kurucusu ${rival.founder}, ${client?.name} için indirimli bir teklif hazırladı.${rivalId === 'kartal' ? ' “Bu dosyayı ikimiz de tanıyoruz. Bakalım bu kez kimi seçecekler?”' : ''}`,
+        choices: [
+          { id: 'a', label: 'Fiyat kır', effects: [`−${money(ev.amount)} bu ay`, 'Müşteri kalır · memnuniyet +5'] },
+          { id: 'b', label: 'Ek değer sun', effects: [`Bu hafta kapasite −${RIVAL_VALUE_CAPACITY}`, 'Müşteri kalır · memnuniyet +8 · itibar +1'] },
+          { id: 'c', label: 'Müşteriyi bırak', effects: ['Bu ay sözleşme biter · kapanışta itibar −5'] },
+        ],
+      }
+    }
     case 'rival':
       return {
         id: ev.id,
         title: 'Rakip teklifi',
-        body: `${client?.name}, bir rakip ofisin daha düşük fiyat verdiğini söylüyor ve indirim istiyor.`,
+        body: `${client?.name}, ${ev.rivalId ? RIVAL_PROFILES[ev.rivalId].name + ' firmasının' : 'bir rakip ofisin'} daha düşük fiyat verdiğini söylüyor ve indirim istiyor.`,
         choices: [
           { id: 'a', label: 'İndirim ver', effects: [`−${money(ev.amount)} bu ay`, `Müşteri memnuniyeti +${RIVAL_DISCOUNT_SATISFACTION}`] },
           { id: 'b', label: 'Reddet', effects: [`%${rivalLossPercent(pf, ev.clientId)} ihtimalle müşteri ayrılır`, `Kalırsa memnuniyeti ${RIVAL_REFUSE_SATISFACTION}`] },
@@ -285,8 +320,8 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Tekir Abi çay dağıtıyor',
         body: 'Tekir Abi tepsisiyle masaları dolaşıyor: “Taze demlendi, soğutmayın!” Ofiste güzel bir hava var.',
         choices: [
-          { id: 'a', label: 'Teşekkür et, çayı iç', effects: ['Ekonomiye etkisi yok'] },
-          { id: 'b', label: 'Sonra içerim', effects: ['Ekonomiye etkisi yok'] },
+          { id: 'a', label: 'Teşekkür et, çayı iç', effects: ['Ekip morali +2'] },
+          { id: 'b', label: 'Sonra içerim', effects: ['Değişiklik yok'] },
         ],
       }
     case 'wedding':
@@ -331,16 +366,22 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         ],
       }
     }
-    case 'promotion':
+    case 'promotion': {
+      const errorRate = person ? employeeErrorRate(person, false, mentorships(pf.employees).has(person.id)) : 0
+      if (!person || !eligibleForPromotion(person, errorRate)) return {
+        id: ev.id, title: 'Terfi değerlendirmesi', body: 'Bu terfi için kıdem, hata payı ve moral koşullarının birlikte karşılanması gerekiyor.',
+        choices: [{ id: 'b', label: 'Tamam', effects: ['Değişiklik yok'] }],
+      }
       return {
         id: ev.id,
         title: 'Terfi zamanı',
-        body: `${person?.name} ${person?.tenure} aydır ekipte ve işini iyi yapıyor; terfi bekliyor.`,
+        body: `${person.name} ${person.tenure} aydır ekipte. Kişisel hata payı %${errorRate}; terfi için gereken süreyi doldurdu.`,
         choices: [
-          { id: 'a', label: 'Terfi ver', effects: [`Unvan: ${titleOf(person?.level ?? 1)} → ${titleOf((person?.level ?? 1) + 1)}`, `Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`, `Kapasite +${PROMOTION_CAPACITY}, hata payı −${PROMOTION_ERROR}`, `Moral +${PROMOTION_MORALE}`] },
+          { id: 'a', label: 'Terfi ver', effects: [`Unvan: ${titleOf(person?.level ?? 1)} → ${titleOf((person?.level ?? 1) + 1)}`, `Maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`, `Kapasite +${PROMOTION_CAPACITY}, hata payı −${PROMOTION_ERROR}`, `Moral +${PROMOTION_MORALE}`, ...Object.values(TALENTS).filter((talent) => talent.level === (person?.level ?? 1) + 1).map((talent) => `${talent.name} · ${talent.detail}`)] },
           { id: 'b', label: 'Şimdilik olmaz', effects: [`Moral −${PROMOTION_MORALE}`] },
         ],
       }
+    }
     case 'intern':
       return {
         id: ev.id,
@@ -371,9 +412,9 @@ export interface EventOutcome {
   kind: 'info' | 'success' | 'warning'
 }
 
-export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): EventOutcome | null {
+export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number): EventOutcome | null {
   const ev = pf.event
-  if (!ev) return null
+  if (!ev || (choice !== 'a' && choice !== 'b' && !(choice === 'c' && ev.id === 'rival-attack'))) return null
   const base: Portfolio = { ...pf, event: null, eventsThisMonth: pf.eventsThisMonth + 1 }
   const rand = mulberry32((pf.seed * 313 + month * 53 + pf.week * 7 + 1) >>> 0)
   const roll = (percent: number) => rand() * 100 < percent
@@ -385,6 +426,10 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
   }
   const boost = (extra: number) => Math.min(RISK_BOOST_MAX, pf.riskBoost + extra)
   const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
+  const crisis = (points: number) => {
+    const weekMod = mod(protectedCrisisLoss(pf, points))
+    return { weekMod, crisisLoss: pf.weekMod - weekMod }
+  }
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
   /** The client's satisfaction moves by `delta` (0..100). */
@@ -394,12 +439,12 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
 
   switch (ev.id) {
     case 'story': {
-      const outcome = resolveStory(pf, ev, choice, month)
+      const outcome = resolveStory(pf, ev, choice === 'a' ? 'a' : 'b', month)
       return outcome ? finish(outcome.changes, outcome.money, outcome.message, outcome.kind) : finish({}, 0, 'Hikâye kaldığı yerden devam edemedi.', 'info')
     }
     case 'urgent':
       return choice === 'a'
-        ? finish({ weekMod: mod(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
+        ? finish({ ...crisis(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
         : finish({ clients: moodClient(ev.clientId, URGENT_REFUSE_SATISFACTION) }, 0, `Acil işi geri çevirdin; ${client?.name} biraz bozuldu.`, 'warning')
     case 'sick':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
@@ -409,18 +454,40 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     case 'outage':
       return choice === 'a'
         ? finish({}, -OUTAGE_REPAIR_COST, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(OUTAGE_REPAIR_COST)}).` : `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
-        : finish({ weekMod: mod(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
-    case 'rival':
+        : finish({ ...crisis(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+    case 'rival-attack': {
+      const target = pf.clients.find((c) => c.id === ev.clientId && !c.settled)
+      const rivalOfferMonth = month
+      const rivalId = ev.rivalId ?? 'kartal'
+      const firms = restoreRivalFirms(pf.late, pf.seed, month, pf.rivalOfferMonth)
+      const late = {
+        last: pf.late.last,
+        firms: { ...firms, [rivalId]: { ...firms[rivalId], lastOffer: month, clients: firms[rivalId].clients + Number(choice === 'c' && !!target) } },
+      }
+      if (!target) return finish({ rivalOfferMonth, late }, 0, 'Rakip teklifi sona erdi.', 'info')
+      if (choice === 'a') return finish({ rivalOfferMonth, late, clients: moodClient(target.id, 5) }, -ev.amount, `${client?.name} bu ayki indirimle kaldı.`, 'success')
+      if (choice === 'b') return finish({ rivalOfferMonth, late, weekMod: mod(RIVAL_VALUE_CAPACITY), clients: moodClient(target.id, 8), reputation: Math.min(100, pf.reputation + 1) }, 0, `${client?.name} ek bordro kontrolünü kabul etti ve kaldı.`, 'success')
+      return finish({
+        rivalOfferMonth,
+        late,
+        rivalDepartures: [...(pf.rivalDepartures ?? []), target.id],
+        clients: pf.clients.filter((c) => c.id !== target.id),
+      }, 0, `${client?.name}, ${RIVAL_PROFILES[rivalId].name} ile anlaştı.`, 'warning')
+    }
+    case 'rival': {
       if (choice === 'a') return finish({ clients: moodClient(ev.clientId, RIVAL_DISCOUNT_SATISFACTION) }, -ev.amount, `${client?.name} için indirim verdin (−${money(ev.amount)}); memnuniyeti arttı.`, 'info')
-      if (roll(rivalLossPercent(pf, ev.clientId))) {
-        return finish(
-          { clients: pf.clients.filter((c) => c.id !== ev.clientId) },
-          0,
-          `${client?.name} rakibe geçti.`,
-          'warning',
-        )
+      const target = pf.clients.find((c) => c.id === ev.clientId && !c.settled)
+      if (target && roll(rivalLossPercent(pf, target.id))) {
+        const rivalId = ev.rivalId ?? 'kartal'
+        const firms = restoreRivalFirms(pf.late, pf.seed, month, pf.rivalOfferMonth)
+        return finish({
+          late: { last: pf.late.last, firms: { ...firms, [rivalId]: { ...firms[rivalId], clients: firms[rivalId].clients + 1 } } },
+          rivalDepartures: [...(pf.rivalDepartures ?? []), target.id],
+          clients: pf.clients.filter((c) => c.id !== target.id),
+        }, 0, `${client?.name}, ${RIVAL_PROFILES[rivalId].name} ile anlaştı.`, 'warning')
       }
       return finish({ clients: moodClient(ev.clientId, RIVAL_REFUSE_SATISFACTION) }, 0, `${client?.name} indirim istemekten vazgeçti ve kaldı, ama biraz kırıldı.`, 'success')
+    }
     case 'referral': {
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
       if (pf.clients.some((c) => c.id === client.id)) return finish({}, 0, `${client.name} zaten müşterin; tavsiye geçersiz kaldı.`, 'info')
@@ -441,7 +508,9 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + ev.amount), riskBoost: boost(RUSH_RISK) }, -RUSH_COST, `Fazla mesai yapıldı (−${money(RUSH_COST)}). Bu hafta kapasite arttı, hata riski yükseldi.`, 'info')
         : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
     case 'tea':
-      return finish({}, 0, choice === 'a' ? 'Tekir Abi’nin çayı herkesi neşelendirdi.' : 'Çay tepsisi masanın kenarında bekliyor.', 'info')
+      return choice === 'a'
+        ? finish({ employees: pf.employees.map((e) => ({ ...e, morale: clampMorale(e.morale + 2) })) }, 0, 'Tekir Abi çay dağıttı. Ekip morali +2.', 'success')
+        : finish({}, 0, 'Tekir Abi çayı demliğe bıraktı.', 'info')
     case 'wedding':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
@@ -471,8 +540,9 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     }
     case 'promotion': {
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
+      if (!eligibleForPromotion(person, employeeErrorRate(person, false, mentorships(pf.employees).has(person.id)))) return finish({}, 0, 'Terfi koşulları henüz tamamlanmadı.', 'info')
       if (choice === 'a') {
-        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(ev.amount)}.`, 'success')
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(ev.amount)}.`, 'success')
       }
       return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')
     }

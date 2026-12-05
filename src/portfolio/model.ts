@@ -46,6 +46,7 @@ export const UPGRADES: Record<2 | 3 | 4 | 5, UpgradeSpec> = {
 /** Goksel Bey joins the top floor: a fixed monthly salary, in return he simplifies the payroll files. */
 export const GOKSEL_SALARY = 400_000
 export const GOKSEL_CAPACITY = 8 // capacity points his simpler files are worth
+export const GOKSEL_HOLDING_ERROR = 6
 export const GOKSEL_ERROR = 2 // error-rate points removed
 export const UPGRADE_MIN_CASH = UPGRADES[2].cash
 export const MOVE_COST = UPGRADES[2].cost
@@ -100,6 +101,7 @@ export interface Candidate {
 
 export interface Employee extends Candidate {
   tenure: number // months on the team
+  promotedAtTenure?: number // tenure at the last promotion
   trainings: number // courses taken (0..3)
   morale: number // 0..100: slow-moving mood that scales output
   level: number // 1..5: grows with promotions
@@ -116,6 +118,7 @@ export interface PortfolioClient {
   raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
+  plannedWeek?: number // first week the office schedules this client
   since?: number // month the contract was signed (for long-relationship achievements)
 }
 
@@ -158,6 +161,12 @@ export interface PortfolioReport {
   workload: number
 }
 
+export interface JourneyStats {
+  payrolls: number
+  complete: boolean // includes the entire run
+  longest: { clientId: string; months: number } | null
+}
+
 export interface Portfolio {
   level: OfficeLevel
   week: number // 1..4
@@ -169,6 +178,7 @@ export interface Portfolio {
   collected: number // kuruş collected so far this month
   oneOff: number // one-off costs paid this month (office move, severance)
   event: PendingEvent | null // card waiting for an answer
+  crisisLoss?: number // part of weekMod that only affects staff without crisis protection
   weekMod: number // capacity points gained (+) or lost (-) this week
   riskBoost: number // extra error risk this month, percentage points
   eventNet: number // money from event cards this month (signed)
@@ -194,7 +204,11 @@ export interface Portfolio {
   stories: Record<string, StoryProgress> // client story chains in progress or finished, by story id
   history: PortfolioReport[]
   // Work assignment board (optional: missing means nobody is assigned and all work comes from the shared pool).
-  assign?: Record<string, string> // client id -> 'founder' or an employee id
+  assign?: Record<string, string | [string, string]> // primary owner, or two owners
+  departments?: Partial<Record<SpecialtyId, string>> // department -> senior manager
+  rivalOfferMonth?: number
+  rivalDepartures?: string[]
+  journey?: JourneyStats
   founderSpecialty?: SpecialtyId
 }
 

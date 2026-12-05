@@ -5,7 +5,8 @@ import { forecast } from './forecast'
 import EventModal from './EventModal'
 import { sfx } from './sound'
 import ConfirmChip from './ConfirmChip'
-import { FINALE_MONTH, finaleDue, finaleSummary } from './finale'
+import { FINALE_MONTH, anniversaryHeadline, finaleDue, finaleSummary } from './finale'
+import { RIVAL_FOUNDER, RIVAL_NAME } from './lateGame'
 import HomeScreen from './HomeScreen'
 import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
@@ -124,8 +125,7 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('office')
   const [importMessage, setImportMessage] = useState('')
   const [picking, setPicking] = useState(false)
-  const [finaleClosed, setFinaleClosed] = useState(false)
-  const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4>(0)
+  const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4 | 5>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [playing, setPlaying] = useState(false)
   const [offersFirst, setOffersFirst] = useState(false)
@@ -161,7 +161,7 @@ export default function App() {
 
   useEffect(() => {
     const level = state.portfolio?.level ?? 1
-    if (level > lastLevel.current && (level === 2 || level === 3 || level === 4)) setMovedIn(level)
+    if (level > lastLevel.current && (level === 2 || level === 3 || level === 4 || level === 5)) setMovedIn(level)
     lastLevel.current = level
   }, [state.portfolio?.level])
 
@@ -392,17 +392,18 @@ export default function App() {
         </Dialog>
       )}
 
-      {!onboarding && pf && !finaleClosed && finaleDue(state) && (() => {
+      {!onboarding && pf && !isBankrupt(pf) && finaleDue(state) && (() => {
         const sum = finaleSummary(state, tl)!
         return (
           <Dialog className="sheet event-sheet finale-sheet" role="dialog" label="On yıl doldu" backdropClass="sheet-backdrop event-backdrop">
-            <div className="event-head"><span className="eyebrow">{FINALE_MONTH / 12} YIL DOLDU</span><h2>{sum.title.title}</h2></div>
+            <div className="event-head"><span className="eyebrow">BORDRO GAZETESİ · {FINALE_MONTH / 12}. YIL</span><h2>{sum.title.title}</h2></div>
             <div className="sheet-body">
+              <h3>{anniversaryHeadline(state.month)}</h3>
               <p className="event-body">{state.profile?.companyName ?? 'Şirket'} garajda başladı, on yılı geride bıraktı. {sum.title.blurb}</p>
               <p className="finale-score"><span>Puan</span><strong>{sum.score}</strong></p>
               <dl className="scene-facts">{sum.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
               <div className="event-choices">
-                <button type="button" className="event-choice" onClick={() => setFinaleClosed(true)}><strong>Serbest oyuna devam et</strong><ul><li>Şirketin seninle kalır, oyun sürer</li></ul></button>
+                <button type="button" className="event-choice" onClick={() => dispatch({ type: 'NEXT_MONTH' })}><strong>Sonsuz Mod’a geç</strong><ul><li>Şirketin seninle kalır, oyun sürer</li></ul></button>
               </div>
               <p className="finale-fresh">Yeni bir garajla, yeni bir on yıl? <ConfirmChip label="Yeni oyun başlat" confirmLabel="Evet, sil" onConfirm={startFreshGame} /></p>
             </div>
@@ -431,9 +432,13 @@ export default function App() {
                   ? (pf?.tekin
                     ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört masalık yer var, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
                     : <p>Cam duvarlı yeni ofiste dört masalık yer var. Büyük müşteriler artık kapını çalacak. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)
+                  : movedIn === 5
+                  ? <p>Genel Merkez’de Ekip sekmesinden departman yöneticileri atayabilirsin. Yazılım ofisine sahnenin yanındaki oklarla geçebilirsin.</p>
                   : (pf?.tekin
                     ? <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>
                     : <p>Yönetim katına hoş geldin. Şu gözlüklü beyefendi Köksal Bey: dosyaları sadeleştirmekte üstüne yok, maaşı da ona göre. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)}
+                {movedIn === 4 && <p><strong>{RIVAL_FOUNDER} · {RIVAL_NAME}</strong><br />“Yıllar önce aynı masada bordro kapatırdık. Şimdi aynı müşterilerle görüşeceğiz demek.”</p>}
+                {movedIn === 5 && <p><strong>{RIVAL_FOUNDER}</strong><br />“Genel Merkez’in hayırlı olsun. CHRO Summit’te karşılaşırız. Bu kez masada ikimizin de adı olacak.”</p>}
                 <button type="button" onClick={() => { setMovedIn(0); goTab('office') }}>Tamam</button>
               </section>
             </div>

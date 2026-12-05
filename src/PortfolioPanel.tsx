@@ -1,3 +1,4 @@
+import { anniversaryHeadline } from './finale'
 import { type GameAction, type GameState } from './game'
 import { percentOf, signedTl, tl } from './format'
 import { officeLoad } from './loadView'
@@ -8,12 +9,13 @@ import { sfx } from './sound'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
-import { calendarNote, calendarRisk, isYearEnd, monthName, yearSummary } from './calendar'
+import { calendarNote, calendarRisk, FILING_CAPACITY_PERCENT, FILING_WEEK, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
 import {
   LATE_DISCOUNT_PERCENT,
+  OFFICE_NAMES,
   capacityOutlook,
   catalogEntry,
   efficiencyPercent,
@@ -77,7 +79,7 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
               <span className="week-due" style={{ width: `${(row.due / scale) * 100}%` }} />
               <i className="week-cap" style={{ left: `${(row.budget / scale) * 100}%` }} />
             </div>
-            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.risk ? ' · sıkışık' : ''}</small>
+            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.risk ? ' · sıkışık' : ''}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
             {assigned.length > 0 && <small className="week-names">{assigned.map((delivery) => `${catalogEntry(delivery.clientId)?.name ?? delivery.clientId} ${delivery.points}p${delivery.completed ? ' · teslim' : delivery.late ? ' · gecikme' : ''}`).join(' · ')}</small>}
           </div>
         })}
@@ -124,6 +126,7 @@ function operating(report: { net: number; moveCost: number }): number {
 function MonthCosts({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
+  const headline = anniversaryHeadline(report.month)
   const prev = pf.history.length > 1 ? pf.history[pf.history.length - 2] : undefined
   const repChange = reputationDelta(report.lines, report.departed.length)
   const name = (id: string) => catalogEntry(id)?.name ?? id
@@ -169,8 +172,13 @@ function MonthCosts({ state }: { state: GameState }) {
         {report.lines.some((l) => l.late) && ` · geç teslimler %${LATE_DISCOUNT_PERCENT} indirimle ödendi`}
         {pf.branch && ` · ${CITIES[pf.branch.city].label} şubesi ${signedTl(branchResult(pf.branch, report.month).net)} (dahil)`}
       </p>
+      {headline && <article className="anniversary-card">
+        <p>Bordro Gazetesi · {report.month / 12}. yıl</p>
+        <h3>{headline}</h3>
+        <p><strong>{state.profile?.companyName ?? 'Şirket'}</strong>, yılı {OFFICE_NAMES[pf.level].toLocaleLowerCase('tr-TR')} seviyesinde ve {pf.clients.length} aktif müşteriyle kapattı. Sektör itibarı {pf.reputation}/100.</p>
+      </article>}
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
-      {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} üst üste iki ay gecikme yüzünden sözleşmeyi bitirdi.</p>}
+      {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} ile sözleşme sona erdi.</p>}
     </>
   )
 }

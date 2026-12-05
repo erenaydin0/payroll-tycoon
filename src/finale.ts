@@ -1,11 +1,11 @@
 /**
  * The ten-year goal: when the 120th month closes, the game sums up the company and gives it a title.
- * Nothing new is saved: everything is read from the portfolio as it stands. Play can go on afterwards (free play).
+ * Career totals are kept alongside the rolling accounting history.
  */
 import { ACHIEVEMENTS } from './achievements'
 import { programDone } from './dev'
 import type { GameState } from './game'
-import { OFFICE_NAMES, catalogEntry, type Portfolio } from './portfolio'
+import { OFFICE_NAMES, catalogEntry, journeyStats, type Portfolio } from './portfolio'
 
 export const FINALE_MONTH = 120 // ten years
 
@@ -45,6 +45,23 @@ export function finaleTitle(score: number): FinaleTitle {
   return FINALE_TITLES.find((t) => score >= t.min) ?? FINALE_TITLES[FINALE_TITLES.length - 1]
 }
 
+const ANNIVERSARIES = {
+  12: 'İlk yıl geride kaldı',
+  36: 'Üç yılın ardından',
+  60: 'Beş yıllık bordro yolculuğu',
+  120: 'Bordroda bir on yıl',
+} as const
+
+export function anniversaryHeadline(month: number): string | undefined {
+  return ANNIVERSARIES[month as keyof typeof ANNIVERSARIES]
+}
+
+/** Valuation uses cash plus one year of positive operating results at the recent run rate. */
+export function companyValue(pf: Portfolio, cash: number): number {
+  const annual = pf.history.reduce((sum, r) => sum + r.net + r.moveCost, 0) * 12 / Math.max(1, pf.history.length)
+  return Math.max(0, Math.round(cash + Math.max(0, annual)))
+}
+
 export interface FinaleSummary {
   score: number
   title: FinaleTitle
@@ -57,9 +74,13 @@ export function finaleSummary(state: GameState, money: (kurus: number) => string
   const score = finaleScore(pf, state.cash)
   const veteran = [...pf.employees].sort((a, b) => b.tenure - a.tenure)[0]
   const loyal = [...pf.clients].sort((a, b) => b.loyalty - a.loyalty)[0]
+  const career = journeyStats(pf)
   const facts = [
     { label: 'Ulaşılan ofis', value: OFFICE_NAMES[pf.level] },
     { label: 'Kasa', value: money(state.cash) },
+    { label: 'Tahmini şirket değerlemesi', value: money(companyValue(pf, state.cash)) },
+    { label: career.complete ? 'Tamamlanan toplam bordro' : 'Kayıtlardaki tamamlanan bordro', value: career.payrolls.toLocaleString('tr-TR') },
+    ...(career.longest ? [{ label: career.complete ? 'En uzun müşteri ilişkisi' : 'Kayıtlardaki en uzun müşteri ilişkisi', value: `${catalogEntry(career.longest.clientId)?.name} · ${career.longest.months} ay` }] : []),
     { label: 'İtibar', value: `${pf.reputation}/100` },
     { label: 'Müşteri', value: `${pf.clients.length}` },
     { label: 'Ekip', value: `${pf.employees.length} kişi${pf.dev.team.length ? ` + ${pf.dev.team.length} yazılımcı` : ''}` },

@@ -5,8 +5,8 @@ import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
   2: '2 çalışan masası (masalar ayrıca alınır; masa paylaşırsa 4 çalışan), ekipman, dekor ve ofisin çaycısı Tekir Abi.',
   3: '4 çalışan masası (paylaşırsa 8 çalışan), büyük müşteriler, her ay bir teklif daha, stajyer, satış köşesi ve Basit Bordro Programı.',
-  4: '6 çalışan masası (paylaşırsa 12 çalışan), holding, hastane ve zincir müşterileri, rakip firma; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
-  5: 'Üst katta yazılım ofisi: yazılımcı işe al, kendi bordro programımızı geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
+  4: '6 çalışan masası (paylaşırsa 12 çalışan), holding, hastane ve zincir müşterileri ve doğrudan rakip teklifleri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
+  5: 'Bordro departmanlarına yönetici ata. Üst katta yazılımcı işe alıp kendi bordro programını geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
 }
 
 /** What the next office needs, with a move button. Hidden in the biggest office. */

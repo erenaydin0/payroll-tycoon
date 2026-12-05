@@ -16,15 +16,15 @@
 .board-tag { max-width: 100%; overflow: hidden; padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-warm); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .board-tag.is-match { border-color: #b9c98a; background: var(--ok-soft); color: var(--ok); }
 
-.board-client { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--navy); font: inherit; text-align: left; }
-.board-client:disabled { cursor: default; opacity: .85; }
 .board-client-name { display: grid; flex: 1; min-width: 0; }
-.board-who { display: grid; flex: none; justify-items: end; min-width: 64px; max-width: 96px; padding: 4px 8px; border: 1px dashed #9aabb4; border-radius: 8px; background: var(--surface-warm); }
-.board-who b { max-width: 100%; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.board-who small { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
-.board-client.is-match .board-who { border-style: solid; border-color: #b9c98a; background: var(--ok-soft); }
-.board-client.is-match .board-who small { color: var(--ok); font-weight: 700; }
-.board-client.is-off .board-who { border-style: solid; border-color: #dcc29e; background: var(--warn-soft); }
+.board-departments, .board-people { margin: 8px 0; }
+.board-departments summary, .board-people summary { cursor: pointer; color: var(--navy); }
+.board-department-fields { display: grid; gap: 8px; margin-top: 8px; }
+.board-department-fields p { margin: 0; }
+.board-people .card-list { margin-top: 8px; }
+.board-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 8px; }
+.board-field { display: grid; min-width: 0; gap: 3px; color: var(--text-muted); font-size: 13px; font-weight: 650; }
+.board-field select { width: 100%; min-width: 0; min-height: 40px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-warm); color: var(--navy); font: inherit; }
 
 /* Team screen entry card */
 .board-card .client-actions small { min-width: 0; }

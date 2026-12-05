@@ -1,3 +1,5 @@
+import Avatar from '../Avatar'
+import { employeeLook } from '../look'
 import { useState, type ReactNode } from 'react'
 import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
@@ -5,7 +7,9 @@ import { tl } from '../format'
 import { monthName } from '../calendar'
 import { errorRisk, loadBand, type Portfolio } from '../portfolio'
 import { officeLoad } from '../loadView'
-import { LATE_ITEMS, applyToTeam, RIVAL_NAME, RIVAL_STEP, inSeason, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
+import { LATE_ITEMS, applyToTeam, inSeason, monthsUntil, type LateItem } from '../lateGame'
+import { leadRival, RIVAL_IDS, RIVAL_PROFILES, RIVAL_ATTACK_THRESHOLD, RIVAL_ATTACK_INTERVAL, restoreRivalFirms, rivalLoss } from '../rivals'
+import { OFFICE_NAMES } from '../portfolio'
 
 /** One-line preview of what a purchase does to load and error risk; only changed numbers are shown. */
 export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) => Portfolio }) {
@@ -85,8 +89,10 @@ export function ShopRow({ icon, tint, name, effect, extra, note, cost, owned = f
 const LATE_ICON: Record<string, string> = { newyear: '🎄', trip: '🚌', camp: '🏕️', 'ik-zirvesi': '🎪', 'new-hr-summit': '🎤', gpa: '🌍', 'chro-summit': '💼', campaign: '🎁' }
 
 /** Late-game spending on the investment screen: office events, fairs and the fight with the rival. */
-export default function LateSection({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+export default function LateSection({ state, dispatch, market = false }: { state: GameState; dispatch: (action: GameAction) => void; market?: boolean }) {
   const pf = state.portfolio!
+  const firms = restoreRivalFirms(pf.late, pf.seed, state.month, pf.rivalOfferMonth)
+  const lead = leadRival(firms)
   const open = pf.week === 1 && state.phase === 'week'
   const visible = (kind: LateItem['kind']) => LATE_ITEMS.filter((item) => item.kind === kind && pf.level >= item.level - 1)
   const card = (item: LateItem) => {
@@ -94,9 +100,9 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const wait = monthsUntil(pf.late, item, state.month)
     const noTeam = item.kind === 'party' && pf.employees.length === 0
     const season = inSeason(item, state.month)
-    const calm = !!item.rival && pf.late.rival === 0
+    const calm = !!item.rival && firms[lead].pressure === 0
     const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < item.cost ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
-    const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
+    const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `${RIVAL_PROFILES[lead].name} baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
       <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label={item.kind === 'rival' ? 'Başlat' : 'Katıl'} note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
@@ -105,23 +111,43 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
   }
   const parties = visible('party')
   const fairs = visible('fair')
-  const rivals = visible('rival')
-  if (parties.length + fairs.length + rivals.length === 0) return null
+  if (market) {
+    const loss = rivalLoss(pf.late)
+    return (
+      <>
+        <p className="screen-note">
+          {pf.level < 4 ? 'Rakipler müşteri kazanıp ekip kurar. Doğrudan rekabet Yönetim katında başlar.'
+            : firms[lead].pressure > RIVAL_ATTACK_THRESHOLD
+              ? `Baskısı %${RIVAL_ATTACK_THRESHOLD}’yi aşan firmalar teklif yarışı başlatabilir. Ofisine en erken ${RIVAL_ATTACK_INTERVAL} ayda bir rakip teklifi gelir.`
+              : loss > 0 ? `Rakip baskısı ay sonunda müşteri memnuniyetini ${loss} puan düşürüyor.`
+                : `Baskı %${RIVAL_ATTACK_THRESHOLD}’yi aşarsa rakipler doğrudan müşterilerine teklif götürebilir.`}
+        </p>
+        <div className="card-list">
+          {RIVAL_IDS.map((id) => {
+            const profile = RIVAL_PROFILES[id]
+            const firm = firms[id]
+            return (
+              <article key={id} className="rep-card">
+                <div className="rep-head"><span>{profile.name}</span><strong>{firm.clients} müşteri</strong></div>
+                <div className="rival-portrait"><Avatar look={employeeLook(profile.founder)} scale={1} label={profile.founder} /><strong>{profile.founder}<small>{profile.focus}</small></strong></div>
+                <small>{OFFICE_NAMES[firm.level]} · {firm.staff + 1} kişilik ekip · itibar {firm.reputation}/100</small>
+                {pf.level >= 4 && <>
+                  <small>Baskı %{firm.pressure}</small>
+                  <div className="bar" role="meter" aria-label={`${profile.name} baskısı`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={firm.pressure}><span style={{ width: `${firm.pressure}%` }} /></div>
+                </>}
+              </article>
+            )
+          })}
+        </div>
+        {pf.level >= 3 && <div className="card-list">{visible('rival').map(card)}</div>}
+      </>
+    )
+  }
+  if (!parties.length && !fairs.length) return <p className="screen-note">Ofis etkinlikleri ve sektör fuarları 3. seviyede açılır.</p>
   return (
     <>
       {parties.length > 0 && <><h3 className="section-label">OFİS ORGANİZASYONLARI</h3><div className="card-list">{parties.map(card)}</div></>}
       {fairs.length > 0 && <><h3 className="section-label">FUAR VE ETKİNLİKLER</h3><div className="card-list">{fairs.map(card)}</div></>}
-      {pf.level >= 4 && (
-        <>
-          <h3 className="section-label">RAKİP BASKISI</h3>
-          <div className="rep-card">
-            <div className="rep-head"><span>{RIVAL_NAME.toUpperCase()}</span><strong>%{pf.late.rival}</strong></div>
-            <div className="bar" role="meter" aria-label="Rakip baskısı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pf.late.rival}><span style={{ width: `${pf.late.rival}%` }} /></div>
-            <small>{rivalLoss(pf.late) > 0 ? `Rakip müşterilerine göz dikiyor: her müşterinin memnuniyeti ayda ${rivalLoss(pf.late)} puan azalıyor (sorunsuz bir ay yalnızca +2 kazandırır).` : `Baskı %${RIVAL_STEP} olana kadar etkisi yok.`} Baskı her ay biraz artar; %{RIVAL_STEP}'da ayda 3, %{RIVAL_STEP * 2}'ta 5, %{RIVAL_STEP * 3}'da 7 memnuniyet götürür.</small>
-          </div>
-          <div className="card-list">{rivals.map(card)}</div>
-        </>
-      )}
     </>
   )
 }
