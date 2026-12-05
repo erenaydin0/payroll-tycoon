@@ -8,21 +8,19 @@ import {
   RAISE_ASKS,
   loyaltyBand,
   raiseChance,
-  capacityOf,
   catalogEntry,
   clientFee,
   clientWorkload,
   feeFor,
   loadBand,
   newClient,
-  utilizationPercent,
   weekPlan,
   capacityOutlook,
   workloadFor,
-  workloadOf,
   type Portfolio,
 } from '../portfolio'
 import { squeezeText } from '../squeeze'
+import { officeLoad } from '../loadView'
 import { STORIES } from '../stories'
 import { STORY_CHAPTERS, STORY_IDS } from '../events'
 import HelpButton from '../HelpButton'
@@ -179,9 +177,7 @@ function storyOpen(pf: Portfolio, clientId: string): boolean {
 }
 
 function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
-  const capacity = capacityOf(pf)
-  const workload = workloadOf(pf.clients)
-  const percent = utilizationPercent(workload, capacity)
+  const percent = officeLoad(pf)
   return (
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
@@ -190,7 +186,7 @@ function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portf
       <div className="card-list">
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
-          const after = utilizationPercent(workload + workloadFor(entry, entry.payrolls), capacity)
+          const after = officeLoad(pf, workloadFor(entry, entry.payrolls))
           const squeeze = squeezeText(pf, entry)
           const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] })[0] : undefined
           const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []

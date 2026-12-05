@@ -365,7 +365,7 @@ describe('employees', () => {
     expect(seen.size).toBe(Object.keys(ARCHETYPES).length)
   })
 
-  it('second hire shares the desk (x0.95 each), a third is refused', () => {
+  it('second hire shares the desk (x0.95 each), a third needs another desk', () => {
     let state = run(l2(), { type: 'BUY_DESK' })
     const [a, b, c] = state.portfolio!.candidates
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id })
@@ -374,7 +374,7 @@ describe('employees', () => {
     const shared = FOUNDER_CAPACITY + Math.floor(a.capacity * 0.95) + Math.floor(b.capacity * 0.95)
     expect(capacityOf(state.portfolio!)).toBe(shared)
     expect(salaryTotal(state.portfolio!)).toBe(a.salary + b.salary)
-    expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback).toMatchObject({ code: 'TEAM_FULL' })
+    expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback).toMatchObject({ code: 'NO_DESK' })
     expect(MAX_EMPLOYEES).toBe(2)
     expect(validateGameState(state).ok).toBe(true)
   })

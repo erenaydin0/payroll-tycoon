@@ -55,6 +55,8 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
         cash: closed.report.endingCash,
         reputation: closed.reputation,
       })
+      // Purchases (desks, gear, a move) are investments: the toast leads with what running the office earned.
+      const operatingNet = closed.report.net + closed.report.moveCost
       const wonText = won.length > 0 ? ` · Başarım: ${won.map((item) => item.title).join(', ')}` : ''
       return withFeedback(
         {
@@ -75,7 +77,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
         'MONTH_CLOSED',
         (departed.length > 0
           ? `Ay kapandı · ${departed.map(nameOf).join(', ')} ayrıldı`
-          : `Ay kapandı · net ${closed.report.net < 0 ? '−' : '+'}${tl(Math.abs(closed.report.net))}`) + wonText,
+          : `Ay kapandı · işletme ${operatingNet < 0 ? '−' : '+'}${tl(Math.abs(operatingNet))}${closed.report.moveCost > 0 ? ` · yatırım −${tl(closed.report.moveCost)}` : ''}`) + wonText,
       )
     }
   }

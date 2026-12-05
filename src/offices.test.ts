@@ -13,6 +13,7 @@ import {
   FOUNDER_CAPACITY,
   RENT,
   SEATS,
+  TEAM_CAP,
   UPGRADES,
   capacityOf,
   createPortfolio,
@@ -62,8 +63,20 @@ describe('office seats and desks', () => {
     s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
     s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
     expect(s.portfolio!.employees).toHaveLength(2)
-    expect(run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0]?.id ?? 'x' }).feedback?.code).toBe('TEAM_FULL')
+    expect(run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0]?.id ?? 'x' }).feedback?.code).toBe('NO_DESK')
     expect(validateGameState(s).ok).toBe(true)
+  })
+
+  it('two people per desk: the second office holds four employees on its two desks', () => {
+    expect([TEAM_CAP[2], TEAM_CAP[3], TEAM_CAP[4]]).toEqual([4, 8, 12])
+    let s = start(2)
+    s = run(s, { type: 'BUY_DESK' }, { type: 'BUY_DESK' })
+    s = { ...s, portfolio: { ...s.portfolio!, employees: [person(1), person(2), person(3)] } }
+    s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
+    expect(s.portfolio!.employees).toHaveLength(4)
+    expect(sharedPeople(4, 2)).toBe(4)
+    expect(validateGameState(s).ok).toBe(true)
+    expect(run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0]?.id ?? 'x' }).feedback?.code).toBe('TEAM_FULL')
   })
 
   it('the second office holds two desks, the modern one four; desks get pricier', () => {
@@ -160,12 +173,12 @@ describe('moving up', () => {
     expect(big.some((id) => seen.has(id))).toBe(true)
   })
 
-  it('a level 3 portfolio with four people validates; five do not', () => {
+  it('a level 3 portfolio with eight people on four desks validates; nine do not', () => {
     const s = start(3)
-    const four = { ...s, portfolio: { ...s.portfolio!, desks: 2, employees: [1, 2, 3, 4].map(person) } }
-    expect(validateGameState(four).ok).toBe(true)
-    const five = { ...four, portfolio: { ...four.portfolio, employees: [1, 2, 3, 4, 5].map(person) } }
-    expect(validateGameState(five).ok).toBe(false)
+    const eight = { ...s, portfolio: { ...s.portfolio!, desks: 4, employees: [1, 2, 3, 4, 5, 6, 7, 8].map(person) } }
+    expect(validateGameState(eight).ok).toBe(true)
+    const nine = { ...eight, portfolio: { ...eight.portfolio, employees: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(person) } }
+    expect(validateGameState(nine).ok).toBe(false)
   })
 
   it('the catalog has parody names for every tier and unique ids', () => {

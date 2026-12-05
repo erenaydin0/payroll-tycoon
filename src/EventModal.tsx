@@ -3,19 +3,19 @@ import { useDialogFocus } from './useDialogFocus'
 import { sfx } from './sound'
 import type { GameAction, GameState } from './game'
 import { describeEvent } from './eventRules'
-import { capacityOf, catalogEntry, errorRisk, loadBand, utilizationPercent, workloadFor, workloadOf } from './portfolio'
+import { catalogEntry, errorRisk, loadBand, workloadFor } from './portfolio'
 import { squeezeText } from './squeeze'
+import { officeLoad } from './loadView'
 
 const bandWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
 
 /** What the card changes for the month, in the same words as the offer list: load now and after, and the week that gets tight. */
 function impactLine(pf: NonNullable<GameState['portfolio']>, ev: NonNullable<NonNullable<GameState['portfolio']>['event']>): string {
-  const capacity = capacityOf(pf)
-  const percent = utilizationPercent(workloadOf(pf.clients), capacity)
+  const percent = officeLoad(pf)
   const now = `Şu an ekip: ${bandWord[loadBand(percent)]} (%${percent}) · hata riski %${errorRisk(pf)}`
   const entry = ev.id === 'referral' && ev.clientId ? catalogEntry(ev.clientId) : undefined
   if (!entry) return now
-  const after = utilizationPercent(workloadOf(pf.clients) + workloadFor(entry, entry.payrolls), capacity)
+  const after = officeLoad(pf, workloadFor(entry, entry.payrolls))
   const squeeze = squeezeText(pf, entry)
   return `Kabul edersen: doluluk %${percent} → %${after}${squeeze ? ` · ${squeeze}` : ' · yeni gecikme görünmüyor'}`
 }

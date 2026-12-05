@@ -4,7 +4,7 @@ import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { employeeCapacity } from '../portfolio/capacity'
-import { SEATS, TEKIN_COST, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
+import { SEATS, TEAM_CAP, TEKIN_COST, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
 import { FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost } from '../shop'
 
 export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
@@ -14,11 +14,11 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
   switch (action.type) {
     case 'HIRE_EMPLOYEE': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
-      if (pf.employees.length >= SEATS[pf.level]) {
-        return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan oturabilir.`)
+      if (pf.employees.length >= TEAM_CAP[pf.level]) {
+        return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${TEAM_CAP[pf.level]} çalışan olur: ${SEATS[pf.level]} masanın her birinde iki kişi.`)
       }
       if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
-        return rejected(state, 'NO_DESK', pf.desks >= SEATS[pf.level] ? 'Tüm masalar dolu.' : 'Önce bir masa almalısın; bir masaya en fazla iki kişi oturur.')
+        return rejected(state, 'NO_DESK', pf.desks === 0 ? 'Önce bir masa almalısın; bir masaya en fazla iki kişi oturur.' : 'Masalar dolu: yeni bir masa al; bir masaya en fazla iki kişi oturur.')
       }
       const candidate = pf.candidates.find((item) => item.id === action.candidateId)
       if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')

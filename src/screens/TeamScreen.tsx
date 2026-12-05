@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
 import { capacityText, signedTl, tl } from '../format'
+import { officeLoad } from '../loadView'
 import { PlusIcon } from '../icons'
 import SubHead from './SubHead'
 import ConfirmChip from '../ConfirmChip'
@@ -13,14 +14,13 @@ import {
   GOKSEL_ERROR,
   GOKSEL_SALARY,
   SEATS,
+  TEAM_CAP,
   TEKIN_COST,
   capacityOf,
   employeeErrorRate,
   founderErrorRate,
   loadBand,
   salaryTotal,
-  utilizationPercent,
-  workloadOf,
   SPECIALTIES,
   boardOpen,
   employeeSpecialty,
@@ -68,6 +68,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <h2>Ekip</h2>
         {SEATS[pf.level] === 0
           ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="İşe alım kilitli: 2. seviye ofiste açılır"><span aria-hidden="true">🔒</span> İşe al · 2. seviye</button>
+          : pf.employees.length >= TEAM_CAP[pf.level]
+          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label={`Ekip dolu: bu ofiste en fazla ${TEAM_CAP[pf.level]} çalışan`}><span aria-hidden="true">🔒</span> Ekip dolu · {pf.employees.length}/{TEAM_CAP[pf.level]}</button>
+          : pf.employees.length >= PEOPLE_PER_DESK * pf.desks
+          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="Masalar dolu: işe almak için önce masa al"><span aria-hidden="true">🔒</span> Önce masa al</button>
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
       <TeamSummary pf={pf} onBoard={pf.clients.length > 0 && boardOpen(pf) ? () => setBoard(true) : undefined} />
@@ -99,7 +103,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${INTERN_CAPACITY} kapasite`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       <p className="screen-note">
-        {pf.level === 1 ? 'Bu ofiste çalışan koltuğu yok (0 koltuk). 2. seviye ofiste 2 koltuk açılır.' : `Koltuk ${pf.employees.length}/${SEATS[pf.level]} · ekip kapasitesi ${capacityText(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
+        {pf.level === 1 ? 'Bu ofiste çalışan alınamaz. 2. seviye ofiste 2 çalışan masası olur; masa paylaşırsa 4 çalışan sığar.' : `Çalışan ${pf.employees.length}/${TEAM_CAP[pf.level]} (${pf.desks} masa, masa başına en fazla ${PEOPLE_PER_DESK}) · ekip kapasitesi ${capacityText(pf)} · aylık maaş ${tl(salaryTotal(pf))}`}
       </p>
       {open && (
         <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
@@ -160,8 +164,8 @@ export default function TeamScreen({ state, dispatch }: Props) {
         <div className="row-list">
           <ShopRow
             icon="🗄️" tint="#e3ebef"
-            name={`Çalışan masaları · ${pf.desks}/${SEATS[pf.level]}`}
-            effect={`${pf.employees.length}/${PEOPLE_PER_DESK * pf.desks} yer dolu · bir masada en fazla ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}`}
+            name={`Çalışan masaları · ${pf.desks} masa (en fazla ${SEATS[pf.level]})`}
+            effect={`${pf.employees.length} çalışan ${pf.desks} masada; bir masada en fazla ${PEOPLE_PER_DESK} kişi oturur. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `${sharedPeople(pf.employees.length, pf.desks)} kişi masa paylaşıyor: kapasiteleri %5 düşer, moralleri biraz bozulur.` : 'Herkesin kendi masası var.'}`}
             owned={pf.desks >= SEATS[pf.level]}
             note={!firstWeek ? 'Masa ay başında alınır.' : state.cash < deskCost(pf.desks) ? 'Kasa yetmiyor.' : ''}
             cost={deskCost(pf.desks)} label="Masa al"
@@ -256,9 +260,7 @@ type Sort = 'capacity' | 'salary' | 'value'
 
 function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
   const [sort, setSort] = useState<Sort>('value')
-  const capacity = capacityOf(pf)
-  const workload = workloadOf(pf.clients)
-  const full = pf.employees.length >= SEATS[pf.level]
+  const full = pf.employees.length >= TEAM_CAP[pf.level]
   const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
   const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
     sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
@@ -282,12 +284,12 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       </div>
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
       {noDesk && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
-      {full && <p className="screen-note">Koltuklar dolu: bu ofiste en fazla {SEATS[pf.level]} çalışan. Birini işten çıkarıp yenisini alabilirsin.</p>}
+      {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {TEAM_CAP[pf.level]} çalışan ({SEATS[pf.level]} masada ikişer kişi). Birini işten çıkarıp yenisini alabilirsin.</p>}
+      {!noDesk && !full && pf.employees.length >= pf.desks && <p className="screen-note">Boş masa yok: yeni gelen bir masayı paylaşır. Paylaşan iki kişinin kapasitesi %5 düşer, morali biraz bozulur.</p>}
       <div className="card-list">
         {sorted.map((c) => {
           const a = ARCHETYPES[c.archetype]
-          const next = capacityOf({ ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }] })
-          const after = utilizationPercent(workload, next)
+          const after = officeLoad(pf, 0, { ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }] })
           return (
             <div key={c.id} className="offer-card">
               <div className="member">
@@ -300,7 +302,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               </div>
               <small className="muted"><b>Unvanı: {titleOf(START_LEVEL[c.archetype] ?? 1)}.</b> <b>Uzmanlık: {SPECIALTIES[employeeSpecialty(c)].label}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
               <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{utilizationPercent(workload, capacity)} → %{after} · gider {signedTl(-c.salary)}</small>
+                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{officeLoad(pf)} → %{after} · gider {signedTl(-c.salary)}</small>
                 <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
               </div>
             </div>

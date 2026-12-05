@@ -1,5 +1,6 @@
 import { formatMoney, type GameAction, type GameState } from './game'
 import { percentOf, signedTl, tl } from './format'
+import { officeLoad } from './loadView'
 import './screens/finance.css'
 import './monthClose.css'
 import { useEffect, useState } from 'react'
@@ -13,16 +14,14 @@ import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
 import {
   LATE_DISCOUNT_PERCENT,
-  capacityOf,
+  capacityOutlook,
   catalogEntry,
   efficiencyPercent,
   errorRisk,
   riskBand,
   ERROR_PENALTY_PERCENT,
   loadBand,
-  utilizationPercent,
   weekPlan,
-  workloadOf,
 } from './portfolio'
 
 export const riskText = { low: 'düşük', mid: 'orta', high: 'yüksek' } as const
@@ -36,9 +35,9 @@ const bandText = {
 /** Headline numbers for the home screen chips. */
 export function loadSummary(state: GameState) {
   const pf = state.portfolio!
-  const capacity = capacityOf(pf)
-  const workload = workloadOf(pf.clients)
-  const percent = utilizationPercent(workload, capacity)
+  // Same figures as the office's "Bu ay" card: open work and the capacity still to come this month.
+  const { capacityLeft: capacity, workLeft: workload } = capacityOutlook(pf)
+  const percent = officeLoad(pf)
   const risk = errorRisk(pf)
   return { capacity, workload, percent, band: loadBand(percent), risk, riskBand: riskBand(risk) }
 }
@@ -117,6 +116,11 @@ export function goalsHolding(state: GameState): { holding: number; total: number
 }
 
 /** The rest of the month under the payments: costs, the result against last month, reputation and year-end notes. */
+/** The month's result from running the office: the net before one-off spending (desks, gear, moves, courses), which is an investment, not a loss. */
+function operating(report: { net: number; moveCost: number }): number {
+  return report.net + report.moveCost
+}
+
 function MonthCosts({ state }: { state: GameState }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
@@ -131,9 +135,8 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
     report.salary > 0 ? { label: 'Çalışan maaşları', note: '', value: -report.salary } : null,
-    report.moveCost > 0 ? { label: 'Tek seferlik gider', note: '', value: -report.moveCost } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
-  const diff = prev ? report.net - prev.net : 0
+  const diff = prev ? operating(report) - operating(prev) : 0
   return (
     <>
       <h3 className="section-label">GİDER VE DİĞERLERİ</h3>
@@ -145,9 +148,21 @@ function MonthCosts({ state }: { state: GameState }) {
           </li>
         ))}
         <li className="mc-row mc-total">
-          <span>Ay sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
-          <b className={report.net < 0 ? 'is-neg' : ''}>{signedTl(report.net)}</b>
+          <span>İşletme sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
+          <b className={operating(report) < 0 ? 'is-neg' : ''}>{signedTl(operating(report))}</b>
         </li>
+        {report.moveCost > 0 && (
+          <>
+            <li className="mc-row">
+              <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs…</small></span>
+              <b className="is-neg">{signedTl(-report.moveCost)}</b>
+            </li>
+            <li className="mc-row mc-total">
+              <span>Kasaya etkisi</span>
+              <b className={report.net < 0 ? 'is-neg' : ''}>{signedTl(report.net)}</b>
+            </li>
+          </>
+        )}
       </ul>
       <p className="mc-foot">
         İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b>
@@ -265,13 +280,13 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
   useEffect(() => { if (shown > 0 && !done) sfx('tick') }, [shown, done])
   useEffect(() => {
     if (!done || !report || !animate) return
-    sfx(report.net < 0 ? 'bad' : 'cash')
+    sfx(operating(report) < 0 ? 'bad' : 'cash')
     if (!report.goals.some((g) => g.met)) return
     const timer = window.setTimeout(() => sfx('goal'), 450)
     return () => window.clearTimeout(timer)
   }, [done, report])
   const running = lines.slice(0, shown).reduce((sum, l) => sum + l.paid, 0)
-  const shownValue = useCountUp(done ? (report?.net ?? 0) : running, 450, still)
+  const shownValue = useCountUp(done && report ? operating(report) : running, 450, still)
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
   const stars = monthStars(lines)
   const label = stars === 3 ? 'Kusursuz ay' : stars === 2 ? 'İyi ay' : 'Zor ay'
@@ -280,8 +295,8 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
   return (
     <div className="mc">
       <div className="mc-hero">
-        <span className={`mc-net${done ? (report.net < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
-        <span className="mc-sub">{done ? 'Ay sonu net sonuç' : 'Tahsilat'} · kasa {tl(report.endingCash)}</span>
+        <span className={`mc-net${done ? (operating(report) < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
+        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && report.moveCost > 0 ? ` · yatırımlar ${signedTl(-report.moveCost)}` : ''} · kasa {tl(report.endingCash)}</span>
       </div>
       {done && (
         <>

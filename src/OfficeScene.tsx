@@ -49,6 +49,8 @@ const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y
 const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 } }
 /** Where Tekir Abi's feet touch the floor (y), per level. */
 const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
+/** How far (in tiles) two people squeezed at one small desk sit from its centre. */
+const CRAMPED_SHIFT = 0.42
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
 type Person = { p: string; level: ArtLevel; look: FounderLook; papers: number; id?: string; name?: string; mood?: 'low' | 'high'; labelDy?: number }
@@ -164,15 +166,23 @@ export default function OfficeScene({
   } else if (level >= 2) {
     let seat = 0
     let pieceIndex = 0
-    for (const piece of deskPieces(employees.length, desks)) {
-      const group: Group = { pos: layout.seats[seat], desk: piece.span === 2 ? 'Wide' : 'Basic', deskId: DESK_IDS[Math.min(pieceIndex + 1, DESK_IDS.length - 1)], people: [] }
+    const pieces = deskPieces(employees.length, desks)
+    // A shared desk normally gets a wide desk over two seats; when the room runs out of seats, the pair squeezes in at one desk.
+    let missing = pieces.reduce((sum, piece) => sum + piece.span, 0) - layout.seats.length
+    for (const piece of pieces) {
+      if (seat >= layout.seats.length) break
+      const cramped = piece.span === 2 && missing > 0
+      if (cramped) missing -= 1
+      const at = layout.seats[seat]
+      const group: Group = { pos: at, desk: piece.span === 2 && !cramped ? 'Wide' : 'Basic', deskId: DESK_IDS[Math.min(pieceIndex + 1, DESK_IDS.length - 1)], people: [] }
       pieceIndex += 1
-      for (const index of piece.people) {
+      piece.people.forEach((index, k) => {
         const name = employees[index]
-        group.people.push({ pos: layout.seats[seat + (index - piece.people[0])], person: { p, level, look: employeeLook(name), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
-      }
+        const pos = cramped ? { du: at.du + (k === 0 ? -CRAMPED_SHIFT : CRAMPED_SHIFT), dv: at.dv } : layout.seats[seat + k]
+        group.people.push({ pos, person: { p, level, look: employeeLook(name), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
+      })
       groups.push(group)
-      seat += piece.span
+      seat += cramped ? 1 : piece.span
     }
   }
   const gokselPos = LAYOUT[level].goksel

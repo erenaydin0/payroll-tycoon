@@ -50,6 +50,9 @@ export const RIVAL_REFUSE_SATISFACTION = -8
 export const LEGAL_SATISFACTION = -10
 export const VISIT_HOSTING_COST = 50_000
 export const VISIT_HOSTING_BONUS = 15
+/** Hosting always adds this on top of the impression, so paying is worth it even when the office already looks great. */
+export const VISIT_HOSTING_LOYALTY = 5
+export const VISIT_HOSTING_REPUTATION = 1
 export const BIRTHDAY_COST = 50_000
 export const BIRTHDAY_CAPACITY = 2
 export const IDEA_COST = 80_000
@@ -77,6 +80,13 @@ export function impressionBand(score: number): ImpressionBand {
 }
 const impressionText = { great: 'çok iyi', fine: 'iyi', weak: 'zayıf' } as const
 const VISIT_LOYALTY = { great: 15, fine: 6, weak: -6 } as const
+const hostedLoyalty = (score: number) => VISIT_LOYALTY[impressionBand(score + VISIT_HOSTING_BONUS)] + VISIT_HOSTING_LOYALTY
+
+/** When the student wants to intern, in the words of the month the card comes in (cards run January to October). */
+function internSeason(month: number): string {
+  const m = (((month - 1) % 12) + 12) % 12 // 0 = January
+  return m >= 5 && m <= 7 ? 'Yaz boyunca' : m <= 4 ? 'Bu dönem okulla birlikte yarı zamanlı olarak' : 'Güz döneminde, derslerin yanında'
+}
 
 /** Maybe draw a card for `week` (1..4; week 1 is the month-start agenda). Returns null when none is due. */
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
@@ -316,8 +326,8 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Müşteri ziyareti',
         body: `${client?.name} yetkilileri ofisinizi görmek istiyor. Ofisin şu anki izlenimi: ${impressionText[impressionBand(score)]}.`,
         choices: [
-          { id: 'a', label: 'Çay ve sunumla ağırla', effects: [`−${money(ev.amount)} (ay sonunda)`, `İzlenim: ${impressionText[impressionBand(score + VISIT_HOSTING_BONUS)]}`, `Müşteri memnuniyeti ${VISIT_LOYALTY[impressionBand(score + VISIT_HOSTING_BONUS)] > 0 ? '+' : ''}${VISIT_LOYALTY[impressionBand(score + VISIT_HOSTING_BONUS)]}`] },
-          { id: 'b', label: 'Kısa bir görüşme yap', effects: [`İzlenim: ${impressionText[impressionBand(score)]}`, `Müşteri memnuniyeti ${VISIT_LOYALTY[impressionBand(score)] > 0 ? '+' : ''}${VISIT_LOYALTY[impressionBand(score)]}`] },
+          { id: 'a', label: 'Çay ve sunumla ağırla', effects: [`−${money(ev.amount)} (ay sonunda)`, `İzlenim: ${impressionText[impressionBand(score + VISIT_HOSTING_BONUS)]}`, `Müşteri memnuniyeti ${hostedLoyalty(score) > 0 ? '+' : ''}${hostedLoyalty(score)}`, `İtibar +${VISIT_HOSTING_REPUTATION + (impressionBand(score + VISIT_HOSTING_BONUS) === 'great' ? 3 : 0)}`] },
+          { id: 'b', label: 'Kısa bir görüşme yap', effects: [`İzlenim: ${impressionText[impressionBand(score)]}`, `Müşteri memnuniyeti ${VISIT_LOYALTY[impressionBand(score)] > 0 ? '+' : ''}${VISIT_LOYALTY[impressionBand(score)]}`, ...(impressionBand(score) === 'great' ? ['İtibar +3'] : [])] },
         ],
       }
     }
@@ -335,7 +345,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
       return {
         id: ev.id,
         title: 'Stajyer başvurusu',
-        body: '“Merhaba, işletme bölümü 3. sınıf öğrencisiyim. Yaz boyunca bir muhasebe ofisinde staj yapmak istiyorum; sizde çalışabilir miyim?”',
+        body: `“Merhaba, işletme bölümü 3. sınıf öğrencisiyim. ${internSeason(month ?? (pf.history[pf.history.length - 1]?.month ?? 0) + 1)} bir muhasebe ofisinde staj yapmak istiyorum; sizde çalışabilir miyim?”`,
         choices: [
           { id: 'a', label: `Stajyer al (${INTERN_MONTHS} ay)`, effects: [`Aylık ${money(ev.amount)} (ay sonunda)`, `Kapasite +${INTERN_CAPACITY}`, `${INTERN_MONTHS} ay çalışır`] },
           { id: 'b', label: 'Bu yıl olmaz', effects: ['Değişiklik yok'] },
@@ -450,11 +460,12 @@ export function resolveEvent(pf: Portfolio, choice: 'a' | 'b', month: number): E
     case 'visit': {
       const hosted = choice === 'a'
       const band = impressionBand(officeImpression(pf) + (hosted ? VISIT_HOSTING_BONUS : 0))
-      const delta = VISIT_LOYALTY[band]
+      const delta = VISIT_LOYALTY[band] + (hosted ? VISIT_HOSTING_LOYALTY : 0)
+      const rep = (band === 'great' ? 3 : 0) + (hosted ? VISIT_HOSTING_REPUTATION : 0)
       return finish(
-        { clients: moodClient(ev.clientId, delta), reputation: band === 'great' ? Math.min(100, pf.reputation + 3) : pf.reputation },
+        { clients: moodClient(ev.clientId, delta), reputation: Math.min(100, pf.reputation + rep) },
         hosted ? -ev.amount : 0,
-        `${client?.name} ofisi ${impressionText[band]} buldu${delta > 0 ? ` (memnuniyet +${delta}${band === 'great' ? ', itibar +3' : ''})` : ` (memnuniyet ${delta})`}.`,
+        `${client?.name} ofisi ${impressionText[band]} buldu (memnuniyet ${delta > 0 ? '+' : ''}${delta}${rep > 0 ? `, itibar +${rep}` : ''}).`,
         band === 'weak' ? 'warning' : 'success',
       )
     }

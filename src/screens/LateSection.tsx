@@ -3,15 +3,15 @@ import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { monthName } from '../calendar'
-import { capacityOf, errorRisk, loadBand, utilizationPercent, workloadOf, type Portfolio } from '../portfolio'
+import { errorRisk, loadBand, type Portfolio } from '../portfolio'
+import { officeLoad } from '../loadView'
 import { LATE_ITEMS, applyToTeam, RIVAL_NAME, RIVAL_STEP, inSeason, monthsUntil, rivalLoss, type LateItem } from '../lateGame'
 
 /** One-line preview of what a purchase does to load and error risk; only changed numbers are shown. */
 export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) => Portfolio }) {
   const next = apply(pf)
-  const workload = workloadOf(pf.clients)
-  const before = utilizationPercent(workload, capacityOf(pf))
-  const after = utilizationPercent(workload, capacityOf(next))
+  const before = officeLoad(pf)
+  const after = officeLoad(pf, 0, next)
   const riskBefore = errorRisk(pf)
   const riskAfter = errorRisk(next)
   const load = pf.clients.length > 0 && before !== after

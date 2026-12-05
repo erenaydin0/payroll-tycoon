@@ -13,7 +13,9 @@ export type OfficeLevel = 1 | 2 | 3 | 4 | 5
 
 export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
 export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
-export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4, 4: 6, 5: 6 } // employees each office can seat
+export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4, 4: 6, 5: 6 } // employee desks each office holds
+/** Most employees an office holds: two per desk (PEOPLE_PER_DESK in shop.ts), sharing costs capacity and morale. */
+export const TEAM_CAP: Record<OfficeLevel, number> = { 1: 0, 2: 4, 3: 8, 4: 12, 5: 12 }
 export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis', 4: 'Yönetim katı', 5: 'Genel merkez' }
 /** The same names in the dative, for "... taşındınız". */
 export const OFFICE_NAMES_TO: Record<OfficeLevel, string> = { 1: 'Garaj ofise', 2: 'Küçük bordro ofisine', 3: 'Modern ofise', 4: 'Yönetim katına', 5: 'Genel merkeze' }
