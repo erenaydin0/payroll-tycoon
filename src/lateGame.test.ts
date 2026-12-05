@@ -56,7 +56,7 @@ describe('late-game spending', () => {
     expect(nextRival(10, 3)).toBe(0)
     expect(nextRival(10, 4)).toBe(13)
     expect(rivalLoss({ rival: 29 })).toBe(0)
-    expect(rivalLoss({ rival: 90 })).toBe(3)
+    expect([30, 60, 90].map((rival) => rivalLoss({ rival }))).toEqual([3, 5, 7])
     const s = hq(4)
     const hot = { ...s, portfolio: { ...s.portfolio!, late: { ...NO_LATE, rival: 60 } } }
     expect(run(hot, { type: 'BUY_LATE', itemId: 'campaign' }).portfolio!.late.rival).toBe(30)

@@ -77,7 +77,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
         'MONTH_CLOSED',
         (departed.length > 0
           ? `Ay kapandı · ${departed.map(nameOf).join(', ')} ayrıldı`
-          : `Ay kapandı · işletme ${operatingNet < 0 ? '−' : '+'}${tl(Math.abs(operatingNet))}${closed.report.moveCost > 0 ? ` · yatırım −${tl(closed.report.moveCost)}` : ''}`) + wonText,
+          : `Ay kapandı · işletme ${operatingNet < 0 ? '−' : '+'}${tl(Math.abs(operatingNet))}${closed.report.moveCost > 0 ? ` · yatırım ve tek seferlik −${tl(closed.report.moveCost)} · kasaya ${closed.report.net < 0 ? '−' : '+'}${tl(Math.abs(closed.report.net))}` : ''}`) + wonText,
       )
     }
   }

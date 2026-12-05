@@ -3,7 +3,7 @@ import { useState } from 'react'
 import LateSection, { Impact, ItemTile, ShopLine, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
-import { capacityText, tl } from '../format'
+import { tl } from '../format'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 import './invest.css'
@@ -136,7 +136,6 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <LateSection state={state} dispatch={dispatch} />
       </>}
       </div>
-      <p className="screen-note">Ekip kapasitesi {capacityText(pf)}.</p>
     </div>
   )
 }

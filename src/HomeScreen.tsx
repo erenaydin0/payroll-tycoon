@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
@@ -39,6 +39,7 @@ type Props = {
   progress: number
   playing: boolean // the month is playing out week by week
   blocked: boolean // another modal (event card, picker, move-in) is showing
+  notice?: ReactNode // the current toast, shown at the foot of the office picture
 }
 
 type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
@@ -52,7 +53,7 @@ let calendarShownMonth = 0
 const CLOSING_MS = 1800
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
-export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked }: Props) {
+export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
@@ -209,6 +210,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
           </div>
         )}
         </div>
+        <div className="toast-live home-toast" role="status" aria-live="polite">{notice}</div>
       </section>
 
       <div className="home-bottom">

@@ -314,6 +314,13 @@ export default function App() {
   const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
+  const toastNode = toast && !onboarding ? (
+    <button key={toast.message} type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
+      <i className="toast-icon" aria-hidden="true">{TOAST_ICON[toast.kind]}</i>
+      <span>{toast.message}</span>{toastTarget && <b className="toast-go" aria-hidden="true">Git ›</b>}
+      <em className="toast-timer" aria-hidden="true" style={{ animationDuration: `${FEEDBACK_VISIBLE_MS}ms` }} />
+    </button>
+  ) : null
   const topLabel = onboarding ? 'Kurulum' : pf ? `${OFFICE_NAMES[pf.level]} · ${state.month}. ay` : `${state.month}. ay · ${phaseText[state.phase]}`
   const restoreOptions: RestoreOption[] = restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
@@ -331,15 +338,8 @@ export default function App() {
         {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => goTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>
 
-      <div className="toast-live" role="status" aria-live="polite">
-        {toast && !onboarding && (
-          <button key={toast.message} type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
-            <i className="toast-icon" aria-hidden="true">{TOAST_ICON[toast.kind]}</i>
-            <span>{toast.message}</span>{toastTarget && <b className="toast-go" aria-hidden="true">Git ›</b>}
-            <em className="toast-timer" aria-hidden="true" style={{ animationDuration: `${FEEDBACK_VISIBLE_MS}ms` }} />
-          </button>
-        )}
-      </div>
+      {/* On the office screen the message sits at the foot of the office picture (see HomeScreen), never over the cards. */}
+      {tab !== 'office' && <div className="toast-live" role="status" aria-live="polite">{toastNode}</div>}
 
       <input ref={fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
 
@@ -352,7 +352,7 @@ export default function App() {
       )}
 
       {tab === 'office' && !onboarding && (
-        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} />
+        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} notice={toastNode} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}

@@ -56,8 +56,12 @@ export interface LateState {
 }
 export const NO_LATE: LateState = { last: {}, rival: 0 }
 
-/** Satisfaction every client loses each month to the rival's offers. */
-export const rivalLoss = (late: Pick<LateState, 'rival'>): number => Math.floor(late.rival / RIVAL_STEP)
+/**
+ * Satisfaction every client loses each month to the rival's offers: nothing below RIVAL_STEP, then 3 points,
+ * and 2 more for every further step (30 → 3, 60 → 5, 90 → 7). A clean month only adds 2, so from the first
+ * step on even happy clients slowly drift away until a campaign pushes the rival back.
+ */
+export const rivalLoss = (late: Pick<LateState, 'rival'>): number => (late.rival < RIVAL_STEP ? 0 : 3 + 2 * (Math.floor(late.rival / RIVAL_STEP) - 1))
 
 export function monthsUntil(late: LateState, item: LateItem, month: number): number {
   const last = late.last[item.id]

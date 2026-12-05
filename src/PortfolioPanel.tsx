@@ -154,7 +154,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {report.moveCost > 0 && (
           <>
             <li className="mc-row">
-              <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs…</small></span>
+              <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
             </li>
             <li className="mc-row mc-total">
@@ -296,7 +296,7 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
     <div className="mc">
       <div className="mc-hero">
         <span className={`mc-net${done ? (operating(report) < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
-        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && report.moveCost > 0 ? ` · yatırımlar ${signedTl(-report.moveCost)}` : ''} · kasa {tl(report.endingCash)}</span>
+        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && report.moveCost > 0 ? ` · yatırım ve tek seferlik ${signedTl(-report.moveCost)} · kasaya ${signedTl(report.net)}` : ''} · kasa {tl(report.endingCash)}</span>
       </div>
       {done && (
         <>

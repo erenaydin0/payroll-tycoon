@@ -98,7 +98,7 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
     const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < item.cost ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
     const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `rakip baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
     return (
-      <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label="Katıl" note={note}
+      <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label={item.kind === 'rival' ? 'Başlat' : 'Katıl'} note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
         cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || calm || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )
@@ -117,7 +117,7 @@ export default function LateSection({ state, dispatch }: { state: GameState; dis
           <div className="rep-card">
             <div className="rep-head"><span>{RIVAL_NAME.toUpperCase()}</span><strong>%{pf.late.rival}</strong></div>
             <div className="bar" role="meter" aria-label="Rakip baskısı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pf.late.rival}><span style={{ width: `${pf.late.rival}%` }} /></div>
-            <small>{rivalLoss(pf.late) > 0 ? `Rakip müşterilerine göz dikiyor: her müşterinin memnuniyeti ayda ${rivalLoss(pf.late)} puan azalıyor.` : `Baskı ${RIVAL_STEP}'a ulaşana kadar etkisi yok.`} Baskı her ay biraz artar.</small>
+            <small>{rivalLoss(pf.late) > 0 ? `Rakip müşterilerine göz dikiyor: her müşterinin memnuniyeti ayda ${rivalLoss(pf.late)} puan azalıyor (sorunsuz bir ay yalnızca +2 kazandırır).` : `Baskı %${RIVAL_STEP} olana kadar etkisi yok.`} Baskı her ay biraz artar; %{RIVAL_STEP}'da ayda 3, %{RIVAL_STEP * 2}'ta 5, %{RIVAL_STEP * 3}'da 7 memnuniyet götürür.</small>
           </div>
           <div className="card-list">{rivals.map(card)}</div>
         </>
