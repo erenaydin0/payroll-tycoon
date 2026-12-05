@@ -4,8 +4,8 @@ import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
   2: '2 çalışan masası (masalar ayrıca alınır; masa paylaşırsa 4 çalışan), ekipman, dekor ve ofisin çaycısı Tekir Abi.',
-  3: '4 çalışan masası (paylaşırsa 8 çalışan), 12 müşteri, büyük müşteriler, satış köşesi ve Basit Bordro Programı.',
-  4: '6 çalışan masası (paylaşırsa 12 çalışan), 15 müşteri, holding ve hastane müşterileri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
+  3: '4 çalışan masası (paylaşırsa 8 çalışan), büyük müşteriler, her ay bir teklif daha, stajyer, satış köşesi ve Basit Bordro Programı.',
+  4: '6 çalışan masası (paylaşırsa 12 çalışan), holding, hastane ve zincir müşterileri, rakip firma; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
   5: 'Üst katta yazılım ofisi: yazılımcı işe al, kendi bordro programımızı geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
 }
 
@@ -26,6 +26,7 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
         <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
       </ul>
       <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın · {tl(spec.cost)}</button>
+      {!open && <small>Taşınma yalnızca ayın 1. haftasında yapılır.</small>}
       <small>Kira {tl(indexed(RENT[pf.level], state.month))} → {tl(indexed(RENT[target], state.month))}. {PERKS_TEXT[target]}</small>
     </div>
   )

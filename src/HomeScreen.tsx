@@ -9,7 +9,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, TEAM_CAP, capacityOf, catalogEntry, employeeCapacity, errorRisk, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_SALARY, TEAM_CAP, capacityOf, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { TRAINING_CAPACITY } from './shop'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
@@ -225,9 +225,9 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       {sheet === 'calendar' && note && pf && (
         <Sheet title={note.title} onClose={() => setSheet(null)}>
           <div className="calendar-info">
-            <p className="calendar-info-num"><b>{note.capacity}</b><span>puan kapasite<br />bu ay ({monthName(state.month)})</span></p>
-            <p>{note.text}</p>
-            <p className="sheet-note">Bu iş yükü ekibin aylık kapasitesinden düşülür; "Bu ay" kartındaki toplam bu kesintiden sonraki rakamdır. Mesaiyi artırmak ya da iş dağıtımını uzmanlığa göre yapmak açığı kapatabilir. Kesinti yalnızca bu ay geçerli.</p>
+            <p className="calendar-info-num"><b>{note.capacity}</b><span>puan kapasite<br />bu ay ({monthName(state.month)})</span><b>+{note.risk}</b><span>puan hata<br />riski</span></p>
+            <p>{note.text} Yeniden açılan dosyalarda yanlışlık da kolay olur: bu ay her teslimde hata riski {note.risk} puan yüksek.</p>
+            <p className="sheet-note">Bu iş yükü ekibin aylık kapasitesinden düşülür; "Bu ay" kartındaki toplam bu kesintiden sonraki rakamdır. Mesaiyi artırmak ya da iş dağıtımını uzmanlığa göre yapmak açığı kapatabilir. Kesinti ve risk artışı yalnızca bu ay geçerli.</p>
           </div>
         </Sheet>
       )}
@@ -316,6 +316,7 @@ function StatusCard({ state, onBoard, onOvertime, onCalendar }: { state: GameSta
   // Same figures as the line above, so a capacity cut (event, calendar) moves the percentage too.
   const percent = utilizationPercent(workLeft, capacityLeft)
   const band = loadBand(percent)
+  const risk = errorRisk(pf)
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
   const body = (
@@ -328,14 +329,14 @@ function StatusCard({ state, onBoard, onOvertime, onCalendar }: { state: GameSta
     <div className={`status-card${over ? ' is-over' : ''}`}>
       <div className="status-card-head" onClick={onBoard}>
         <strong>Bu ay</strong>
-        {onCalendar && <button type="button" className="cap-change" onClick={(e) => { e.stopPropagation(); onCalendar() }} aria-label={`Bu ay kapasite ${calendarNote(state.month)!.capacity}: ${calendarNote(state.month)!.title}. Nedenini gör`}>{String(calendarNote(state.month)!.capacity).replace('-', '−')} <i aria-hidden="true">i</i></button>}
+        {onCalendar && <button type="button" className="cap-change" onClick={(e) => { e.stopPropagation(); onCalendar() }} aria-label={`Bu ay kapasite ${calendarNote(state.month)!.capacity}, hata riski +${calendarNote(state.month)!.risk}: ${calendarNote(state.month)!.title}. Nedenini gör`}>{String(calendarNote(state.month)!.capacity).replace('-', '−')} <i aria-hidden="true">i</i></button>}
         <b>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</b>
       </div>
       {onBoard
         ? <button type="button" className="status-card-main is-link" onClick={onBoard} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. İş dağıtımını aç`}>{body}</button>
         : <div className="status-card-main">{body}</div>}
       <div className="status-card-foot">
-        <span className={`tone-${band}`}>{loadWord[band]} · %{percent}{morale !== null ? ` · ♥ ${morale}` : ''}</span>
+        <span><span className={`tone-${band}`}>{loadWord[band]} %{percent}</span> · <span className={`tone-risk-${riskBand(risk)}`} title="Ay sonunda teslim başına hata ihtimali">hata %{risk}</span>{morale !== null ? ` · ♥ ${morale}` : ''}</span>
         <button type="button" className={`status-pill${pf.overtime > 0 ? ' is-on' : ''}`} onClick={onOvertime}>⏱ {OVERTIME_PLANS[pf.overtime].label} ›</button>
       </div>
     </div>

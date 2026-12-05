@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { ACHIEVEMENTS, newlyEarned } from './achievements'
-import { calendarMod, calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
-import { capacityOf, createPortfolio, startMonth } from './portfolio'
+import { calendarMod, calendarNote, calendarRisk, isYearEnd, monthName, yearSummary } from './calendar'
+import { capacityOf, createPortfolio, errorRisk, startMonth } from './portfolio'
 import { DECOR, DECOR_REPUTATION_GAIN } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -32,6 +32,16 @@ describe('calendar', () => {
     expect(january.monthMod).toBe(calendarMod(13))
     expect(capacityOf(january)).toBe(capacityOf(pf) + calendarMod(13))
     expect(startMonth(january, 14, 0).portfolio.monthMod).toBe(0)
+  })
+
+  it('busy calendar months also raise the error risk, for that month only', () => {
+    expect([calendarRisk(13), calendarRisk(19), calendarRisk(24), calendarRisk(14)]).toEqual([3, 2, 2, 0])
+    const pf = createPortfolio(1, 2, 0)
+    const january = startMonth(pf, 13, 0).portfolio
+    const february = startMonth(january, 14, 0).portfolio
+    expect(january.riskBoost).toBe(3)
+    expect(february.riskBoost).toBe(0)
+    expect(errorRisk(january)).toBe(errorRisk({ ...january, riskBoost: 0 }) + 3)
   })
 
   it('summarises a year from the report history', () => {

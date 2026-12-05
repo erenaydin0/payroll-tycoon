@@ -115,7 +115,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           'NEXT_MONTH_STARTED',
           calendarNote(upcoming)
             // A calendar month leads with its capacity loss so the toast is read as a warning, not a routine start.
-            ? `${monthName(upcoming)}: ${calendarNote(upcoming)!.title} · bu ay kapasite ${calendarNote(upcoming)!.capacity}.${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
+            ? `${monthName(upcoming)}: ${calendarNote(upcoming)!.title} · bu ay kapasite ${calendarNote(upcoming)!.capacity}, hata riski +${calendarNote(upcoming)!.risk}.${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
             : `${upcoming}. ay başladı (${monthName(upcoming)}).${changeText ? ` Bordro sayısı değişti: ${changeText}.` : ''}${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
         )
       }

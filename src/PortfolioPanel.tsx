@@ -1,4 +1,4 @@
-import { formatMoney, type GameAction, type GameState } from './game'
+import { type GameAction, type GameState } from './game'
 import { percentOf, signedTl, tl } from './format'
 import { officeLoad } from './loadView'
 import './screens/finance.css'
@@ -8,7 +8,7 @@ import { sfx } from './sound'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
-import { calendarNote, isYearEnd, monthName, yearSummary } from './calendar'
+import { calendarNote, calendarRisk, isYearEnd, monthName, yearSummary } from './calendar'
 import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
@@ -52,17 +52,17 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
   return (
     <>
       {calendarNote(state.month) && (
-        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}.</small></div>
+        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}, hata riski +{calendarNote(state.month)!.risk}.</small></div>
       )}
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
         <small>İş {workload} · Kapasite {capacity}{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
         <div className={`risk-row risk-${riskBand(risk)}`}>
-          <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){pf.riskBoost > 0 ? ` · bu ay +${pf.riskBoost} olay etkisi` : ''}</span>
+          <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){calendarRisk(state.month) > 0 ? ` · +${calendarRisk(state.month)} takvim` : ''}{pf.riskBoost > calendarRisk(state.month) ? ` · +${pf.riskBoost - calendarRisk(state.month)} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
             <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin {percentOf(ERROR_PENALTY_PERCENT)} telafi olarak ödenir.</p>
-            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri bu ay riski yükseltir.</p>
+            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri ve Ocak, Temmuz, Aralık gibi yoğun takvim ayları bu ay riski yükseltir.</p>
           </HelpButton>
         </div>
       </div>
@@ -203,12 +203,12 @@ function YearEnd({ report, history }: { report: { month: number }; history: Para
     <div className="year-card">
       <div className="year-head"><span>YIL SONU RAPORU · {Math.ceil(report.month / 12)}. YIL</span><strong aria-label={`Not ${grade}`}>{grade}</strong></div>
       <div className="report-card">
-        <div><span>Yıllık gelir</span><strong>{formatMoney(y.income)}</strong></div>
-        <div><span>Yıllık gider</span><strong>− {formatMoney(y.expenses)}</strong></div>
-        <div className="report-total"><span>Yıllık net</span><strong>{y.net < 0 ? '− ' : '+ '}{formatMoney(Math.abs(y.net))}</strong></div>
+        <div><span>Yıllık gelir</span><strong>{tl(y.income)}</strong></div>
+        <div><span>Yıllık gider</span><strong>− {tl(y.expenses)}</strong></div>
+        <div className="report-total"><span>Yıllık net</span><strong>{y.net < 0 ? '− ' : '+ '}{tl(Math.abs(y.net))}</strong></div>
       </div>
       <small>
-        {y.best && `En iyi ay ${monthName(y.best.month)} (${formatMoney(y.best.net)}). `}{y.worst && y.worst.month !== y.best?.month ? `En zayıf ay ${monthName(y.worst.month)}. ` : ''}
+        {y.best && `En iyi ay ${monthName(y.best.month)} (${tl(y.best.net)}). `}{y.worst && y.worst.month !== y.best?.month ? `En zayıf ay ${monthName(y.worst.month)}. ` : ''}
         {y.cleanMonths}/{y.months} ay gecikmesiz, {y.errorLines} hatalı teslim. Not: {grade}.
       </small>
     </div>

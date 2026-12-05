@@ -15,12 +15,13 @@ export interface CalendarNote {
   title: string
   text: string
   capacity: number // capacity points lost this month (negative)
+  risk: number // error-risk points added this month (recalculated files mean more slips)
 }
 
 const NOTES: Record<number, CalendarNote> = {
-  0: { title: 'Asgari ücret güncellemesi', text: 'Yılbaşında tüm bordrolar yeni tutarlarla yeniden hesaplanıyor.', capacity: -6 },
-  6: { title: 'Temmuz ara zammı', text: 'Ara dönem güncellemesi bordroları yeniden açtırıyor.', capacity: -3 },
-  11: { title: 'Yıl sonu kapanışı', text: 'İkramiye, izin ve kıdem hesapları bordroya biniyor.', capacity: -2 },
+  0: { title: 'Asgari ücret güncellemesi', text: 'Yılbaşında tüm bordrolar yeni tutarlarla yeniden hesaplanıyor.', capacity: -6, risk: 3 },
+  6: { title: 'Temmuz ara zammı', text: 'Ara dönem güncellemesi bordroları yeniden açtırıyor.', capacity: -3, risk: 2 },
+  11: { title: 'Yıl sonu kapanışı', text: 'İkramiye, izin ve kıdem hesapları bordroya biniyor.', capacity: -2, risk: 2 },
 }
 
 export function calendarNote(month: number): CalendarNote | null {
@@ -30,6 +31,11 @@ export function calendarNote(month: number): CalendarNote | null {
 /** Capacity points (zero or negative) the calendar takes from a month. */
 export function calendarMod(month: number): number {
   return calendarNote(month)?.capacity ?? 0
+}
+
+/** Error-risk points (zero or more) the calendar adds to a month; it starts the month's riskBoost. */
+export function calendarRisk(month: number): number {
+  return calendarNote(month)?.risk ?? 0
 }
 
 export const MONTH_MOD_MIN = -8

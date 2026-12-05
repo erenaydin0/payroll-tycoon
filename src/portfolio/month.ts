@@ -1,7 +1,7 @@
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
 import { clientRisk, clientSpecialty } from './board'
 import { advanceBranch, branchResult } from '../branch'
-import { calendarMod } from '../calendar'
+import { calendarMod, calendarRisk } from '../calendar'
 import { MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
 import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
@@ -44,7 +44,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     oneOff: 0,
     event: null,
     weekMod: 0,
-    riskBoost: 0,
+    riskBoost: calendarRisk(month),
     eventNet: 0,
     eventsThisMonth: 0,
     goals: goalsFor(seed, month, clients.length, cash),
@@ -221,7 +221,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       monthMod: calendarMod(month),
       event: null,
       weekMod: 0,
-      riskBoost: 0,
+      riskBoost: calendarRisk(month),
       eventNet: 0,
       eventsThisMonth: 0,
       goals: goalsFor(portfolio.seed, month, clients.length, cash),

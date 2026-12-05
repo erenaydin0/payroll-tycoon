@@ -174,7 +174,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           />
         </div>
       )}
-      {pf.level < 3 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
+      {pf.level < 5 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
       {pf.level >= 5 && <DevPanel state={state} dispatch={dispatch} />}
       {pf.level >= 5 && <BranchPanel state={state} dispatch={dispatch} />}
     </div>

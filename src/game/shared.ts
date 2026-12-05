@@ -4,7 +4,7 @@ import { rejected, safeSubtract, withFeedback, type FeedbackKind, type GameState
 import { catalogEntry } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 
-export const tl = (minor: number) => formatMoney(minor).replace(/,00 TL$/, ' TL')
+export const tl = (minor: number) => formatMoney(Math.round(minor / 100) * 100).replace(/,00 TL$/, ' TL')
 
 /** Cash after paying `cost`, or the rejection code when the purchase cannot go through. */
 export function spend(state: GameState, cost: number): number | 'INSUFFICIENT_CASH' | 'AMOUNT_OVERFLOW' {

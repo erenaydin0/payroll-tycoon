@@ -1,5 +1,22 @@
 import type { GameState } from './game'
 import type { Tip } from './Tips'
+import { tl } from './format'
+import { OFFICE_NAMES, UPGRADES, type OfficeLevel } from './portfolio'
+
+/** What opens in each office, told once right after the move. */
+const LEVEL_NEWS: Record<2 | 3 | 4 | 5, string> = {
+  2: 'Artık ekip kurabilirsin: Ekip sekmesinden masa al, sonra eleman işe al. Bir masaya iki kişi oturabilir ama paylaşanların kapasitesi %5 düşer, morali biraz bozulur. İş dağıtımıyla müşterileri kişilere atarsın. Tekir Abi çay molası verir; ekipman ve dekorla kapasite ile moral artar. Happy Hour ve müşteri ziyaretleri de açıldı.',
+  3: 'Modern ofiste 4 masa var (paylaşırsan 8 çalışan). Büyük müşteriler (tekstil, lojistik, market zincirleri) teklif göndermeye başlar ve her ay bir teklif daha gelir. Yatırım sekmesinde Basit Bordro Programı ile Satış köşesi açıldı. Yılda bir stajyer başvurusu gelir.',
+  4: 'Yönetim katında 6 masa var (paylaşırsan 12 çalışan). Köksal Bey ayrı masasında bordroları sadeleştirir: kapasite artar, hata payı düşer (aylık maaşı var). Holding, hastane ve büyük perakende müşterileri gelir. Bir rakip firma da sahneye çıkar: baskısı her ay artar, Yatırım sekmesinde takip edebilirsin.',
+  5: 'Genel merkezde üst katta yazılım ofisi açıldı. Ekranın iki yanındaki oklarla ofisler arasında geçersin. Yazılımcı işe alıp kendi bordro programını geliştirebilir, modül ekleyebilir ve şube açabilirsin.',
+}
+
+function nextLevelText(level: OfficeLevel): string {
+  if (level >= 5) return 'Bu en büyük ofis: artık hedef kendi programını bitirmek ve şubelerle büyümek.'
+  const target = (level + 1) as 2 | 3 | 4 | 5
+  const spec = UPGRADES[target]
+  return `${target}. seviye (${OFFICE_NAMES[target]}) için: ${spec.clients} müşteri, ${tl(spec.cash)} kasa${spec.reputation > 0 ? `, ${spec.reputation} itibar` : ''} ve gecikmesiz bir ay. Taşınma bedeli ${tl(spec.cost)}; şartları Ekip sekmesindeki kartta görürsün.`
+}
 
 /** The tips that apply right now, most important first. Each is shown once (see Tips.tsx). */
 export function coachTips(state: GameState): Tip[] {
@@ -21,6 +38,13 @@ export function coachTips(state: GameState): Tip[] {
     tips.push(
       { id: 'coach-overtime', title: 'Mesai', text: 'Ayın başında ekibin mesai tempoyu seçebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Alttaki Mesai düğmesinden aç.' },
       { id: 'coach-soon', title: 'Yakında açılacaklar', text: '5 müşteriye ve 25.000 TL kasaya ulaşınca 2. seviye ofise taşınabilirsin. Orada masa alıp eleman işe alırsın, işleri ekibe dağıtırsın ve Tekir Abi çay molası verir. Aylar geçtikçe müşterilerin hikâyeleri, sürpriz olaylar ve yıl başında zam pazarlığı da gelir.', go: { label: 'Yatırım’a bak', tab: 'invest' } },
+    )
+  }
+  if (pf.level >= 2 && state.phase === 'week') {
+    const level = pf.level as 2 | 3 | 4 | 5
+    tips.push(
+      { id: `level-${level}`, title: `${level}. seviye: ${OFFICE_NAMES[level]}`, text: LEVEL_NEWS[level], go: level === 5 ? undefined : { label: 'Ekibe git', tab: 'team' } },
+      { id: `level-${level}-next`, title: level >= 5 ? 'Sıradaki hedef' : 'Sıradaki ofis', text: nextLevelText(level) },
     )
   }
   // The general tips wait until the first months' own introduction (and its events) is over.
