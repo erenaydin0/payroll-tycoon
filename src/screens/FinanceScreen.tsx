@@ -1,11 +1,15 @@
 import EmptyState from '../EmptyState'
+import { useState } from 'react'
+import LateSection from './LateSection'
+import ScreenTabs from './ScreenTabs'
 import { forecast } from '../forecast'
 import './finance.css'
-import type { GameState } from '../game'
+import type { GameAction, GameState } from '../game'
 import { percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientFee, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
+const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
 
 interface ChartPoint { month: number; net: number; cash: number }
 
@@ -54,26 +58,50 @@ function CashChart({ points }: { points: ChartPoint[] }) {
   )
 }
 
-export default function FinanceScreen({ state }: { state: GameState }) {
+export default function FinanceScreen({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const [tab, setTab] = useState<'finance' | 'rivals'>('finance')
+  return (
+    <div className="screen">
+      <header className="screen-head"><h2>İşletme</h2></header>
+      <ScreenTabs id="business" label="İşletme bölümleri" tabs={BUSINESS_TABS} active={tab} onChange={setTab}>
+        {tab === 'finance' ? <FinancePanel state={state} /> : state.portfolio
+          ? <LateSection market state={state} dispatch={dispatch} />
+          : <p className="screen-note">İlk müşterinle sözleşme imzaladığında rakip firmaları görebilirsin.</p>}
+      </ScreenTabs>
+    </div>
+  )
+}
+
+function FinancePanel({ state }: { state: GameState }) {
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client) })) : []
-  const { expected, rent, living, salaries, licence, branch, net: forecastNet } = forecast(state)
+  const { expected, rent, living, salaries, licence, branch, fixed, net: forecastNet } = forecast(state)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
   const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
+  const endingCash = !closed && pf ? state.monthStartingCash + forecastNet : null
+  const coverage = fixed > 0 ? Math.round(expected / fixed * 100) : 100
 
   const history = pf
     ? [...pf.history].reverse().map((r) => ({ month: r.month, net: r.net, cash: r.endingCash }))
     : [...state.reports].reverse().map((r) => ({ month: r.month, net: r.net, cash: r.endingCash }))
 
   return (
-    <div className="screen">
-      <header className="screen-head"><h2>Finans</h2></header>
-      <div className="cash-hero"><small>KASA</small><strong>{tl(state.cash)}</strong></div>
+    <>
+      <dl className="cash-hero business-cash">
+        <div><dt>Kasadaki para</dt><dd>{tl(state.cash)}</dd></div>
+        {endingCash !== null && <div><dt>Tahmini ay sonu kasası</dt><dd>{tl(endingCash)}</dd></div>}
+      </dl>
 
       {pf && (
         <>
+          {!closed && <div className="team-card break-even">
+            <div><strong>Sabit giderleri karşılama</strong><b>%{coverage}</b></div>
+            <span className="bar" aria-hidden="true"><span style={{ width: `${Math.min(100, coverage)}%`, background: coverage < 100 ? 'var(--coral)' : undefined }} /></span>
+            <small>{tl(expected)} müşteri geliri / {tl(fixed)} sabit gider</small>
+            {expected < fixed && <small className="neg">Başa baş için {tl(fixed - expected)} daha müşteri geliri gerekiyor.</small>}
+          </div>}
           <h3 className="section-label">{closed ? `${state.month}. AY SONUCU` : `${state.month}. AY BEKLENTİSİ`}</h3>
           {closed && !report ? <EmptyState quip="Defteri aradım, bu ayın sayfası yok.">Bu ayın kayıtlı finans raporu bulunamadı.</EmptyState> : <div className="report-card">
             {report ? <>
@@ -118,6 +146,6 @@ export default function FinanceScreen({ state }: { state: GameState }) {
           </div>
         ))}
       </div>
-    </div>
+    </>
   )
 }

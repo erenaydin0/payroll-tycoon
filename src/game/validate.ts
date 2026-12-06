@@ -3,6 +3,7 @@ import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, INVO
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { isLookIndex } from '../look'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
+import { catalogEntry, clientPayrollMax } from '../portfolio/catalog'
 import { validatePortfolio } from '../portfolio/validate'
 
 const GAME_STATE_KEYS = [
@@ -24,7 +25,7 @@ const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
 function hasProfileKeys(profile: Record<string, unknown>): boolean {
   const keys = Object.keys(profile)
   if (!PROFILE_KEYS.every((key) => keys.includes(key))) return false
-  const extra = keys.filter((key) => !(PROFILE_KEYS as readonly string[]).includes(key))
+  const extra = keys.filter((key) => key !== 'hairstyle' && !(PROFILE_KEYS as readonly string[]).includes(key))
   return extra.length === 0 || (extra.length === PROFILE_LOOK_KEYS.length && PROFILE_LOOK_KEYS.every((key) => extra.includes(key)))
 }
 const CLIENT_KEYS = ['id', 'name'] as const
@@ -76,7 +77,7 @@ export function validateGameState(value: unknown): GameStateValidation {
   const hasProfile = Object.prototype.hasOwnProperty.call(value, 'profile')
   const hasPortfolio = Object.prototype.hasOwnProperty.call(value, 'portfolio')
   const core = Object.fromEntries(
-    Object.entries(value).filter(([key]) => key !== 'profile' && key !== 'portfolio'),
+    Object.entries(value).filter(([key]) => key !== 'profile' && key !== 'portfolio' && key !== 'payrollNotice'),
   )
   if (!hasExactKeys(core, GAME_STATE_KEYS)) {
     return invalid('Oyun durumu beklenen alanlara sahip değil.')
@@ -95,6 +96,7 @@ export function validateGameState(value: unknown): GameStateValidation {
       !FOUNDER_STYLES.includes(profile.style as FounderStyle) ||
       !FOUNDER_SKINS.includes(profile.skin as FounderSkin) ||
       (profile.hair !== undefined && !isLookIndex.hair(profile.hair)) ||
+      (profile.hairstyle !== undefined && !isLookIndex.hairstyle(profile.hairstyle)) ||
       (profile.outfit !== undefined && !isLookIndex.outfit(profile.outfit)) ||
       (profile.glasses !== undefined && typeof profile.glasses !== 'boolean')
     ) {
@@ -115,6 +117,14 @@ export function validateGameState(value: unknown): GameStateValidation {
   }
   if (!isInt(value.monthStartingCash)) {
     return invalid('Ay başı kasa tutarı güvenli bir tam sayı değil.')
+  }
+  if (value.payrollNotice !== undefined) {
+    const changes = value.payrollNotice
+    if (!hasPortfolio || !Array.isArray(changes) || changes.length === 0 || !changes.every((change) => {
+      if (!isPlainObject(change) || !hasExactKeys(change, ['id', 'from', 'to']) || typeof change.id !== 'string') return false
+      const entry = catalogEntry(change.id)
+      return !!entry && [change.from, change.to].every((count) => isInt(count) && count > 0 && count <= clientPayrollMax(entry)) && change.from !== change.to
+    }) || new Set(changes.map((change) => change.id)).size !== changes.length) return invalid('Bordro değişikliği bildirimi geçersiz.')
   }
 
   if (hasPortfolio) {

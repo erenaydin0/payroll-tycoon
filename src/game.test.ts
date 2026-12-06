@@ -71,6 +71,43 @@ describe('starting the company', () => {
     expect(validateGameState(next).ok).toBe(true)
   })
 
+  it('keeps a month-start payroll notice in the save until acknowledged', () => {
+    let closed = acceptClient(createInitialState())
+    for (let week = 0; week < 4; week += 1) closed = gameReducer(closed, { type: 'WORK_WEEK' })
+    expect(closed.phase).toBe('monthReport')
+    const next = Array.from({ length: 32 }, (_, seed) => gameReducer({ ...closed, portfolio: { ...closed.portfolio!, seed } }, { type: 'NEXT_MONTH' }))
+      .find((state) => state.payrollNotice)!
+    expect(next.payrollNotice).toEqual([{ id: 'mavi-firin', from: closed.portfolio!.clients[0].payrolls, to: next.portfolio!.clients[0].payrolls }])
+    const loaded = validateGameState(cloneState(next))
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    const acknowledged = gameReducer(loaded.state, { type: 'ACK_PAYROLL_NOTICE' })
+    expect(acknowledged.payrollNotice).toBeUndefined()
+    expect(acknowledged.portfolio).toBe(loaded.state.portfolio)
+    expect(next.feedback?.message).not.toContain('Bordro sayısı değişti')
+  })
+
+  it('records payroll growth after a story choice', () => {
+    const state = acceptClient(createInitialState())
+    const portfolio = state.portfolio!
+    const resolved = gameReducer({ ...state, portfolio: { ...portfolio, event: {
+      id: 'story', clientId: 'mavi-firin', employeeId: null, amount: 0, story: { id: 'mavi-firin-ikinci-sube', chapter: 1 },
+    } } }, { type: 'RESOLVE_EVENT', choice: 'a' })
+    const from = portfolio.clients[0].payrolls
+    expect(resolved.payrollNotice).toEqual([{ id: 'mavi-firin', from, to: from + 3 }])
+    expect(validateGameState(cloneState(resolved)).ok).toBe(true)
+  })
+
+  it('accepts old founder profiles and persists valid hairstyle selections', () => {
+    const state = createInitialState()
+    const profile = { companyName: 'Bordro', founderName: 'Ayşe', style: 'f', skin: 1 } as const
+    expect(validateGameState({ ...state, profile }).ok).toBe(true)
+    const customized = gameReducer(state, { type: 'SET_PROFILE', ...profile, hairstyle: 3 })
+    expect(customized.profile?.hairstyle).toBe(3)
+    expect(validateGameState(cloneState(customized)).ok).toBe(true)
+    expect(validateGameState({ ...customized, profile: { ...customized.profile, hairstyle: 99 } }).ok).toBe(false)
+  })
+
   it('never mutates the input state', () => {
     const before = cloneState(createInitialState())
     const frozen = createInitialState()

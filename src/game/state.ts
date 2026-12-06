@@ -4,6 +4,7 @@ import type { EventChoice } from '../events'
 import type { SpecialtyId } from '../portfolio/specialty'
 import { catalogEntry } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
+import type { PayrollChange } from '../portfolio/month'
 import type { DecorId, DeskId, GearItem, PerkId } from '../shop'
 
 /** Before the first contract is signed. Every later month runs in the portfolio loop (see PORTFOLIO_PHASES). */
@@ -102,6 +103,7 @@ export interface Profile {
   skin: FounderSkin
   // Added with the character creator; older saves lack them (see lookOf).
   hair?: number
+  hairstyle?: number
   outfit?: number
   glasses?: boolean
 }
@@ -118,6 +120,7 @@ export interface GameState {
   payroll: PayrollCase
   reports: MonthReport[]
   feedback: GameFeedback | null
+  payrollNotice?: PayrollChange[]
 }
 
 export type GameAction =
@@ -128,6 +131,7 @@ export type GameAction =
       style: FounderStyle
       skin: FounderSkin
       hair?: number
+      hairstyle?: number
       outfit?: number
       glasses?: boolean
     }
@@ -164,6 +168,7 @@ export type GameAction =
   | { type: 'AUTO_ASSIGN' }
   | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }
+  | { type: 'ACK_PAYROLL_NOTICE' }
 
 export type GameStateValidation =
   | { ok: true; state: GameState }

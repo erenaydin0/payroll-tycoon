@@ -6,7 +6,7 @@ import Sheet from '../Sheet'
 import { tl } from '../format'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
-import './invest.css'
+import ScreenTabs from './ScreenTabs'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import {
@@ -43,8 +43,8 @@ import {
   type Perk,
 } from '../shop'
 
-type Tab = 'team' | 'office' | 'events' | 'market'
-const TABS: { id: Tab; label: string }[] = [{ id: 'team', label: 'Ekip' }, { id: 'office', label: 'Ofis' }, { id: 'events', label: 'Etkinlik' }, { id: 'market', label: 'Rakipler' }]
+type Tab = 'team' | 'office' | 'events'
+const TABS: { id: Tab; label: string }[] = [{ id: 'team', label: 'Ekip' }, { id: 'office', label: 'Ofis' }, { id: 'events', label: 'Etkinlik' }]
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -66,19 +66,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
     <div className="screen">
       <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Fiyatlar zamanla artmaz ama kira ve yaşam giderin her üç ayda %5 artar; erken yatırım daha kolay geri döner.</p></HelpButton></header>
       {!open && <p className="screen-note">Yatırımlar ay başında yapılır.</p>}
-      <div className="invest-tabs" role="tablist" aria-label="Yatırım bölümleri" onKeyDown={(event) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-        event.preventDefault()
-        const index = TABS.findIndex((item) => item.id === tab)
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1
-          : (index + TABS.length + (event.key === 'ArrowLeft' ? -1 : 1)) % TABS.length
-        const id = TABS[next].id
-        setTab(id)
-        event.currentTarget.querySelector<HTMLButtonElement>(`#invest-tab-${id}`)?.focus()
-      }}>
-        {TABS.map((t) => <button key={t.id} type="button" role="tab" id={`invest-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="invest-panel" tabIndex={tab === t.id ? 0 : -1} className={`invest-tab${tab === t.id ? ' is-active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </div>
-      <div id="invest-panel" role="tabpanel" aria-labelledby={`invest-tab-${tab}`}>
+      <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 
       {tab === 'team' && <>
       <h3 className="section-label section-with-help">MASA EKİPMANI
@@ -144,8 +132,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       </div>
       <LateSection state={state} dispatch={dispatch} />
       </>}
-      {tab === 'market' && <LateSection market state={state} dispatch={dispatch} />}
-      </div>
+      </ScreenTabs>
     </div>
   )
 }

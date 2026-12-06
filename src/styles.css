@@ -228,6 +228,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .cash-hero { display: grid; gap: 2px; padding: 14px; border-radius: var(--radius-m); background: var(--navy); color: var(--cream); }
 .cash-hero small { color: #b9c8d6; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
 .cash-hero strong { font-size: 30px; line-height: 1.1; }
+.business-cash { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 14px; margin: 0 0 10px; }
+.business-cash dt { color: #cddae4; font-size: 13px; }
+.business-cash dd { margin: 3px 0 0; font-size: clamp(20px, 5vw, 28px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.break-even > div { display: flex; justify-content: space-between; gap: 8px; }
+.market-overview { margin-bottom: 10px; }
 .history-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: baseline; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .history-row small { color: #6b7d8c; }
 .pos { color: #3c5a2a; }
@@ -336,10 +341,23 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .creator-preview { display: grid; place-items: center; padding: 10px; border-radius: var(--radius-m); background: #dae8e7; }
 .creator-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .creator-row > span { font-size: 14px; font-weight: 700; color: var(--slate); }
-.creator-swatches { display: flex; gap: 8px; }
+.creator-swatches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .creator-swatches button { width: 36px; height: 36px; padding: 0; border: 2px solid #c3ccd1; border-radius: 50%; background: var(--surface); }
 .creator-swatches button[aria-checked='true'] { border-color: var(--navy); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--navy); }
 .creator-swatches i { display: block; width: 22px; height: 22px; margin: auto; border-radius: 50%; border: 1px solid #1a283844; }
+.creator-swatches [data-pattern='0'] { background-image: repeating-linear-gradient(90deg, #fff6 0 1px, transparent 1px 4px); }
+.creator-swatches [data-pattern='1'] { background-image: repeating-linear-gradient(#24364b44 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, #24364b44 0 1px, transparent 1px 5px); }
+.creator-swatches [data-pattern='2'] { background-image: repeating-linear-gradient(#fff6 0 1px, transparent 1px 4px); }
+.creator-swatches [data-pattern='3'] { background-image: repeating-linear-gradient(45deg, #fff4 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, #fff4 0 1px, transparent 1px 5px); }
+.creator-swatches [data-pattern='4'] { background-image: radial-gradient(circle, #fff9 1px, transparent 1.25px); background-size: 5px 5px; }
+.creator-swatches [data-pattern='5'] { background-image: repeating-linear-gradient(135deg, #fff6 0 1px, transparent 1px 4px); }
+.creator-hairstyle select { min-height: 44px; width: min(100%, 190px); padding: 4px 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--navy); background: var(--surface); font-size: 16px; }
+.appearance-save { width: 100%; margin-top: 14px; }
+@media (max-width: 370px) {
+  .creator-swatches { gap: 5px; }
+  .creator-swatches button { width: 31px; height: 31px; }
+  .creator-swatches i { width: 20px; height: 20px; }
+}
 .creator-segmented { min-width: 190px; }
 .creator-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); }
 .creator-check input { width: 20px; height: 20px; }
@@ -372,6 +390,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* Mobile home (P9): centred office, small chips, floating goals, modal coach */
 .home { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px 12px 10px; }
+.home[hidden] { display: none; }
 .home-stage { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; container-type: size; }
 /* The scene fills the stage: as wide as the screen allows, as tall as the space between the calendar and the chips allows (4:3). Pills sit at the stage edges. */
 .home-stage__box { position: static; box-sizing: content-box; width: min(calc(100cqw + 16px), max(240px, calc((100cqh - 100px) * 1.3333)), 640px); padding: 50px 0; }
@@ -451,6 +470,11 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 @keyframes toast-in { from { transform: translateY(18px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .toast-timer { display: none; } }
+.payroll-notice-list { display: grid; gap: 7px; padding: 0; margin: 0 0 14px; list-style: none; }
+.payroll-notice-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); font-size: 14px; }
+.payroll-notice-list li > strong { overflow-wrap: anywhere; }
+.payroll-notice-list li > span { white-space: nowrap; }
+.payroll-notice .primary-button { width: 100%; }
 
 .level-row { font-size: 13px; color: #7a5a22; }
 .level-row b { color: var(--navy); }

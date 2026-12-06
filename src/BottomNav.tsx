@@ -8,7 +8,7 @@ const TABS: { id: TabId; label: string; icon: () => ReactElement }[] = [
   { id: 'clients', label: 'Müşteriler', icon: ClientsIcon },
   { id: 'team', label: 'Ekip', icon: TeamIcon },
   { id: 'invest', label: 'Yatırım', icon: InvestIcon },
-  { id: 'finance', label: 'Finans', icon: FinanceIcon },
+  { id: 'finance', label: 'İşletme', icon: FinanceIcon },
 ]
 
 type Props = { tab: TabId; onChange: (tab: TabId) => void; badges?: Partial<Record<TabId, number>> }

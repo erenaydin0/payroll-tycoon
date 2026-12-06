@@ -5,10 +5,11 @@ import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
 import { tl } from '../format'
 import Avatar from '../Avatar'
+import CharacterCreator from '../CharacterCreator'
 import Sheet from '../Sheet'
 import { setSoundOn, soundOn } from '../sound'
 import { journeyYear } from '../finale'
-import { lookOf } from '../look'
+import { lookOf, type Look } from '../look'
 import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, UploadIcon } from '../icons'
 
 export type RestoreOption = { index: number; month: number; cash: number; level: number }
@@ -22,13 +23,15 @@ type Props = {
   onUpload: () => void
   onRestore: (index: number) => void
   onRename: (companyName: string, founderName: string) => void
+  onLookChange: (look: Look) => void
   onFresh: () => void
 }
 
-export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onRename, onFresh }: Props) {
+export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onRename, onLookChange, onFresh }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [sheet, setSheet] = useState<'achievements' | 'restore' | null>(null)
   const [editing, setEditing] = useState(false)
+  const [appearance, setAppearance] = useState<Look | null>(null)
   const [sound, setSound] = useState(soundOn)
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
@@ -49,6 +52,11 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
           {profile && <button type="button" className="icon-button" aria-label="Kurucu ve şirket adını değiştir" onClick={() => setEditing(true)}><EditIcon /></button>}
         </div>
       )}
+      {profile && <button type="button" className="row-button row-icon" onClick={() => setAppearance(lookOf(profile))}><EditIcon /><span>Görünümü düzenle</span></button>}
+      {appearance && <Sheet title="Kurucu görünümü" onClose={() => setAppearance(null)}>
+        <CharacterCreator look={appearance} onChange={setAppearance} />
+        <button type="button" className="primary-button appearance-save" onClick={() => { onLookChange(appearance); setAppearance(null) }}>Görünümü kaydet</button>
+      </Sheet>}
 
       {state.portfolio && (
         <button type="button" className="achievement-card" onClick={() => setSheet('achievements')}>

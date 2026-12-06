@@ -30,6 +30,7 @@ const loadWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
 const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
 
 type Props = {
+  active: boolean
   state: GameState
   dispatch: (action: GameAction) => void
   look: Look
@@ -53,7 +54,7 @@ let calendarShownMonth = 0
 const CLOSING_MS = 1800
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
-export default function HomeScreen({ state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
@@ -66,6 +67,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   useEffect(() => {
     const from = lastPhase.current
     lastPhase.current = state.phase
+    if (!active) { setClosing(false); setSheet(null); return }
     if (state.phase !== 'monthReport') { setClosing(false); setSheet((current) => (current === 'report' ? null : current)); return }
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (from !== 'week' || still) { setAnimateReport(false); setSheet('report'); return }
@@ -74,7 +76,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
     const ticks = [0, 1, 2, 3].map((i) => window.setTimeout(() => sfx('coin'), 200 + i * 300))
     const open = window.setTimeout(() => { setClosing(false); setSheet('report') }, CLOSING_MS)
     return () => { ticks.forEach((t) => window.clearTimeout(t)); window.clearTimeout(open) }
-  }, [state.phase, state.month])
+  }, [active, state.phase, state.month])
 
   // A mood bubble pops up over a person for a few seconds when their morale just moved (event, course, tea, month end).
   const [moods, setMoods] = useState<Record<string, 'low' | 'high'>>({})
@@ -137,11 +139,11 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const note = calendarNote(state.month)
   // A calendar month (minimum wage, mid-year raise, year end) explains itself once, as a card, at the start of the month.
   useEffect(() => {
-    if (!note || !pf || state.phase !== 'week' || pf.week !== 1 || playing || blocked || sheet !== null) return
+    if (!active || !note || !pf || state.phase !== 'week' || pf.week !== 1 || playing || blocked || sheet !== null) return
     if (calendarShownMonth === state.month) return
     calendarShownMonth = state.month
     setSheet('calendar')
-  }, [note, pf, state.phase, state.month, playing, blocked, sheet])
+  }, [active, note, pf, state.phase, state.month, playing, blocked, sheet])
   const firstWeek = pf?.week === 1 && state.phase === 'week'
   const news = pf && firstWeek ? pf.offerIds.length : 0
   const modalOpen = blocked || sheet !== null
@@ -149,7 +151,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   const reportPending = state.phase === 'monthReport' && sheet !== 'report'
   const notes: Note[] = []
   if (pf && state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0)) {
-    notes.push({ key: 'debt', kind: 'bad', icon: '!', action: 'Finans', run: () => go('finance'), text: debtMonths(pf.history) > 0 ? `Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : 'Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.' })
+    notes.push({ key: 'debt', kind: 'bad', icon: '!', action: 'İşletme', run: () => go('finance'), text: debtMonths(pf.history) > 0 ? `Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : 'Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.' })
   }
   const sad = pf ? [...pf.employees].filter((e) => moraleBand(e.morale) === 'low').sort((a, b) => a.morale - b.morale) : []
   if (sad.length > 0) {
@@ -158,7 +160,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
   }
   const worst = notes.some((n) => n.kind === 'bad') ? 'bad' : notes.some((n) => n.kind === 'warn') ? 'warn' : 'info'
   return (
-    <main className="home">
+    <main className="home" hidden={!active}>
       {pf && summary && <MonthStrip state={state} playing={playing} closing={closing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
         <div className="home-stage__box">
@@ -226,6 +228,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
         {primary && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{closing ? 'Ay kapanıyor…' : primary.label}</button>}
       </div>
 
+      {active && <>
       {sheet === 'calendar' && note && pf && (
         <Sheet title={note.title} onClose={() => setSheet(null)}>
           <div className="calendar-info">
@@ -263,6 +266,7 @@ export default function HomeScreen({ state, dispatch, look, primary, go, onOffer
       )}
 
       <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf || playing} onGo={go} />
+      </>}
     </main>
   )
 }

@@ -19,12 +19,34 @@ const SOURCE_SKIN = skinPalette(SKIN_COLORS[0])
 const SOURCE_HAIR: Record<LookStyle, [RGB, RGB]> = { m: [hex('#6b3f2a'), hex('#8a5a3c')], f: [hex('#3d2a22'), hex('#5e4234')] }
 const SOURCE_OUTFIT: [RGB, RGB, RGB] = [hex('#5e9fa8'), hex('#86bdc4'), hex('#46808a')]
 const INK: RGB = [26, 40, 56]
+type Origin = { x: number; y: number }
+
+// Hair above the common face. Each row is 16 pixels, anchored to the head sprite.
+const HAIR_CROWNS = [
+  null,
+  ['.....oooooooo...', '...oHHHHhhhho...', '..oHHHhhhhhhho..', '..ohhssssshhho..', '..ohssssssssho..'],
+  ['....oo..oo......', '..oohhoohhoo....', '.ohHHhhHHhhho...', '.oohhhhhhhohoo..', '..ohhsssshhhho..'],
+  ['.....oooo.......', '....ohhHho......', '.....ohho.......', '....oooooooo....', '...ohHHhhhhho...', '..ohhhhhhhhhho..', '..ohhsssssshho..', '..ohssssssssho..'],
+  ['....oooooooo....', '...ohhhHHhhho...', '..ohhHHhhhhhho..', '.ohhhssssshhhho.', '.ohhsssssssshho.'],
+] as const
+
+function outfitPattern(index: number, x: number, y: number): number {
+  switch (index) {
+    case 0: return x % 4 === 0 ? 0.32 : 0
+    case 1: return x % 5 === 0 || y % 5 === 0 ? 0.25 : 0
+    case 2: return y % 4 === 0 ? 0.32 : 0
+    case 3: return Math.abs(x % 6 - 3) + Math.abs(y % 6 - 3) === 3 ? 0.28 : 0
+    case 4: return x % 5 === 0 && y % 4 === 0 ? 0.55 : 0
+    default: return (x + y) % 5 === 0 ? 0.38 : 0
+  }
+}
 
 export interface Tint {
   skin?: Look['skin']
-  hair?: { style: LookStyle; index: number }
+  hair?: { style: LookStyle; index: number; hairstyle: number; origin: Origin }
   outfit?: number
-  glasses?: { x: number; y: number } // sprite origin of the head on the canvas
+  patternOrigin?: Origin
+  glasses?: Origin
 }
 
 function pairs(tint: Tint): [RGB, RGB][] {
@@ -46,6 +68,29 @@ function pairs(tint: Tint): [RGB, RGB][] {
 }
 
 const cache = new Map<string, string>()
+const pending = new Map<string, Promise<string>>()
+
+function drawHairstyle(ctx: CanvasRenderingContext2D, tint: Tint) {
+  if (!tint.hair) return
+  const { index, hairstyle, origin } = tint.hair
+  const rows = HAIR_CROWNS[hairstyle]
+  if (!rows) return
+  const base = hex(HAIR_COLORS[index])
+  const palette: Record<string, RGB> = { o: INK, h: base, H: mix(base, WHITE, 0.24), s: hex(SKIN_COLORS[(tint.skin ?? 1) - 1]) }
+  const top = origin.y + 5 - rows.length
+  ctx.clearRect(origin.x, top, 16, rows.length)
+  const pixel = (x: number, y: number, symbol: string) => {
+    const color = palette[symbol]
+    if (!color) return
+    ctx.fillStyle = `rgb(${color.join(' ')})`
+    ctx.fillRect(origin.x + x, y, 1, 1)
+  }
+  rows.forEach((row, dy) => [...row].forEach((symbol, dx) => pixel(dx, top + dy, symbol)))
+  if (hairstyle !== 4) return
+  for (let y = 5; y <= 16; y += 1) {
+    for (const x of [1, 2, 13, 14]) pixel(x, origin.y + y, y === 16 || x === 1 || x === 14 ? 'o' : 'h')
+  }
+}
 
 function render(src: string, tint: Tint): Promise<string> {
   return new Promise((resolve) => {
@@ -60,16 +105,25 @@ function render(src: string, tint: Tint): Promise<string> {
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
       const map = pairs(tint)
       const px = data.data
+      const fabric = tint.outfit === 1 ? INK : WHITE
       for (let i = 0; i < px.length; i += 4) {
         if (px[i + 3] === 0) continue
         for (const [from, to] of map) {
           if (px[i] === from[0] && px[i + 1] === from[1] && px[i + 2] === from[2]) {
-            px[i] = to[0]; px[i + 1] = to[1]; px[i + 2] = to[2]
+            let color = to
+            if (from === SOURCE_OUTFIT[0] && tint.outfit !== undefined && tint.patternOrigin) {
+              const x = (i / 4) % canvas.width - tint.patternOrigin.x + 30
+              const y = Math.floor(i / 4 / canvas.width) - tint.patternOrigin.y
+              const amount = outfitPattern(tint.outfit, x, y)
+              if (amount) color = mix(to, fabric, amount)
+            }
+            px[i] = color[0]; px[i + 1] = color[1]; px[i + 2] = color[2]
             break
           }
         }
       }
       ctx.putImageData(data, 0, 0)
+      drawHairstyle(ctx, tint)
       if (tint.glasses) {
         ctx.fillStyle = `rgb(${INK[0]} ${INK[1]} ${INK[2]})`
         for (const x0 of [4, 8]) {
@@ -98,8 +152,13 @@ export function useTinted(src: string, tint: Tint): string | null {
   useEffect(() => {
     if (!src || cache.has(key)) return
     let alive = true
-    void render(src, tint).then((url) => {
-      cache.set(key, url)
+    if (!pending.has(key)) pending.set(key, render(src, tint).then((url) => {
+      if (url !== src) cache.set(key, url)
+      pending.delete(key)
+      return url
+    }))
+    void pending.get(key)?.then((url) => {
+      if (alive) last.current = url
       if (alive) setTick((n) => n + 1)
     })
     return () => { alive = false }

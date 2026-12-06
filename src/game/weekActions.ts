@@ -18,7 +18,12 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
       if (!outcome) return rejected(state, 'NO_EVENT', 'Yanıtlanacak bir olay kartı yok.')
       // Event money, like client payments, is booked at month end (it is tracked in portfolio.eventNet).
       if (!Number.isSafeInteger(outcome.portfolio.eventNet)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
-      return withFeedback({ ...state, portfolio: outcome.portfolio }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
+      const previousCounts = new Map(pf.clients.map((client) => [client.id, client.payrolls]))
+      const changes = outcome.portfolio.clients.flatMap(({ id, payrolls }) => {
+        const from = previousCounts.get(id)
+        return from !== undefined && from !== payrolls ? [{ id, from, to: payrolls }] : []
+      })
+      return withFeedback({ ...state, portfolio: outcome.portfolio, ...(changes.length > 0 && { payrollNotice: changes }) }, outcome.kind, 'EVENT_RESOLVED', outcome.message)
     }
 
     case 'WORK_WEEK': {

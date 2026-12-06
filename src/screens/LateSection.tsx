@@ -113,8 +113,18 @@ export default function LateSection({ state, dispatch, market = false }: { state
   const fairs = visible('fair')
   if (market) {
     const loss = rivalLoss(pf.late)
+    const ranking = [...RIVAL_IDS].sort((a, b) => firms[b].clients - firms[a].clients || firms[b].reputation - firms[a].reputation)
+    const position = 1 + ranking.filter((id) => firms[id].clients > pf.clients.length).length
     return (
       <>
+        <section className="team-card market-overview" aria-label="Rekabet özeti">
+          <strong>{state.profile?.companyName ?? 'Ofisin'}</strong>
+          <dl className="team-metrics">
+            <div><dt>Müşteri sırası</dt><dd>{position}/{ranking.length + 1}</dd></div>
+            <div><dt>Senin müşterilerin</dt><dd>{pf.clients.length}</dd></div>
+            <div><dt>Liderin müşterileri</dt><dd>{Math.max(pf.clients.length, firms[ranking[0]].clients)}</dd></div>
+          </dl>
+        </section>
         <p className="screen-note">
           {pf.level < 4 ? 'Rakipler müşteri kazanıp ekip kurar. Doğrudan rekabet Yönetim katında başlar.'
             : firms[lead].pressure > RIVAL_ATTACK_THRESHOLD
@@ -123,7 +133,7 @@ export default function LateSection({ state, dispatch, market = false }: { state
                 : `Baskı %${RIVAL_ATTACK_THRESHOLD}’yi aşarsa rakipler doğrudan müşterilerine teklif götürebilir.`}
         </p>
         <div className="card-list">
-          {RIVAL_IDS.map((id) => {
+          {ranking.map((id) => {
             const profile = RIVAL_PROFILES[id]
             const firm = firms[id]
             return (

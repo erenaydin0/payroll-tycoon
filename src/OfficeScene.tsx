@@ -68,12 +68,14 @@ const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 /** The seated person (breathing, blinking) with a small grey name tag; drawn between the chair and the desk. */
 function Seated({ p, level, look, name, mood, labelDy = 0 }: Person) {
   const skin = look.skin
-  const head: Tint = { skin, hair: { style: look.style, index: look.hair }, ...(look.glasses ? { glasses: HEAD_ORIGIN[level] } : {}) }
+  const headStyle = look.hairstyle ? 'm' : look.style
+  const origin = HEAD_ORIGIN[level]
+  const head: Tint = { skin, hair: { style: headStyle, index: look.hair, hairstyle: look.hairstyle, origin }, glasses: look.glasses ? origin : undefined }
   const at = (dx: number, dy: number) => ({ left: `${((HEAD_ORIGIN[level].x + dx) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + dy) / CANVAS[level].h) * 100}%` })
   return (
     <div className="office-scene__layer office-scene__breath">
-      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit }} />
-      <TintedLayer src={layerSrc(`${p}Head_${look.style}1`)} tint={head} />
+      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit, patternOrigin: origin }} />
+      <TintedLayer src={layerSrc(`${p}Head_${headStyle}1`)} tint={head} />
       <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
       {name && <span className="name-tag" style={at(8, -3 + labelDy)}>{firstName(name)}</span>}
       {mood && <span className={`mood-bubble mood-${mood}`} style={at(21, -8)} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}

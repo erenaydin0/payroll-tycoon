@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useDialogFocus } from './useDialogFocus'
 import { usePreloadNextOffice } from './preloadOffice'
 import { forecast } from './forecast'
+import { monthName } from './calendar'
 import EventModal from './EventModal'
 import { sfx } from './sound'
 import ConfirmChip from './ConfirmChip'
@@ -19,7 +20,7 @@ import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
-import { OFFICE_NAMES, TEKIN_SALARY, isBankrupt } from './portfolio'
+import { OFFICE_NAMES, TEKIN_SALARY, catalogEntry, isBankrupt } from './portfolio'
 import {
   createInitialState,
   gameReducer,
@@ -110,6 +111,7 @@ function meaningfulKey(state: GameState): string {
     reports: state.reports,
     profile: state.profile,
     portfolio: state.portfolio,
+    payrollNotice: state.payrollNotice,
   })
 }
 
@@ -133,7 +135,8 @@ export default function App() {
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const initialFeedback = useRef(boot.state.feedback)
+  const lastFeedback = useRef(boot.state.feedback)
+  const payrollNotice = state.payrollNotice
 
   useEffect(() => {
     const key = meaningfulKey(state)
@@ -165,21 +168,22 @@ export default function App() {
     lastLevel.current = level
   }, [state.portfolio?.level])
 
-  // Feedback shows as a short toast under the top bar and fades by itself.
+  // Payroll changes own the screen until acknowledged. Their feedback stays out of the toast on acknowledgement, too.
   useEffect(() => {
-    if (state.feedback === initialFeedback.current) return
+    if (state.feedback === lastFeedback.current) { setToast(null); return }
+    lastFeedback.current = state.feedback
     // The weeks of a month play out on the home screen; their short results are not toasts.
-    if (state.feedback?.code === 'WEEK_DONE') { setToast(null); return }
-    setToast(state.feedback)
-    if (!state.feedback) return
+    if (!state.feedback || state.feedback.code === 'WEEK_DONE') { setToast(null); return }
+    setToast(payrollNotice ? null : state.feedback)
     if (state.feedback.code !== 'MONTH_CLOSED') sfx(state.feedback.kind === 'error' ? 'bad' : state.feedback.kind === 'success' ? 'coin' : 'tap')
+    if (payrollNotice) return
     const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
     return () => window.clearTimeout(timer)
-  }, [state.feedback])
+  }, [state.feedback, payrollNotice])
 
   // "Ayı çalış" plays the weeks one after another and stops at an event card or when the month closes.
   useEffect(() => {
-    if (!playing) return
+    if (!playing || payrollNotice) return
     const code = state.feedback?.code
     // OVERTIME_SET / NEXT_MONTH_STARTED cannot occur while playing (both only happen in week 1 before the first WORK_WEEK).
     // The loop also pauses when the player leaves the office tab; "Devam et" resumes it.
@@ -187,7 +191,7 @@ export default function App() {
     const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const timer = window.setTimeout(() => dispatch({ type: 'WORK_WEEK' }), slow ? 1100 : 250)
     return () => window.clearTimeout(timer)
-  }, [playing, state, tab])
+  }, [playing, state, tab, payrollNotice])
 
   // After an event card is answered mid-month, the month plays on by itself.
   const hadEvent = useRef(false)
@@ -331,7 +335,7 @@ export default function App() {
       <header className={`topbar${state.cash < 0 ? ' is-negative' : ''}`}>
         <h1 className="visually-hidden">Payroll Tycoon</h1>
         <div className="top-title"><strong>{state.profile?.companyName ?? 'Payroll Tycoon'}</strong><small>{topLabel}</small></div>
-        <button type="button" className="cash-pill" onClick={() => { if (!onboarding) goTab('finance') }} aria-label={`Kasa ${tl(state.cash)}${pending !== 0 ? `, bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}` : ''}. Finans`}>
+        <button type="button" className="cash-pill" onClick={() => { if (!onboarding) goTab('finance') }} aria-label={`Kasa ${tl(state.cash)}${pending !== 0 ? `, bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}` : ''}. İşletme finansı`}>
           <CoinIcon />
           <span><CashAmount cash={state.cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))}</small>}</span>
         </button>
@@ -347,17 +351,17 @@ export default function App() {
         <SetupWizard
           draft={draft}
           onChange={setDraft}
-          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, style: draft.style, skin: draft.skin, hair: draft.hair, outfit: draft.outfit, glasses: draft.glasses })}
+          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, ...lookOf(draft) })}
         />
       )}
 
-      {tab === 'office' && !onboarding && (
-        <HomeScreen state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event} notice={toastNode} />
+      {!onboarding && (
+        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}
       {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
-      {!onboarding && tab === 'finance' && <FinanceScreen state={state} />}
+      {!onboarding && tab === 'finance' && <FinanceScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'invest' && <InvestScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'profile' && (
         <ProfileScreen
@@ -369,6 +373,7 @@ export default function App() {
           onUpload={() => fileInput.current?.click()}
           onRestore={(index) => { const selected = restorePoints[index]; if (selected) restore(selected) }}
           onRename={(companyName, founderName) => { if (state.profile) dispatch({ type: 'SET_PROFILE', ...state.profile, companyName, founderName }) }}
+          onLookChange={(appearance) => { if (state.profile) dispatch({ type: 'SET_PROFILE', ...state.profile, ...appearance }) }}
           onFresh={startFreshGame}
         />
       )}
@@ -377,7 +382,22 @@ export default function App() {
 
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 
-      {!onboarding && pf?.event && <EventModal state={state} dispatch={dispatch} />}
+      {!onboarding && pf?.event && !payrollNotice && <EventModal state={state} dispatch={dispatch} />}
+
+      {!onboarding && payrollNotice && (
+        <Dialog className="sheet event-sheet payroll-notice" role="dialog" label="Müşteri bordroları değişti" backdropClass="sheet-backdrop event-backdrop">
+          <div className="event-head"><span className="eyebrow">{state.month}. AY · {monthName(state.month)}</span><h2>Müşteri bordroları değişti</h2></div>
+          <div className="sheet-body">
+            {state.feedback?.code === 'EVENT_RESOLVED' && <p className="event-body">{state.feedback.message}</p>}
+            <ul className="payroll-notice-list">
+              {payrollNotice.map(({ id, from, to }) => (
+                <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{from} → <b>{to} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${Math.abs(to - from)} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{Math.abs(to - from)}</span></li>
+              ))}
+            </ul>
+            <button type="button" data-autofocus className="primary-button" onKeyDown={(event) => { if (event.key === 'Tab') event.preventDefault() }} onClick={() => dispatch({ type: 'ACK_PAYROLL_NOTICE' })}>Anladım</button>
+          </div>
+        </Dialog>
+      )}
 
       {!onboarding && pf && isBankrupt(pf) && (
         <Dialog className="sheet event-sheet" role="alertdialog" label="İflas" backdropClass="sheet-backdrop event-backdrop">
