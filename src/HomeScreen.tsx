@@ -351,16 +351,26 @@ function MonthStats({ state, summary, tone, onBoard }: {
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, employee) => sum + employee.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
   const unassigned = board && pf.week === 1 && board.assigned < board.total
-  const load = <><strong>{utilization}</strong> · {workload}/{capacity} puan</>
+  const capacityBody = <>
+    <span className="month-tile-label"><FinanceIcon />Kapasite</span>
+    <span className="month-tile-value"><strong>{utilization}</strong><small>{workload}/{capacity} puan</small></span>
+  </>
 
   return <div className="month-stats" role="group" aria-label="Bu ay">
     {onBoard && board
-      ? <button type="button" className={`month-stats-load${unassigned ? ' has-unassigned' : ''}`} onClick={onBoard}
-          aria-label={`${loadWord[tone]} ${utilization}, ${workload}/${capacity} puan. ${board.assigned}/${board.total} müşteri atandı. İş dağıtımını aç`} title="İş dağıtımını aç">
-          {load}<span className="month-board-cue" aria-hidden="true">›</span>
+      ? <button type="button" className={`month-tile month-tile--capacity${unassigned ? ' has-unassigned' : ''}`} onClick={onBoard}
+          aria-label={`Kapasite. ${loadWord[tone]} ${utilization}, ${workload}/${capacity} puan. ${board.assigned}/${board.total} müşteri atandı. İş dağıtımını aç`} title="İş dağıtımını aç">
+          {capacityBody}<span className="month-board-cue" aria-hidden="true">›</span>
         </button>
-      : <span className="month-stats-load">{load}</span>}
-    <span className="month-stats-quality"><span className={`tone-risk-${riskBand(risk)}`}>Hata %{risk}</span>{morale !== null && <> · <span title="Ekip morali">♥ {morale}</span></>}</span>
+      : <span className="month-tile month-tile--capacity">{capacityBody}</span>}
+    <span className={`month-tile month-tile--risk tone-risk-${riskBand(risk)}`}>
+      <span className="month-tile-label"><ShieldIcon />Hata riski</span>
+      <span className="month-tile-value"><strong>%{risk}</strong></span>
+    </span>
+    {morale !== null && <span className="month-tile month-tile--morale">
+      <span className="month-tile-label"><HeartIcon />Moral</span>
+      <span className="month-tile-value"><strong>{morale}</strong><small>/100</small></span>
+    </span>}
   </div>
 }
 
