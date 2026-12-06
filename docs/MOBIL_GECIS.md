@@ -69,7 +69,7 @@ Ay hiçbir katta uzamaz; oyuncu her dönüşünde yeni bir şey görür. Sabah, 
 | sonra | Ay 1 saat sürer. Oyuncu akşam döndüğünde birkaç ay geçmiş ve 2. kat yaklaşmıştır. |
 
 - Garajda reklam görünmez; ilk gün yalnızca oyunu sevdirmek içindir.
-- Garajda ayın kalanını bitirmek ücretsizdir ama günde 3 kez ("Kahve molası: ay 15 dk ileri").
+- **Kahve molası (ücretsiz, yalnızca garajda):** Sayacı bir hafta (15 dk) ileri sarar. Hak **her 4 saatte bir** dolar ve en fazla 2 hak birikir; akşam dönen oyuncu da biriken hakkını bulur. Garajda kalınan ~13 saatte 4–5 mola, yani yaklaşık bir ay kazandırır. 2. kattan itibaren yerini ödüllü reklam alır (bölüm 2.5).
 
 Ölçek: ilk gün garaj ve küçük ofis, ilk hafta modern ofis ve yönetim katı, ikinci hafta genel merkez; sonrası uçsuz hedefler (bölüm 3).
 
