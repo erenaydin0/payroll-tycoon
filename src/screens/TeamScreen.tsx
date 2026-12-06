@@ -336,7 +336,7 @@ function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employe
         {canShareDesk && !onSwap && <p>Masa değişimi ay başında yapılır.</p>}
       </section>
 
-      {onFire && <div className="employee-actions"><ConfirmChip label="İşten çıkar" onConfirm={onFire} /></div>}
+      {onFire && <div className="employee-actions"><ConfirmChip label={`İşten çıkar · ${tl(employee.salary)} tazminat`} onConfirm={onFire} /></div>}
     </StaffCard>
   )
 }

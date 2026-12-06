@@ -147,8 +147,9 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (story) return story
 
   const open = pf.clients.filter((c) => !c.settled && c.remaining > 0)
-  const activeIds = [...pf.clients.map((c) => c.id), ...coolingOff(pf.history, month)]
-  const referrals = CLIENT_CATALOG.filter((e) => !activeIds.includes(e.id) && e.deadline > week && (e.minLevel ?? 1) <= pf.level && minReputationFor(e.payrolls) <= pf.reputation)
+  const unavailable = coolingOff(pf, month)
+  for (const client of pf.clients) unavailable.add(client.id)
+  const referrals = CLIENT_CATALOG.filter((e) => !unavailable.has(e.id) && e.deadline > week && (e.minLevel ?? 1) <= pf.level && minReputationFor(e.payrolls) <= pf.reputation)
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]
 
   const options: (() => PendingEvent)[] = []
@@ -337,6 +338,10 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         ],
       }
     case 'referral': {
+      if (client && coolingOff(pf, month ?? (pf.history.at(-1)?.month ?? 0) + 1).has(client.id)) {
+        return { id: ev.id, title: 'Tavsiye kapandı', body: `${client.name} yakın zamanda ayrıldığı için bu ay yeniden teklif alamaz.`,
+          choices: [{ id: 'b', label: 'Tamam', effects: [] }] }
+      }
       const squeeze = client && squeezeText(pf, client)
       const load = client ? [effect('capacity', squeeze ? 'caution' : 'neutral',
         `Doluluk %${officeLoad(pf)} → %${officeLoad(pf, workloadFor(client, client.payrolls))}`)] : []
@@ -356,7 +361,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Tahsilat sorunu',
         body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
         choices: [
-          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(LEGAL_COST)} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'caution', `Takip başarılı olursa memnuniyet ${LEGAL_SATISFACTION}`)] },
+          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(LEGAL_COST)} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'loss', `Müşteri memnuniyeti −${Math.abs(LEGAL_SATISFACTION)} (sonuç ne olursa olsun)`)] },
           { id: 'b', label: 'Anlaşmaya razı ol', effects: [effect('cash', 'loss', `−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`)] },
         ],
       }
@@ -552,8 +557,9 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
     }
     case 'referral': {
       if (choice === 'b' || !client) return finish({}, 0, 'Tavsiye teklifini geçtin.', 'info')
+      if (coolingOff(pf, month).has(client.id)) return finish({}, 0, `${client.name} yakın zamanda ayrıldı; tavsiye geçersiz kaldı.`, 'info')
       if (pf.clients.some((c) => c.id === client.id)) return finish({}, 0, `${client.name} zaten müşterin; tavsiye geçersiz kaldı.`, 'info')
-      return finish({ clients: [...pf.clients, newClient(client, month)], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
+      return finish({ clients: [...pf.clients, newClient(client, month, pf.founderArchetype === 'sales')], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {
       if (!client) return finish({}, 0, 'Tahsilat sorunu kendiliğinden çözüldü.', 'info')

@@ -18,7 +18,7 @@ import SetupWizard, { type SetupDraft } from './SetupWizard'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
-import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
+import ProfileScreen, { RestoreList, type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
 import { tl } from './format'
 import { OFFICE_NAMES, TEKIN_SALARY, catalogEntry, isBankrupt } from './portfolio'
@@ -36,7 +36,7 @@ import {
   saveGame,
   type SaveStorage,
 } from './save'
-import { gameStorage } from './storage'
+import { gameStorage, inMemory } from './storage'
 import { setMusicLevel, startMusic } from './music'
 import type { DebugBoot } from './debug'
 
@@ -132,6 +132,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
   const [tab, setTab] = useState<TabId>(debug?.tab ?? 'office')
   const [importMessage, setImportMessage] = useState('')
+  const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
+  const [otherTab, setOtherTab] = useState(false)
+  const [bankruptView, setBankruptView] = useState<'choices' | 'restore' | 'fresh'>('choices')
   const [picking, setPicking] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4 | 5>(0)
   const [toast, setToast] = useState<GameState['feedback']>(null)
@@ -140,6 +143,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const [draft, setDraft] = useState<SetupDraft>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
+  const staleTab = useRef(false) // another tab or window wrote the save: stop writing over it
   const fileInput = useRef<HTMLInputElement>(null)
   const lastFeedback = useRef(boot.state.feedback)
   const payrollNotice = state.payrollNotice
@@ -161,7 +165,21 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
     return () => { cancelled = true }
   }, [state])
 
+  // The home-screen app and a browser tab share one save. When another one writes it, this copy is out of date:
+  // stop saving (that would wipe the newer months) and offer to reload.
   useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SAVE_STORAGE_KEY || inMemory()) return
+      staleTab.current = true
+      setOtherTab(true)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  useEffect(() => {
+    // A save that failed to load stays untouched until the player loads a backup or explicitly starts over.
+    if (staleTab.current || recoveryRequired) return
     const key = meaningfulKey(state)
     if (lastSavedKey.current === null) {
       lastSavedKey.current = key
@@ -249,6 +267,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       setRecoveryRequired(false)
       setImportMessage('')
       setSaveMessage('Yeni oyun başlatıldı.')
+      setBankruptView('choices')
       setPicking(false)
       setMovedIn(0)
       setToast(null)
@@ -273,12 +292,14 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
     link.href = url
     link.download = `payroll-tycoon-ay-${state.month}.json`
     link.click()
-    URL.revokeObjectURL(url)
+    // iOS starts the download after the click returns: revoking at once can cancel it.
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
     setSaveMessage('Yedek indirildi.')
   }
 
   async function readBackup(file: File | undefined) {
     if (!file) return
+    if (file.size > MAX_BACKUP_BYTES) { setImportMessage('Bu dosya bir oyun yedeği olamayacak kadar büyük; mevcut kayıt korundu.'); return }
     try {
       const result = importGameJson(await file.text())
       if (!result.ok) { setImportMessage(result.error.message); return }
@@ -303,6 +324,18 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
         setImportMessage('Yedek kaydı hazırlanamadı; mevcut kayıt korunuyor.')
         return
       }
+      // Nothing is replaced until the player confirms (see applyImport).
+      setPendingImport({ raw: stagedRaw, state: result.state, restorePoints: savedRestorePoints, warnings: result.warnings.map((warning) => warning.message) })
+    } catch {
+      setImportMessage('Yedek yüklenemedi. Mevcut kayıt korundu; dosyayı ve depolama alanını kontrol et.')
+    }
+  }
+
+  function applyImport(pending: PendingImport) {
+    setPendingImport(null)
+    try {
+      const { raw: stagedRaw, restorePoints: savedRestorePoints } = pending
+      const result = { state: pending.state, warnings: pending.warnings.map((message) => ({ message })) }
       // localStorage replaces one key atomically; a failed set leaves the old
       // value in place.
       gameStorage.setItem(SAVE_STORAGE_KEY, stagedRaw)
@@ -313,6 +346,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       lastSavedKey.current = meaningfulKey(result.state)
       lastLevel.current = result.state.portfolio?.level ?? 1
       setPlaying(false)
+      setBankruptView('choices')
       goTab('office')
       dispatch({ type: 'LOAD_STATE', state: result.state })
     } catch {
@@ -325,6 +359,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
     if (!result.ok) { setSaveMessage(result.error.message); return }
     setRestorePoints(result.restorePoints)
     setSaveMessage(`${stateToRestore.month}. ayın başına dönüldü.`)
+    setBankruptView('choices')
     setRecoveryRequired(false)
     lastSavedKey.current = meaningfulKey(stateToRestore)
     lastLevel.current = stateToRestore.portfolio?.level ?? 1
@@ -438,7 +473,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
                 <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{from} → <b>{to} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${Math.abs(to - from)} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{Math.abs(to - from)}</span></li>
               ))}
             </ul>
-            <button type="button" data-autofocus className="primary-button" onKeyDown={(event) => { if (event.key === 'Tab') event.preventDefault() }} onClick={() => dispatch({ type: 'ACK_PAYROLL_NOTICE' })}>Anladım</button>
+            <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_PAYROLL_NOTICE' })}>Anladım</button>
           </div>
         </Dialog>
       )}
@@ -448,10 +483,24 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
             <div className="event-head"><span className="eyebrow">OYUN BİTTİ</span><h2>Şirket iflas etti</h2></div>
             <div className="sheet-body">
               <p className="event-body">Üç ay üst üste eksi bakiyeyle kapattın; bankalar kredi vermedi, çalışanlar maaşlarını alamadı. {state.profile?.companyName ?? 'Şirket'} {state.month - 1} ay ayakta kaldı, ulaştığın ofis: {OFFICE_NAMES[pf.level]}.</p>
-              <div className="event-choices">
-                <button type="button" className="event-choice" onClick={startFreshGame}><strong>Yeni oyun başlat</strong><ul><li>Sıfırdan, yeni bir garaj ofisle</li></ul></button>
-                <button type="button" className="event-choice" onClick={() => fileInput.current?.click()}><strong>Yedeği yükle</strong><ul><li>Daha önce indirdiğin bir kayıtla devam et</li></ul></button>
-              </div>
+              {bankruptView === 'restore' ? (
+                <>
+                  <RestoreList state={state} options={restoreOptions} onRestore={(index) => { const selected = restorePoints[index]; if (selected) restore(selected) }} />
+                  <button type="button" className="secondary-button" onClick={() => setBankruptView('choices')}>Geri</button>
+                </>
+              ) : bankruptView === 'fresh' ? (
+                <div className="confirm-box" role="group" aria-label="Yeni oyun onayı">
+                  <p>Bu şirket ve kayıtlı {restoreOptions.length} ay başı silinir. Önceki bir aya dönmek ya da önce yedek indirmek istemediğine emin misin?</p>
+                  <button type="button" className="danger-button" onClick={startFreshGame}>Evet, sil ve baştan başla</button>
+                  <button type="button" className="secondary-button" onClick={() => setBankruptView('choices')}>Vazgeç</button>
+                </div>
+              ) : (
+                <div className="event-choices">
+                  {restoreOptions.length > 0 && <button type="button" className="event-choice" onClick={() => setBankruptView('restore')}><strong>Önceki bir aya dön</strong><ul><li>Kayıtlı {restoreOptions.length} ay başından birinden yeniden dene</li></ul></button>}
+                  <button type="button" className="event-choice" onClick={() => fileInput.current?.click()}><strong>Yedeği yükle</strong><ul><li>Daha önce indirdiğin bir kayıtla devam et</li></ul></button>
+                  <button type="button" className="event-choice" onClick={() => setBankruptView('fresh')}><strong>Yeni oyun başlat</strong><ul><li>Sıfırdan, yeni bir garaj ofisle</li></ul></button>
+                </div>
+              )}
             </div>
         </Dialog>
       )}
@@ -483,6 +532,34 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
           <button className="secondary-button" onClick={() => fileInput.current?.click()}>Yedeği yükle</button>
           <button className="danger-button" onClick={startFreshGame}>Eski kaydı sil ve yeni oyun başlat</button>
         </div>
+      )}
+
+      {pendingImport && (
+        <Dialog className="sheet event-sheet" role="alertdialog" label="Yedeği yükle" backdropClass="sheet-backdrop event-backdrop" onClose={() => setPendingImport(null)}>
+          <div className="event-head"><span className="eyebrow">YEDEK</span><h2>Bu yedek yüklensin mi?</h2></div>
+          <div className="sheet-body">
+            <p className="event-body">
+              Yedekteki oyun: {pendingImport.state.profile?.companyName ?? 'kurulum'}, {pendingImport.state.month}. ay.
+              {state.profile ? ` Şu anki oyunun (${state.profile.companyName}, ${state.month}. ay) ve bu cihazdaki ay başı kayıtları yedektekilerle değişir; bu geri alınamaz.` : ''}
+            </p>
+            <div className="event-choices">
+              <button type="button" className="event-choice" data-autofocus onClick={() => applyImport(pendingImport)}><strong>Yedeği yükle</strong></button>
+              <button type="button" className="event-choice" onClick={() => setPendingImport(null)}><strong>Vazgeç</strong><ul><li>Şu anki oyun olduğu gibi kalır</li></ul></button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {otherTab && (
+        <Dialog className="sheet event-sheet" role="alertdialog" label="Oyun başka pencerede ilerledi" backdropClass="sheet-backdrop event-backdrop">
+          <div className="event-head"><span className="eyebrow">KAYIT</span><h2>Oyun başka bir pencerede ilerledi</h2></div>
+          <div className="sheet-body">
+            <p className="event-body">Bu oyun başka bir sekmede ya da ana ekran uygulamasında oynandı. Daha yeni ayların üzerine yazmamak için bu pencere artık kaydetmiyor.</p>
+            <div className="event-choices">
+              <button type="button" className="event-choice" data-autofocus onClick={() => window.location.reload()}><strong>Güncel kaydı aç</strong></button>
+            </div>
+          </div>
+        </Dialog>
       )}
 
       {movedIn !== 0 && (
@@ -523,3 +600,7 @@ function Dialog({ className, role, label, backdropClass, onClose, children }: { 
     </div>
   )
 }
+
+type PendingImport = { raw: string; state: GameState; restorePoints: GameState[]; warnings: string[] }
+/** A full save with 12 restore points is about 300 KB; anything far larger is not a backup of this game. */
+const MAX_BACKUP_BYTES = 5_000_000

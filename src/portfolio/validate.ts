@@ -30,12 +30,19 @@ function validReportFee(entry: CatalogClient, payrolls: number, fee: unknown): f
   return false
 }
 
+function migratePortfolio(raw: Record<string, unknown>): Record<string, unknown> {
+  if ('stories' in raw && !('priorityId' in raw)) return raw
+  const { priorityId: _removed, ...rest } = raw
+  return 'stories' in rest ? rest : { ...rest, stories: {} }
+}
+
 export function validatePortfolio(raw: unknown): PortfolioValidation {
   // Saves from before the client stories have no `stories` field: default it.
-  const value = isPlainObject(raw) && !('stories' in raw) ? { ...raw, stories: {} } : raw
+  // Saves from Dec 2-3 2026 still carry the removed client priority: drop it.
+  const value = isPlainObject(raw) ? migratePortfolio(raw) : raw
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'gear', 'desks', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -162,7 +169,15 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
     }
   }
   if (value.rivalOfferMonth !== undefined && (level < 4 || !isInt(value.rivalOfferMonth) || value.rivalOfferMonth < 1)) return bad('Rakip teklifi kaydı geçersiz.')
-  if (value.rivalDepartures !== undefined && (!Array.isArray(value.rivalDepartures) || new Set(value.rivalDepartures).size !== value.rivalDepartures.length || value.rivalDepartures.some((id) => typeof id !== 'string' || !catalogEntry(id) || ids.has(id)))) return bad('Rakibe geçen müşteri kaydı geçersiz.')
+  const departures = new Set<string>()
+  for (const list of [value.rivalDepartures, value.otherDepartures]) {
+    if (list === undefined) continue
+    if (!Array.isArray(list)) return bad('Ayrılan müşteri kaydı geçersiz.')
+    for (const id of list) {
+      if (typeof id !== 'string' || !catalogEntry(id) || ids.has(id) || departures.has(id)) return bad('Ayrılan müşteri kaydı geçersiz.')
+      departures.add(id)
+    }
+  }
   if (value.journey !== undefined) {
     const stats = value.journey
     if (!isPlainObject(stats) || !hasExactKeys(stats, ['payrolls', 'complete', 'longest']) || !isInt(stats.payrolls) || stats.payrolls < 0 || typeof stats.complete !== 'boolean') return bad('Yolculuk istatistikleri geçersiz.')

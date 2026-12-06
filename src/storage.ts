@@ -4,18 +4,23 @@
  */
 import type { SaveStorage } from './save'
 
-let memory: Map<string, string> | null = null
-let tipsOff = false
+// Kept on the window so a hot update of this module (dev server) cannot forget the memory store
+// and let a debug game save over the real one.
+const kept = globalThis as { __payrollTycoonMemory?: { memory: Map<string, string> | null; tipsOff: boolean } }
+const store = (kept.__payrollTycoonMemory ??= { memory: null, tipsOff: false })
 
 export const gameStorage: SaveStorage = {
-  getItem: (key) => (memory ? memory.get(key) ?? null : window.localStorage.getItem(key)),
-  setItem: (key, value) => { if (memory) memory.set(key, value); else window.localStorage.setItem(key, value) },
+  getItem: (key) => (store.memory ? store.memory.get(key) ?? null : window.localStorage.getItem(key)),
+  setItem: (key, value) => { if (store.memory) store.memory.set(key, value); else window.localStorage.setItem(key, value) },
 }
 
 /** Debug only: keep this session's saves in memory and, if asked, hide the first-run tips. */
 export function useMemoryStorage(options: { tips: boolean }): void {
-  memory = new Map()
-  tipsOff = !options.tips
+  store.memory = new Map()
+  store.tipsOff = !options.tips
 }
 
-export const tipsMuted = (): boolean => tipsOff
+export const tipsMuted = (): boolean => store.tipsOff
+/** True in a debug session: saves stay in memory, so other tabs' changes to the real save do not matter here. */
+export const inMemory = (): boolean => store.memory !== null
+

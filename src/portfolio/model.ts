@@ -153,9 +153,16 @@ export interface ReportLine {
 /** Months a client who walked away stays off the offer list (and out of referrals and story offers). */
 export const DEPARTED_COOLDOWN = 4
 
-/** Clients who left at a month end within the last DEPARTED_COOLDOWN months, as of `month`. */
-export function coolingOff(history: readonly Pick<PortfolioReport, 'month' | 'departed'>[], month: number): string[] {
-  return history.filter((report) => month - report.month <= DEPARTED_COOLDOWN).flatMap((report) => report.departed)
+export function currentDepartures(portfolio: Pick<Portfolio, 'rivalDepartures' | 'otherDepartures'>): string[] {
+  return [...(portfolio.rivalDepartures ?? []), ...(portfolio.otherDepartures ?? [])]
+}
+
+/** Block returning clients in the month they left and for the next DEPARTED_COOLDOWN months. */
+export function coolingOff(portfolio: Pick<Portfolio, 'rivalDepartures' | 'otherDepartures'> & { history: readonly Pick<PortfolioReport, 'month' | 'departed'>[] }, month: number): Set<string> {
+  return new Set([
+    ...currentDepartures(portfolio),
+    ...portfolio.history.filter((report) => report.month <= month && month - report.month <= DEPARTED_COOLDOWN).flatMap((report) => report.departed),
+  ])
 }
 
 export interface PortfolioReport {
@@ -234,6 +241,7 @@ export interface Portfolio {
   departments?: Partial<Record<SpecialtyId, string>> // department -> senior manager
   rivalOfferMonth?: number
   rivalDepartures?: string[]
+  otherDepartures?: string[] // voluntary cancellations and story exits this month
   journey?: JourneyStats
   founderSpecialty?: SpecialtyId
 }

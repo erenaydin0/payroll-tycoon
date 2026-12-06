@@ -155,6 +155,8 @@ describe('client stories', () => {
     // Different effects follow: a referral in the good branch, a client walking away in the bad one.
     const good = resolveEvent({ ...after('aa'), event: card(id, 3) }, 'a', 9)!.portfolio
     expect(good.offerIds.length).toBe(1)
+    const cooling = resolveEvent({ ...after('aa'), otherDepartures: good.offerIds, event: card(id, 3) }, 'a', 9)!.portfolio
+    expect(cooling.offerIds).not.toContain(good.offerIds[0])
     const lost = resolveEvent({ ...after('ab'), event: card(id, 3) }, 'b', 9)!.portfolio
     expect(lost.clients.some((c) => c.id === 'mavi-firin')).toBe(false)
   })

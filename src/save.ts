@@ -347,8 +347,11 @@ export function saveGame(
     return { ok: false, error: existing.error }
   }
 
+  // The setup screen (no profile yet) is not a month start worth returning to: once the company
+  // exists, its first state replaces a setup-screen point of the same month.
+  const founded = checked.state.profile !== undefined
   const history = normalizeRestorePoints(
-    existing.kind === 'usable' ? existing.restorePoints : [],
+    (existing.kind === 'usable' ? existing.restorePoints : []).filter((point) => !(founded && point.profile === undefined && point.month === checked.state.month)),
     checked.state.month,
     checked.state,
   ).slice(0, MAX_RESTORE_POINTS)

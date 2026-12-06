@@ -429,7 +429,11 @@ export function rollStory(pf: Portfolio, month: number, week: number): PendingEv
   const due = STORY_IDS.flatMap((id) => {
     if (id === 'ahmet-efendi-subeler' || id === 'carsi-bakkal-subeler') return []
     const chapter = nextChapter(pf, id, month)
-    return chapter === null ? [] : [{ id, chapter }]
+    if (chapter === null) return []
+    // A chapter that can bring a new client offer waits for a month start: offers can only be accepted in week 1
+    // and the next month start draws a fresh offer list.
+    if (week > 1 && STORIES[id].chapter(chapter, pf.stories[id]?.choice ?? '').choices.some((choice) => choice.fx.offer !== undefined)) return []
+    return [{ id, chapter }]
   })
   if (due.length === 0) return null
   const rand = mulberry32((pf.seed * 3571 + month * 89 + week * 13 + 5) >>> 0)
@@ -494,11 +498,12 @@ export interface StoryOutcome {
 }
 
 /** The first offer id of the pool that can still join the offer list. */
-function eligibleOffer(pf: Portfolio, pool: readonly string[]): string | undefined {
+function eligibleOffer(pf: Portfolio, pool: readonly string[], month: number): string | undefined {
   if (pf.offerIds.length >= offerLimitFor(pf.level)) return undefined
+  const cooling = coolingOff(pf, month)
   return pool.find((id) => {
     const entry = catalogEntry(id)
-    return !!entry && !pf.clients.some((client) => client.id === id) && !pf.offerIds.includes(id) && !coolingOff(pf.history, (pf.history[pf.history.length - 1]?.month ?? 0) + 1).includes(id) && (entry.minLevel ?? 1) <= pf.level && minReputationFor(entry.payrolls) <= pf.reputation
+    return !!entry && !pf.clients.some((client) => client.id === id) && !pf.offerIds.includes(id) && !cooling.has(id) && (entry.minLevel ?? 1) <= pf.level && minReputationFor(entry.payrolls) <= pf.reputation
   })
 }
 
@@ -534,7 +539,7 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
     if (fx.leave) clients = clients.filter((client) => client.id !== target)
     reputation = clampReputation(reputation + (fx.reputation ?? 0))
     if (fx.offer) {
-      const offer = eligibleOffer(pf, fx.offer)
+      const offer = eligibleOffer(pf, fx.offer, month)
       if (offer) {
         offerIds = [...pf.offerIds, offer]
         message += ` Teklif listene ${catalogEntry(offer)!.name} eklendi.`

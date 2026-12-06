@@ -17,6 +17,7 @@ import {
   MAX_EMPLOYEES,
   candidatesFor,
   capacityOf,
+  capacityOutlook,
   effectiveCapacity,
   salaryTotal,
   type Employee,
@@ -181,6 +182,15 @@ describe('weekly work and collection', () => {
     const done = week3.portfolio.clients.find((c) => c.id === lateOne.id)!
     expect(done.settled).toBe(true)
     expect(done.paid).toBe(latePay(feeFor(catalogEntry(done.id)!, done.payrolls)))
+  })
+
+  it('counts late work that will consume the remaining capacity', () => {
+    const pf = withClients(createPortfolio(1, 2, 0), ['kuzey-market'])
+    const lastWeek = { ...pf, week: 4, clients: [{ ...pf.clients[0], late: true }] }
+    const outlook = capacityOutlook(lastWeek)
+    expect(outlook.workLeft).toBe(lastWeek.clients[0].remaining)
+    expect(outlook.workLeft).toBeGreaterThan(outlook.capacityLeft)
+    expect(applyWeek(lastWeek).done[0].points).toBe(outlook.capacityLeft)
   })
 
   it('pays only the finished share when the month ends unfinished', () => {

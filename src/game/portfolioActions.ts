@@ -63,14 +63,19 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
 
   const next = route(state, pf, action)
   if (!next.portfolio || next.portfolio === pf) return next
-  const portfolio = pruneBoard(next.portfolio)
-  // Month-end handles its own refunds; this path covers cancellations, negotiations and events during play.
-  if (next.phase !== 'week' || !pf.prepayments || portfolio.clients === pf.clients) return { ...next, portfolio }
-  const currentClients = new Set(portfolio.clients.map((client) => client.id))
+  const pruned = pruneBoard(next.portfolio)
+  if (next.phase !== 'week' || pruned.clients === pf.clients) return { ...next, portfolio: pruned }
+  const currentClients = new Set(pruned.clients.map((client) => client.id))
+  const departed = pf.clients.filter((client) => !currentClients.has(client.id))
+  const other = departed.filter(({ id }) => !pruned.rivalDepartures?.includes(id))
+  const portfolio = other.length > 0
+    ? { ...pruned, otherDepartures: [...(pruned.otherDepartures ?? []), ...other.map(({ id }) => id)] }
+    : pruned
+  // Month-end handles its own refunds; this path covers departures during play.
+  if (!pf.prepayments) return { ...next, portfolio }
   const prepayments = { ...portfolio.prepayments }
   let refund = 0
-  for (const client of pf.clients) {
-    if (currentClients.has(client.id)) continue
+  for (const client of departed) {
     const amount = refundablePrepayment(pf, client.id)
     if (!amount) continue
     refund += amount

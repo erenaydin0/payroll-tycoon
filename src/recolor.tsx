@@ -67,7 +67,15 @@ function pairs(tint: Tint): [RGB, RGB][] {
   return out
 }
 
+// Finished data URLs, oldest first. Each is a full-canvas PNG, so the cache keeps only the most recent ones:
+// enough for every layer of the biggest office plus the avatars, without growing for a whole ten-year game.
 const cache = new Map<string, string>()
+const CACHE_LIMIT = 400
+function remember(key: string, url: string) {
+  cache.delete(key)
+  cache.set(key, url)
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!)
+}
 const pending = new Map<string, Promise<string>>()
 
 function drawHairstyle(ctx: CanvasRenderingContext2D, tint: Tint) {
@@ -151,7 +159,7 @@ export function prepareTinted(src: string, tint: Tint): Promise<string> {
   let job = pending.get(key)
   if (!job) {
     job = render(src, tint).then((url) => {
-      if (url !== src) cache.set(key, url)
+      if (url !== src) remember(key, url)
       pending.delete(key)
       return url
     })
@@ -169,7 +177,7 @@ export function useTinted(src: string, tint: Tint): string | null {
     if (!src || cache.has(key)) return
     let alive = true
     void prepareTinted(src, tint).then((url) => {
-      if (!alive) return
+      if (!alive || url === src) return // a failed render returns the untinted sprite: keep showing nothing rather than default colours
       last.current = url
       setTick((n) => n + 1)
     })

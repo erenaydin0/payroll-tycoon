@@ -3,7 +3,7 @@ import { NO_PREPAYMENT_CASH, PREPAY_MONTHS, prepayInstallment, prepaymentUnavail
 import { nameOf, portfolioUpdater, tl } from './shared'
 import { rejected, safeAdd, withFeedback, type GameAction, type GameState } from './state'
 import { catalogEntry, clientFee, newClient, raiseAccepted, raisePreview } from '../portfolio/catalog'
-import { MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
+import { MAX_RAISE, RAISE_ASKS, coolingOff, type Portfolio } from '../portfolio/model'
 
 export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' }>
 
@@ -12,7 +12,7 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
   switch (action.type) {
     case 'ACCEPT_OFFER': {
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
-      if (!entry) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
+      if (!entry || coolingOff(pf, state.month).has(entry.id)) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
       return update(
         {
           ...pf,

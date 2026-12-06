@@ -36,6 +36,11 @@ export function refundablePrepayment(pf: Pick<Portfolio, 'prepayments'>, clientI
   return term ? term.remaining * prepayInstallment(term.baseFee) : 0
 }
 
+/** Advance fees still owed back as work: cash that does not count toward an office move or the cash goal. */
+export function unearnedPrepayments(pf: Pick<Portfolio, 'prepayments'>): number {
+  return Object.keys(pf.prepayments ?? {}).reduce((sum, id) => sum + refundablePrepayment(pf, id), 0)
+}
+
 export function prepaymentUnavailable(pf: Portfolio, client: PortfolioClient, month: number): string {
   if (pf.week !== 1 || pf.event) return 'Teklif ay başında yapılır.'
   if (client.settled) return 'Bu ayın bordrosu zaten teslim edildi.'

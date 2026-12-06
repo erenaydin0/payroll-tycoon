@@ -10,9 +10,9 @@ import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, FOUNDER_LIVING, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, RENT, coolingOff, UPGRADES, candidatesFor, indexed, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { BUSY_LOAD_PERCENT, FOUNDER_LIVING, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, RENT, coolingOff, currentDepartures, UPGRADES, candidatesFor, indexed, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
-import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee } from './prepayment'
+import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
 import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
 
@@ -98,7 +98,8 @@ export function closeMonth(
   const survivors: PortfolioClient[] = []
   const prepayments = portfolio.prepayments && { ...portfolio.prepayments }
   const prepayment = { ...(portfolio.prepaymentCash ?? NO_PREPAYMENT_CASH), applied: 0 }
-  const departed = [...(portfolio.rivalDepartures ?? [])]
+  const departed = currentDepartures(portfolio)
+  let reputationDepartures = portfolio.rivalDepartures?.length ?? 0
   const risk = errorRisk(portfolio)
   const teams = assignmentTeams(portfolio)
   for (const client of portfolio.clients) {
@@ -119,7 +120,10 @@ export function closeMonth(
       prepayment.refunded += fee - paid + (leaves ? (term.remaining - 1) * prepayInstallment(term.baseFee) : 0)
       prepayments[client.id] = { ...term, remaining: leaves ? 0 : term.remaining - 1 }
     }
-    if (leaves) departed.push(client.id)
+    if (leaves) {
+      departed.push(client.id)
+      reputationDepartures += 1
+    }
     else {
       const prior = client.track ?? clientHistory(portfolio, client)
       survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid,
@@ -147,7 +151,7 @@ export function closeMonth(
     met:
       goal.id === 'ontime' ? lines.length > 0 && lines.every((line) => !line.late) :
       goal.id === 'load' ? (() => { const u = utilizationPercent(workload, capacity); return u >= BUSY_LOAD_PERCENT && u <= 100 })() :
-      goal.id === 'cash' ? beforeBonus >= goal.target :
+      goal.id === 'cash' ? beforeBonus - prepayment.received >= goal.target : // an advance taken this month is not earned money
       goal.id === 'clients' ? survivors.length >= goal.target :
       lines.length > 0 && penalty === 0,
   }))
@@ -157,7 +161,7 @@ export function closeMonth(
     survivors,
     prepayments,
     employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
-    reputation: clampReputation(portfolio.reputation + reputationDelta(lines, departed.length)),
+    reputation: clampReputation(portfolio.reputation + reputationDelta(lines, reputationDepartures)),
     report: {
       month,
       ...(prepayment.received || prepayment.refunded || prepayment.applied ? { prepayment } : {}),
@@ -296,8 +300,8 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       employees,
       candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
       week: 1,
-        clients,
-      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio.history, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
+      clients,
+      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
       collected: 0,
       prepaymentCash: undefined,
       oneOff: 0,
@@ -316,6 +320,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       eventNet: 0,
       eventsThisMonth: 0,
       rivalDepartures: [],
+      otherDepartures: undefined,
       goals: goalsFor(portfolio.seed, month, clients.length, cash),
     },
   }
@@ -325,6 +330,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
 export interface UpgradeStatus {
   target: 2 | 3 | 4 | 5 | null // the office this one can grow into
   spec: UpgradeSpec | null
+  advance: number // prepaid fees not yet earned: left out of the cash check
   clientsOk: boolean
   cashOk: boolean
   onTimeOk: boolean
@@ -337,10 +343,11 @@ export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus
   const spec = target ? UPGRADES[target] : null
   const last = portfolio.history[portfolio.history.length - 1]
   const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
-  const cashOk = spec !== null && cash >= spec.cash
+  const advance = unearnedPrepayments(portfolio)
+  const cashOk = spec !== null && cash - advance >= spec.cash
   const onTimeOk = last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late)
   const reputationOk = spec !== null && portfolio.reputation >= spec.reputation
-  return { target, spec, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
+  return { target, spec, advance, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
 }
 
 

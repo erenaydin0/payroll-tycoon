@@ -4,7 +4,7 @@
  * Its own on/off switch in the profile, stored on this device. It waits for the first tap (iOS rule)
  * and pauses while the page is hidden.
  */
-import { audio } from './sound'
+import { audio, unlockAudioOnInteraction } from './sound'
 
 const KEY = 'payroll-tycoon-music-v1'
 export const MUSIC_VOLUME = 0.32
@@ -143,12 +143,7 @@ export function startMusic() {
   play()
   if (listening) return
   listening = true
-  const kick = () => {
-    const c = audio()
-    if (c && c.state === 'suspended') void c.resume().then(play)
-    else play()
-  }
-  window.addEventListener('pointerdown', kick)
+  unlockAudioOnInteraction(play)
   document.addEventListener('visibilitychange', () => (document.hidden ? pause() : play()))
 }
 

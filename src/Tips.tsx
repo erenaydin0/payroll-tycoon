@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { TabId } from './BottomNav'
 import { gameStorage, tipsMuted } from './storage'
+import { useDialogFocus } from './useDialogFocus'
 
 const KEY = 'payroll-tycoon-tips-v1'
 
@@ -34,17 +35,23 @@ export default function CoachModal({ tips, blocked = false, onGo }: { tips: read
     try { gameStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
     then?.()
   }
+  return <CoachCard key={tip.id} tip={tip} more={left.length - 1} onDismiss={dismiss} onGo={onGo} />
+}
+
+/** The card itself: a separate component so focus moves in (and Escape works) each time a tip appears. */
+function CoachCard({ tip, more, onDismiss, onGo }: { tip: Tip; more: number; onDismiss: (then?: () => void, all?: boolean) => void; onGo: (tab: TabId) => void }) {
+  const ref = useDialogFocus<HTMLDivElement>(() => onDismiss())
   return (
-    <div className="coach-backdrop" role="dialog" aria-modal="true" aria-label={tip.title}>
-      <div className="coach-card">
-        <span className="coach-eyebrow">İPUCU{left.length > 1 ? ` · ${left.length - 1} tane daha` : ''}</span>
+    <div className="coach-backdrop">
+      <div ref={ref} tabIndex={-1} className="coach-card" role="dialog" aria-modal="true" aria-label={tip.title}>
+        <span className="coach-eyebrow">İPUCU{more > 0 ? ` · ${more} tane daha` : ''}</span>
         <h2>{tip.title}</h2>
         <p>{tip.text}</p>
         <div className="coach-actions">
-          {tip.go && <button type="button" className="secondary-button" onClick={() => dismiss(() => onGo(tip.go!.tab))}>{tip.go.label}</button>}
-          <button type="button" className="primary-button" onClick={() => dismiss()}>Anladım</button>
+          {tip.go && <button type="button" className="secondary-button" onClick={() => onDismiss(() => onGo(tip.go!.tab))}>{tip.go.label}</button>}
+          <button type="button" className="primary-button" data-autofocus onClick={() => onDismiss()}>Anladım</button>
         </div>
-        {left.length > 1 && <button type="button" className="link-button coach-skip" onClick={() => dismiss(undefined, true)}>İpuçlarını atla</button>}
+        {more > 0 && <button type="button" className="link-button coach-skip" onClick={() => onDismiss(undefined, true)}>İpuçlarını atla</button>}
       </div>
     </div>
   )

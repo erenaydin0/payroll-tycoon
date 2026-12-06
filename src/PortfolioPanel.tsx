@@ -218,7 +218,7 @@ export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfol
   switch (goal.id) {
     case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
     case 'load': return load >= BUSY_LOAD_PERCENT && load <= 100 ? 'ok' : 'fail'
-    case 'cash': return cash + pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? 0 : client.paid), 0) + pf.eventNet >= goal.target ? 'ok' : 'wait'
+    case 'cash': return cash - (pf.prepaymentCash?.received ?? 0) + pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? 0 : client.paid), 0) + pf.eventNet >= goal.target ? 'ok' : 'wait'
     case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
     case 'noerror': return 'wait'
   }

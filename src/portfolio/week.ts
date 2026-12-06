@@ -164,6 +164,6 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
 export function capacityOutlook(portfolio: Portfolio, plan: WeekPlanRow[] = weekPlan(portfolio)): { capacityLeft: number; workLeft: number } {
   return {
     capacityLeft: plan.reduce((sum, row) => sum + row.budget, 0),
-    workLeft: portfolio.clients.filter((c) => !c.settled && !c.late).reduce((sum, c) => sum + c.remaining, 0),
+    workLeft: portfolio.clients.filter((c) => !c.settled).reduce((sum, c) => sum + c.remaining, 0),
   }
 }

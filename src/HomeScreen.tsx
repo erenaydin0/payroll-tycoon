@@ -11,8 +11,8 @@ import ReputationCard from './ReputationCard'
 import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
-import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { ARCHETYPES, HOT_DESK_PERCENT, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, MENTEE_CAPACITY, MENTOR_CAPACITY, mentorships, moraleEffectText, titleOf } from './crew'
+import { ARCHETYPES, HOT_DESK_PERCENT, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, founderCapacity, catalogEntry, employeeCapacity, errorRisk, nominalLoadPercent, riskBand, sharedPeople, weekPlan } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -447,7 +447,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const pairs = mentorships(pf.employees)
   const mentor = pairs.get(employee.id)
   const isMentor = [...pairs.values()].includes(employee.id)
-  const load = utilizationPercent(workloadOf(pf.clients), capacityOf(pf))
+  const load = nominalLoadPercent(pf) // the same measure the rules use for fatigue (overtime left out)
   const rawCapacity = employeeCapacity(pf, employee)
   const fatigued = employee.archetype === 'tired' && load > FATIGUE_LOAD_PERCENT
   const capacity = fatigued ? rawCapacity - Math.floor((rawCapacity * FATIGUE_LOSS_PERCENT) / 100) : rawCapacity
@@ -455,8 +455,8 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
     TRAITS[employee.trait].blurb,
     employee.trainings > 0 ? `${employee.trainings} kurs` : '',
     shared ? `Paylaşımlı masa · temel kapasite −%${100 - HOT_DESK_PERCENT}` : '',
-    mentor ? 'Mentorluk alan · kapasite +2' : '',
-    isMentor ? 'Mentorluk veren · kapasite −2' : '',
+    mentor ? `Mentorluk alan · kapasite +${MENTEE_CAPACITY}` : '',
+    isMentor ? `Mentorluk veren · kapasite −${MENTOR_CAPACITY}` : '',
     moraleEffectText(employee.morale),
     fatigued ? `Doluluk %${load} · yorgun çalışan kapasitesi −%${FATIGUE_LOSS_PERCENT}` : '',
   ].filter(Boolean)

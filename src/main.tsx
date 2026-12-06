@@ -2,10 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
-import { unlockAudioOnFirstTouch } from './sound'
 import type { DebugBoot } from './debug'
-
-unlockAudioOnFirstTouch()
 
 async function start() {
   const root = createRoot(document.getElementById('root')!)

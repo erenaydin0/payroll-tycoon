@@ -24,7 +24,7 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
       <ul className="checklist">
         <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{spec.clients} müşteri</li>
-        <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash))} / {tl(spec.cash)} kasa</li>
+        <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash - status.advance))} / {tl(spec.cash)} kasa{status.advance > 0 ? ' (peşin alınan ücretler hariç)' : ''}</li>
         {spec.reputation > 0 && <li className={status.reputationOk ? 'is-ok' : ''}>{pf.reputation}/{spec.reputation} itibar</li>}
         <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
       </ul>

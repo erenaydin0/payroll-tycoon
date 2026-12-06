@@ -27,6 +27,9 @@ export interface Achievement {
 const cleanRun = (history: readonly PortfolioReport[], months: number) =>
   history.length >= months && history.slice(-months).every((r) => r.lines.length > 0 && r.lines.every((line) => !line.late))
 
+/** Play starts in February (month 2): the setup month is not played. */
+const FIRST_PLAYED_MONTH = 2
+
 export const ACH_CLIENTS = 5
 export const ACH_CASH = 10_000_000
 export const ACH_REPUTATION = 85
@@ -44,7 +47,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'top', title: 'Yönetim katı', text: '4. seviye ofis ve Köksal Bey.', earned: (c) => c.portfolio.level >= 4 },
   { id: 'trusted', title: 'Güvenilir ad', text: `${ACH_REPUTATION} itibar.`, earned: (c) => c.reputation >= ACH_REPUTATION },
   { id: 'bigfish', title: 'Büyük balık', text: `Aylık ${tl(ACH_BIG_FEE)} ödeyen bir müşteri.`, earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= ACH_BIG_FEE) },
-  { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month >= 12 },
+  { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month - FIRST_PLAYED_MONTH + 1 >= 12 },
   { id: 'tepsigo2', title: 'Tepsigo ile iki yıl', text: 'Tepsigo ile 24 ay kesintisiz çalış.', earned: (c) => c.portfolio.clients.some((client) => client.id === TEPSIGO_ID && client.since !== undefined && c.report.month - client.since + 1 >= 24) },
 ]
 

@@ -141,7 +141,7 @@ function NameForm({ company, founder, onSave, onCancel }: { company: string; fou
   )
 }
 
-function RestoreList({ state, options, onRestore }: { state: GameState; options: RestoreOption[]; onRestore: (index: number) => void }) {
+export function RestoreList({ state, options, onRestore }: { state: GameState; options: RestoreOption[]; onRestore: (index: number) => void }) {
   const [asking, setAsking] = useState<number | null>(null)
   return (
     <>

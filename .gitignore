@@ -5,3 +5,6 @@ dist/
 shots/
 screenshots/
 screenshots-*/
+
+# TypeScript build cache
+*.tsbuildinfo

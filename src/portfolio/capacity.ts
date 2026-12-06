@@ -161,6 +161,11 @@ export function efficiencyPercent(loadPercent: number): number {
   return Math.max(80, Math.round(95 - (loadPercent - 100) * 0.3))
 }
 
+/** Team load measured against capacity without overtime: what fatigue and error shares are judged by. */
+export function nominalLoadPercent(portfolio: Parameters<typeof effectiveCapacity>[0]): number {
+  return utilizationPercent(workloadOf(portfolio.clients), capacityOf({ ...portfolio, overtime: 0 }))
+}
+
 /** Points of work the team can really finish this month. */
 export function effectiveCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'perks' | 'gear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime

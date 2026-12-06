@@ -1,7 +1,7 @@
 /**
  * Short synthesized sound effects (no audio files) and phone vibration.
  * One on/off switch in the profile, stored on this device. iOS only lets a page play sound after a tap,
- * so the audio context is created on the first touch of the page.
+ * so the audio context is created during a user interaction.
  * Note: iPhones ignore the vibration API; vibration only works on Android.
  */
 export type Sfx = 'keys' | 'stamp' | 'tick' | 'cash' | 'goal' | 'bad' | 'event' | 'coin' | 'tap'
@@ -18,23 +18,34 @@ export function setSoundOn(on: boolean) {
   if (on) sfx('tap')
 }
 
-/** The shared audio context (created lazily); music.ts plays through it too. */
+/** The shared audio context; music.ts plays through it too. */
 export function audio(): AudioContext | null {
-  if (ctx) return ctx
-  const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!Ctor) return null
-  try { ctx = new Ctor() } catch { return null }
   return ctx
 }
 
-/** Call once at start-up: unlocks audio on the first touch (required by iOS Safari). */
-export function unlockAudioOnFirstTouch() {
-  const unlock = () => {
-    const c = audio()
-    if (c && c.state === 'suspended') void c.resume()
-    window.removeEventListener('pointerdown', unlock)
+const readyCallbacks = new Set<() => void>()
+let unlockListening = false
+
+/** Start or resume shared audio during a trusted interaction, including after an interruption. Every caller's onReady runs when audio is ready. */
+export function unlockAudioOnInteraction(onReady: () => void) {
+  readyCallbacks.add(onReady)
+  if (ctx?.state === 'running') onReady()
+  if (unlockListening) return
+  unlockListening = true
+  const unlock = (event: Event) => {
+    if (!event.isTrusted) return
+    if (!ctx) {
+      const Ctor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Ctor) return
+      try { ctx = new Ctor() } catch { return }
+      const ready = () => { if (ctx?.state === 'running') for (const callback of readyCallbacks) callback() }
+      ctx.addEventListener('statechange', ready)
+      ready()
+    }
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
-  window.addEventListener('pointerdown', unlock)
+  // Touch gains user activation on release. Keep listening so a later tap can recover audio.
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(type, unlock, true)
 }
 
 type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number }
