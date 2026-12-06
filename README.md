@@ -4,6 +4,8 @@ Payroll Tycoon is a Turkish-language mobile browser game about growing a one-per
 
 Each month starts with planning (take client offers, hire, buy desks and equipment, train, assign work, pick overtime and tea plans, move office), then runs four weeks of payroll work with the occasional event card, and closes with a report: fees in, rent, living costs and salaries out, late or wrong payrolls costing client satisfaction and reputation. Five offices open step by step, from the garage to the headquarters with a software team, an own payroll program and a branch. Five rival firms grow alongside you. Month 120 scores the company and gives it a title; you can carry on in endless mode. Three months in a row of negative cash after month 7 is bankruptcy.
 
+Sound effects and music are synthesized in the browser (`src/sound.ts`, `src/music.ts`); there are no audio files. The music is a calm four-bar loop that gains bass, a melody and a hi-hat as the office grows. Both have their own switch under **Profil → Oyun**.
+
 The one-page design, with the loop, the actions and the main numbers, is in [DESIGN.md](DESIGN.md).
 
 Payroll work is abstracted into work points, fees and error risk. Nothing in the game is a real tax or social-security calculation.

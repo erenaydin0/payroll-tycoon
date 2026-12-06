@@ -37,6 +37,7 @@ import {
   type SaveStorage,
 } from './save'
 import { gameStorage } from './storage'
+import { setMusicLevel, startMusic } from './music'
 import type { DebugBoot } from './debug'
 
 type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
@@ -183,6 +184,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       setSaveMessage('Kayıt yapılamadı. İlerlemen bu oturumda devam ediyor.')
     }
   }, [state, boot.fresh])
+
+  useEffect(() => { startMusic() }, [])
+  useEffect(() => { setMusicLevel(state.portfolio?.level ?? 1) }, [state.portfolio?.level])
 
   useEffect(() => {
     const level = state.portfolio?.level ?? 1

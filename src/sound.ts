@@ -18,7 +18,8 @@ export function setSoundOn(on: boolean) {
   if (on) sfx('tap')
 }
 
-function audio(): AudioContext | null {
+/** The shared audio context (created lazily); music.ts plays through it too. */
+export function audio(): AudioContext | null {
   if (ctx) return ctx
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctor) return null
