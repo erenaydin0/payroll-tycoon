@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
+import { BRANCH_LOSS_HEALTH, PROBLEM_HEALTH_LOSS } from '../branch'
 import Avatar from '../Avatar'
 import HelpButton from '../HelpButton'
 import { employeeLook } from '../look'
@@ -78,12 +79,12 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
         <div className="client-top"><div><strong>{c.label} şubesi</strong><small>{branch.clients}/{c.cap} müşteri · {Math.max(1, state.month - branch.opened)}. ay</small></div><span className={`tag${result.net >= 0 ? ' tag-ok' : ''}`}>{result.net >= 0 ? '+' : '−'} {tl(Math.abs(result.net))}</span></div>
         <div className="bar" role="meter" aria-label="Şube kalitesi" aria-valuemin={0} aria-valuemax={100} aria-valuenow={branch.health}><span style={{ width: `${branch.health}%` }} /></div>
         <small>Kalite %{branch.health}. Bu ay: gelir {tl(result.income)} · gider {tl(result.cost)} (kira, personel, müdür).{c.seasonal ? ` ${monthName(state.month)} ayında turizm sezonu etkisi var.` : ''}</small>
-        <small className="muted">Kalite düşerse gelir azalır; %35'in altında şube müşteri kaybeder.</small>
+        <small className="muted">Kalite düşerse gelir azalır; kalite {BRANCH_LOSS_HEALTH} puanın altındaysa şube her ay bir müşteri kaybeder.</small>
       </div>
       {problem && (
         <div className="client-card branch-problem">
           <div className="client-top"><div><strong>{problem.label}</strong><small>{problem.blurb}</small></div><span className="tag">{tl(problem.cost)}</span></div>
-          <div className="client-actions"><small>{firstWeek ? 'Çözülmezse her ay kalite 8 puan düşer.' : 'Müdahale yalnızca ay başında yapılır; çözülmezse her ay kalite 8 puan düşer.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!pf.event || state.cash < problem.cost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
+          <div className="client-actions"><small>{firstWeek ? `Çözülmezse her ay kalite ${PROBLEM_HEALTH_LOSS} puan düşer.` : `Müdahale yalnızca ay başında yapılır; çözülmezse her ay kalite ${PROBLEM_HEALTH_LOSS} puan düşer.`}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!pf.event || state.cash < problem.cost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
         </div>
       )}
       <div className="client-card">

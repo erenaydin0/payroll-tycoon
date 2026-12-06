@@ -14,12 +14,21 @@ export interface Trait {
   error: number // error-rate points (negative is better)
 }
 
+export const MORALE_TRAINING_GAIN = 5
+/** 'ambitious' doubles the morale a course gives and loses this much every month. */
+export const AMBITIOUS_DRIFT = 1
+/** A 'cheerful' colleague at or above this morale lifts everyone else by CHEERFUL_LIFT a month. */
+export const CHEERFUL_MIN_MORALE = 50
+export const CHEERFUL_LIFT = 1
+
+const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
+
 export const TRAITS: Record<TraitId, Trait> = {
-  meticulous: { id: 'meticulous', label: 'Titiz', blurb: 'Her satırı iki kez kontrol eder. Hata payı −2, kapasite −2.', capacity: -2, error: -2 },
-  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: 'Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite +3, hata payı +2.', capacity: 3, error: 2 },
+  meticulous: { id: 'meticulous', label: 'Titiz', blurb: `Her satırı iki kez kontrol eder. Hata payı ${signed(-2)}, kapasite ${signed(-2)}.`, capacity: -2, error: -2 },
+  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: `Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite ${signed(3)}, hata payı ${signed(2)}.`, capacity: 3, error: 2 },
   steady: { id: 'steady', label: 'Sakin', blurb: 'Kötü günler onu pek yıpratmaz: moral kayıpları yarıya iner.', capacity: 0, error: 0 },
-  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: 'Kurs sever (moral +10) ama gelişmezse sıkılır (aylık −1). Kapasite +1.', capacity: 1, error: 0 },
-  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: 'Moralli olduğu sürece ekibe her ay +1 moral taşır.', capacity: 0, error: 0 },
+  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: `Kurs sever (moral +${2 * MORALE_TRAINING_GAIN}) ama gelişmezse sıkılır (aylık −${AMBITIOUS_DRIFT}). Kapasite ${signed(1)}.`, capacity: 1, error: 0 },
+  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: `Moralli olduğu sürece ekibe her ay +${CHEERFUL_LIFT} moral taşır.`, capacity: 0, error: 0 },
 }
 
 export function isTraitId(value: unknown): value is TraitId {
@@ -47,7 +56,6 @@ export function clampMorale(value: number): number {
   return Math.max(0, Math.min(MORALE_MAX, Math.round(value)))
 }
 
-export const MORALE_TRAINING_GAIN = 5
 
 /** Morale change from a one-off event; sensible people shrug off bad news ('steady' halves losses). */
 export function moraleShift(trait: TraitId, delta: number): number {

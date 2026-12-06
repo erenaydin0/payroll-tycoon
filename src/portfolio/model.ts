@@ -22,7 +22,9 @@ export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: '
 /** The same names in the dative, for "... taşındınız". */
 export const OFFICE_NAMES_TO: Record<OfficeLevel, string> = { 1: 'Garaj ofise', 2: 'Küçük bordro ofisine', 3: 'Modern ofise', 4: 'Yönetim katına', 5: 'Genel merkeze' }
 export const HOT_DESK_PERCENT = 95
-export const FATIGUE_LOAD_PERCENT = 85
+/** Load (percent of capacity) from which the team counts as full: work slows, error risk and fatigue rise. */
+export const BUSY_LOAD_PERCENT = 85
+export const FATIGUE_LOAD_PERCENT = BUSY_LOAD_PERCENT
 export const FATIGUE_LOSS_PERCENT = 15
 export const CANDIDATES_PER_MONTH = 3
 export const WEEKS_PER_MONTH = 4
@@ -59,10 +61,21 @@ export const LOYALTY_START = 50
 export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
 export const RAISE_ASKS = [5, 10, 15] as const
 export const FOUNDER_LIVING = 110_000 // kuruş per month
+/** Client satisfaction at month end: on time adds, late or wrong takes away, and every month drifts a little down. */
+export const LOYALTY_ON_TIME = 4
+export const LOYALTY_LATE = 12
+export const LOYALTY_ERROR = 8
+export const LOYALTY_DRIFT = 2
+/** A new graduate gains capacity in their second and fourth month. */
+export const JUNIOR_GROWTH = 3
+export const JUNIOR_GROWTH_MONTHS: readonly number[] = [2, 4]
+/** Rent and the founder's costs climb PRICE_STEP_PERCENT every PRICE_STEP_MONTHS months. */
+export const PRICE_STEP_PERCENT = 5
+export const PRICE_STEP_MONTHS = 3
 
-/** Cost-of-living index (percent): rent and the founder's costs climb 5% every third month. */
+/** Cost-of-living index (percent): rent and the founder's costs climb PRICE_STEP_PERCENT every PRICE_STEP_MONTHS months. */
 export function priceIndexPercent(month: number): number {
-  return 100 + 5 * Math.floor(Math.max(0, month - 2) / 3)
+  return 100 + PRICE_STEP_PERCENT * Math.floor(Math.max(0, month - 2) / PRICE_STEP_MONTHS)
 }
 
 export function indexed(base: number, month: number): number {
@@ -80,7 +93,7 @@ export interface Archetype {
 }
 
 export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
-  junior: { id: 'junior', label: 'Yeni mezun', capacity: 26, salary: 80_000, blurb: 'Ucuz. 2. ve 4. ayda +3 kapasite kazanır.' },
+  junior: { id: 'junior', label: 'Yeni mezun', capacity: 26, salary: 80_000, blurb: `Ucuz. ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${JUNIOR_GROWTH} kapasite kazanır.` },
   steady: { id: 'steady', label: 'Dengeli uzman', capacity: 34, salary: 120_000, blurb: 'Güvenilir, sürprizsiz.' },
   expert: { id: 'expert', label: 'Deneyimli', capacity: 42, salary: 175_000, blurb: 'Yüksek kapasite, yüksek maaş.' },
   tired: { id: 'tired', label: 'Hızlı ama yorulur', capacity: 40, salary: 135_000, blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },

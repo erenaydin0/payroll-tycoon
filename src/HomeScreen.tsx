@@ -12,7 +12,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { ARCHETYPES, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { ARCHETYPES, HOT_DESK_PERCENT, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -454,7 +454,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const reasons = [
     TRAITS[employee.trait].blurb,
     employee.trainings > 0 ? `${employee.trainings} kurs` : '',
-    shared ? 'Paylaşımlı masa · temel kapasite −%5' : '',
+    shared ? `Paylaşımlı masa · temel kapasite −%${100 - HOT_DESK_PERCENT}` : '',
     mentor ? 'Mentorluk alan · kapasite +2' : '',
     isMentor ? 'Mentorluk veren · kapasite −2' : '',
     moraleEffectText(employee.morale),

@@ -11,7 +11,8 @@ import { sfx } from './sound'
 import HelpButton from './HelpButton'
 import { GOAL_REWARD, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
-import { calendarNote, calendarRisk, FILING_CAPACITY_PERCENT, FILING_WEEK, isYearEnd, monthName, yearSummary } from './calendar'
+import { calendarNote, calendarRisk, FILING_CAPACITY_PERCENT, FILING_WEEK, isYearEnd, monthName, riskyMonthNames, yearSummary } from './calendar'
+import { BUSY_LOAD_PERCENT } from './portfolio'
 import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
@@ -66,7 +67,7 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
           <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){calendarRisk(state.month) > 0 ? ` · +${calendarRisk(state.month)} takvim` : ''}{pf.riskBoost > calendarRisk(state.month) ? ` · +${pf.riskBoost - calendarRisk(state.month)} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
             <p>Teslim edilen her müşteri için ay sonunda küçük bir hata ihtimali vardır. Hata çıkarsa müşterinin aylık ücretinin {percentOf(ERROR_PENALTY_PERCENT)} telafi olarak ödenir.</p>
-            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk %85'i aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri ve Ocak, Temmuz, Aralık gibi yoğun takvim ayları bu ay riski yükseltir.</p>
+            <p>Risk deneyimle düşer: kurucu ay geçtikçe öğrenir, çalışanlar ekipte kaldıkça. Yeni mezun en yüksek riskli, deneyimli uzman en düşüktür. Doluluk {percentOf(BUSY_LOAD_PERCENT)} aşınca risk artar. Moral ve çalışan özellikleri de riski değiştirir. Bazı olay seçimleri ve {riskyMonthNames()} gibi yoğun takvim ayları bu ay riski yükseltir.</p>
           </HelpButton>
         </div>
       </div>
@@ -205,7 +206,7 @@ function MonthCosts({ state }: { state: GameState }) {
 export function goalText(goal: PortfolioGoal): string {
   switch (goal.id) {
     case 'ontime': return 'Tüm teslimler ödeme gününe yetişsin'
-    case 'load': return 'Doluluk %85–100 arasında olsun'
+    case 'load': return `Doluluk %${BUSY_LOAD_PERCENT}–100 arasında olsun`
     case 'cash': return `Ay sonu kasan ${tl(goal.target)} olsun`
     case 'clients': return `Ay sonunda en az ${goal.target} müşterin olsun`
     case 'noerror': return 'Hata telafisi ödemeden bitir'
@@ -216,7 +217,7 @@ export function goalText(goal: PortfolioGoal): string {
 export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, cash: number, load: number): 'ok' | 'fail' | 'wait' {
   switch (goal.id) {
     case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
-    case 'load': return load >= 85 && load <= 100 ? 'ok' : 'fail'
+    case 'load': return load >= BUSY_LOAD_PERCENT && load <= 100 ? 'ok' : 'fail'
     case 'cash': return cash + pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? 0 : client.paid), 0) + pf.eventNet >= goal.target ? 'ok' : 'wait'
     case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
     case 'noerror': return 'wait'

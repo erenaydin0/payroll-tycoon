@@ -40,6 +40,7 @@ export const PROBLEMS: Record<ProblemId, { label: string; blurb: string; cost: n
 }
 const PROBLEM_IDS = Object.keys(PROBLEMS) as ProblemId[]
 export const PROBLEM_HEALTH_LOSS = 8 // health lost each month a problem stays open
+export const BRANCH_LOSS_HEALTH = 35 // below this quality the branch loses a client a month
 
 export interface Manager { id: string; name: string; level: number; tenure: number }
 export interface Branch {
@@ -92,7 +93,7 @@ export function advanceBranch(branch: Branch, seed: number, month: number): Bran
   const city = CITIES[branch.city]
   const level = branch.manager.level
   const growth = 1 + (level >= 3 ? 1 : 0) + (level >= 5 ? 1 : 0)
-  const clients = branch.health < 35 ? Math.max(0, branch.clients - 1) : Math.min(city.cap, branch.clients + growth)
+  const clients = branch.health < BRANCH_LOSS_HEALTH ? Math.max(0, branch.clients - 1) : Math.min(city.cap, branch.clients + growth)
   const drift = (level - 2) * 2 + (clients >= city.cap ? 1 : 0) - (branch.problem ? PROBLEM_HEALTH_LOSS : 0) + (mix(seed, month, 21) % 7) - 3
   const health = Math.max(0, Math.min(100, branch.health + drift))
   const problem = branch.problem ?? (mix(seed, month, 33) % 100 < 18 ? PROBLEM_IDS[mix(seed, month, 34) % PROBLEM_IDS.length] : null)

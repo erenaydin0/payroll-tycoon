@@ -33,6 +33,11 @@ export function calendarMod(month: number): number {
   return calendarNote(month)?.capacity ?? 0
 }
 
+/** The busy months that add error risk, by name: "Ocak, Temmuz, Aralık". */
+export function riskyMonthNames(): string {
+  return MONTH_NAMES.filter((_, i) => calendarRisk(i + 1) > 0).join(', ')
+}
+
 /** Error-risk points (zero or more) the calendar adds to a month; it starts the month's riskBoost. */
 export function calendarRisk(month: number): number {
   return calendarNote(month)?.risk ?? 0

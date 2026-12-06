@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MAX_RESTORE_POINTS } from '../save'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, type GameState } from '../game'
 import { ACHIEVEMENTS } from '../achievements'
 import { OFFICE_NAMES } from '../portfolio'
@@ -139,7 +140,7 @@ function RestoreList({ state, options, onRestore }: { state: GameState; options:
   const [asking, setAsking] = useState<number | null>(null)
   return (
     <>
-      <p className="sheet-note">Her ayın başı otomatik kaydedilir (son 12 ay). Bir aya dönersen oyun o ayın başından devam eder; ondan sonraki aylar silinir.</p>
+      <p className="sheet-note">Her ayın başı otomatik kaydedilir (son {MAX_RESTORE_POINTS} ay). Bir aya dönersen oyun o ayın başından devam eder; ondan sonraki aylar silinir.</p>
       <ul className="restore-list">
         {options.map((option) => {
           const current = option.month === state.month

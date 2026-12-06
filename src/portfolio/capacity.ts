@@ -3,7 +3,7 @@ import { lawCourses } from '../management'
 import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_CAPACITY, PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
-import { ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, TEKIN_SALARY, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, TEKIN_SALARY, WEEKS_PER_MONTH, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
 import { PERKS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, gearCapacity, perkCapacity } from '../shop'
 
@@ -74,7 +74,7 @@ export function utilizationPercent(workload: number, capacity: number): number {
 export type LoadBand = 'ok' | 'tight' | 'over'
 
 export function loadBand(percent: number): LoadBand {
-  return percent > 100 ? 'over' : percent >= 85 ? 'tight' : 'ok'
+  return percent > 100 ? 'over' : percent >= BUSY_LOAD_PERCENT ? 'tight' : 'ok'
 }
 
 // ---------------------------------------------------------------- errors
@@ -117,7 +117,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
   const nominal = capacityOf({ ...portfolio, overtime: 0 })
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
-  const fatigued = load > 85
+  const fatigued = load > BUSY_LOAD_PERCENT
   let weighted = founderCapacity(portfolio) * founderErrorRate(portfolio.history.length, lawCourses(portfolio.founderTrainings, portfolio.founderCourses), portfolio.founderArchetype === 'inspector')
   const mentored = mentorships(portfolio.employees)
   for (const employee of portfolio.employees) {
@@ -126,7 +126,7 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
     const led = employee.level === 1 && mate && hasTalent(mate, 'leader')
     weighted += employeeCapacity(portfolio, employee) * (led ? rate / 2 : rate)
   }
-  const surcharge = load > 100 ? 4 : load >= 85 ? 2 : 0
+  const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
   return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.perks.includes('software') ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
@@ -156,8 +156,8 @@ export function errorRoll(seed: number, month: number, clientId: string, risk: n
  * context switching).
  */
 export function efficiencyPercent(loadPercent: number): number {
-  if (loadPercent <= 85) return 100
-  if (loadPercent <= 100) return Math.round(100 - ((loadPercent - 85) * 5) / 15)
+  if (loadPercent <= BUSY_LOAD_PERCENT) return 100
+  if (loadPercent <= 100) return Math.round(100 - ((loadPercent - BUSY_LOAD_PERCENT) * 5) / (100 - BUSY_LOAD_PERCENT))
   return Math.max(80, Math.round(95 - (loadPercent - 100) * 0.3))
 }
 

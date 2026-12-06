@@ -2,6 +2,7 @@
  * Payroll Tycoon - achievements. Checked when a month closes; each one is
  * earned once, kept in the save and pays +2 reputation.
  */
+import { tl } from './format'
 import { clientFee } from './portfolio/catalog'
 import type { Portfolio, PortfolioReport } from './portfolio/model'
 
@@ -26,18 +27,23 @@ export interface Achievement {
 const cleanRun = (history: readonly PortfolioReport[], months: number) =>
   history.length >= months && history.slice(-months).every((r) => r.lines.length > 0 && r.lines.every((line) => !line.late))
 
+export const ACH_CLIENTS = 5
+export const ACH_CASH = 10_000_000
+export const ACH_REPUTATION = 85
+export const ACH_BIG_FEE = 800_000
+
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'family', title: 'Beş kişilik aile', text: 'Aynı anda 5 müşteri.', earned: (c) => c.portfolio.clients.length >= 5 },
+  { id: 'family', title: 'Beş kişilik aile', text: `Aynı anda ${ACH_CLIENTS} müşteri.`, earned: (c) => c.portfolio.clients.length >= ACH_CLIENTS },
   { id: 'clean3', title: 'Dakik çeyrek', text: 'Üç ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 3) },
   { id: 'clean6', title: 'Saat gibi', text: 'Altı ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 6) },
   { id: 'flawless', title: 'Hatasız çeyrek', text: 'Üç ay üst üste hata telafisi yok.', earned: (c) => c.history.length >= 3 && c.history.slice(-3).every((r) => r.penalty === 0 && r.lines.length > 0) },
-  { id: 'cash50', title: 'Kasa kabarıyor', text: 'Kasada 100.000 TL.', earned: (c) => c.cash >= 10_000_000 },
+  { id: 'cash50', title: 'Kasa kabarıyor', text: `Kasada ${tl(ACH_CASH)}.`, earned: (c) => c.cash >= ACH_CASH },
   { id: 'team', title: 'Takım kuruldu', text: 'Ekipte iki çalışan.', earned: (c) => c.portfolio.employees.length >= 2 },
   { id: 'moved', title: 'Garajdan çıktık', text: '2. seviye ofis.', earned: (c) => c.portfolio.level >= 2 },
   { id: 'modern', title: 'Cam duvarlı ofis', text: '3. seviye modern ofis.', earned: (c) => c.portfolio.level >= 3 },
   { id: 'top', title: 'Yönetim katı', text: '4. seviye ofis ve Köksal Bey.', earned: (c) => c.portfolio.level >= 4 },
-  { id: 'trusted', title: 'Güvenilir ad', text: '85 itibar.', earned: (c) => c.reputation >= 85 },
-  { id: 'bigfish', title: 'Büyük balık', text: 'Aylık 8.000 TL ödeyen bir müşteri.', earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= 800_000) },
+  { id: 'trusted', title: 'Güvenilir ad', text: `${ACH_REPUTATION} itibar.`, earned: (c) => c.reputation >= ACH_REPUTATION },
+  { id: 'bigfish', title: 'Büyük balık', text: `Aylık ${tl(ACH_BIG_FEE)} ödeyen bir müşteri.`, earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= ACH_BIG_FEE) },
   { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month >= 12 },
   { id: 'tepsigo2', title: 'Tepsigo ile iki yıl', text: 'Tepsigo ile 24 ay kesintisiz çalış.', earned: (c) => c.portfolio.clients.some((client) => client.id === TEPSIGO_ID && client.since !== undefined && c.report.month - client.since + 1 >= 24) },
 ]

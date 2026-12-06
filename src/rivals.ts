@@ -20,7 +20,8 @@ export const RIVAL_IDS = Object.keys(RIVAL_PROFILES) as RivalId[]
 export const RIVAL_ATTACK_THRESHOLD = 50
 export const RIVAL_ATTACK_INTERVAL = 3
 export const RIVAL_VALUE_CAPACITY = 4
-const RIVAL_STEP = 30
+export const RIVAL_STEP = 30 // pressure from which clients feel the strongest rival
+export const RIVAL_LOSS = 3 // satisfaction lost a month under that pressure, until direct competition starts
 
 export interface RivalFirm {
   level: OfficeLevel
@@ -63,7 +64,7 @@ export function marketPressure(save: RivalSave): number {
 /** Before direct competition begins, only the strongest pressure affects monthly satisfaction. */
 export function rivalLoss(save: RivalSave): number {
   const pressure = marketPressure(save)
-  return pressure >= RIVAL_STEP && pressure <= RIVAL_ATTACK_THRESHOLD ? 3 : 0
+  return pressure >= RIVAL_STEP && pressure <= RIVAL_ATTACK_THRESHOLD ? RIVAL_LOSS : 0
 }
 
 export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, playerLevel: OfficeLevel): RivalFirms {

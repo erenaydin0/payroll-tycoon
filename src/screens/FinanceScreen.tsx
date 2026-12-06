@@ -10,7 +10,7 @@ import { forecast } from '../forecast'
 import './finance.css'
 import type { GameAction, GameState } from '../game'
 import { percentOf, signedTl, tl } from '../format'
-import { catalogEntry, clientWorkload, priceIndexPercent } from '../portfolio'
+import { PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, catalogEntry, clientWorkload, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
 const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
@@ -159,7 +159,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Tahmini net" value={forecastNet} total />
             </>}
           </div>}
-          {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her üç ayda +%5).</p>}
+          {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her {PRICE_STEP_MONTHS} ayda +%{PRICE_STEP_PERCENT}).</p>}
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
             <p className="feedback feedback-warning">Gelirinin {percentOf(share)} tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>
           )}

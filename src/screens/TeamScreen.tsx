@@ -44,7 +44,7 @@ import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
 import BoardSheet, { boardSummary } from './BoardSheet'
-import { boardLoads, capacityOutlook } from '../portfolio'
+import { HOT_DESK_PERCENT, boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
 import { ShopRow } from './LateSection'
 
@@ -193,7 +193,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           <ShopRow
             icon="🗄️" tint="#e3ebef"
             name="Çalışan masaları"
-            effect={`${pf.desks}/${SEATS[pf.level]} masa · Masa başına ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? 'Masa paylaşanların kapasitesi %5 düşer, moralleri biraz bozulur.' : ''}`}
+            effect={`${pf.desks}/${SEATS[pf.level]} masa · Masa başına ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `Masa paylaşanların kapasitesi %${100 - HOT_DESK_PERCENT} düşer, moralleri biraz bozulur.` : ''}`}
             owned={pf.desks >= SEATS[pf.level]}
             note={!firstWeek ? 'Masa ay başında alınır.' : state.cash < deskCost(pf.desks) ? 'Kasa yetmiyor.' : ''}
             cost={deskCost(pf.desks)} label="Masa al"
@@ -374,7 +374,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
       {noDesk && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
       {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {TEAM_CAP[pf.level]} çalışan ({SEATS[pf.level]} masada ikişer kişi). Birini işten çıkarıp yenisini alabilirsin.</p>}
-      {!noDesk && !full && pf.employees.length >= pf.desks && <p className="screen-note">Boş masa yok: yeni gelen bir masayı paylaşır. Paylaşan iki kişinin kapasitesi %5 düşer, morali biraz bozulur.</p>}
+      {!noDesk && !full && pf.employees.length >= pf.desks && <p className="screen-note">Boş masa yok: yeni gelen bir masayı paylaşır. Paylaşan iki kişinin kapasitesi %{100 - HOT_DESK_PERCENT} düşer, morali biraz bozulur.</p>}
       <div className="card-list">
         {candidates.map(({ employee: c, hiringPlan, capacity }) => {
           const archetype = ARCHETYPES[c.archetype]

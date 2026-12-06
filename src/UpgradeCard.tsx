@@ -2,12 +2,12 @@ import DecisionImpacts from './DecisionImpact'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { tl } from './format'
-import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
+import { GOKSEL_SALARY, OFFICE_NAMES, RENT, SEATS, TEAM_CAP, indexed, upgradeStatus } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
-  2: '2 çalışan masası (masalar ayrıca alınır; masa paylaşırsa 4 çalışan), ekipman, dekor ve ofisin çaycısı Tekir Abi.',
-  3: '4 çalışan masası (paylaşırsa 8 çalışan), büyük müşteriler, her ay bir teklif daha, stajyer, satış köşesi ve Basit Bordro Programı.',
-  4: '6 çalışan masası (paylaşırsa 12 çalışan), holding, hastane ve zincir müşterileri ve doğrudan rakip teklifleri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık 4.000 TL).',
+  2: `${SEATS[2]} çalışan masası (masalar ayrıca alınır; masa paylaşırsa ${TEAM_CAP[2]} çalışan), ekipman, dekor ve ofisin çaycısı Tekir Abi.`,
+  3: `${SEATS[3]} çalışan masası (paylaşırsa ${TEAM_CAP[3]} çalışan), büyük müşteriler, her ay bir teklif daha, stajyer, satış köşesi ve Basit Bordro Programı.`,
+  4: `${SEATS[4]} çalışan masası (paylaşırsa ${TEAM_CAP[4]} çalışan), holding, hastane ve zincir müşterileri ve doğrudan rakip teklifleri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık ${tl(GOKSEL_SALARY)}).`,
   5: 'Bordro departmanlarına yönetici ata. Üst katta yazılımcı işe alıp kendi bordro programını geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
 }
 
