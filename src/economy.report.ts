@@ -65,7 +65,7 @@ const monthHours = (index: number, level: number) => FIRST_MONTHS_HOURS[index] ?
 /**
  * The planned economy of docs/MOBIL_GECIS.md (sections 4.6 and 4.9), in TL at 2026 prices: amounts are indexed to the
  * minimum wage, so inflation does not change the pace. The floor fills with clients (gain sb a month, 1,5 % churn),
- * people are hired as work grows (60.000 TL kit each), profit is taxed 22 % from floor 2, and the next floor opens once
+ * people are hired as work grows (a new 30.000 TL laptop each; the other gear pieces are optional), profit is taxed 22 % from floor 2, and the next floor opens once
  * work and cash reach the gate; the move cost is then paid.
  */
 type PlannedFloor = { cap: number; people: number; rent: number; other: number; salary: number; gain: number; price: number; gate?: { sb: number; cash: number; move: number } }
@@ -90,7 +90,7 @@ export function plannedArrivals(): Record<number, number> {
     const perPerson = f.people ? f.cap / f.people : 0
     sb = Math.min(sb * 0.985 + f.gain, f.cap + (floor > 1 ? FOUNDER_SB : 0))
     const need = floor === 1 ? 0 : Math.min(f.people, Math.ceil(Math.max(0, sb - FOUNDER_SB) / perPerson))
-    if (need > people) { cash -= (need - people) * 60_000; people = need }
+    if (need > people) { cash -= (need - people) * 30_000; people = need }
     const capacity = floor === 1 ? f.cap : FOUNDER_SB + people * perPerson
     let profit = Math.min(sb, capacity) * f.price - f.rent - f.other - people * f.salary
     if (floor >= 2 && profit > 0) profit *= 0.78

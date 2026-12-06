@@ -44,9 +44,9 @@ Ay hiçbir katta uzamaz; oyuncu her dönüşünde yeni bir şey görür. Sabah, 
 | Kat | Oyun ayı | Şirketin yaşı | Yoğun oyuncu (24 ay/gün) | Düzenli (18 ay/gün) | Ara sıra (12 ay/gün) |
 |---|---|---|---|---|---|
 | 2 Küçük ofis | ~16 | 1,3 yıl | ilk gün | ilk gün, ~13. saat | 2. gün |
-| 3 Modern ofis | ~61 | 5 yıl | 2,4. gün | 3. gün | 5. gün |
-| 4 Yönetim katı | ~114 | 9,5 yıl | 4,6. gün | 6. gün | 9. gün |
-| 5 Genel merkez | ~238 | 20 yıl | 10. gün | **13. gün** | 20. gün |
+| 3 Modern ofis | ~60 | 5 yıl | 2,4. gün | 3. gün | 5. gün |
+| 4 Yönetim katı | ~112 | 9,3 yıl | 4,6. gün | 6. gün | 9. gün |
+| 5 Genel merkez | ~235 | 20 yıl | 10. gün | **13. gün** | 20. gün |
 
 "Ay/gün", oyuncunun bir günde akıttığı ay sayısıdır; 12 saatlik çevrimdışı sınırı (bölüm 2.4) gece boyunca akışı korur, uzun aralarda keser.
 
@@ -87,6 +87,7 @@ Oyuncu yokken oyunun ne yapacağını Ayarlar'daki **Talimatlar** belirler:
 - **Mesai:** "Gecikme riski varsa yoğun mesaiye geç, yoksa normal tempo."
 - **Çay planı:** "Ortalama moral 50'nin altına düşerse sık çay molası."
 - **Olay kartları:** Kart bir oyun haftası boyunca oyuncuyu bekler, sonra varsayılan seçenek uygulanır. 4. katta varsayılanı Köksal Bey seçer ve daha iyi seçer (bölüm 6).
+- **Ekipman:** "Kasa X TL'nin üstündeyse eksik ekipmanı en hızlı geri dönenden başlayarak al" (açık/kapalı, eşik ayarlı).
 - **Kasa koruması:** Kasa eksiye düşecekse mesai kapanır, yeni müşteri imzalanmaz.
 
 ### 2.4 Uygulama kapalıyken
@@ -251,10 +252,33 @@ Kira her yıl enflasyonla artar (bölüm 4.10).
 
 Kat dolana kadar kâr daha düşük olduğu için gerçek süre biraz daha uzundur (bölüm 2.1'deki oyun ayları). Takvimi ayarlamanın yolu bu tablodur: ay süresi değil, kasa şartları ve müşteri kazanma hızı oynatılır. Bütün tutarlar asgari ücrete endekslidir; her Ocak asgari ücretle aynı oranda artar.
 
-### 4.7 Masa yerine çalışma seti
-- **Masa satın alma kalkar.** Ofisin kişi sınırı metrekareden gelir; masa ofisle birlikte gelir.
-- **İşe alımda çalışma seti:** Her yeni çalışan için tek seferlik **60.000 TL** (dizüstü bilgisayar, masa, sandalye). Gerçek bir şirketin işe alım maliyeti budur.
-- **Ekipman katmanları kişiye bağlanır:** Ergonomik koltuk 18.000 TL (+%3 kapasite), ikinci monitör 15.000 TL (+%4), gürültü önleyici kulaklık 9.000 TL (+%2 ve hata −1), ayakta çalışma masası 25.000 TL (moral +2). Ekipman 3 yılda yıpranır ve yenilenir.
+### 4.7 Masa yerine kişiye bağlı ekipman, parça parça
+- **Masa satın alma kalkar.** Ofisin kişi sınırı metrekareden gelir; temel masa ve sandalye ofisle gelir (taşınma bedelinin içinde).
+- **İşe alımda tek zorunlu parça bilgisayardır.** Oyuncu kasasına göre seçer:
+
+| Bilgisayar | Fiyat | Etki |
+|---|---|---|
+| Yok (henüz alınmadı) | — | Çalışan evrak ve telefon işine bakar: kapasitenin %30'u |
+| İkinci el dizüstü | 15.000 TL | Tam kapasite; her ay %4 arıza ihtimali (o hafta kapasite yarıya iner, tamir 3.000 TL) |
+| Yeni dizüstü | 30.000 TL | Tam kapasite, arıza yok |
+
+  Böylece kasa darken de işe alım yapılır; bilgisayar sonradan alınır ya da ikinci el sonradan yeniyle değiştirilir. Bazı adaylar kendi bilgisayarıyla gelir (Sıradan özellik: "Kendi bilgisayarı var").
+- **Diğer ekipman parça parça alınır.** Her parça kişiye bağlıdır, herhangi bir sırayla ve herhangi bir anda alınır:
+
+| Parça | Fiyat | Etki | Uzmanda kendini ödeme |
+|---|---|---|---|
+| Klavye ve mouse seti | 3.500 TL | Kapasite +%1 | ~4 ay |
+| İkinci monitör | 15.000 TL | Kapasite +%4 | ~4 ay |
+| Gürültü önleyici kulaklık | 9.000 TL | Kapasite +%2, hata payı −1 | ~5 ay |
+| Ergonomik koltuk | 18.000 TL | Kapasite +%3 | ~7 ay |
+| Ayakta çalışma masası | 25.000 TL | Moral +2 | Doğrudan dönüş yok |
+
+- **Tam set bonusu:** Yeni dizüstü ve beş parçanın hepsi olan çalışana ek **+%3 kapasite ve +3 moral**. Kartın ekipman çerçevesi altın olur. Tam setli bir çalışan toplamda ~+%13 kapasite, −1 hata payı ve +5 moralle çalışır. Bir parça yıpranınca bonus, o parça yenilenene kadar durur.
+- **Başarım:** "Tam donanım" serisi (bölüm 9).
+- **Kartta ekipman yuvaları:** Çalışan kartında bilgisayar ve beş parça için yuva vardır. Boş yuvaya dokununca o parçanın fiyatı ve kendini ödeme süresi görünür. Kasaya göre en hızlı geri dönen parça "Önerilen" rozetiyle işaretlenir.
+- **Eksikleri tamamla (isteğe bağlı):** Bir kişinin ya da bütün ekibin eksik parçalarını tek dokunuşla alır, %10 indirimle. Zorunlu değildir; oyuncu isterse hep tek tek alır.
+- **Talimat:** "Kasa X TL'nin üstündeyse eksik ekipmanı en hızlı geri dönenden başlayarak al" (bölüm 2.3).
+- **Yıpranma:** Her parça 3 oyun yılında yıpranır ve tek tek yenilenir; parçalar aynı anda eskimez, yenileme gideri yıla yayılır.
 - **Paylaşımlı masa** gerçek hayattaki "hot desk"e dönüşür: 3. kattan itibaren ofis kapasitesinin %20 üstüne kadar kişi alınabilir ama herkes −%5 kapasiteyle çalışır.
 
 ### 4.8 Bina satın alma (4. ve 5. kat)
@@ -368,7 +392,7 @@ Oyunda 2. kattan itibaren her ay ayrı ayrı kontrol edilir:
 **Ekip:**
 - **Yan haklar (aylık, kişi başı):** Yemek kartı ~6.000 TL, özel sağlık sigortası ~4.000 TL, servis. Moral verir, istifa riskini düşürür.
 - **Sertifika programları:** SGK mevzuatı, bordro uzmanlığı, KVKK. Kişi başı 20.000–60.000 TL.
-- **Ekipman katmanları ve yenileme** (bölüm 4.7).
+- **Parça parça ekipman ve yenileme** (bölüm 4.7).
 
 **Büyüme:**
 - **Pazarlama bütçesi (aylık, ayarlı):** Dijital reklam, LinkedIn, sektör dergisi. Daha çok ve daha büyük fırsat getirir.
@@ -387,7 +411,7 @@ Oyunda 2. kattan itibaren her ay ayrı ayrı kontrol edilir:
 | Harcama türü | Kendini ödeme süresi (oyun ayı) |
 |---|---|
 | Ekipman, yan hak | 3–6 ay |
-| Çalışma seti, eğitim, pazarlama | 6–12 ay |
+| Eğitim, pazarlama | 6–12 ay |
 | Program, belge, itibar yatırımı | 12–24 ay |
 | Taşınma | 18–30 ay |
 | Bina, şube, rakip satın alma | 48–72 ay |
@@ -534,7 +558,7 @@ Her çalışan biriktirilecek, peşine düşülecek bir kart gibidir. İyi bir �
 
 | Nadirlik | Özellikler |
 |---|---|
-| Sıradan, olumlu | Titiz, Sakin, Neşeli, Hırslı, Hızlı ama dalgın (bugünküler) · Erkenci (1. hafta +%10 kapasite) · Gece kuşu (mesaide moral kaybı yok) · Excel sihirbazı (programsız +%10) · Sabırlı (zor müşteride memnuniyet kaybı yarıya iner) · Takım oyuncusu (takımına +1 moral) · Çay tiryakisi (Tekir Abi'nin çayından 2× moral) |
+| Sıradan, olumlu | Titiz, Sakin, Neşeli, Hırslı, Hızlı ama dalgın (bugünküler) · Erkenci (1. hafta +%10 kapasite) · Gece kuşu (mesaide moral kaybı yok) · Excel sihirbazı (programsız +%10) · Sabırlı (zor müşteride memnuniyet kaybı yarıya iner) · Takım oyuncusu (takımına +1 moral) · Çay tiryakisi (Tekir Abi'nin çayından 2× moral) · Kendi bilgisayarı var (işe alımda bilgisayar gerekmez) |
 | Sıradan, olumsuz | Dağınık (hata +1) · Pazartesi sendromu (1. hafta −%10) · Dedikoducu (düşük morali yayar) · Gözü dışarıda (rakip teklifine açık) · Sık izin |
 | Nadir | Mevzuat kurdu (SGK değişikliği olaylarında hata yok) · Teşvik avcısı (müşterilerine teşvik bulur: memnuniyet +3, ücret +%5) · Vardiya ustası (hastane, otel, fabrikada +%15) · Müfettiş gözü (takımın hata payı −1) · Mentor ruhlu (Usta olmadan mentorluk) · Çok dilli (yabancı firmalar açılır) |
 | Epik | Kriz yöneticisi (olay kartlarında kapasite kaybı yok) · Müşteri fısıldayan (atandığı müşteri 5'e düşmeden ayrılmaz) · Otomasyon dehası (yazılım çarpanı +0,3) · Pazarlıkçı (pazarlık destesine 2 güçlü kart) · Bordro makinesi (kapasite +%20, moral kaybı 2×) |
@@ -726,10 +750,11 @@ Başarımlar hesaba bağlıdır ve her biri bir kez kazanılır. Ödüller küç
 | İhale | 1 · 10 ihale kazan | 3 · 5 |
 | Fuar avcısı | Bir fuarda 20 kartvizit | 3 |
 | Program ve modüller | program · tüm modüller | 3 · 5 |
+| Tam donanım | 1 tam setli çalışan · bütün ekip tam setli (en az 5 kişi) | 3 · 5 |
 | Ofis koleksiyonu | 5 · 15 · 30 dekor | 3 · 3 · 5 |
 | Gizli | "Küllerinden doğdu" (yeniden yapılanmadan çık), "Tekir'in dostu" (kediyi 100 kez sev), "Gece kuşu" (gece 3'te ay kapanışı gör) | 3 · 3 · 3 |
 
-Toplam ~60 başarım, ~210 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
+Toplam ~62 başarım, ~218 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
 
 ---
 
@@ -776,7 +801,7 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 - **Ekonomi:**
   - İş yükü birimi standart bordro (sb) olur; kapasite, ücret ve büyüklük çarpanları tek bir tablodan gelir.
   - Maaşlar `minimumWage(year)` × seviye çarpanı olarak hesaplanır; asgari ücret her Ocak tohuma göre artar.
-  - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar, işe alımda çalışma seti ödenir.
+  - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar. Ekipman kişiye bağlanır (`Employee.gear`: bilgisayar türü ve sahip olunan parçalar); bugünkü masa başına `Gear` yapısı göçle kişilere dağıtılır.
   - Krediler `GameState.loans` listesinde tutulur (anapara, faiz, kalan taksit); kredi notu ve faiz dönemi tohuma bağlı.
   - Eski kayıtlar yeni ölçeğe bir kerelik göçle çevrilir: müşteri büyüklükleri, maaşlar ve kasa yeni ölçeğe oranlanır.
   - 4. kattan itibaren ekipler bireyler yerine takımlar hâlinde yönetilir (bir takım lideri + üyeleri); takımın kapasitesi, morali ve hata payı ortalamayla hesaplanır.
@@ -807,7 +832,7 @@ Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** 
 1. **Ekonomi:**
    - standart bordro birimi, gerçek müşteri büyüklükleri
    - asgari ücrete bağlı maaşlar
-   - metrekareyle kira ve kişi sınırı, çalışma seti
+   - metrekareyle kira ve kişi sınırı, kişiye bağlı parça parça ekipman
    - enflasyon ve yıllık zamlar
    - vergi, SGK, Excel ve program lisansları
    - 2. ve 3. katın teşvikleri (prim indirimi, kadın, genç, ilave istihdam, asgari ücret desteği, engelli kotası, İŞKUR)
@@ -841,7 +866,7 @@ Bir aşama, bot ölçümü ve testler geçmeden bitmiş sayılmaz:
   - 5. kata varışta ikisi arasında 12 oyun ayından fazla açılmamalı. Açılırsa vade ya da faiz ayarlanır.
 - **Zaman:**
   - İlk 15 dakikada 3 ay kapanışı görülmeli.
-  - Botların kat varış ayları bölüm 2.1'deki planlanan aylara ±%20 içinde kalmalı (5. kat ~238. ay). Tutmazsa kasa şartları (bölüm 4.6) ayarlanır, ay süresi değil.
+  - Botların kat varış ayları bölüm 2.1'deki planlanan aylara ±%20 içinde kalmalı (5. kat ~235. ay). Tutmazsa kasa şartları (bölüm 4.6) ayarlanır, ay süresi değil.
 - **Kaşe:** Bir ay oynayan reklam izleyici oyuncu 150–250 Kaşe toplamalı.
 - **Arayüz:** Her yeni mekanik telefon ekranında (375 px) ekran görüntüsüyle kontrol edilir.
 
