@@ -364,7 +364,7 @@ Oyunda 2. kattan itibaren her ay ayrı ayrı kontrol edilir:
 | **Vadesi geçmiş SGK borcu yok** | Küçük borç (asgari ücretin onda biri kadar) tolere edilir. | Borç kapanana kadar indirim yok |
 | **Kayıt dışı çalışan yok** | Olay kartı ayartır: "Deneme süresinde sigortasız başlasın, ucuza gelir." Kabul edilirse her ay SGK denetimi riski. | Yakalanırsa 12 ay bütün teşvikler durur, geçmiş indirimler geri ödenir, itibar −10 |
 
-- Başvuru tek dokunuş, seri yok. Bir ay kaçırmak yalnızca o ayı yakar (kayıt dışı hariç).
+- Başvuru tek dokunuş, seri yok. Mali müşavir Nermin Hanım varsa başvuruyu kendisi yapar (bölüm 6.3). Bir ay kaçırmak yalnızca o ayı yakar (kayıt dışı hariç).
 - Değeri: 3. katta ayda ~27.000 TL, 4. katta ~87.000 TL, 5. katta ~290.000 TL.
 - Bütün diğer teşviklerin ön şartı da budur: kayıt dışı ve borçlu şirket teşvik alamaz.
 
@@ -515,7 +515,45 @@ Alternatifler yalnızca görünüştür; alan, kişi sınırı ve kira aynıdır
 - **Masada Köksal Bey:** 4. katta pazarlık destesine "Köksal Bey masada" kartı girer. 40 Kaşe ile kart bir pazarlıkta ikinci kez oynanır; Ocak zam görüşmesinde zam tavanı +5 puan.
 - **Makam odası ve takım elbise:** Patron paketinde.
 
-### 6.3 Çalışanlar: nitelik, özellik ve nadirlik
+### 6.3 Kadronun yüzleri: Nermin Hanım, Cem, Elif, Derya Hanım
+Tekir Abi ve Köksal Bey'in yanına, her biri bir sisteme bağlanan dört karakter gelir. Katla birlikte açılırlar; taşınma töreninde tanıtılırlar. Nermin Hanım dışarıdan hizmet verir, diğerleri kadroda bir kişilik yer tutar. Maaşlar asgari ücretin katıdır ve her Ocak onunla artar.
+
+| Karakter | Kat | Bedel | Bağlandığı sistem |
+|---|---|---|---|
+| Mali müşavir Nermin Hanım | 2 | Aylık ücret: 15.000 TL (2. kat) · 30.000 (3.) · 60.000 (4.) · 120.000 (5.) | Teşvikler, vergi |
+| Bilgi işlemci Cem | 3 | 2,0× asgari brüt (Uzman maaşı) | Ekipman, program, olay kartları |
+| Ön büro Elif | 3 | 1,2× asgari brüt | Fırsatlar, pazarlık, itibar |
+| İK müdürü Derya Hanım | 4 | 3,6× asgari brüt (Takım lideri maaşı) | Çalışan kartları, takımlar |
+
+**Mali müşavir Nermin Hanım (2. kat)**
+- **Teşvik takibi:** Şartı tutan teşvike başvuruyu kendisi yapar. Bir şart tutmayacaksa bir hafta önceden uyarır: "Bu ay SGK primi kasaya yetmeyecek", "Kendi bordromuz daha işlenmedi".
+- **Vergi:** Gider belgelerini eksiksiz toplar; kurumlar vergisi fiilen %22 yerine %20 olur.
+- **Olay kartları:** "Vergi incelemesi" ve "geç beyanname" kartlarında ceza yarıya iner.
+- **Yıl sonu kapanışı (20 Kaşe, yılda bir):** O yılın kurumlar vergisinden %10 daha düşer.
+- Kendini teşviklerle öder: 2. katta ücreti ancak karşılar, 3. kattan itibaren kâra geçer. Onsuz oyuncu teşvikleri kendisi takip eder.
+
+**Bilgi işlemci Cem (3. kat)**
+- **Ekipman:** İkinci el bilgisayarların arıza ihtimali %4'ten %1'e iner, tamir bedavadır. Bütün ekipman 3 yerine 4 oyun yılında yıpranır.
+- **Program:** Basit Bordro Programı'na ve kendi programın modüllerine geçiş bir haftada ve kapasite kaybı olmadan biter.
+- **Olay kartları:** "Sunucu çöktü", "internet kesildi", "fidye yazılımı" kartlarında kayıp yarıya iner; "fidye yazılımı" yedek sayesinde tamamen önlenebilir.
+- **4. kattan itibaren:** KVKK uyum belgesini hazırlar; bazı kurumsal ihaleler bu belgeyi şart koşar (v1.1).
+- **Gece bakımı (15 Kaşe, ayda bir):** O ay bütün ekipte kapasite +%3.
+
+**Ön büro Elif (3. kat)**
+- **Fırsatlar:** Gelen fırsatlar bir ay yerine 6 hafta açık kalır.
+- **İlk izlenim:** Pazarlık masasında müşterinin sabrı +1 tur. Müşteri ziyareti olan aylarda itibar +1.
+- **Telefon notları:** Dönüş özetine "Siz yokken arayanlar" satırı ekler: yokken düşen fırsatlar ve sıkılan müşteriler.
+- **Fuar standı (v1.1):** Fuarda +%20 kartvizit.
+- **Hatırlatma araması (10 Kaşe):** Süresi geçmiş bir fırsatı geri getirir.
+
+**İK müdürü Derya Hanım (4. kat)**
+- **Aday havuzu:** Aylık havuza +1 aday. Her ay havuzdaki bir adayın gizli özelliğini ücretsiz gösterir (referans kontrolü).
+- **Erken uyarı:** İstifa etmek üzere olan ya da rakipten teklif almak üzere olan çalışanı bir ay önceden haber verir. Oyuncu "elde tutma görüşmesi" yapar: moral +10 ya da küçük bir zamla risk kalkar.
+- **Takımlar:** 4. katta takım kurmayı önerir (uzmanlık ve özellik uyumuna göre); bir dokunuşla uygulanır.
+- **İşten çıkarma:** Çıkarmada kalan ekibin moral kaybı yarıya iner.
+- **Kariyer fuarı (30 Kaşe, ayda bir):** Havuza 3 ek aday gelir, şans garantisi sayacı 3 ilerler. Kaşe ile 3 yenilemeyle aynı değerdedir, ama havuzu silmez, üstüne ekler.
+
+### 6.4 Çalışanlar: nitelik, özellik ve nadirlik
 Her çalışan biriktirilecek, peşine düşülecek bir kart gibidir. İyi bir çalışan ofisin kaderini değiştirir. Efsanevi bir aday için oyuncu ilanı defalarca yeniden yayınlar ya da Kaşe ile kendi yıldızını yaratır.
 
 **Katlara göre açılış:** Çalışan kartı da ofisle birlikte derinleşir. Küçük ekranda ilk günden 6 nitelik ve 40 özellik gösterilmez:
@@ -598,7 +636,7 @@ Yetenek avcısı Nadir için en ucuz yoldur ama Epik ve Efsanevi için kötü bi
 - Morali uzun süre düşük kalan çalışan istifa eder.
 - Yıldızı tutmak da bir harcama yeridir.
 
-### 6.4 Diğerleri
+### 6.5 Diğerleri
 - **Kurucu:** Yeni saç, kıyafet ve aksesuarlar (20–60 Kaşe).
 - **İkinci stajyer:** O yıl için 30 Kaşe.
 - **Yazılım projesi:** Kalan her hafta için 5 Kaşe ile kısaltılır.
@@ -700,12 +738,16 @@ Bir fırsat bir oyun ayı açık kalır. Ofis büyüdükçe fırsatlar büyür.
 
 | Ne | Kaşe |
 |---|---|
-| Sayacı bitir | Saat başı 1 (en az 2) |
+| Sayacı bitir | Kalan her hafta (15 dk) 1 |
 | Referans kontrolü (gizli özelliği gör) | 5 |
 | Aday listesini yenile | 10 |
 | Hazırlık dosyası (pazarlıktan önce müşterinin kartı) | 10 |
+| Elif: hatırlatma araması | 10 |
+| Cem: gece bakımı | 15 |
+| Nermin Hanım: yıl sonu kapanışı | 20 |
 | Yeni fırsat ara | 10 |
 | Köksal Bey denetimi | 25 |
+| Derya Hanım: kariyer fuarı | 30 |
 | İkinci stajyer | 30 |
 | Masada Köksal Bey (ikinci kez) | 40 |
 | Yetenek avcısı (seçilen uzmanlıkta en az Nadir aday) | 60 |
@@ -751,10 +793,11 @@ Başarımlar hesaba bağlıdır ve her biri bir kez kazanılır. Ödüller küç
 | Fuar avcısı | Bir fuarda 20 kartvizit | 3 |
 | Program ve modüller | program · tüm modüller | 3 · 5 |
 | Tam donanım | 1 tam setli çalışan · bütün ekip tam setli (en az 5 kişi) | 3 · 5 |
+| Tam kadro | Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım aynı anda kadroda | 5 |
 | Ofis koleksiyonu | 5 · 15 · 30 dekor | 3 · 3 · 5 |
 | Gizli | "Küllerinden doğdu" (yeniden yapılanmadan çık), "Tekir'in dostu" (kediyi 100 kez sev), "Gece kuşu" (gece 3'te ay kapanışı gör) | 3 · 3 · 3 |
 
-Toplam ~62 başarım, ~218 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
+Toplam ~63 başarım, ~223 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
 
 ---
 
@@ -843,7 +886,7 @@ Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** 
 3. **Uçsuz hedeflerin çekirdeği:** Şirket değeri, sektör sıralaması, yıllık tören. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, başarım serileri, Kaşe harcamaları.
 5. **Karakterler ve çalışanlar:**
-   - Tekir Abi ve Köksal Bey
+   - Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım
    - nitelikler, özellikler, nadirlik, gizli özellik (katlara göre açılır)
    - aday yenileme ve şans garantisi, yetenek avcısı, çalışan oluşturma
    - kurucu görünümleri
