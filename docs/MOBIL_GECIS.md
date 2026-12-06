@@ -8,7 +8,7 @@
 - Tekir Abi, Köksal Bey ve nadir özellikli çalışanlar
 - müşteri kazanma: pazarlık masası, fuar standı, ihale
 - Kaşe, başarımlar, mağaza ve reklam noktaları
-- teknik yapı ve uygulama sırası
+- teknik yapı ve sürüm planı (v1.0 → v1.3)
 
 **Dal:** `mobil-ekonomi-gecisi`
 **Ölçüm aracı:** `src/economy.report.ts` (`npm run balance` ile çalışır). Botları 40 tohumla 180 ay oynatır. Kasa, gelir, gider, marj ve bordro sayısını ölçer. Ayrıca aylar gerçek saatle akınca her ofise kaçıncı gün varıldığını hesaplar.
@@ -18,7 +18,7 @@
 
 ## 1. Temel ilkeler
 
-- **Oyun aylarca oynanır.** Bir ay gerçek saatle akar ve ofis büyüdükçe uzar. Oyuncu günde birkaç kez uğrar, karar verir, sonra ofis kendi kendine çalışır.
+- **Bir oyun ayı gerçek bir saattir.** Her katta aynı tempo. Oyuncu günde birkaç kez uğrar, karar verir, sonra ofis kendi kendine çalışır. Katlar ilk günlerde, uçsuz hedefler sonraki haftalarda oynanır.
 - **Buton yok, ay kendiliğinden akar.** Uygulama kapalıyken de akar. Oyuncu döndüğünde yokken geçen haftaların özetini görür.
 - **Bitiş yok.** On yıl hedefi kalkar. Yerine hiç bitmeyen hedefler gelir: şirket değeri, sektör sıralaması, şube ağı, rakipleri satın almak, ofis koleksiyonu.
 - **TL işin parası, Kaşe ayrıcalığın parası.** Büyümek için gereken her şey TL ile alınır. Kaşe zamanı kısaltır, karakterleri getirir, ofise tasarım ve görünüm katar.
@@ -29,27 +29,43 @@
 ## 2. Zaman: aylar kendiliğinden akar
 
 ### 2.1 Ay süresi
-Bir oyun ayı, ofis katına göre sabit bir gerçek süre sürer. Ayın dört haftası bu sürenin dörtte birer parçasıdır.
+Bir oyun ayı her katta **1 gerçek saat** sürer; ayın dört haftası 15'er dakikadır. Yalnızca garajın ilk üç ayı kısadır (aşağıda ilk oturum).
 
-| Kat | Bir ay | Bir hafta | Oyuncunun ritmi |
-|---|---|---|---|
-| 1 Garaj | 2 saat | 30 dk | İlk gün: oyunu öğrenir, birkaç ay görür |
-| 2 Küçük ofis | 12 saat | 3 saat | Günde iki ay |
-| 3 Modern ofis | 1 gün | 6 saat | Günde bir ay |
-| 4 Yönetim katı | 2 gün | 12 saat | İki günde bir ay |
-| 5 Genel merkez | 3 gün | 18 saat | Haftada iki ay |
-
-Botların bu tabloyla ölçülen gidişi (medyan, 40 tohum):
-
-| Hedef | Gün |
+| Birim | Gerçek süre |
 |---|---|
-| 2. kat | 1. gün |
-| 3. kat | ~7. gün |
-| 4. kat | ~20. gün |
-| 5. kat | ~40. gün |
-| 180 oyun ayı | ~160 gün (5 ay) |
+| Bir hafta | 15 dakika |
+| Bir ay | 1 saat (ilk üç ay 3 / 5 / 10 dk) |
+| Bir yıl | 12 saat: günde iki yıl sonu, iki Ocak zammı, iki yıllık tören |
+| 180 oyun ayı | ~7,5 gün kesintisiz akış |
 
-Gerçek oyuncu botlardan hızlı ya da yavaş olabilir. Ama ölçek doğru: ilk hafta erken oyun, ilk ay orta oyun, sonraki aylar büyük şirket. 5. kattan sonra oyun uçsuz hedeflerle sürer (bölüm 3).
+Oyuncu sabah, öğle ve akşam uğrarsa her dönüşünde 4–8 ay geçmiş olur. Talimatlar (bölüm 2.3) bu yüzden ilk günden önemlidir.
+
+Botların bu tempoyla ölçülen gidişi (medyan, 40 tohum, bugünkü ekonomiyle):
+
+| Hedef | Ne zaman |
+|---|---|
+| 2. kat | ilk gün, ~7. saat |
+| 3. kat | ilk gün, ~22. saat |
+| 4. kat | ~2. gün |
+| 5. kat | ~2. gün sonu |
+| 180 oyun ayı | ~7,5 gün |
+
+Bu takvim bugünkü kat şartlarıyla ölçüldü (bugün botların ancak dörtte biri 4. kata çıkıyor). Yeni ekonominin kat şartları (bölüm 4.9) takvimi belirleyecek; hedef, 5. kata ilk haftanın sonunda varılmasıdır.
+
+**İlk oturum (ilk 15 dakika):** Mobilde oyuncu ilk oturumda döngünün tamamını görmeli. Garajın ilk üç ayı bu yüzden kısadır:
+
+| Dakika | Ne olur |
+|---|---|
+| 0–2 | Şirket adı, kurucu, ilk müşteri. Garajda kolay bir ilk pazarlık: masanın nasıl oynandığını öğretir. |
+| 2–3 | **1. ay kapanışı (3 dk):** ilk tahsilat, ilk gider, ilk rapor. Kasa büyür, kutlama. |
+| 3–8 | **2. ay (5 dk):** ikinci müşteri, ilk olay kartı, ilk hedef bonusu. |
+| 8–18 | **3. ay (10 dk):** 2. kat şartları ekranda bir ilerleme çubuğu olarak görünür ("8 müşteriden 3'ü"). Ay kapanınca "Ay bitince haber verelim mi?" sorulur (bildirim izni). |
+| sonra | Ay 1 saat sürer. Oyuncu akşam döndüğünde birkaç ay geçmiş ve 2. kat yaklaşmıştır. |
+
+- Garajda reklam görünmez; ilk gün yalnızca oyunu sevdirmek içindir.
+- Garajda ayın kalanını bitirmek ücretsizdir ama günde 3 kez ("Kahve molası: ay 15 dk ileri").
+
+Gerçek oyuncu botlardan hızlı ya da yavaş olabilir. Ölçek: ilk gün erken oyun, ilk hafta katlar, sonrası büyük şirket ve uçsuz hedefler (bölüm 3).
 
 ### 2.2 Kararlar ne zaman verilir
 Ay başı bekleme noktası olmaktan çıkar. Kararlar her an verilebilir, etkileri sıradaki haftadan başlar:
@@ -68,14 +84,14 @@ Oyuncu yokken oyunun ne yapacağını Ayarlar'daki **Talimatlar** belirler:
 - **Kasa koruması:** Kasa eksiye düşecekse mesai kapanır, yeni müşteri imzalanmaz.
 
 ### 2.4 Uygulama kapalıyken
-- Aylar akmaya devam eder. Çevrimdışı akış **24 saat** sürer. Sonra ofis "kapalı" levhası asar ve oyuncu dönene kadar bekler. VIP'te bu süre 72 saattir.
-- Döndüğünde **Dönüş özeti** açılır: kapanan aylar, teslimler, gelen ve giden müşteriler, otomatik verilen kararlar. Yokken kapanan ayların hedef bonusları ödüllü reklamla 2× alınabilir.
-- **Tatil modu (Kaşe):** 7 gün boyunca ofis talimatlarla tam yönetilir, akış sınırı kalkar.
+- Aylar akmaya devam eder. Çevrimdışı akış **12 saat** (12 oyun ayı) sürer: bir gece ve bir iş günü. Sonra ofis "kapalı" levhası asar ve oyuncu dönene kadar bekler. VIP'te bu süre 24 saattir.
+- Döndüğünde **Dönüş özeti** açılır: kapanan aylar, teslimler, gelen ve giden müşteriler, otomatik verilen kararlar. Özetin başında büyük bir sayı durur: **Yokluğunda kazandığın net kâr**. "2× al (reklam)" bu tutarın bir katını daha kasaya ekler (yalnızca TL, Kaşe yok). Sınır: günde bir kez ve en fazla bir aylık net kâr kadar. Yokken zarar edildiyse düğme görünmez.
+- **Tatil modu (Kaşe):** 7 güne kadar saat durur. Oyuncu döndüğünde şirket kaldığı aydadır.
 - "Ay bitti", "olay kartı bekliyor" ve "ofis kapandı" yerel bildirimlerle haber verilir.
 
 ### 2.5 Hızlandırma
-- **Ödüllü reklam:** Sayacı ileri sarar. 2. katta 1 saat, 3. kattan itibaren 2 saat. Günde 4 kez.
-- **Kaşe:** Kalan süreyi bitirir. Saat başı 1 Kaşe, en az 2 Kaşe.
+- **Ödüllü reklam:** Sayacı bir hafta (15 dk) ileri sarar. Günde 4 kez.
+- **Kaşe:** Kalan süreyi bitirir. Kalan her hafta (15 dk) 1 Kaşe.
 - **Basit Bordro Programı:** Ay %10 kısalır.
 - **Kendi bordro programımız:** Ay %20 kısalır; her modül %5 daha kısaltır.
 - **Reklamsız VIP:** Ay %25 kısalır.
@@ -226,9 +242,23 @@ Kira her yıl enflasyonla artar (bölüm 4.10).
 
 ### 4.8 Bina satın alma (4. ve 5. kat)
 - 4. ya da 5. kattaki ofis binası (katı) satın alınabilir. Tahmini fiyat ~150.000 TL/m²: Yönetim katı ~105 milyon TL, Genel merkez ~375 milyon TL.
-- **Ödeme:** %30 peşinat ve 60 ay yatırım kredisi (bölüm 4.15). Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
+- **Ödeme:** %30 peşinat ve 60 ay yatırım kredisi (bölüm 4.15). Taksit sabittir, enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
+- **Hesap (Yönetim katı, 105 milyon TL, %2,8 faiz):** Aylık taksit ~2,54 milyon TL; aynı katın kirası 1,68 milyon TL. İlk yıl taksit cironun %29'u, kira %19'u: bina önce **daha pahalıdır**. Ciro enflasyonla büyüdükçe taksitin payı erir:
+
+| Oyun yılı | Taksit / ciro (enflasyon %20) | (%27) | (%35) | Kira / ciro |
+|---|---|---|---|---|
+| 1 | %29 | %29 | %29 | %19 |
+| 2 | %24 | %22 | %21 | %19 |
+| 3 | %20 | %18 | %16 | %19 |
+| 4 | %17 | %14 | %12 | %19 |
+| 5 | %14 | %11 | %9 | %19 |
+| 6+ | — (bina bizim) | — | — | %19 |
+
+  Toplamda bina, kiranın ancak 5.–6. oyun yılında önüne geçer. Bir oyun yılı 12 gerçek saattir; yani bina yaklaşık 3 gerçek gün boyunca yük, sonra kalıcı kazançtır. "Erken bedava" olmaz, çünkü faiz enflasyonun üstündedir.
+- **Faiz kuralı:** Yatırım kredisinin faizi imza anındaki faiz döneminden gelir: yıllık enflasyon + reel faiz. Böylece faiz hiçbir dönemde enflasyonun çok altında kalmaz.
+- **Sabit ya da değişken:** Oyuncu seçer. Değişken faiz ilk yıl 0,4 puan ucuzdur ama her Merkez Bankası kararıyla değişir.
 - Bina şirket değerine eklenir ve değeri her yıl enflasyonla artar.
-- 4. kattaki ince marjı (aşağıda) toparlayan büyük hamle budur.
+- 4. kattaki ince marjı (aşağıda) uzun vadede toparlayan büyük hamle budur; kısa vadede marjı daha da sıkıştırır.
 
 ### 4.9 Katlara göre hedef tablo
 Tam dolu bir ofisin aylık tablosu, teşviksiz. Ekip karışımı örnektir; kapasitenin tamamen kullanıldığı varsayılır. "Diğer" Excel ve program lisanslarını, kurucuyu ve Köksal Bey'i içerir.
@@ -239,7 +269,8 @@ Tam dolu bir ofisin aylık tablosu, teşviksiz. Ekip karışımı örnektir; kap
 | 2 | 5 kişi | 1.230 sb | 615.000 TL | 353.883 | 40.000 | 70.000 | %25 | %19 |
 | 3 | 20 kişi | 5.520 sb | 2,76 milyon TL | 1,62 mn | 300.000 | 180.000 | %24 | %19 |
 | 4 | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | 1,68 mn | 754.375 | %13 | %10 |
-| 4 + bina | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | — | 754.375 | %32 | %25 |
+| 4 + bina, kredinin 1. yılı | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | 2,54 mn taksit | 754.375 | %4 | %3 |
+| 4 + bina, kredi bitince | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | — | 754.375 | %32 | %25 |
 | 5 | 200 kişi | 79.200 sb | 39,6 milyon TL | 17,65 mn | 6 mn | 1,15 mn | %37 | %29 |
 
 **Oyunun hikâyesi bu tabloda:** Garaj kârlı ama küçük. Ekip kurmak marjı düşürür ama toplam kâr büyür. 4. kat pahalı ve sıkışıktır; bina, Köksal Bey ve iyi müşteri karışımı rahatlatır. Genel merkezde kendi programımız büyük farkı yaratır. Bu değerler başlangıçtır, uygulamada botlarla ayarlanır.
@@ -260,6 +291,16 @@ Tam dolu bir ofisin aylık tablosu, teşviksiz. Ekip karışımı örnektir; kap
 
 ### 4.12 SGK ve devlet teşvikleri
 Bordro firması teşvikleri en iyi bilen şirkettir; kendi şirketinde de kullanır. Gerçek teşvikler oyuna sade ve **ulaşılabilir hedefler** olarak girer.
+
+**Katlara göre açılış:** Teşvikler ilk günden yığılmaz. Her taşınmada bir iki yeni teşvik açılır ve taşınma töreninde tek bir kartla tanıtılır:
+
+| Kat | Açılan teşvikler |
+|---|---|
+| 1 Garaj | Yok (şahıs işletmesi) |
+| 2 Küçük ofis | 2 puanlık prim indirimi, kadın istihdamı, genç istihdamı |
+| 3 Modern ofis | Engelli kotası, İŞKUR stajyeri, asgari ücret desteği, ilave istihdam, KOSGEB |
+| 4 Yönetim katı | Teknopark, hizmet ihracatı |
+| 5 Genel merkez | Ar-Ge merkezi, bölgesel şube teşviki |
 
 Finans ekranında bir **Teşvikler** paneli durur. Her teşvikte bir ilerleme çubuğu ("Kadın istihdamı: 2/3") ve eksik şartı tek satırla söyleyen bir not bulunur. Hedeflerin çoğu normal oynayarak birkaç ayda tutar. Aday havuzu bu hedeflere uygun adayları her ay mutlaka getirir: en az bir kadın, bir genç aday; 3. kattan itibaren İŞKUR listesinden bir engelli aday.
 
@@ -344,7 +385,7 @@ Bordro şirketi büyümek için borçlanır. Kredi büyük adımları öne çeke
 |---|---|---|---|---|---|
 | Esnek hesap (KMH) | 1 | 1 aylık gelir | Vadesiz | %4,5 | Kasa eksiye düşünce kendiliğinden devreye girer |
 | KOBİ kredisi | 2 | Son 6 ayın ortalama gelirinin 3 katı | 12 / 24 / 36 ay | %3,5 | İşe alım dalgası, ekipman, taşınma |
-| Yatırım kredisi | 3 | Yatırımın %70'i | 60 ay | %2,8 | Bina, şube, rakip satın alma |
+| Yatırım kredisi | 3 | Yatırımın %70'i | 60 ay | %2,8 (dönem enflasyonu + reel faiz; sabit ya da değişken) | Bina, şube, rakip satın alma |
 | KOSGEB desteği | 1–3 | 500.000 TL'ye kadar | 24 ay, 6 ay ödemesiz | Faizsiz | Yılda bir olay kartı: başvuru, onay şansı itibara bağlı |
 
 Faiz oranları başlangıç değerleridir (karşılaştırma sitelerinde 2026 KOBİ kredileri aylık ~%3,4–4,5 görünüyor).
@@ -432,6 +473,17 @@ Alternatifler yalnızca görünüştür; alan, kişi sınırı ve kira aynıdır
 
 ### 6.3 Çalışanlar: nitelik, özellik ve nadirlik
 Her çalışan biriktirilecek, peşine düşülecek bir kart gibidir. İyi bir çalışan ofisin kaderini değiştirir. Efsanevi bir aday için oyuncu ilanı defalarca yeniden yayınlar ya da Kaşe ile kendi yıldızını yaratır.
+
+**Katlara göre açılış:** Çalışan kartı da ofisle birlikte derinleşir. Küçük ekranda ilk günden 6 nitelik ve 40 özellik gösterilmez:
+
+| Kat | Kartta görünen | Havuzdaki nadirlikler |
+|---|---|---|
+| 2 Küçük ofis | 3 nitelik (Hız, Doğruluk, Dayanıklılık), 1 özellik | Sıradan, Nadir |
+| 3 Modern ofis | 6 nitelik, uzmanlık, gizli özellik | + Epik |
+| 4 Yönetim katı | Takımlar, liderlik etkisi | + Efsanevi |
+
+- Kartın ön yüzünde yalnızca nadirlik çerçevesi, seviye, uzmanlık simgesi ve en fazla 3 özellik simgesi durur. Ayrıntılar karta dokununca açılır.
+- Yeni bir özellik ilk kez göründüğünde kısa bir ipucu çıkar; özellik ansiklopedisi Profil ekranında birikir.
 
 **Nitelikler (1–20):**
 
@@ -666,7 +718,7 @@ Toplam ~60 başarım, ~210 Kaşe. Bugünkü 13 başarım bu serilerin ilk basama
 | Paket | Fiyat | İçerik |
 |---|---|---|
 | Çaycı Başlangıç Paketi | 59,99 TL | 150 Kaşe (Tekir Abi'ye yeter) + 2 aylık net TL |
-| Reklamsız Ofis VIP | 199,99 TL | 450 Kaşe + reklamsız ödüller + ay %25 kısa + çevrimdışı akış 72 saat |
+| Reklamsız Ofis VIP | 199,99 TL | 450 Kaşe + reklamsız ödüller + ay %25 kısa + çevrimdışı akış 24 saat |
 | Destekçi Paketi | 199,99 TL | 300 Kaşe + 3 tema + Tekir'in kedisi + profil rozeti |
 | Patron Sermaye Paketi | 399,99 TL | 1.200 Kaşe + 6 aylık net TL + Köksal Bey makam odası ve takım elbise + bir alternatif ofis |
 
@@ -676,8 +728,8 @@ Toplam ~60 başarım, ~210 Kaşe. Bugünkü 13 başarım bu serilerin ilk basama
 
 | Nokta | Günlük | Ödül |
 |---|---|---|
-| Sayacı ileri sar | 4 | 1–2 saat ileri + 1 Kaşe |
-| Dönüş özeti 2× | 1 | Yokken kapanan ayların hedef bonusu 2× |
+| Sayacı ileri sar | 4 | Bir hafta (15 dk) ileri + 1 Kaşe |
+| Dönüş özeti 2× | 1 | Yokken kazanılan net kâr 2× (en fazla bir aylık net, yalnızca TL) |
 | Tekir Abi'nin çay turu | 1 | O hafta çay bedelsiz, +4 moral + 1 Kaşe |
 | Köksal Bey'in banka avansı | 1 | Aylık netin %35'i avans + 1 Kaşe |
 | İlanı yeniden yayınla | 5 | Aday havuzu yenilenir, şans garantisi sayacı ilerler |
@@ -720,18 +772,58 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 ---
 
-## 13. Uygulama sırası (bu dalda)
+## 13. Sürüm planı
 
-Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu belgeye işlenir.
+Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** mağazaya çıkar, gerisi canlı güncellemelerle gelir. Ay 1 saat sürdüğü için oyuncular 5. kata ilk haftada varır. Bu yüzden v1.1 ve v1.2, 5. kattaki oyunculara yeni hedef ve mekanik olarak gelir; v1.0'ın uçsuz hedefleri bu aradaki haftaları doldurmalıdır.
 
-1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, kredi ve kredi notu, enflasyon ve yıllık zamlar, vergi ve SGK, Excel ve program lisansları, teşvik paneli (prim indirimi, kadın, genç, ilave istihdam, asgari ücret desteği, engelli kotası, İŞKUR, teknopark, Ar-Ge merkezi, bölgesel teşvik, hizmet ihracatı), yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
-2. **Zaman:** Kendiliğinden akan aylar, kat başı süreler, kararların her an açılması, talimatlar, çevrimdışı akış ve Dönüş özeti, yeniden yapılanma.
-3. **Uçsuz hedefler:** Şirket değeri, sektör sıralaması ve yıllık tören, şube ağı, rakip satın alma. Final kalkar.
-4. **Kaşe ve başarımlar:** Ayrı cüzdan, yeni başarım serileri, Kaşe harcamaları.
-5. **Karakterler ve çalışanlar:** Tekir Abi (Kaşe ile), Köksal Bey ayrıcalıkları, kurucu görünümleri. Nitelikler, ~40 özellik, nadirlik, gizli özellik, aday yenileme ve şans garantisi sayacı, yetenek avcısı, çalışan oluşturma (sadık), rakipten transfer.
-6. **Müşteri kazanma:** Satış hunisi, pazarlık masası (yeni müşteri, Ocak zammı, sözleşme yenileme), fuar standı, ihale, rakipten müşteri çalma, satış ekibi.
-7. **Ofis tasarımı:** Katmanlı odalar, dekor yuvaları, alternatif ofisler, temalar, mevsimlik dekor.
-8. **Mağaza paketi:** Capacitor, ödüllü reklam, satın alma, bildirimler, bulut kayıt.
+| Sürüm | Ne zaman | İçerik |
+|---|---|---|
+| **v1.0** | İlk çıkış | Ekonomi, zaman, uçsuz hedeflerin çekirdeği, Kaşe ve başarımlar, karakterler ve çalışan kartları, pazarlık masası, palet temaları, mağaza, reklam, bildirimler |
+| **v1.1** | Çıkıştan 2–3 hafta sonra (ilk oyuncular uçsuz hedeflerdeyken) | Fuar standı, ihale, rakipten müşteri çalma, satış ekibi, katmanlı odalar, alternatif ofisler, mevsimlik dekor |
+| **v1.2** | Çıkıştan 4–5 hafta sonra | Şube ağı, rakip satın alma, rakipten çalışan transferi, Teknopark, Ar-Ge merkezi, bölgesel teşvik, hizmet ihracatı |
+| **v1.3** | Sonra | Hesap ve bulut kayıt (cihazlar arası), web sürümü, yeni mevsimlik içerik |
+
+### v1.0 kapsamı
+1. **Ekonomi:**
+   - standart bordro birimi, gerçek müşteri büyüklükleri
+   - asgari ücrete bağlı maaşlar
+   - metrekareyle kira ve kişi sınırı, çalışma seti
+   - enflasyon ve yıllık zamlar
+   - vergi, SGK, Excel ve program lisansları
+   - 2. ve 3. katın teşvikleri (prim indirimi, kadın, genç, ilave istihdam, asgari ücret desteği, engelli kotası, İŞKUR)
+   - esnek hesap, KOBİ kredisi, KOSGEB; bina ve yatırım kredisi
+   - yeni harcama yerleri
+   - kayıt göçü
+2. **Zaman:** Kendiliğinden akan aylar, ilk oturum temposu, kararların her an açılması, talimatlar, çevrimdışı akış, Dönüş özeti, yeniden yapılanma.
+3. **Uçsuz hedeflerin çekirdeği:** Şirket değeri, sektör sıralaması, yıllık tören. Final kalkar.
+4. **Kaşe ve başarımlar:** Ayrı cüzdan, başarım serileri, Kaşe harcamaları.
+5. **Karakterler ve çalışanlar:**
+   - Tekir Abi ve Köksal Bey
+   - nitelikler, özellikler, nadirlik, gizli özellik (katlara göre açılır)
+   - aday yenileme ve şans garantisi, yetenek avcısı, çalışan oluşturma
+   - kurucu görünümleri
+6. **Müşteri kazanma (çekirdek):** Satış hunisi ve pazarlık masası (yeni müşteri, Ocak zammı, sözleşme yenileme).
+7. **Görünüm:** Mevcut odalar üstünde palet temaları (`recolor.tsx` ile; katmanlı oda v1.1'de).
+8. **Mağaza paketi:**
+   - Capacitor: önce Google Play (iç test → açık test), aynı anda iOS TestFlight
+   - ödüllü reklam, satın alma ve makbuzla geri yükleme
+   - yerel bildirimler
+   - kayıt Capacitor Preferences'ta (Android otomatik yedekleme ve iCloud cihaz yedeği kaydı korur)
+
+### Her aşamanın ölçüm kapısı
+Bir aşama, bot ölçümü ve testler geçmeden bitmiş sayılmaz:
+- **Ekonomi:**
+  - Katlara göre marj tablosu (bölüm 4.9) botlarda ±5 puan tutmalı.
+  - "Akıllı oynayan batmaz" sınırı yeni ölçekte de geçmeli.
+- **Bina:**
+  - 4. katta bina alan bot ile almayan bot karşılaştırılır.
+  - Bina ilk iki oyun yılında yavaşlatmalı, 5. oyun yılında öne geçirmeli.
+  - 5. kata varışta ikisi arasında 3 oyun ayından (3 saat) fazla açılmamalı. Açılırsa vade ya da faiz ayarlanır.
+- **Zaman:**
+  - İlk 15 dakikada 3 ay kapanışı görülmeli.
+  - 5. kata varış ilk haftanın sonuna düşmeli (bölüm 2.1).
+- **Kaşe:** Bir ay oynayan reklam izleyici oyuncu 150–250 Kaşe toplamalı.
+- **Arayüz:** Her yeni mekanik telefon ekranında (375 px) ekran görüntüsüyle kontrol edilir.
 
 ---
 

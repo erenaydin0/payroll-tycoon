@@ -46,14 +46,17 @@ it('economy trace (informational)', () => {
       say(`m${String(m).padStart(3)} n${rows.length} cash ${tl(med((r) => r.cash))}  income ${tl(med((r) => r.income))}  exp ${tl(med((r) => r.expenses))} (rent ${tl(med((r) => r.rent))} founder ${tl(med((r) => r.founder))} salary ${tl(med((r) => r.salary))})  net ${tl(med((r) => r.net))}  margin ${margin}%  payrolls ${med((r) => r.payrolls)}  level ${med((r) => r.level)}  staff ${med((r) => r.staff)}  clients ${med((r) => r.clients)}  rep ${med((r) => r.rep)}  L4+ ${rows.filter((r) => r.level >= 4).length}`)
     }
     // Months flowing on their own: one game month lasts MONTH_HOURS real hours on each floor.
-    const days = (t: Row[], level: number) => { let h = 0; for (const r of t) { if (r.level >= level) return h / 24; h += MONTH_HOURS[r.level] } return -1 }
+    const days = (t: Row[], level: number) => { let h = 0; for (const [i, r] of t.entries()) { if (r.level >= level) return h / 24; h += monthHours(i, r.level) } return -1 }
     for (const l of [2, 3, 4, 5]) {
       const reached = all.map((t) => days(t, l)).filter((d) => d >= 0)
       say(`real time: level ${l} reached by ${reached.length}/${all.length}, median day ${reached.length ? median(reached).toFixed(1) : '-'}`)
     }
-    say(`real time: 180 months take median ${median(all.map((t) => t.reduce((n, r) => n + MONTH_HOURS[r.level], 0) / 24)).toFixed(0)} days`)
+    say(`real time: 180 months take median ${median(all.map((t) => t.reduce((n, r, i) => n + monthHours(i, r.level), 0) / 24)).toFixed(0)} days`)
   }
 }, 900_000)
 
-/** Real hours one game month lasts on each floor (the proposal in docs/MOBIL_GECIS.md). */
-const MONTH_HOURS: Record<number, number> = { 1: 2, 2: 12, 3: 24, 4: 48, 5: 72 }
+/** Real hours one game month lasts on each floor (the proposal in docs/MOBIL_GECIS.md): one hour everywhere. */
+const MONTH_HOURS: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }
+/** The first three months are short so a new player sees month ends in the first session: 3, 5 and 10 minutes. */
+const FIRST_MONTHS_HOURS = [3 / 60, 5 / 60, 10 / 60]
+const monthHours = (index: number, level: number) => FIRST_MONTHS_HOURS[index] ?? MONTH_HOURS[level]
