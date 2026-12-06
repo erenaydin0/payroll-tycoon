@@ -479,12 +479,33 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .level-row b { color: var(--navy); }
 
 .chip-overtime { background: var(--warn-soft); border-color: #dcc29e; }
-.overtime-picker { display: grid; gap: 8px; }
-.overtime-option { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid #d7d0c4; border-radius: var(--radius-m); background: var(--surface-warm); color: var(--navy); text-align: left; }
-.overtime-option span { color: var(--text-soft); font-size: 13px; line-height: 1.35; }
-.overtime-option small { color: #607689; font-size: 12px; }
-.overtime-option.is-selected { border-color: #2f6f86; background: #eef6f8; box-shadow: inset 0 0 0 1px #2f6f86; }
-.overtime-option:disabled { opacity: .7; }
+.overtime-picker { display: grid; gap: 10px; }
+.overtime-picker > .sheet-note { margin: 0; }
+.overtime-options { display: grid; gap: 7px; }
+.overtime-option {
+  display: grid;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--navy);
+  text-align: left;
+}
+.overtime-option.is-selected { border-color: #458274; background: #edf6f3; box-shadow: inset 0 0 0 1px #458274; }
+.overtime-option:disabled { opacity: 1; cursor: default; }
+.overtime-option-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.overtime-option-head strong { font-size: 15px; }
+.overtime-selected { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 999px; background: #dceee5; color: #2f6946; font-size: 11px; font-weight: 800; }
+.overtime-selected svg { flex: none; width: 13px; height: 13px; }
+.overtime-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding-top: 7px; border-top: 1px solid var(--line); }
+.overtime-metrics > span { display: grid; gap: 2px; min-width: 0; }
+.overtime-metrics > span + span { padding-inline-start: 6px; border-inline-start: 1px solid var(--line); }
+.overtime-metric-label { display: flex; align-items: center; gap: 3px; color: var(--text-muted); font-size: 11px; }
+.overtime-metric-label svg { flex: none; width: 13px; height: 13px; color: var(--slate); }
+.overtime-metrics b { font-size: 14px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.overtime-metrics small { font-size: 11px; font-weight: 750; }
+
 .count-note { margin-left: 6px; color: #607689; font-size: .62em; font-weight: 750; }
 
 .month-cal { display: grid; gap: 0; width: min(100%, 560px); margin: 0 auto 6px; }

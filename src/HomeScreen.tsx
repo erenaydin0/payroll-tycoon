@@ -6,13 +6,13 @@ import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
 import { coachTips } from './coach'
-import { ClientsPlusIcon, MedalIcon } from './icons'
+import { CheckIcon, ClientsPlusIcon, FinanceIcon, HeartIcon, MedalIcon, ShieldIcon } from './icons'
 import ReputationCard from './ReputationCard'
 import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { ARCHETYPES, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -372,22 +372,48 @@ function Hint({ kind, icon, action, onClick, children }: { kind: 'info' | 'warn'
 /** One choice a month: how hard the team works. Open only at the start of the month. */
 function OvertimePicker({ state, dispatch, close }: { state: GameState; dispatch: (action: GameAction) => void; close: () => void }) {
   const pf = state.portfolio!
-  const open = pf.week === 1 && state.phase === 'week'
+  const open = pf.week === 1 && state.phase === 'week' && !pf.event
+  const normal = { ...pf, overtime: 0 }
+  const normalCapacity = capacityOutlook(normal).capacityLeft
+  const normalRisk = errorRisk(normal)
   return (
     <div className="overtime-picker">
-      <p className="sheet-note">Ayın başında ekibin ne kadar yükleneceğini seç. Daha çok iş çıkar ama hatalar ve yorgunluk artar.</p>
-      {OVERTIME_PLANS.map((plan, level) => {
-        const view = { ...pf, overtime: level }
-        return (
-          <button key={plan.label} type="button" className={`overtime-option${pf.overtime === level ? ' is-selected' : ''}`} disabled={!open} aria-pressed={pf.overtime === level} onClick={() => dispatch({ type: 'SET_OVERTIME', level })}>
-            <strong>{plan.label}</strong>
-            <span>{plan.blurb}</span>
-            <small>Kapasite {capacityOf(view)} · hata riski %{errorRisk(view)}{plan.morale > 0 ? ` · ay sonu moral −${plan.morale}` : ''}</small>
-          </button>
-        )
-      })}
-      {!open && <p className="screen-note">Mesai ay başında seçilir.</p>}
-      <button type="button" className="primary-button sheet-primary" onClick={close}>Tamam</button>
+      <p className="sheet-note">{open ? 'Etkiler normal tempoya göre gösteriliyor.' : 'Bu ayın temposu belirlendi. Yeni tempo ay başında seçilir.'}</p>
+      <div className="overtime-options" role="group" aria-label="Mesai seçenekleri">
+        {OVERTIME_PLANS.map((plan, level) => {
+          const view = { ...pf, overtime: level }
+          const capacity = capacityOutlook(view).capacityLeft
+          const risk = errorRisk(view)
+          const extraCapacity = capacity - normalCapacity
+          const extraRisk = risk - normalRisk
+          const selected = pf.overtime === level
+          return (
+            <button key={plan.label} type="button" className={`overtime-option${selected ? ' is-selected' : ''}`} disabled={!open} aria-pressed={selected} onClick={() => dispatch({ type: 'SET_OVERTIME', level })}>
+              <span className="overtime-option-head">
+                <strong>{plan.label}</strong>
+                {selected && <span className="overtime-selected" aria-hidden="true"><CheckIcon />Seçili</span>}
+              </span>
+              <span className="overtime-metrics">
+                <span>
+                  <span className="overtime-metric-label"><FinanceIcon />Kalan kapasite</span>
+                  <b>{capacity} puan</b>
+                  {extraCapacity !== 0 && <small className={`impact-tone-${extraCapacity > 0 ? 'gain' : 'loss'}`}>{extraCapacity > 0 ? '+' : '−'}{Math.abs(extraCapacity)} puan</small>}
+                </span>
+                <span>
+                  <span className="overtime-metric-label"><ShieldIcon />Hata riski</span>
+                  <b>%{risk}</b>
+                  {extraRisk !== 0 && <small className={`impact-tone-${extraRisk > 0 ? 'caution' : 'gain'}`}>{extraRisk > 0 ? '+' : '−'}{Math.abs(extraRisk)} puan</small>}
+                </span>
+                <span>
+                  <span className="overtime-metric-label" title="Ay sonunda uygulanır"><HeartIcon />Moral kesintisi</span>
+                  <b className={plan.morale > 0 ? 'impact-tone-loss' : undefined}>{plan.morale > 0 ? `−${plan.morale} puan` : 'Kesinti yok'}</b>
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className="primary-button" onClick={close}>Tamam</button>
     </div>
   )
 }
