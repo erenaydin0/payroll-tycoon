@@ -1,5 +1,5 @@
 import { prepayInstallment, PREPAY_MONTHS, validPrepaymentFee } from './prepayment'
-import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, INSURANCE_PREMIUM, validCourses } from '../management'
+import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, insurancePremium, validCourses } from '../management'
 /** Strict structural validation of a saved portfolio. */
 import { isValidAchievementList } from '../achievements'
 import { isValidBranch } from '../branch'
@@ -20,6 +20,7 @@ import { HAPPY_HOUR_POINTS, offerLimitFor, MAX_TRAININGS, REPUTATION_MAX, TRAINI
 export type PortfolioValidation = { ok: true; portfolio: Portfolio } | { ok: false; reason: string }
 
 const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
+const LEGACY_INSURANCE_PREMIUM = 18_000
 
 function validReportFee(entry: CatalogClient, payrolls: number, fee: unknown): fee is number {
   if (!isInt(fee)) return false
@@ -245,7 +246,7 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
     ) return bad('Dönem raporu tutarları geçersiz.')
     const policy = raw.insurance
     if (policy !== undefined && (!isPlainObject(policy) || !hasExactKeys(policy, ['premium', 'fine', 'covered']) ||
-      (policy.premium !== 0 && policy.premium !== INSURANCE_PREMIUM) ||
+      (policy.premium !== 0 && policy.premium !== LEGACY_INSURANCE_PREMIUM && policy.premium !== insurancePremium(raw.lines.length)) ||
       !isInt(policy.fine) || policy.fine < 0 || (policy.fine > 0 && (penaltySum <= 0 || policy.fine !== Math.min(1_500_000, Math.max(250_000, penaltySum * 3)))) ||
       policy.covered !== (policy.premium ? Math.round(policy.fine * INSURANCE_COVERAGE / 100) : 0))) return bad('Poliçe raporu geçersiz.')
     const premium = policy && isPlainObject(policy) ? Number(policy.premium) : 0

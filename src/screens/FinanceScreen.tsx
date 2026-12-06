@@ -2,7 +2,7 @@ import { ChevronIcon } from '../icons'
 import PrepaymentPanel from './PrepaymentPanel'
 import { serviceFee } from '../portfolio/prepayment'
 import EmptyState from '../EmptyState'
-import { INSURANCE_PREMIUM, INSURANCE_COVERAGE, FINE_CHANCE } from '../management'
+import { FINE_CHANCE, INSURANCE_COVERAGE, INSURANCE_PREMIUM_PER_CLIENT, insurancePremium } from '../management'
 import { useState } from 'react'
 import LateSection from './LateSection'
 import ScreenTabs from './ScreenTabs'
@@ -168,7 +168,10 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
 
       {pf && <section className="team-card management-card" aria-label="Mesleki sorumluluk sigortası">
         <strong>Mesleki sorumluluk sigortası</strong>
-        <small>Hatalı bordroların olduğu aylarda ağır idari ceza ihtimali %{FINE_CHANCE}. Poliçe cezanın %{INSURANCE_COVERAGE}’ini karşılar. Aylık prim {tl(INSURANCE_PREMIUM)}.</small>
+        <small>Hatalı bordroların olduğu aylarda ağır idari ceza ihtimali %{FINE_CHANCE}. Poliçe cezanın %{INSURANCE_COVERAGE}’ini karşılar.</small>
+        {closed
+          ? <small>Aylık tarife müşteri başına {tl(INSURANCE_PREMIUM_PER_CLIENT)}.</small>
+          : <small>Bu ayın primi {pf.clients.length} müşteri × {tl(INSURANCE_PREMIUM_PER_CLIENT)} = <b>{tl(insurancePremium(pf.clients.length))}</b>.</small>}
         <button type="button" className="chip" disabled={closed || pf.week !== 1 || !!pf.event} onClick={() => dispatch({ type: 'SET_INSURANCE', insured: !pf.insured })}>{pf.insured ? 'Poliçeyi kapat' : 'Poliçeyi başlat'}</button>
         {(closed || pf.week !== 1) && <small>Poliçe ay başında değiştirilir.</small>}
       </section>}

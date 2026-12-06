@@ -5,7 +5,7 @@ import { calendarMod, calendarRisk } from '../calendar'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
 import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
-import { FINE_CHANCE, INSURANCE_COVERAGE, INSURANCE_PREMIUM, summerStart, type FounderArchetype } from '../management'
+import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
@@ -138,7 +138,7 @@ export function closeMonth(
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
     ? Math.min(1_500_000, Math.max(250_000, penalty * 3)) : 0
-  const premium = portfolio.insured ? INSURANCE_PREMIUM : 0
+  const premium = portfolio.insured ? insurancePremium(lines.length) : 0
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
   const expenses = rent + founderExpense + salary + moveCost + premium
   const capacity = capacityOf(portfolio)

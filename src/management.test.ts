@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
-import { INSURANCE_PREMIUM, TRANSFER_COOLDOWN } from './management'
-import { capacityOf, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, startMonth, type Employee, type Portfolio } from './portfolio'
+import { forecast } from './forecast'
+import { TRANSFER_COOLDOWN } from './management'
+import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
   id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2,
@@ -72,7 +73,41 @@ describe('personnel and financial management', () => {
     const bare = closeMonth({ ...portfolio, seed }, 25, 0).report
     const covered = closeMonth({ ...portfolio, seed, insured: true }, 25, 0).report
     expect(covered.penalty).toBe(bare.penalty)
-    expect(covered.insurance?.premium).toBe(INSURANCE_PREMIUM)
-    expect(covered.net - bare.net).toBe(covered.insurance!.covered - INSURANCE_PREMIUM)
+    expect(covered.insurance?.premium).toBe(4_000)
+    expect(covered.insurance?.covered).toBe(Math.round(covered.insurance!.fine * 0.8))
+    expect(covered.net - bare.net).toBe(covered.insurance!.covered - 4_000)
+  })
+
+  it('charges for reported clients, including departures, and keeps legacy premiums valid', () => {
+    const state = team()
+    const departing = { ...newClient(catalogEntry('ege-kirtasiye')!, state.month), lateStreak: 1 }
+    const portfolio = {
+      ...state.portfolio,
+      insured: true,
+      clients: [...state.portfolio.clients, departing],
+      offerIds: state.portfolio.offerIds.filter((id) => id !== departing.id),
+    }
+    expect(forecast({ ...state, portfolio }).premium).toBe(8_000)
+    const { report, survivors } = closeMonth(portfolio, state.month, state.cash)
+    expect(report.departed).toContain(departing.id)
+    expect(survivors).toHaveLength(1)
+    expect(report.insurance?.premium).toBe(8_000)
+    expect(validatePortfolio({ ...portfolio, history: [report] }).ok).toBe(true)
+
+    for (const [premium, valid] of [[18_000, true], [4_000, false]] as const) {
+      const delta = premium - report.insurance!.premium
+      const savedReport = {
+        ...report,
+        insurance: { ...report.insurance!, premium },
+        expenses: report.expenses + delta,
+        net: report.net - delta,
+        endingCash: report.endingCash - delta,
+      }
+      expect(validatePortfolio({ ...portfolio, history: [savedReport] }).ok).toBe(valid)
+    }
+
+    const empty = { ...portfolio, clients: [] }
+    expect(forecast({ ...state, portfolio: empty }).premium).toBe(0)
+    expect(closeMonth(empty, state.month, state.cash).report.insurance).toBeUndefined()
   })
 })
