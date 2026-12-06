@@ -3,7 +3,7 @@ import { MAX_RAISE, type Portfolio, type PortfolioClient } from './model'
 
 export const PREPAY_MONTHS = 3
 export const PREPAY_DISCOUNT = 10
-export const PREPAY_MIN_LOYALTY = 75
+export const PREPAY_MIN_LOYALTY = 85
 export const PREPAY_INTERVAL = 12
 
 export interface Prepayment {

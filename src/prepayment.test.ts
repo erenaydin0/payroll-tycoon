@@ -83,7 +83,9 @@ describe('refundable advance payments', () => {
     const state = eligible()
     const portfolio = state.portfolio!
     expect(gameReducer({ ...state, portfolio: { ...portfolio, week: 2 } }, offer).feedback?.code).toBe('PREPAYMENT_CLOSED')
-    expect(gameReducer({ ...state, portfolio: { ...portfolio, clients: [{ ...portfolio.clients[0], loyalty: 74 }] } }, offer).feedback?.code).toBe('PREPAYMENT_UNAVAILABLE')
+    const offerWithLoyalty = (loyalty: number) => gameReducer({ ...state, portfolio: { ...portfolio, clients: [{ ...portfolio.clients[0], loyalty }] } }, offer)
+    expect(offerWithLoyalty(84).feedback?.code).toBe('PREPAYMENT_UNAVAILABLE')
+    expect(offerWithLoyalty(85).feedback?.code).toBe('PREPAYMENT_ACCEPTED')
     const accepted = gameReducer(state, offer)
     const pf = accepted.portfolio!
     const closed = close({ ...accepted, portfolio: { ...pf, week: 4, clients: [{ ...pf.clients[0], late: true }]} })

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import Sheet from '../Sheet'
+import { CalendarIcon, DownloadIcon, HeartIcon, RefundIcon, WalletIcon } from '../icons'
 import type { GameAction } from '../game'
 import { clientFee, catalogEntry, type Portfolio } from '../portfolio'
-import { activePrepayment, PREPAY_DISCOUNT, PREPAY_MIN_LOYALTY, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable, refundablePrepayment } from '../portfolio/prepayment'
+import { activePrepayment, PREPAY_DISCOUNT, PREPAY_INTERVAL, PREPAY_MIN_LOYALTY, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable, refundablePrepayment } from '../portfolio/prepayment'
 import { tl } from '../format'
 
 type Props = { pf: Portfolio; month: number; open: boolean; dispatch: (action: GameAction) => void }
@@ -18,24 +19,39 @@ export default function PrepaymentPanel({ pf, month, open, dispatch }: Props) {
       Peşin tahsilat <span className="tag">{balance ? `${tl(balance)} kullanılmamış` : `${available} uygun müşteri`}</span>
     </button>
     {show && <Sheet title="Peşin tahsilat" onClose={() => { setShow(false); setPending(null) }}>
-      <p className="sheet-note">Memnuniyeti en az {PREPAY_MIN_LOYALTY} olan müşteriye ay başında %{PREPAY_DISCOUNT} indirimle {PREPAY_MONTHS} aylık teklif ver. Ödeme hemen kasaya girer. Kalan hizmet bedeli ayrılıkta iade edilir. Her müşteriye 12 ayda bir teklif verilebilir.</p>
-      <ul className="management-list prepayment-list">
+      <section className="prepayment-terms" aria-label="Teklif koşulları">
+        <div><span className="prepayment-icon is-incoming"><WalletIcon /></span><p><strong>{PREPAY_MONTHS} ay peşin, %{PREPAY_DISCOUNT} indirim</strong><small>Tutar teklif onaylanınca kasaya girer.</small></p></div>
+        <div><span className="prepayment-icon"><HeartIcon /></span><p><strong>En az {PREPAY_MIN_LOYALTY}/100 memnuniyet</strong><small>Ay başında, müşteri başına {PREPAY_INTERVAL} ayda bir teklif.</small></p></div>
+        <div><span className="prepayment-icon is-refund"><RefundIcon /></span><p><strong>Erken ayrılıkta iade</strong><small>Kullanılmayan hizmet bedeli kasadan çıkar.</small></p></div>
+      </section>
+      <ul className="prepayment-list" aria-label="Müşteriler">
         {pf.clients.map((client) => {
           const name = catalogEntry(client.id)?.name ?? client.id
           const term = activePrepayment(pf, client.id)
-          const amount = term ? prepayInstallment(term.baseFee) : prepayInstallment(clientFee(client))
+          const total = prepayInstallment(clientFee(client)) * PREPAY_MONTHS
           const reason = open ? prepaymentUnavailable(pf, client, month) : 'Teklif ay başında yapılır.'
+          const confirming = !term && !reason && pending === client.id
           return <li key={client.id}>
-            <div><strong>{name}</strong>
-              <small>{term ? `${term.remaining} ay kaldı · ${tl(amount)}/ay` : `Memnuniyet ${client.loyalty}/100 · ${tl(amount * PREPAY_MONTHS)} peşin`}</small>
-              <small>{term ? `Kullanılmamış bakiye ${tl(refundablePrepayment(pf, client.id))}` : reason}</small>
+            <div className="prepayment-client">
+              <strong>{name}</strong>
+              <span className={`tag${term ? '' : reason ? ' prepayment-unavailable' : ' tag-ok'}`}>{term ? 'Aktif' : reason ? 'Uygun değil' : 'Teklife uygun'}</span>
             </div>
-            {!term && !reason && (pending === client.id
-              ? <div>
-                <button type="button" className="chip chip-solid" onClick={() => { dispatch({ type: 'OFFER_PREPAYMENT', clientId: client.id }); setPending(null) }}>Onayla</button>
-                <button type="button" className="chip" onClick={() => setPending(null)}>Vazgeç</button>
+            {term ? <div className="prepayment-facts">
+              <span><CalendarIcon />{term.remaining} ay kaldı</span>
+              <span className="is-refund"><RefundIcon />Olası iade {tl(refundablePrepayment(pf, client.id))}</span>
+            </div> : <>
+              <div className="prepayment-facts">
+                <span><HeartIcon />Memnuniyet {client.loyalty}/100</span>
+                {!reason && <span className="is-incoming"><DownloadIcon />+{tl(total)} kasaya</span>}
               </div>
-              : <button type="button" className="chip" aria-label={`${name} için peşin ödeme teklif et`} onClick={() => setPending(client.id)}>Teklif et</button>)}
+              {reason && <small className="prepayment-reason">{reason}</small>}
+            </>}
+            {!term && !reason && (confirming
+              ? <div className="prepayment-actions">
+                <button type="button" className="chip" onClick={() => setPending(null)}>Vazgeç</button>
+                <button type="button" className="chip chip-solid" onClick={() => { dispatch({ type: 'OFFER_PREPAYMENT', clientId: client.id }); setPending(null) }}>Onayla</button>
+              </div>
+              : <div className="prepayment-actions"><button type="button" className="chip" aria-label={`${name} için peşin ödeme teklif et`} onClick={() => setPending(client.id)}>Teklif et</button></div>)}
           </li>
         })}
       </ul>

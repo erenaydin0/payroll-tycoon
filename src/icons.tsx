@@ -59,3 +59,9 @@ export const PayrollIcon = (): ReactElement => (
 export const HeartIcon = (): ReactElement => (
   <svg {...base}><path d="M20.8 8.6c0 4.2-5.6 8.3-8.8 11-3.2-2.7-8.8-6.8-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.4Z" /></svg>
 )
+export const CalendarIcon = (): ReactElement => (
+  <svg {...base}><rect x="4" y="6" width="16" height="14" rx="2" /><path d="M8 3v5m8-5v5M4 11h16m-12 4h2m4 0h2" /></svg>
+)
+export const RefundIcon = (): ReactElement => (
+  <svg {...base}><path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-3" /></svg>
+)

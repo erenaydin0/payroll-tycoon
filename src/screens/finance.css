@@ -11,5 +11,30 @@
 .month-diff.good { color: var(--ok); }
 .month-diff.bad { color: #b5483a; }
 
-.prepayment-list .chip { min-height: 44px; }
-.prepayment-list li > div > small:empty { display: none; }
+.prepayment-terms, .prepayment-list > li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--navy);
+}
+.prepayment-terms > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
+.prepayment-terms p { display: grid; gap: 2px; margin: 0; font-size: 14px; }
+.prepayment-terms small, .prepayment-reason { color: var(--text-muted); line-height: 1.4; }
+.prepayment-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--slate); background: var(--frost); }
+.prepayment-icon svg { width: 18px; height: 18px; }
+.prepayment-icon.is-incoming { color: #2f6b46; background: var(--ok-soft); }
+.prepayment-icon.is-refund { color: var(--bad); background: var(--bad-soft); }
+.prepayment-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.prepayment-list > li { overflow-wrap: anywhere; }
+.prepayment-client, .prepayment-facts, .prepayment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.prepayment-client { justify-content: space-between; }
+.prepayment-unavailable { color: #75470d; background: #f8eacb; }
+.prepayment-facts > span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-muted); }
+.prepayment-facts svg { flex: none; width: 16px; height: 16px; }
+.prepayment-facts .is-incoming { color: #2f6b46; font-weight: 750; }
+.prepayment-facts .is-refund { color: var(--bad); font-weight: 750; }
+.prepayment-actions { justify-content: flex-end; }
+.prepayment-actions .chip { min-height: 44px; }
