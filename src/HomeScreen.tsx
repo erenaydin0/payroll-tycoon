@@ -47,6 +47,7 @@ type Props = {
   playing: boolean // the month is playing out week by week
   blocked: boolean // another modal (event card, picker, move-in) is showing
   notice?: ReactNode // the current toast, shown at the foot of the office picture
+  navigation: ReactNode
 }
 
 type Sheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
@@ -59,8 +60,8 @@ let calendarShownMonth = 0
 /** How long the month-close animation plays before the report opens. */
 const CLOSING_MS = 1800
 
-/** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice }: Props) {
+/** The office view and its shared footer. Office details live in sheets. */
+export default function HomeScreen({ active, state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice, navigation }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
@@ -172,7 +173,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
     notes.push({ key: 'morale', kind: sad[0].morale < 25 ? 'bad' : 'warn', icon: '♥', action: 'Ekip', run: () => go('team'), text: `Morali düşük: ${names}. Düşük moral kapasiteyi azaltır, hatayı artırır; ${pf?.tekin ? 'bir çay molası' : 'mesaiyi hafifletmek'} iyi gelir.` })
   }
   const worst = notes.some((n) => n.kind === 'bad') ? 'bad' : notes.some((n) => n.kind === 'warn') ? 'warn' : 'info'
-  return (
+  return <>
     <main className="home" hidden={!active}>
       {pf && summary && <MonthStrip state={state} playing={playing} closing={closing} onOpen={() => setSheet('details')} />}
       <section className="home-stage" aria-label="Ofis">
@@ -230,19 +231,6 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
         <div className="toast-live home-toast" role="status" aria-live="polite">{notice}</div>
       </section>
 
-      <div className={`home-bottom${showMonthAction ? ` month-controls month-cta-${monthTone}` : ''}`}>
-        {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
-        {!pf && <div className="home-card"><TutorialPanel /></div>}
-        {primary && <div className={showMonthAction ? 'month-actions' : undefined}>
-          {pf && showMonthAction && <button type="button" className={`month-tempo${pf.overtime > 0 ? ' is-on' : ''}`} aria-haspopup="dialog" onClick={() => setSheet('overtime')}>
-            <span>{OVERTIME_PLANS[pf.overtime].label}</span><span aria-hidden="true">▾</span>
-          </button>}
-          <button type="button" className={`primary-button${showMonthAction ? ' month-cta' : ''}`} disabled={primary.disabled || reportPending} onClick={primary.run}>
-            {closing ? 'Ay kapanıyor…' : startingMonth && monthTone === 'over' ? 'Riskli hesapla' : primary.label}
-          </button>
-        </div>}
-      </div>
-
       {active && <>
       {sheet === 'calendar' && note && pf && (
         <Sheet title={note.title} onClose={() => setSheet(null)}>
@@ -285,7 +273,22 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
       <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf || playing} onGo={go} />
       </>}
     </main>
-  )
+    <footer className={active ? 'home-dock' : undefined}>
+      {active && <div className={`home-bottom${showMonthAction ? ` month-controls month-cta-${monthTone}` : ''}`}>
+        {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
+        {!pf && <div className="home-card"><TutorialPanel /></div>}
+        {primary && <div className={showMonthAction ? 'month-actions' : undefined}>
+          {pf && showMonthAction && <button type="button" className={`month-tempo${pf.overtime > 0 ? ' is-on' : ''}`} aria-haspopup="dialog" onClick={() => setSheet('overtime')}>
+            <span>{OVERTIME_PLANS[pf.overtime].label}</span><span aria-hidden="true">▾</span>
+          </button>}
+          <button type="button" className={`primary-button${showMonthAction ? ' month-cta' : ''}`} disabled={primary.disabled || reportPending} onClick={primary.run}>
+            {closing ? 'Ay kapanıyor…' : startingMonth && monthTone === 'over' ? 'Riskli hesapla' : primary.label}
+          </button>
+        </div>}
+      </div>}
+      {navigation}
+    </footer>
+  </>
 }
 
 /**

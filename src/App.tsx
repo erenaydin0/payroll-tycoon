@@ -406,6 +406,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const restoreOptions: RestoreOption[] = restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
     .sort((a, b) => b.month - a.month)
+  const navigation = <BottomNav tab={tab} onChange={(next) => goTab(next)} badges={{ clients: offerBadge }} />
 
   return (
     <div className="game-frame">
@@ -434,10 +435,6 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
         />
       )}
 
-      {!onboarding && (
-        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
-      )}
-
       {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}
       {!onboarding && tab === 'team' && <TeamScreen state={state} dispatch={dispatch} />}
       {!onboarding && tab === 'finance' && <FinanceScreen state={state} dispatch={dispatch} />}
@@ -457,7 +454,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
         />
       )}
 
-      {!onboarding && <BottomNav tab={tab} onChange={(next) => goTab(next)} badges={{ clients: offerBadge }} />}
+      {!onboarding && (
+        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} navigation={navigation} />
+      )}
 
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
 
