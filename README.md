@@ -36,6 +36,8 @@ http://localhost:5173/?scenario=0&tips=off                 a new company, first-
 
 `stop` is `monthStart`, `midMonth`, `report` or `finale`; `tab` is `office`, `clients`, `team`, `invest`, `finance` or `profile`. In the console, `GAME.state`, `GAME.dispatch(action)` and `GAME.scenario(months, stop, seed)` work on any dev page (a scenario switches that tab to memory too). The hidden `<pre id="debuglog">` holds a one-line state summary for scripts.
 
+`http://localhost:5173/?gallery` shows every office drawing (levels 1–5, the software office and the branch) with switches for team size, equipment, extras, Happy Hour and progress, then all character looks and sector icons. It never reads or writes the save.
+
 Progress is stored in this browser's local storage. The **Kayıt** menu offers JSON backup download/import and restore points for the last 12 month starts. A corrupt or unsupported save is not silently reset; choose a valid backup or explicitly start a new game to replace it.
 
 ## Scope and verification

@@ -52,7 +52,7 @@ const ART = {
 
 type Key = keyof typeof ART
 
-const BY_SECTOR: Record<string, Key> = {
+export const BY_SECTOR: Record<string, Key> = {
   'Fırın': 'bread', 'Simitçi': 'bread', 'Baklava': 'bread', 'Bisküvi': 'bread',
   'Kuaför': 'scissors',
   'Otomotiv': 'car', 'Oto yıkama': 'car',

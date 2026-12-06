@@ -8,12 +8,19 @@ import type { DebugBoot } from './debug'
 unlockAudioOnFirstTouch()
 
 async function start() {
+  const root = createRoot(document.getElementById('root')!)
+  // Dev server only: ?gallery shows every office drawing, character and sector icon (see Gallery.tsx).
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('gallery')) {
+    const Gallery = (await import('./Gallery')).default
+    root.render(<StrictMode><Gallery /></StrictMode>)
+    return
+  }
   // Dev server only: ?scenario=… loads a test game in memory (see debug.ts). Production builds drop this branch.
   let debug: DebugBoot | null = null
   if (import.meta.env.DEV && window.location.search.includes('scenario=')) {
     debug = (await import('./debug')).readDebugBoot(window.location.search)
   }
-  createRoot(document.getElementById('root')!).render(
+  root.render(
     <StrictMode>
       <App debug={debug} />
     </StrictMode>,
