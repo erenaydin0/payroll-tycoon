@@ -81,7 +81,7 @@ Oyuncu yokken oyunun ne yapacağını Ayarlar'daki **Talimatlar** belirler:
 
 ### 2.6 Kriz: iflas yerine yeniden yapılanma
 Aylar oyuncu yokken de aktığı için oyun "game over" ile bitmez:
-- Üst üste 3 eksi ay kapanınca **yeniden yapılanma** başlar: borç 12 aya taksitlenir, itibar −15, en düşük kârlı müşteri ve son işe alınan çalışan ayrılır.
+- Üst üste 3 eksi ay kapanınca ya da 3 kredi taksiti ödenemeyince **yeniden yapılanma** (konkordato) başlar: bütün borç 24 aya yeniden taksitlenir, itibar −15, kredi notu düşer, en düşük kârlı müşteri ve son işe alınan çalışan ayrılır.
 - Oyun sürer. Yeniden yapılanma bir başarım serisinin de konusudur ("Küllerinden doğdu").
 
 ---
@@ -225,7 +225,7 @@ Kira her yıl enflasyonla artar (bölüm 4.10).
 
 ### 4.8 Bina satın alma (4. ve 5. kat)
 - 4. ya da 5. kattaki ofis binası (katı) satın alınabilir. Tahmini fiyat ~150.000 TL/m²: Yönetim katı ~105 milyon TL, Genel merkez ~375 milyon TL.
-- **Ödeme:** %30 peşinat ve 60 ay ticari kredi taksiti. Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
+- **Ödeme:** %30 peşinat ve 60 ay yatırım kredisi (bölüm 4.14). Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
 - Bina şirket değerine eklenir ve değeri her yıl enflasyonla artar.
 - 4. kattaki ince marjı (aşağıda) toparlayan büyük hamle budur.
 
@@ -270,6 +270,7 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 - **Fırsat kartları (6 ayda bir, yalnızca o ay):** "Rakip ofis kapanıyor: hazır müşterilerini devral."
 
 **Büyük yatırımlar:**
+- Kredi faizleri (bölüm 4.14)
 - Bina satın alma (4.–5. kat)
 - Şube ağı ve rakip satın alma (bölüm 3)
 - Ofis tasarımı ve dekor (bölüm 5)
@@ -286,6 +287,41 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 | Dekor | Doğrudan dönüş yok: moral ve itibar |
 
 Pahalı olan daha uzun vadede, daha büyük kazandırır. Her fiyat bu tabloya göre konur ve `economy.report.ts` ile ölçülür.
+
+
+### 4.14 Kredi ve borç
+Bordro şirketi büyümek için borçlanır. Kredi büyük adımları öne çeker, faiziyle de en büyük nakit harcama yerlerinden biri olur.
+
+**Kredi türleri:**
+
+| Kredi | Açıldığı kat | Limit | Vade | Aylık faiz (başlangıç) | Ne için |
+|---|---|---|---|---|---|
+| Esnek hesap (KMH) | 1 | 1 aylık gelir | Vadesiz | %4,5 | Kasa eksiye düşünce kendiliğinden devreye girer |
+| KOBİ kredisi | 2 | Son 6 ayın ortalama gelirinin 3 katı | 12 / 24 / 36 ay | %3,5 | İşe alım dalgası, ekipman, taşınma |
+| Yatırım kredisi | 3 | Yatırımın %70'i | 60 ay | %2,8 | Bina, şube, rakip satın alma |
+| KOSGEB desteği | 1–3 | 500.000 TL'ye kadar | 24 ay, 6 ay ödemesiz | Faizsiz | Yılda bir olay kartı: başvuru, onay şansı itibara bağlı |
+
+Faiz oranları başlangıç değerleridir (karşılaştırma sitelerinde 2026 KOBİ kredileri aylık ~%3,4–4,5 görünüyor).
+
+**Kredi notu (0–1.900, Findeks gibi):**
+- Taksit zamanında ödenince yükselir. Esnek hesabın uzun süre eksi kalması, geciken taksit ve yeniden yapılanma notu düşürür.
+- Not faizi ve limiti belirler: yüksek not −1 puan faiz ve 1,5× limit, düşük not +2 puan faiz ve yarım limit.
+- Köksal Bey (4. kat) bankalarla iyi ilişki kurar: bütün kredilerde faiz −0,5 puan.
+
+**Faiz dönemi:**
+- Her yıl Merkez Bankası kararları olay kartı olarak gelir: faizler iner, sabit kalır ya da çıkar.
+- Enflasyon faizin üstündeyse borç zamanla erir. Cesur oyuncu büyük yatırımı krediyle öne çeker. Faizler yükselince esnek hesapta kalan oyuncu zorlanır.
+- Krediler sabit faizlidir; dönem yalnızca yeni çekilen krediyi etkiler.
+
+**Ay sonu:**
+- Taksitler rapora "Kredi taksiti" satırıyla girer. Faiz gideri vergiden düşülür.
+- Taksit ödenemezse gecikme faizi işler ve not düşer. Üç ay üst üste ödenemezse yeniden yapılanma başlar (bölüm 2.6).
+
+**Talimatlar (oyuncu yokken):**
+- "Esnek hesabı kullan": açık ya da kapalı. Kapalıysa ofis eksiye düşmemek için mesaiyi ve yeni teklifleri keser.
+- "Taksitleri erken öde": kasa belirli bir eşiği geçince fazlası borca gider.
+
+**Başarımlar:** "Borçsuz yıl" (12 ay hiç borç yok), "Kredi notu 1.500", "Bina bizim" (bina kredisi bitti).
 
 ---
 
@@ -462,6 +498,7 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
   - İş yükü birimi standart bordro (sb) olur; kapasite, ücret ve büyüklük çarpanları tek bir tablodan gelir.
   - Maaşlar `minimumWage(year)` × seviye çarpanı olarak hesaplanır; asgari ücret her Ocak tohuma göre artar.
   - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar, işe alımda çalışma seti ödenir.
+  - Krediler `GameState.loans` listesinde tutulur (anapara, faiz, kalan taksit); kredi notu ve faiz dönemi tohuma bağlı.
   - Eski kayıtlar yeni ölçeğe bir kerelik göçle çevrilir: müşteri büyüklükleri, maaşlar ve kasa yeni ölçeğe oranlanır.
   - 4. kattan itibaren ekipler bireyler yerine takımlar hâlinde yönetilir (bir takım lideri + üyeleri); takımın kapasitesi, morali ve hata payı ortalamayla hesaplanır.
 - **Paketleme:**
@@ -480,7 +517,7 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu belgeye işlenir.
 
-1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, enflasyon ve yıllık zamlar, vergi ve SGK, yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
+1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, kredi ve kredi notu, enflasyon ve yıllık zamlar, vergi ve SGK, yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
 2. **Zaman:** Kendiliğinden akan aylar, kat başı süreler, kararların her an açılması, talimatlar, çevrimdışı akış ve Dönüş özeti, yeniden yapılanma.
 3. **Uçsuz hedefler:** Şirket değeri, sektör sıralaması ve yıllık tören, şube ağı, rakip satın alma. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, yeni başarım serileri, Kaşe harcamaları.
@@ -497,6 +534,7 @@ Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu 
 - [Eleman.net: Bordro uzmanı maaşları](https://www.eleman.net/meslek/bordro-uzmani/maas)
 - [Yenibiris: Kıdemli bordro uzmanı maaşları](https://www.yenibiris.com/maaslar/kidemli-bordro-uzmani-maaslari)
 - [Eleman.net: Bordro ve özlük işleri müdürü maaşları](https://www.eleman.net/meslek/bordro-ve-ozluk-isleri-muduru/maas)
+- [Hesap.com: KOBİ kredisi faiz karşılaştırması](https://hesap.com/kredi/kobi-kredisi/hesaplama/12-ay-150000-tl-kredi)
 - [Para Dergi: Ofis kiralarında yeni rekor (Cushman & Wakefield 2026)](https://www.paradergi.com.tr/sektorler/2026/08/17/ofis-kiralarinda-yeni-rekor-birincil-kiralar-52-dolara-cikti/amp)
 - [Apple Developer: Upcoming price changes on the App Store in Türkiye](https://developer.apple.com/news/?id=4li349ao)
 - [Webtekno: Türkiye App Store fiyatları zamlanıyor](https://webtekno.com/turkiye-app-store-fiyatlari-zamlaniyor-h229585.html)
