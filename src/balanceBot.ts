@@ -7,6 +7,7 @@ import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, c
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { marketPressure } from './rivals'
+import { pendingRenewals, renewalOffer } from './portfolio/renewal'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
 import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
 
@@ -21,7 +22,13 @@ function start(seed: number): GameState {
 }
 
 const week = (s: GameState): GameState => {
-  const r = s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s
+  let r = s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s
+  const portfolio = r.portfolio
+  if (portfolio) {
+    for (const client of pendingRenewals(portfolio, r.month)) {
+      r = gameReducer(r, { type: 'RENEW_CONTRACT', clientId: client.id, choice: renewalOffer(portfolio, client).rival ? 'match' : 'keep' })
+    }
+  }
   return gameReducer(r, { type: 'WORK_WEEK' })
 }
 

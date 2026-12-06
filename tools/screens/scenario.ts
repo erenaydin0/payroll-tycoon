@@ -4,6 +4,7 @@
  */
 import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
 import { SEATS, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
+import { pendingRenewals, renewalOffer } from '../../src/portfolio/renewal'
 import { PEOPLE_PER_DESK, deskCost } from '../../src/shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
@@ -44,6 +45,12 @@ export function scenario(months: number, stop: Stop = 'monthStart', seed?: numbe
     s = run(s, ...policy(s))
     for (let w = 0; w < 4; w += 1) {
       if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })
+      const portfolio = s.portfolio
+      if (portfolio) {
+        for (const client of pendingRenewals(portfolio, s.month)) {
+          s = run(s, { type: 'RENEW_CONTRACT', clientId: client.id, choice: renewalOffer(portfolio, client).rival ? 'match' : 'keep' })
+        }
+      }
       s = run(s, { type: 'WORK_WEEK' })
       if (last && stop === 'midMonth' && w === 1) return s
     }

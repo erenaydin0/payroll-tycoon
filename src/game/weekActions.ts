@@ -9,6 +9,7 @@ import { activePrepayment } from '../portfolio/prepayment'
 import { applyWeek } from '../portfolio/week'
 import { TEA_BREAK_MORALE, TEA_BREAK_WEEK } from '../crew'
 import { clampReputation } from '../shop'
+import { pendingRenewals } from '../portfolio/renewal'
 
 export type WeekAction = Extract<GameAction, { type: 'RESOLVE_EVENT' | 'WORK_WEEK' }>
 
@@ -29,6 +30,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
 
     case 'WORK_WEEK': {
       if (pf.event) return rejected(state, 'EVENT_PENDING', 'Önce olay kartını yanıtla.')
+      if (pendingRenewals(pf, state.month).length > 0) return rejected(state, 'RENEWAL_PENDING', 'Önce büyük müşterilerin sözleşme yenileme kararını ver.')
       const result = applyWeek(pf)
       const gained = result.collectedNow.reduce((sum, line) => sum + (activePrepayment(pf, line.id) ? 0 : line.paid), 0)
       if (!Number.isSafeInteger(result.portfolio.collected)) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; hafta işlenemedi.')

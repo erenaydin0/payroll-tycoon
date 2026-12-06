@@ -125,7 +125,7 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
   const ids = new Set<string>()
   let paidSum = 0
   for (const raw of value.clients as unknown[]) {
-    if (!isPlainObject(raw) || !hasKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid', 'raise', 'loyalty', 'asked'], ['since', 'plannedWeek', 'track']) || (raw.since !== undefined && (!isInt(raw.since) || (raw.since as number) < 1))) {
+    if (!isPlainObject(raw) || !hasKeys(raw, ['id', 'payrolls', 'remaining', 'lateStreak', 'late', 'settled', 'paid', 'raise', 'loyalty', 'asked'], ['since', 'plannedWeek', 'track', 'renewedAt']) || (raw.since !== undefined && (!isInt(raw.since) || (raw.since as number) < 1)) || (raw.renewedAt !== undefined && (!isInt(raw.renewedAt) || raw.renewedAt < 1))) {
       return bad('Müşteri kaydı geçersiz.')
     }
     if (raw.track !== undefined && (!isPlainObject(raw.track) || !hasExactKeys(raw.track, ['paid', 'late']) ||

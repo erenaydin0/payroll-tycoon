@@ -1,12 +1,12 @@
 import type { GameState } from './game'
-import { REPUTATION_MAX, minReputationFor } from './shop'
+import { BIG_CLIENT_PAYROLLS, REPUTATION_MAX, minReputationFor } from './shop'
 
 /** Next reputation threshold that opens bigger clients, or null when everything is open. */
 function nextTier(reputation: number): { at: number; label: string } | null {
   const tiers = [
     { at: minReputationFor(7), label: '7+ bordrolu müşteriler' },
     { at: minReputationFor(10), label: '10+ bordrolu müşteriler' },
-    { at: minReputationFor(14), label: '14+ bordrolu büyük müşteriler' },
+    { at: minReputationFor(BIG_CLIENT_PAYROLLS), label: `${BIG_CLIENT_PAYROLLS}+ bordrolu büyük müşteriler` },
   ]
   return tiers.find((tier) => tier.at > reputation) ?? null
 }

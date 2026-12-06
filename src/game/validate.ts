@@ -6,6 +6,7 @@ import { isLookIndex } from '../look'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
 import { NO_PREPAYMENT_CASH, PREPAY_MONTHS } from '../portfolio/prepayment'
 import { catalogEntry, clientPayrollMax } from '../portfolio/catalog'
+import { isContractAnniversary } from '../portfolio/renewal'
 import { validatePortfolio } from '../portfolio/validate'
 
 const GAME_STATE_KEYS = [
@@ -146,6 +147,9 @@ export function validateGameState(value: unknown): GameStateValidation {
     if (!checked.ok) return invalid(checked.reason)
     const pf = checked.portfolio
     const month = value.month
+    for (const client of pf.clients) {
+      if (client.renewedAt !== undefined && (client.renewedAt > month || !isContractAnniversary(client, client.renewedAt))) return invalid('Sözleşme yenileme tarihi geçersiz.')
+    }
     if (Object.values(pf.late.firms ?? {}).some((firm) => firm.lastOffer > month) || (pf.rivalOfferMonth ?? 0) > month || (pf.journey?.longest?.months ?? 0) > month) return invalid('Müşteri veya rakip kaydının ayı geçersiz.')
     for (const term of Object.values(pf.prepayments ?? {})) {
       if (term.started > month || (term.remaining > 0 && term.remaining !== PREPAY_MONTHS - (month - term.started) - Number(value.phase === 'monthReport'))) return invalid('Peşin ödeme dönemi geçersiz.')

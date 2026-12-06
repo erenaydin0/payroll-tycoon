@@ -60,6 +60,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'SET_TEA':
     case 'SET_OVERTIME':
     case 'NEGOTIATE':
+    case 'RENEW_CONTRACT':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
     case 'SET_DEPARTMENT':

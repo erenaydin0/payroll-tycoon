@@ -4,8 +4,10 @@ import { nameOf, portfolioUpdater, tl } from './shared'
 import { rejected, safeAdd, withFeedback, type GameAction, type GameState } from './state'
 import { catalogEntry, clientFee, newClient, raiseAccepted, raisePreview } from '../portfolio/catalog'
 import { MAX_RAISE, RAISE_ASKS, coolingOff, type Portfolio } from '../portfolio/model'
+import { pendingRenewals, renewalOffer, RENEWAL_RAISE } from '../portfolio/renewal'
+import { restoreRivalFirms } from '../rivals'
 
-export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' }>
+export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' | 'RENEW_CONTRACT' }>
 
 export function clientActions(state: GameState, pf: Portfolio, action: ClientAction): GameState {
   const update = portfolioUpdater(state)
@@ -64,7 +66,8 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       const client = pf.clients.find((item) => item.id === action.clientId)
       if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
       if (!(RAISE_ASKS as readonly number[]).includes(action.ask)) return rejected(state, 'BAD_ASK', 'Geçersiz zam oranı.')
-      if (client.asked) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
+      if (pendingRenewals(pf, state.month).some(({ id }) => id === client.id)) return rejected(state, 'RENEWAL_PENDING', 'Önce bu müşterinin sözleşme yenileme kararını ver.')
+      if (client.asked || client.renewedAt === state.month) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
       if (client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için daha fazla zam istenemez.`)
       const ok = raiseAccepted(pf.seed, state.month, client.id, client.loyalty, action.ask, pf.founderArchetype === 'sales')
       const preview = raisePreview(client, action.ask)
@@ -81,6 +84,33 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
         ok ? 'RAISE_WON' : 'RAISE_REFUSED',
         ok ? `${nameOf(client.id)} %${action.ask} zammı kabul etti.` : `${nameOf(client.id)} zammı reddetti ve biraz küstü.`,
       )
+    }
+
+    case 'RENEW_CONTRACT': {
+      const client = pendingRenewals(pf, state.month).find((item) => item.id === action.clientId)
+      if (!client) return rejected(state, 'RENEWAL_UNAVAILABLE', 'Bu müşteri için şu anda yenileme kararı yok.')
+      const { canRaise, rival } = renewalOffer(pf, client)
+      const choices = rival ? ['match', 'leave'] : canRaise ? ['keep', 'raise'] : ['keep']
+      if (!choices.includes(action.choice)) return rejected(state, 'BAD_RENEWAL_CHOICE', 'Bu müşteri için bu yenileme seçeneği geçerli değil.')
+      if (action.choice === 'leave' && rival) {
+        const firms = restoreRivalFirms(pf.late, pf.seed, state.month, pf.rivalOfferMonth)
+        const firm = firms[rival.id]
+        return update({
+          ...pf,
+          clients: pf.clients.filter((item) => item.id !== client.id),
+          rivalDepartures: [...(pf.rivalDepartures ?? []), client.id],
+          late: { ...pf.late, firms: { ...firms, [rival.id]: { ...firm, clients: firm.clients + 1 } } },
+        }, 'warning', 'RENEWAL_LOST', `${nameOf(client.id)}, ${rival.name} ile anlaştı.`)
+      }
+      const matched = action.choice === 'match' ? rival : null
+      const eventNet = safeAdd(pf.eventNet, -(matched?.amount ?? 0))
+      if (eventNet === null) return rejected(state, 'AMOUNT_OVERFLOW', 'İndirim güvenli tutar sınırını aşıyor.')
+      const nextClient = { ...client, renewedAt: state.month, asked: true,
+        ...(action.choice === 'raise' ? { raise: client.raise + RENEWAL_RAISE } : {}),
+        ...(matched ? { loyalty: Math.min(100, client.loyalty + 5) } : {}),
+      }
+      const text = matched ? `${matched.name} teklifini karşılayıp yeniledin.` : action.choice === 'raise' ? `%${RENEWAL_RAISE} zamla yeniledin.` : 'Aynı koşullarla yeniledin.'
+      return update({ ...pf, eventNet, clients: pf.clients.map((item) => item.id === client.id ? nextClient : item) }, 'success', 'CONTRACT_RENEWED', `${nameOf(client.id)} ${text}`)
     }
   }
 }

@@ -32,6 +32,7 @@ import {
   coolingOff,
 } from './portfolio'
 import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
+import { isContractAnniversary } from './portfolio/renewal'
 import { minReputationFor } from './shop'
 import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
@@ -107,6 +108,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
   if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
   if (week < 1 || week > 4) return null
+  const canTarget = (client: Portfolio['clients'][number]) => !client.settled && client.renewedAt !== month && (week !== 1 || !isContractAnniversary(client, month))
   if (pf.level >= 4 && week === 1 && month - (pf.rivalOfferMonth ?? 0) >= RIVAL_ATTACK_INTERVAL) {
     const firms = rivalFirms(pf.late)
     const rivalId = RIVAL_IDS.filter((id) => firms[id].pressure > RIVAL_ATTACK_THRESHOLD)
@@ -114,7 +116,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     if (rivalId) {
       const rival = RIVAL_PROFILES[rivalId]
       const match = (id: string) => Number(clientSpecialty(id) === rival.specialty)
-      const target = [...pf.clients].filter((c) => !c.settled)
+      const target = pf.clients.filter(canTarget)
         .sort((a, b) => match(b.id) - match(a.id) || a.loyalty - b.loyalty || clientFee(b) - clientFee(a))[0]
       if (target) return { id: 'rival-attack', rivalId, clientId: target.id, employeeId: null, amount: Math.round(clientFee(target) * rival.discount / 100) }
     }
@@ -158,8 +160,9 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       const c = pick(open)
       return { id: 'urgent', clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.2) }
     })
-    if (marketPressure(pf.late) <= RIVAL_ATTACK_THRESHOLD) options.push(() => {
-      const c = pick(open)
+    const rivalTargets = open.filter(canTarget)
+    if (rivalTargets.length > 0 && marketPressure(pf.late) <= RIVAL_ATTACK_THRESHOLD) options.push(() => {
+      const c = pick(rivalTargets)
       const rivals = RIVAL_IDS.filter((id) => RIVAL_PROFILES[id].specialty === clientSpecialty(c.id))
       const rivalId = pick(rivals.length ? rivals : RIVAL_IDS)
       return { id: 'rival', rivalId, clientId: c.id, employeeId: null, amount: round1000(clientFee(c) * 0.1) }

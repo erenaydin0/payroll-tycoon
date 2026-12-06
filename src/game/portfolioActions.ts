@@ -40,6 +40,7 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   SET_TEA: ['SHOP_CLOSED', 'Çay planı yalnızca ay başında yapılır.'],
   SET_OVERTIME: ['SHOP_CLOSED', 'Mesai planı ay başında yapılır.'],
   NEGOTIATE: ['NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.'],
+  RENEW_CONTRACT: ['RENEWAL_CLOSED', 'Sözleşme yenileme kararı yalnızca ay başında alınır.'],
   HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
   SET_DEPARTMENT: ['BOARD_CLOSED', 'Departman yöneticisi ay başında atanır.'],
   SWAP_SEATS: ['BOARD_CLOSED', 'Masa yerleri ay başında değiştirilir.'],
@@ -97,6 +98,7 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'OFFER_PREPAYMENT':
     case 'DROP_CLIENT':
     case 'NEGOTIATE':
+    case 'RENEW_CONTRACT':
       return clientActions(state, pf, action)
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':

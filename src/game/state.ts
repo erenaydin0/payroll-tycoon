@@ -6,6 +6,7 @@ import type { SpecialtyId } from '../portfolio/specialty'
 import { catalogEntry } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 import type { PayrollChange } from '../portfolio/month'
+import type { RenewalChoice } from '../portfolio/renewal'
 import type { DecorId, DeskId, GearItem, PerkId } from '../shop'
 
 /** Before the first contract is signed. Every later month runs in the portfolio loop (see PORTFOLIO_PHASES). */
@@ -169,6 +170,7 @@ export type GameAction =
   | { type: 'SET_TEA'; level: number }
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
+  | { type: 'RENEW_CONTRACT'; clientId: string; choice: RenewalChoice }
   | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
   | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
   | { type: 'SWAP_SEATS'; personId: string; otherId: string }

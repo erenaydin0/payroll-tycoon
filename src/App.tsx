@@ -39,6 +39,8 @@ import {
 import { gameStorage, inMemory } from './storage'
 import { setMusicLevel, startMusic } from './music'
 import type { DebugBoot } from './debug'
+import RenewalSheet from './screens/RenewalSheet'
+import { pendingRenewals } from './portfolio/renewal'
 
 type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
@@ -394,6 +396,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   // The month's expected net (same estimate as the finance screen); booked when the month closes.
   const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
+  const renewals = pf && state.phase === 'week' ? pendingRenewals(pf, state.month) : []
+  const renewalReady = renewals.length > 0 && !!pf && !onboarding && !isBankrupt(pf) && !payrollNotice && !pf.event
+    && movedIn === 0 && !picking && !pendingImport && !otherTab && !recoveryRequired
   const toastTarget: TabId | null = toast?.code === 'NEXT_MONTH_STARTED' && offerBadge > 0 ? 'clients' : toast?.code === 'MONTH_CLOSED' ? 'finance' : toast?.code === 'EMPLOYEE_HIRED' ? 'team' : toast?.code === 'OFFER_ACCEPTED' ? 'clients' : null
   const toastNode = toast && !onboarding ? (
     <button key={toast.message} type="button" className={`toast toast-${toast.kind}`} onClick={() => { if (toastTarget) goTab(toastTarget); setToast(null) }} aria-label={`${toast.message} ${toastTarget ? '(bildirime git)' : '(kapat)'}`}>
@@ -455,7 +460,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       )}
 
       {!onboarding && (
-        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} navigation={navigation} />
+        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice || renewalReady} notice={tab === 'office' ? toastNode : null} navigation={navigation} />
       )}
 
       {!onboarding && !pf && state.phase === 'offer' && picking && <StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} />}
@@ -583,6 +588,16 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
               </section>
             </div>
         </Dialog>
+      )}
+
+      {renewalReady && pf && renewals[0] && (
+        <RenewalSheet
+          key={renewals[0].id}
+          pf={pf}
+          client={renewals[0]}
+          remaining={renewals.length}
+          onChoose={(choice) => dispatch({ type: 'RENEW_CONTRACT', clientId: renewals[0].id, choice })}
+        />
       )}
     </div>
   )

@@ -99,6 +99,8 @@ export const FOUNDER_COURSE_WEEK_LOSS = 12 // the founder is away for a week: al
 export const REPUTATION_START = 12
 export const REPUTATION_MAX = 100
 export const MAX_OFFERS = 10
+/** Catalog payroll count from which contracts use the annual renewal model. */
+export const BIG_CLIENT_PAYROLLS = 14
 
 export function offerLimitFor(level: number): number {
   return level >= 5 ? MAX_OFFERS : level === 4 ? MAX_OFFERS - 1 : 6
@@ -115,7 +117,7 @@ export function offerCountFor(reputation: number, perks: readonly PerkId[], leve
 
 /** Reputation a client demands before they will even send a proposal. */
 export function minReputationFor(payrolls: number): number {
-  return payrolls >= 14 ? 40 : payrolls >= 10 ? 25 : payrolls >= 7 ? 12 : 0
+  return payrolls >= BIG_CLIENT_PAYROLLS ? 40 : payrolls >= 10 ? 25 : payrolls >= 7 ? 12 : 0
 }
 
 /** Monthly reputation change from this month's report lines (pure, so reports need no extra field). */

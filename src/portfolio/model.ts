@@ -137,6 +137,7 @@ export interface PortfolioClient {
   asked: boolean // already negotiated a raise this month
   track?: { paid: number; late: number }
   since?: number // month the contract was signed (for long-relationship achievements)
+  renewedAt?: number // month the latest annual contract renewal was accepted
 }
 
 export interface ReportLine {
