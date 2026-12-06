@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { TabId } from './BottomNav'
+import { gameStorage, tipsMuted } from './storage'
 
 const KEY = 'payroll-tycoon-tips-v1'
 
@@ -13,7 +14,7 @@ export interface Tip {
 
 function readSeen(): string[] {
   try {
-    const raw = window.localStorage.getItem(KEY)
+    const raw = gameStorage.getItem(KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
   } catch {
@@ -26,11 +27,11 @@ export default function CoachModal({ tips, blocked = false, onGo }: { tips: read
   const [seen, setSeen] = useState<string[]>(readSeen)
   const left = tips.filter((item) => !seen.includes(item.id))
   const tip = left[0]
-  if (!tip || blocked) return null
+  if (!tip || blocked || tipsMuted()) return null
   const dismiss = (then?: () => void, all = false) => {
     const next = [...seen, ...(all ? left.map((item) => item.id) : [tip.id])]
     setSeen(next)
-    try { window.localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
+    try { gameStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
     then?.()
   }
   return (

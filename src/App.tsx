@@ -36,12 +36,16 @@ import {
   saveGame,
   type SaveStorage,
 } from './save'
+import { gameStorage } from './storage'
+import type { DebugBoot } from './debug'
 
 type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
-function bootGame(): BootState {
+function bootGame(debug: DebugBoot | null): BootState {
+  // Debug session (dev server only): the scenario plays in memory, see debug.ts.
+  if (debug) return { state: debug.state, restorePoints: [], issue: debug.label, fresh: true, recoveryRequired: false }
   try {
-    const loaded = loadGame(window.localStorage)
+    const loaded = loadGame(gameStorage)
     if (loaded.ok) {
       const notice = loaded.warnings.map((warning) => warning.message).join(' ')
       return { state: loaded.state, restorePoints: loaded.restorePoints, issue: notice || null, fresh: false, recoveryRequired: false }
@@ -119,13 +123,13 @@ function meaningfulKey(state: GameState): string {
 const FEEDBACK_VISIBLE_MS = 3800
 const TOAST_ICON = { info: 'i', success: '✓', warning: '!', error: '×' } as const
 
-export default function App() {
-  const [boot] = useState(bootGame)
+export default function App({ debug = null }: { debug?: DebugBoot | null }) {
+  const [boot] = useState(() => bootGame(debug))
   const [state, dispatch] = useReducer(appReducer, boot.state)
   const [restorePoints, setRestorePoints] = useState(boot.restorePoints)
   const [saveMessage, setSaveMessage] = useState(boot.issue ?? 'Oyun hazır.')
   const [recoveryRequired, setRecoveryRequired] = useState(boot.recoveryRequired)
-  const [tab, setTab] = useState<TabId>('office')
+  const [tab, setTab] = useState<TabId>(debug?.tab ?? 'office')
   const [importMessage, setImportMessage] = useState('')
   const [picking, setPicking] = useState(false)
   const [movedIn, setMovedIn] = useState<0 | 2 | 3 | 4 | 5>(0)
@@ -139,12 +143,29 @@ export default function App() {
   const lastFeedback = useRef(boot.state.feedback)
   const payrollNotice = state.payrollNotice
 
+  // Dev server only: GAME in the console and a one-line state summary in #debuglog (see debug.ts).
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    let cancelled = false
+    void import('./debug').then(({ debugLine, loadScenario }) => {
+      if (cancelled) return
+      ;(window as unknown as { GAME: unknown }).GAME = {
+        state,
+        dispatch,
+        scenario: (months: number, stop?: Parameters<typeof loadScenario>[1], seed?: number) => dispatch({ type: 'LOAD_STATE', state: loadScenario(months, stop, seed) }),
+      }
+      const log = document.getElementById('debuglog')
+      if (log) log.textContent = debugLine(state)
+    })
+    return () => { cancelled = true }
+  }, [state])
+
   useEffect(() => {
     const key = meaningfulKey(state)
     if (lastSavedKey.current === null) {
       lastSavedKey.current = key
       if (boot.fresh) {
-        const result = saveGame(window.localStorage, state)
+        const result = saveGame(gameStorage, state)
         if (result.ok) setRestorePoints(result.restorePoints)
         else setSaveMessage(result.error.message)
       }
@@ -153,7 +174,7 @@ export default function App() {
     if (lastSavedKey.current === key) return
     lastSavedKey.current = key
     try {
-      const result = saveGame(window.localStorage, state)
+      const result = saveGame(gameStorage, state)
       if (result.ok) {
         setRestorePoints(result.restorePoints)
         setSaveMessage('Kaydedildi')
@@ -218,7 +239,7 @@ export default function App() {
   function startFreshGame() {
     try {
       const fresh = createInitialState()
-      const saved = replaceWithFreshGame(window.localStorage, fresh)
+      const saved = replaceWithFreshGame(gameStorage, fresh)
       if (!saved.ok) { setSaveMessage(saved.error.message); setImportMessage(saved.error.message); return }
       setRestorePoints(saved.restorePoints)
       setRecoveryRequired(false)
@@ -280,7 +301,7 @@ export default function App() {
       }
       // localStorage replaces one key atomically; a failed set leaves the old
       // value in place.
-      window.localStorage.setItem(SAVE_STORAGE_KEY, stagedRaw)
+      gameStorage.setItem(SAVE_STORAGE_KEY, stagedRaw)
       setRestorePoints(savedRestorePoints)
       setImportMessage(result.warnings.map((warning) => warning.message).join(' ') || 'Yedek doğrulandı ve yüklendi.')
       setSaveMessage('Yedek yüklendi ve kaydedildi.')
@@ -296,7 +317,7 @@ export default function App() {
   }
 
   function restore(stateToRestore: GameState) {
-    const result = saveGame(window.localStorage, stateToRestore)
+    const result = saveGame(gameStorage, stateToRestore)
     if (!result.ok) { setSaveMessage(result.error.message); return }
     setRestorePoints(result.restorePoints)
     setSaveMessage(`${stateToRestore.month}. ayın başına dönüldü.`)
@@ -349,6 +370,8 @@ export default function App() {
 
   return (
     <div className="game-frame">
+      {import.meta.env.DEV && <pre id="debuglog" hidden />}
+      {debug && <div className="debug-badge" role="note">{debug.label}</div>}
       <header className={`topbar${state.cash < 0 ? ' is-negative' : ''}`}>
         <h1 className="visually-hidden">Payroll Tycoon</h1>
         <div className="top-title"><strong>{state.profile?.companyName ?? 'Payroll Tycoon'}</strong><small>{topLabel}</small></div>

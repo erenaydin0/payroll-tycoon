@@ -751,3 +751,6 @@ button.month-stats-load:hover { text-decoration: underline; }
 .month-actions button { min-height: 44px; padding: 6px; font-size: clamp(13px, 3.5vw, 15px); line-height: 1.2; }
 .month-tempo { display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--navy); font-weight: 750; }
 .month-tempo.is-on { background: var(--warn-soft); border-color: #dcc29e; color: #805016; }
+
+/* Dev-server debug session (debug.ts): a small reminder that this game is not the real save. */
+.debug-badge { position: fixed; z-index: 50; top: 4px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 999px; background: #7c3aed; color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; white-space: nowrap; opacity: .9 }

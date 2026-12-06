@@ -28,12 +28,15 @@ function policy(s: GameState): GameAction[] {
   return out
 }
 
-/** Plays `months` months; `stop` says where inside the last month to leave the save. */
-export function scenario(months: number, stop: 'monthStart' | 'midMonth' | 'report' = 'monthStart'): GameState {
+export type Stop = 'monthStart' | 'midMonth' | 'report'
+
+/** Plays `months` months; `stop` says where inside the last month to leave the save. `seed` switches the random stream after the first month. */
+export function scenario(months: number, stop: Stop = 'monthStart', seed?: number): GameState {
   let s = run(createInitialState(), { type: 'SET_PROFILE', companyName: 'Dataoffice', founderName: 'Eren', style: 'm', skin: 2 })
   // months = 0: a brand-new company that has not chosen its first client yet.
   if (months === 0) return s
   s = run(s, { type: 'ACCEPT_CLIENT' })
+  if (seed !== undefined && s.portfolio) s = { ...s, portfolio: { ...s.portfolio, seed } }
   for (let m = 0; m < months; m += 1) {
     const last = m === months - 1
     if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })

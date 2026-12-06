@@ -1,0 +1,69 @@
+/**
+ * Dev-server debug hooks, read from the page address. Never part of a production build (main.tsx loads
+ * this file only when import.meta.env.DEV). A debug session plays in memory: the real save is not touched.
+ *
+ *   /?scenario=18                 18 months played by the screenshot bot, stopped at the next month's start
+ *   &stop=monthStart|midMonth|report|finale
+ *   &seed=7                       another random stream (offers, candidates, events) from month 2 on
+ *   &tab=office|clients|team|invest|finance|profile
+ *   &tips=off                     hide the first-run tips
+ *
+ * In the console: GAME.state, GAME.dispatch(action), GAME.scenario(months, stop?, seed?).
+ * The hidden <pre id="debuglog"> holds a one-line summary of the current state.
+ */
+import type { TabId } from './BottomNav'
+import type { GameState } from './game'
+import { errorRisk, capacityOf, utilizationPercent, workloadOf } from './portfolio'
+import { useMemoryStorage } from './storage'
+import { finaleFixture, scenario, type Stop } from '../tools/screens/scenario'
+
+export interface DebugBoot {
+  state: GameState
+  tab: TabId | null
+  label: string
+}
+
+const STOPS: readonly Stop[] = ['monthStart', 'midMonth', 'report']
+const TABS: readonly TabId[] = ['office', 'clients', 'team', 'invest', 'finance', 'profile']
+const STOP_LABEL: Record<Stop | 'finale', string> = { monthStart: 'ay başı', midMonth: 'ay ortası', report: 'ay raporu', finale: 'final' }
+
+/** Builds a scenario save: `months` played months, left at `stop`, optionally on another seed. */
+export function buildScenario(months: number, stop: Stop | 'finale' = 'monthStart', seed?: number): GameState {
+  return stop === 'finale' ? finaleFixture() : scenario(months, stop, seed)
+}
+
+export function readDebugBoot(search: string): DebugBoot | null {
+  const params = new URLSearchParams(search)
+  const raw = params.get('scenario')
+  if (raw === null) return null
+  const months = Math.max(0, Math.min(120, Math.floor(Number(raw) || 0)))
+  const stopParam = params.get('stop')
+  const stop = stopParam === 'finale' ? 'finale' : STOPS.find((s) => s === stopParam) ?? 'monthStart'
+  const seedParam = params.get('seed')
+  const seed = seedParam !== null && Number.isFinite(Number(seedParam)) ? Math.abs(Math.floor(Number(seedParam))) : undefined
+  const tabParam = params.get('tab')
+  useMemoryStorage({ tips: params.get('tips') !== 'off' })
+  return {
+    state: buildScenario(months, stop, seed),
+    tab: TABS.find((t) => t === tabParam) ?? null,
+    label: `Debug · ${stop === 'finale' ? 'final' : `${months} ay · ${STOP_LABEL[stop]}`}${seed !== undefined ? ` · seed ${seed}` : ''} · kayıt yazılmaz`,
+  }
+}
+
+/** GAME.scenario(...) from the console: from then on this tab plays in memory too. */
+export function loadScenario(months: number, stop: Stop | 'finale' = 'monthStart', seed?: number): GameState {
+  useMemoryStorage({ tips: true })
+  return buildScenario(months, stop, seed)
+}
+
+/** One line for #debuglog: enough to check a scenario from the command line or a test. */
+export function debugLine(state: GameState): string {
+  const pf = state.portfolio
+  if (!pf) return `month=${state.month} phase=${state.phase} cash=${state.cash} portfolio=none`
+  const load = utilizationPercent(workloadOf(pf.clients), capacityOf(pf))
+  return [
+    `month=${state.month}`, `week=${pf.week}`, `phase=${state.phase}`, `level=${pf.level}`, `cash=${state.cash}`,
+    `clients=${pf.clients.length}`, `staff=${pf.employees.length}`, `rep=${pf.reputation}`, `load=${load}%`,
+    `risk=${errorRisk(pf)}%`, `seed=${pf.seed}`, `event=${pf.event ? pf.event.id : '-'}`,
+  ].join(' ')
+}
