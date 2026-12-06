@@ -1,4 +1,5 @@
 import EmptyState from '../EmptyState'
+import { INSURANCE_PREMIUM, INSURANCE_COVERAGE, FINE_CHANCE } from '../management'
 import { useState } from 'react'
 import LateSection from './LateSection'
 import ScreenTabs from './ScreenTabs'
@@ -6,7 +7,7 @@ import { forecast } from '../forecast'
 import './finance.css'
 import type { GameAction, GameState } from '../game'
 import { percentOf, signedTl, tl } from '../format'
-import { catalogEntry, clientFee, priceIndexPercent } from '../portfolio'
+import { catalogEntry, clientFee, clientWorkload, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
 const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
@@ -64,7 +65,7 @@ export default function FinanceScreen({ state, dispatch }: { state: GameState; d
     <div className="screen">
       <header className="screen-head"><h2>İşletme</h2></header>
       <ScreenTabs id="business" label="İşletme bölümleri" tabs={BUSINESS_TABS} active={tab} onChange={setTab}>
-        {tab === 'finance' ? <FinancePanel state={state} /> : state.portfolio
+        {tab === 'finance' ? <FinancePanel state={state} dispatch={dispatch} /> : state.portfolio
           ? <LateSection market state={state} dispatch={dispatch} />
           : <p className="screen-note">İlk müşterinle sözleşme imzaladığında rakip firmaları görebilirsin.</p>}
       </ScreenTabs>
@@ -72,10 +73,11 @@ export default function FinanceScreen({ state, dispatch }: { state: GameState; d
   )
 }
 
-function FinancePanel({ state }: { state: GameState }) {
+function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const pf = state.portfolio
-  const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client) })) : []
-  const { expected, rent, living, salaries, licence, branch, fixed, net: forecastNet } = forecast(state)
+  const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client), workload: clientWorkload(client) })) : []
+  const { expected, rent, living, salaries, licence, branch, premium, fixed, net: forecastNet } = forecast(state)
+  const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
@@ -108,6 +110,9 @@ function FinancePanel({ state }: { state: GameState }) {
               <div><span>Gerçekleşen gelir</span><strong>{signedTl(report.income)}</strong></div>
               {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(report.eventNet)}</strong></div>}
               {report.goalBonus !== 0 && <div><span>Hedef bonusu</span><strong>{signedTl(report.goalBonus)}</strong></div>}
+              {!!report.insurance?.fine && <div><span>SGK / vergi idari cezası</span><strong>{signedTl(-report.insurance.fine)}</strong></div>}
+              {!!report.insurance?.covered && <div><span>Sigorta ödemesi</span><strong>{signedTl(report.insurance.covered)}</strong></div>}
+              {!!report.insurance?.premium && <div><span>Poliçe primi</span><strong>{signedTl(-report.insurance.premium)}</strong></div>}
               {report.penalty !== 0 && <div><span>Hata telafileri</span><strong>{signedTl(-report.penalty)}</strong></div>}
               <div><span>Kira</span><strong>{signedTl(-report.rent)}</strong></div>
               <div><span>Kurucu gideri</span><strong>{signedTl(-report.founder)}</strong></div>
@@ -123,6 +128,7 @@ function FinancePanel({ state }: { state: GameState }) {
               <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
               <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
               {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
+              {premium > 0 && <div><span>Poliçe primi</span><strong>{signedTl(-premium)}</strong></div>}
               {pf.oneOff > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-pf.oneOff)}</strong></div>}
               <div className="report-total"><span>Tahmini net</span><strong>{signedTl(forecastNet)}</strong></div>
             </>}
@@ -134,6 +140,19 @@ function FinancePanel({ state }: { state: GameState }) {
         </>
       )}
 
+      {pf && <section className="team-card management-card" aria-label="Mesleki sorumluluk sigortası">
+        <strong>Mesleki sorumluluk sigortası</strong>
+        <small>Hatalı bordroların olduğu aylarda ağır idari ceza ihtimali %{FINE_CHANCE}. Poliçe cezanın %{INSURANCE_COVERAGE}’ini karşılar. Aylık prim {tl(INSURANCE_PREMIUM)}.</small>
+        <button type="button" className="chip" disabled={closed || pf.week !== 1 || !!pf.event} onClick={() => dispatch({ type: 'SET_INSURANCE', insured: !pf.insured })}>{pf.insured ? 'Poliçeyi kapat' : 'Poliçeyi başlat'}</button>
+        {(closed || pf.week !== 1) && <small>Poliçe ay başında değiştirilir.</small>}
+      </section>}
+      {ranked.length > 0 && <section aria-label="Müşteri kârlılığı">
+        <h3 className="section-label">MÜŞTERİ KÂRLILIĞI</h3>
+        <small>Gelir / iş puanı. Müşteriler puan başına getiriye göre sıralanır.</small>
+        <ol className="management-list">
+          {ranked.map(({ id, fee, workload }) => <li key={id}><div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} puan</small></div><b>{tl(Math.round(fee / workload))} / puan</b></li>)}
+        </ol>
+      </section>}
       <h3 className="section-label">SON AYLAR</h3>
       <CashChart points={[...history].reverse().slice(-12)} />
       {history.length === 0 && <EmptyState quip="Rakamlar ay sonunu bekliyor, ben de çayı.">Henüz kapanmış ay yok.</EmptyState>}

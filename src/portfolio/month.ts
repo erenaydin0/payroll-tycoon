@@ -5,6 +5,7 @@ import { calendarMod, calendarRisk } from '../calendar'
 import { MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
 import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
+import { FINE_CHANCE, INSURANCE_COVERAGE, INSURANCE_PREMIUM, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
@@ -31,13 +32,15 @@ export function goalsFor(seed: number, month: number, clientCount: number, cash:
   return pool.slice(0, GOALS_PER_MONTH)
 }
 
-export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin'): Portfolio {
-  const clients = [newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!, month)]
+export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin', founderArchetype?: FounderArchetype): Portfolio {
+  const first = newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!, month)
+  const reputation = REPUTATION_START + (founderArchetype === 'sales' ? 4 : 0)
+  const clients = [founderArchetype === 'sales' ? { ...first, loyalty: first.loyalty + 5 } : first]
   return {
     level: 1,
     week: 1,
     clients,
-    offerIds: offersFor(seed, month, clients.map((client) => client.id), REPUTATION_START),
+    offerIds: offersFor(seed, month, clients.map((client) => client.id), reputation),
     employees: [],
     candidates: candidatesFor(seed, month, []),
     seed,
@@ -49,7 +52,8 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     eventNet: 0,
     eventsThisMonth: 0,
     goals: goalsFor(seed, month, clients.length, cash),
-    reputation: REPUTATION_START,
+    reputation,
+    ...(founderArchetype && { founderArchetype }),
     perks: [],
     gear: { ...NO_GEAR },
     desks: 0,
@@ -105,7 +109,11 @@ export function closeMonth(
     const streak = late ? client.lateStreak + 1 : 0
     const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
     if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
-    else survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid })
+    else {
+      const prior = client.track ?? clientHistory(portfolio, client)
+      survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid,
+        track: { paid: prior.paid + paid, late: prior.late + Number(late) } })
+    }
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
@@ -113,11 +121,15 @@ export function closeMonth(
   founderExpense = indexed(FOUNDER_LIVING, month)
   const salary = salaryTotal(portfolio)
   const moveCost = portfolio.oneOff
-  const expenses = rent + founderExpense + salary + moveCost
+  const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
+    ? Math.min(1_500_000, Math.max(250_000, penalty * 3)) : 0
+  const premium = portfolio.insured ? INSURANCE_PREMIUM : 0
+  const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
+  const expenses = rent + founderExpense + salary + moveCost + premium
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
-  const beforeBonus = startingCash + income + extra - penalty - expenses
+  const beforeBonus = startingCash + income + extra - penalty - expenses - fine + covered
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
     met:
@@ -128,13 +140,14 @@ export function closeMonth(
       lines.length > 0 && penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
-  const net = income + extra + goalBonus - penalty - expenses
+  const net = income + extra + goalBonus - penalty - expenses - fine + covered
   return {
     survivors,
     employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
     reputation: clampReputation(portfolio.reputation + reputationDelta(lines, departed.length)),
     report: {
       month,
+      ...(premium || fine ? { insurance: { premium, fine, covered } } : {}),
       lines,
       departed,
       income,
@@ -207,6 +220,12 @@ export function journeyStats(pf: Pick<Portfolio, 'history' | 'clients' | 'journe
   return stats
 }
 
+export function clientHistory(portfolio: Pick<Portfolio, 'history'>, client: PortfolioClient) {
+  if (client.track) return client.track
+  return portfolio.history.filter((report) => report.month >= (client.since ?? 1)).flatMap((report) => report.lines)
+    .reduce((sum, line) => line.clientId === client.id ? { paid: sum.paid + line.paid, late: sum.late + Number(line.late) } : sum, { paid: 0, late: 0 })
+}
+
 export interface PayrollChange {
   id: string
   from: number
@@ -250,7 +269,11 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
   const employees = portfolio.employees.map((employee) => {
     const tenure = employee.tenure + 1
     const grows = employee.archetype === 'junior' && (tenure === 2 || tenure === 4)
-    return { ...employee, tenure, capacity: grows ? employee.capacity + 3 : employee.capacity }
+    const summer = summerStart(month)
+    const planned = month === summer && tenure >= 6 ? summer + 2 : employee.leave?.month
+    const { leave: _oldLeave, ...person } = employee
+    return { ...person, tenure, capacity: grows ? employee.capacity + 3 : employee.capacity,
+      ...(planned !== undefined && planned >= month && { leave: { month: planned, active: planned === month } }) }
   })
   return {
     changes,

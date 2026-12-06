@@ -9,8 +9,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
-import { TRAINING_CAPACITY } from './shop'
+import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -150,6 +149,10 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
   // The month is closed but its report is not on screen yet (close animation, or the first frame after a reload): moving on is not allowed.
   const reportPending = state.phase === 'monthReport' && sheet !== 'report'
   const notes: Note[] = []
+  const leaveCount = pf?.employees.filter((employee) => employee.leave && employee.leave.month >= state.month).length ?? 0
+  if (firstWeek && leaveCount > 0) {
+    notes.push({ key: 'leave', kind: 'info', icon: 'i', action: 'Ekip', run: () => go('team'), text: `${leaveCount} çalışanın yaz izni takvimde. İzinleri Haziran, Temmuz ve Ağustos’a dağıtabilirsin.` })
+  }
   if (pf && state.month >= BANKRUPTCY_FROM_MONTH && (state.cash < 0 || debtMonths(pf.history) > 0)) {
     notes.push({ key: 'debt', kind: 'bad', icon: '!', action: 'İşletme', run: () => go('finance'), text: debtMonths(pf.history) > 0 ? `Eksi bakiyede ${debtMonths(pf.history)}. ay: ${BANKRUPTCY_MONTHS} ay üst üste eksiyle kapatırsan iflas edersin.` : 'Kasa eksiye düştü. Ay sonunda da eksideysen iflas sayacı başlar.' })
   }
@@ -387,7 +390,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const pf = state.portfolio
   if (personId === 'founder') {
     const trainings = pf?.founderTrainings ?? 0
-    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{FOUNDER_CAPACITY + TRAINING_CAPACITY * trainings} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3 · her biri +{TRAINING_CAPACITY} puan/ay</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
+    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{pf ? founderCapacity(pf) : FOUNDER_CAPACITY} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
   }
   if (personId === 'tekin') {
     if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
@@ -414,7 +417,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const capacity = fatigued ? rawCapacity - Math.floor((rawCapacity * FATIGUE_LOSS_PERCENT) / 100) : rawCapacity
   const reasons = [
     TRAITS[employee.trait].blurb,
-    employee.trainings > 0 ? `${employee.trainings} kurs · +${employee.trainings * TRAINING_CAPACITY} kapasite (dahil)` : '',
+    employee.trainings > 0 ? `${employee.trainings} kurs` : '',
     shared ? 'Paylaşımlı masa · temel kapasite −%5' : '',
     mentor ? 'Mentorluk alan · kapasite +2' : '',
     isMentor ? 'Mentorluk veren · kapasite −2' : '',

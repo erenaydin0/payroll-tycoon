@@ -1,5 +1,6 @@
 /** The top-level game reducer: profile, starter pick, contract and month change. */
 import { calendarNote, monthName } from '../calendar'
+import { FOUNDER_ARCHETYPE_IDS } from '../management'
 import { rollEvent } from '../eventRules'
 import { portfolioReducer } from './portfolioActions'
 import { COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, safeAdd, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameAction, type GameState } from './state'
@@ -23,7 +24,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const style: FounderStyle = FOUNDER_STYLES.includes(action.style) ? action.style : 'm'
       const skin: FounderSkin = FOUNDER_SKINS.includes(action.skin) ? action.skin : 1
       const look = lookOf({ style, skin, hair: action.hair, hairstyle: action.hairstyle, outfit: action.outfit, glasses: action.glasses })
-      const next: GameState = { ...state, profile: { companyName, founderName, ...look } }
+      const archetype = state.profile ? state.profile.archetype : FOUNDER_ARCHETYPE_IDS.find((id) => id === action.archetype)
+      const next: GameState = { ...state, profile: { companyName, founderName, ...look, ...(archetype && { archetype }) } }
       return state.phase === 'offer' && state.month === 1
         ? withFeedback(next, 'success', 'PROFILE_SET', `${companyName} kuruldu. İlk müşterini seç ve sözleşmeyi imzala.`)
         : state.profile && (state.profile.companyName !== companyName || state.profile.founderName !== founderName)
@@ -40,6 +42,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'BUY_GEAR':
     case 'BUY_DESK':
     case 'TRAIN':
+    case 'PLAN_LEAVE':
+    case 'SET_INSURANCE':
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
     case 'HIRE_TEKIN':
@@ -87,7 +91,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           month,
           phase: 'week',
           monthStartingCash: state.cash,
-          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), month, state.cash, starterCatalogId(state.client.id)),
+          portfolio: createPortfolio(seedFromText(state.profile?.companyName ?? ''), month, state.cash, starterCatalogId(state.client.id), state.profile?.archetype),
         },
         'success',
         'CONTRACT_ACCEPTED',

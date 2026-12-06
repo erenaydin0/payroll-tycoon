@@ -162,10 +162,10 @@ export function raiseChance(loyalty: number, ask: number): number {
   return Math.max(5, Math.min(95, loyalty + 40 - 4 * ask))
 }
 
-export function raiseAccepted(seed: number, month: number, clientId: string, loyalty: number, ask: number): boolean {
+export function raiseAccepted(seed: number, month: number, clientId: string, loyalty: number, ask: number, sales = false): boolean {
   let hash = 0
   for (const char of clientId) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
-  return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < raiseChance(loyalty, ask)
+  return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < Math.min(95, raiseChance(loyalty, ask) + (sales ? 5 : 0))
 }
 
 /** Mean client satisfaction (50 when there are no clients yet). */
@@ -181,10 +181,10 @@ export function clientWorkload(client: Pick<PortfolioClient, 'id' | 'payrolls'>)
   return workloadFor(catalogEntry(client.id)!, client.payrolls)
 }
 
-export function newClient(entry: CatalogClient, since?: number): PortfolioClient {
+export function newClient(entry: CatalogClient, since?: number, sales = false): PortfolioClient {
   return {
     id: entry.id,
-    ...(since !== undefined ? { since } : {}),
+    ...(since !== undefined ? { since, track: { paid: 0, late: 0 } } : {}),
     payrolls: entry.payrolls,
     remaining: workloadFor(entry, entry.payrolls),
     lateStreak: 0,
@@ -192,7 +192,7 @@ export function newClient(entry: CatalogClient, since?: number): PortfolioClient
     settled: false,
     paid: 0,
     raise: 0,
-    loyalty: LOYALTY_START,
+    loyalty: LOYALTY_START + (sales ? 5 : 0),
     asked: false,
   }
 }

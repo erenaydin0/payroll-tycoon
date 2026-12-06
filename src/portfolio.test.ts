@@ -468,7 +468,7 @@ describe('policy simulation', () => {
       state = weeks(run(state, ...policy(state)), 4)
       const report = state.portfolio!.history.at(-1)!
       expect(validateGameState(state).ok).toBe(true)
-      expect(report.endingCash).toBe(report.startingCash + report.income + report.eventNet + report.goalBonus - report.penalty - report.expenses)
+      expect(report.endingCash).toBe(report.startingCash + report.income + report.eventNet + report.goalBonus - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
       state = run(state, { type: 'NEXT_MONTH' })
     }
     return state

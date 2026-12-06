@@ -1,3 +1,4 @@
+import { FOUNDER_ARCHETYPES, FOUNDER_ARCHETYPE_IDS, type FounderArchetype } from './management'
 import { useState } from 'react'
 import OfficeScene from './OfficeScene'
 import CharacterCreator from './CharacterCreator'
@@ -5,7 +6,7 @@ import { BackIcon } from './icons'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX } from './game'
 import type { Look } from './look'
 
-export type SetupDraft = { company: string; founder: string } & Look
+export type SetupDraft = { company: string; founder: string; archetype?: FounderArchetype } & Look
 
 type Props = { draft: SetupDraft; onChange: (draft: SetupDraft) => void; onFinish: () => void }
 
@@ -51,6 +52,13 @@ export default function SetupWizard({ draft, onChange, onFinish }: Props) {
             <h1>Karakterini tasarla</h1>
             <p>Ofiste masanın başında sen oturacaksın. Karakterin sahnede, Ekip sayfasında ve Profil'de görünür.</p>
             <CharacterCreator look={draft} onChange={(look) => onChange({ ...draft, ...look })} />
+            <label className="field"><span>Kurucu geçmişi</span>
+              <select value={draft.archetype ?? ''} onChange={(event) => onChange({ ...draft, archetype: FOUNDER_ARCHETYPE_IDS.find((id) => id === event.target.value) })}>
+                <option value="">Standart başlangıç</option>
+                {FOUNDER_ARCHETYPE_IDS.map((id) => <option key={id} value={id}>{FOUNDER_ARCHETYPES[id].label}</option>)}
+              </select>
+            </label>
+            {draft.archetype && <small>{FOUNDER_ARCHETYPES[draft.archetype].detail}</small>}
           </>
         )}
       </div>

@@ -1,3 +1,4 @@
+import type { Courses, FounderArchetype } from '../management'
 /** Portfolio data model: types, office constants, archetypes and the candidate pool. */
 import type { Branch } from '../branch'
 import { TRAIT_IDS, type TraitId } from '../crew'
@@ -100,6 +101,8 @@ export interface Candidate {
 }
 
 export interface Employee extends Candidate {
+  courses?: Courses
+  leave?: { month: number; active: boolean }
   tenure: number // months on the team
   promotedAtTenure?: number // tenure at the last promotion
   trainings: number // courses taken (0..3)
@@ -118,6 +121,7 @@ export interface PortfolioClient {
   raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
+  track?: { paid: number; late: number }
   since?: number // month the contract was signed (for long-relationship achievements)
 }
 
@@ -140,6 +144,7 @@ export function coolingOff(history: readonly Pick<PortfolioReport, 'month' | 'de
 }
 
 export interface PortfolioReport {
+  insurance?: { premium: number; fine: number; covered: number }
   month: number
   lines: ReportLine[]
   departed: string[]
@@ -167,6 +172,10 @@ export interface JourneyStats {
 }
 
 export interface Portfolio {
+  founderArchetype?: FounderArchetype
+  founderCourses?: Courses
+  insured?: boolean
+  lastTransferMonth?: number
   level: OfficeLevel
   week: number // 1..4
   clients: PortfolioClient[]

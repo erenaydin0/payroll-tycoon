@@ -1,4 +1,5 @@
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game'
+import { INSURANCE_PREMIUM } from './management'
 import { FOUNDER_LIVING, RENT, clientFee, indexed, salaryTotal } from './portfolio'
 import { devLicence } from './dev'
 import { branchResult } from './branch'
@@ -16,7 +17,8 @@ export function forecast(state: GameState) {
   const salaries = pf ? salaryTotal(pf) : 0
   const licence = pf ? devLicence(pf.dev) : 0
   const branch = pf?.branch ? branchResult(pf.branch, state.month).net : 0
-  const fixed = rent + living + salaries
+  const premium = pf?.insured ? INSURANCE_PREMIUM : 0
+  const fixed = rent + living + salaries + premium
   const net = pf ? expected + pf.eventNet + licence + branch - fixed - pf.oneOff : 0
-  return { expected, rent, living, salaries, licence, branch, fixed, net }
+  return { expected, rent, living, salaries, licence, branch, premium, fixed, net }
 }

@@ -5,7 +5,7 @@
 import { hasKeys, isInt, isPlainObject } from './guards'
 import { isRivalId, type RivalId } from './rivals'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt'] as const
 export type EventChoice = 'a' | 'b' | 'c'
 export type EventId = (typeof EVENT_IDS)[number]
 
@@ -92,7 +92,7 @@ export function isPendingEvent(value: unknown): value is PendingEvent {
   return (
     isPlainObject(value) &&
     hasKeys(value, ['id', 'clientId', 'employeeId', 'amount'], ['story', 'rivalId']) &&
-    (value.rivalId === undefined || ((value.id === 'rival' || value.id === 'rival-attack') && isRivalId(value.rivalId))) &&
+    (value.rivalId === undefined || ((value.id === 'rival' || value.id === 'rival-attack' || value.id === 'headhunt') && isRivalId(value.rivalId))) &&
     typeof value.id === 'string' &&
     (EVENT_IDS as readonly string[]).includes(value.id) &&
     (value.clientId === null || typeof value.clientId === 'string') &&

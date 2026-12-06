@@ -1,3 +1,5 @@
+import { monthName } from '../calendar'
+import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
@@ -9,7 +11,7 @@ import ConfirmChip from '../ConfirmChip'
 import {
   ARCHETYPES,
   sharedPeople,
-  FOUNDER_CAPACITY,
+  founderCapacity,
   GOKSEL_CAPACITY,
   GOKSEL_ERROR,
   GOKSEL_HOLDING_ERROR,
@@ -31,7 +33,6 @@ import {
   type Employee,
   type Portfolio,
 } from '../portfolio'
-import { TRAINING_CAPACITY } from '../shop'
 import UpgradeCard from '../UpgradeCard'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
@@ -50,6 +51,7 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
 export default function TeamScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const [hiring, setHiring] = useState(false)
   const [board, setBoard] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
@@ -62,6 +64,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
     )
   }
   if (hiring) return <HireView state={state} pf={pf} dispatch={dispatch} back={() => setHiring(false)} />
+  const plannedLeaves = pf.employees.filter((employee) => employee.leave && employee.leave.month >= state.month)
   const firstWeek = pf.week === 1
   const canEdit = state.phase === 'week' && firstWeek && !pf.event
   const canDistribute = (pf.clients.length > 0 || pf.level === 5) && boardOpen(pf)
@@ -79,6 +82,19 @@ export default function TeamScreen({ state, dispatch }: Props) {
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
       <TeamSummary pf={pf} canEdit={canEdit} onBoard={canDistribute ? () => setBoard(true) : undefined} />
+      {plannedLeaves.length > 0 && <button type="button" className="row-button january-link" onClick={() => setLeaveOpen(true)}>Yıllık izin takvimi <span className="tag">{plannedLeaves.length} çalışan</span></button>}
+      {leaveOpen && <Sheet title="Yıllık izin takvimi" onClose={() => setLeaveOpen(false)}>
+        <p className="sheet-note">İzin, seçilen ayda çalışanın yaklaşık bir haftalık kapasitesini düşürür. Yaz talepleri varsayılan olarak Ağustos’a planlanır. Ay başlamadan önce işleri dağıtabilirsin.</p>
+        <ul className="management-list">
+          {plannedLeaves.map((employee) => <li key={employee.id}>
+            <div><strong>{employee.name}</strong><small>{employee.leave?.active ? 'Bu ay izinde' : `${monthName(employee.leave!.month)} için planlandı`}</small></div>
+            <select aria-label={`${employee.name} izin ayı`} className="management-select" value={employee.leave!.month} disabled={!canEdit}
+              onChange={(event) => dispatch({ type: 'PLAN_LEAVE', employeeId: employee.id, month: Number(event.target.value) })}>
+              {leaveOptions(state.month).map((month) => <option value={month} key={month}>{monthName(month)}</option>)}
+            </select>
+          </li>)}
+        </ul>
+      </Sheet>}
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       {pf.employees.length > 0 && (
         <div className="team-list-heading">
@@ -116,10 +132,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
       {open && (
         <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
           {open === 'founder' && (
-            <StaffCard role="Kurucu" detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
+            <StaffCard role={pf.founderArchetype ? FOUNDER_ARCHETYPES[pf.founderArchetype].label : 'Kurucu'} detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
               <dl className="team-metrics">
-                <div><dt>Kapasite</dt><dd>{FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} puan</dd></div>
-                <div><dt>Hata payı</dt><dd>%{founderErrorRate(pf.history.length, pf.founderTrainings)}</dd></div>
+                <div><dt>Kapasite</dt><dd>{founderCapacity(pf)} puan</dd></div>
+                <div><dt>Hata payı</dt><dd>%{founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}</dd></div>
                 <div><dt>Eğitim</dt><dd>{pf.founderTrainings} kurs</dd></div>
               </dl>
               <WorkLoad pf={pf} personId="founder" />
@@ -278,6 +294,12 @@ function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employe
         <WorkLoad pf={pf} personId={employee.id} />
       </StaffCard>
 
+      <section className="employee-section" aria-label="Çalışan geçmişi">
+        <strong>Ekip geçmişi</strong>
+        <small>{employee.tenure} ay kıdem · {employee.trainings} eğitim{employee.promotedAtTenure !== undefined ? ` · Son terfi ${employee.promotedAtTenure}. kıdem ayında` : ''}</small>
+        {employee.courses && <small>{COURSE_IDS.filter((course) => employee.courses?.[course]).map((course) => `${COURSES[course].label} ×${employee.courses?.[course]}`).join(' · ')}</small>}
+        {employee.leave && <small>{employee.leave.active ? 'Bu ay yıllık izinde' : `Yıllık izin ${monthName(employee.leave.month)} ayında`}</small>}
+      </section>
       {employee.level < MAX_LEVEL && (
         <details className="employee-section employee-fold">
           <summary>

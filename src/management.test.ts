@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { createInitialState, gameReducer, validateGameState } from './game'
+import { resolveEvent, rollEvent } from './eventRules'
+import { INSURANCE_PREMIUM, TRANSFER_COOLDOWN } from './management'
+import { capacityOf, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, startMonth, type Employee, type Portfolio } from './portfolio'
+
+const employee: Employee = {
+  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2,
+}
+
+function team(month = 18) {
+  const state = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
+  return { ...state, month, cash: 5_000_000, monthStartingCash: 5_000_000, portfolio: {
+    ...state.portfolio!, level: 2 as const, desks: 1, employees: [employee], assign: { 'mavi-firin': employee.id },
+  } }
+}
+
+describe('personnel and financial management', () => {
+  it('separates all three course effects and validates each resulting save', () => {
+    const state = team()
+    const law = gameReducer(state, { type: 'TRAIN', target: employee.id, course: 'law' })
+    const automation = gameReducer(state, { type: 'TRAIN', target: employee.id, course: 'automation' })
+    const relations = gameReducer(state, { type: 'TRAIN', target: employee.id, course: 'relations' })
+    expect(law.portfolio!.employees[0].capacity).toBe(employee.capacity)
+    expect(employeeErrorRate(law.portfolio!.employees[0], false)).toBeLessThan(employeeErrorRate(employee, false))
+    expect(automation.portfolio!.employees[0].capacity).toBe(employee.capacity + 2)
+    expect(clientTalentBonus(relations.portfolio!, 'mavi-firin')).toBe(clientTalentBonus(state.portfolio, 'mavi-firin') + 2)
+    for (const snapshot of [law, automation, relations]) expect(validateGameState(snapshot).ok).toBe(true)
+  })
+
+  it('offers summer leave once and applies its capacity cost in the booked month', () => {
+    const state = team(18)
+    const june = startMonth(state.portfolio, 18, state.cash).portfolio
+    expect(june.employees[0].leave).toEqual({ month: 20, active: false })
+    const planned = gameReducer({ ...state, portfolio: june }, { type: 'PLAN_LEAVE', employeeId: employee.id, month: 19 })
+    const july = startMonth(planned.portfolio!, 19, state.cash).portfolio
+    expect(july.employees[0].leave).toEqual({ month: 19, active: true })
+    expect(capacityOf(july)).toBeLessThan(capacityOf(june))
+    expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toBeUndefined()
+  })
+
+  it('gives the systems founder four real capacity points', () => {
+    const initial = createInitialState()
+    const customized = gameReducer(initial, { type: 'SET_PROFILE', companyName: 'Bordro', founderName: 'Ayşe', style: 'f', skin: 2, archetype: 'systems' })
+    const started = gameReducer(customized, { type: 'ACCEPT_CLIENT' })
+    expect(founderCapacity(started.portfolio!)).toBe(founderCapacity(team().portfolio) + 4)
+    expect(validateGameState(started).ok).toBe(true)
+  })
+
+  it('draws a rare fourth-week transfer that shares the existing event slot and cooldown', () => {
+    const state = team(30)
+    const base = { ...state.portfolio, week: 4, history: [closeMonth(state.portfolio, 29, state.cash).report] }
+    const fixtures = Array.from({ length: 500 }, (_, seed) => ({ ...base, seed }))
+    const eligible = fixtures.filter((pf) => rollEvent(pf, 30, 4)?.id === 'headhunt')
+    expect(eligible.length).toBeGreaterThan(0)
+    expect(eligible.length).toBeLessThan(45)
+    const pf = eligible[0]
+    const event = rollEvent(pf, 30, 4)!
+    expect(rollEvent({ ...pf, eventsThisMonth: 1 }, 30, 4)).toBeNull()
+    expect(rollEvent({ ...pf, lastTransferMonth: 30 - TRANSFER_COOLDOWN + 1 }, 30, 4)?.id).not.toBe('headhunt')
+    expect(resolveEvent({ ...pf, event }, 'a', 30)?.portfolio.employees[0].salary).toBe(144_000)
+    const outgoing = resolveEvent({ ...pf, event }, 'b', 30)!
+    expect(outgoing.money).toBe(-120_000)
+    expect(outgoing.portfolio.assign).toEqual({})
+  })
+
+  it('charges the recurring premium and covers part of a rare fine without changing the error roll', () => {
+    const base = team(25).portfolio
+    const portfolio: Portfolio = { ...base, riskBoost: 40, clients: base.clients.map((client) => ({ ...client, remaining: 0 })) }
+    const seeds = Array.from({ length: 1000 }, (_, seed) => seed)
+    const seed = seeds.find((value) => closeMonth({ ...portfolio, seed: value }, 25, 0).report.insurance?.fine)!
+    const bare = closeMonth({ ...portfolio, seed }, 25, 0).report
+    const covered = closeMonth({ ...portfolio, seed, insured: true }, 25, 0).report
+    expect(covered.penalty).toBe(bare.penalty)
+    expect(covered.insurance?.premium).toBe(INSURANCE_PREMIUM)
+    expect(covered.net - bare.net).toBe(covered.insurance!.covered - INSURANCE_PREMIUM)
+  })
+})

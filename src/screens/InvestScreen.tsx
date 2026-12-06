@@ -1,3 +1,4 @@
+import { COURSE_IDS, COURSES, lawCourses, type Course } from '../management'
 import type { GameAction, GameState } from '../game'
 import { useState } from 'react'
 import LateSection, { Impact, ItemTile, ShopLine, ShopRow } from './LateSection'
@@ -11,7 +12,8 @@ import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import {
   ARCHETYPES,
-  FOUNDER_CAPACITY,
+  founderCapacity,
+  employeeCapacity,
   employeeErrorRate,
   founderErrorRate,
   type Employee,
@@ -33,8 +35,6 @@ import {
   DESK_IDS,
   desksOf,
   type DeskId,
-  TRAINING_CAPACITY,
-  TRAINING_ERROR_STEP,
   DECOR,
   DECOR_IDS,
   DECOR_REPUTATION_GAIN,
@@ -80,21 +80,19 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
 
       <h3 className="section-label section-with-help">EĞİTİM
-        <HelpButton title="Eğitim"><p>Her kurs kişinin hata payını {TRAINING_ERROR_STEP} puan düşürür ve kapasitesini +{TRAINING_CAPACITY} artırır. Kurs sırasında o kişi o hafta çalışamaz, bu yüzden ayın ilk haftası kapasite kaybedersin. Her kişi en fazla {MAX_TRAININGS} kurs alır; her kurs bir öncekinden pahalıdır.</p></HelpButton>
+        <HelpButton title="Eğitim"><p>Mevzuat, Otomasyon / Excel veya Müşteri İlişkileri dalını seç. Ay başındaki eğitim o hafta kapasiteyi azaltır. Kişi başına toplam {MAX_TRAININGS} kurs alınabilir.</p></HelpButton>
       </h3>
       <div className="card-list">
         <TrainCard
           icon={state.profile ? <Avatar look={lookOf(state.profile)} scale={1} label="Sen" /> : '🎓'}
           name="Sen (kurucu)"
-          sub={`Kapasite ${FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings} · hata payı %${founderErrorRate(pf.history.length, pf.founderTrainings)}`}
+          sub={`Kapasite ${founderCapacity(pf)} · hata payı %${founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}`}
           taken={pf.founderTrainings}
           cost={founderCourseCost(pf.founderTrainings)}
           loss={FOUNDER_COURSE_WEEK_LOSS}
           cash={state.cash}
           open={open}
-          pf={pf}
-          apply={(p) => ({ ...p, founderTrainings: p.founderTrainings + 1 })}
-          onTrain={() => dispatch({ type: 'TRAIN', target: 'founder' })}
+          onTrain={(course) => dispatch({ type: 'TRAIN', target: 'founder', course })}
         />
         {pf.employees.map((employee) => <EmployeeTrain key={employee.id} pf={pf} employee={employee} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.employees.length === 0 && <EmptyState quip="Kursa gidecek kimse yok, bir tek çay içen var.">Çalışanlar da kurs alabilir. İşe alım 2. seviye ofiste açılır.</EmptyState>}
@@ -203,22 +201,29 @@ function EmployeeTrain({ employee, pf, cash, open, dispatch }: { pf: Portfolio; 
       sub={`${ARCHETYPES[employee.archetype].label} · kapasite ${employee.capacity} · hata payı %${employeeErrorRate(employee, false)}`}
       taken={employee.trainings}
       cost={trainingCost(employee.salary, employee.trainings)}
-      loss={Math.floor(employee.capacity / 4)}
+      loss={Math.floor(employeeCapacity(pf, employee) / 4)}
       cash={cash}
       open={open}
-      pf={pf}
-      apply={(p) => ({ ...p, employees: p.employees.map((e) => (e.id === employee.id ? { ...e, trainings: e.trainings + 1, capacity: e.capacity + TRAINING_CAPACITY } : e)) })}
-      onTrain={() => dispatch({ type: 'TRAIN', target: employee.id })}
+      onTrain={(course) => dispatch({ type: 'TRAIN', target: employee.id, course })}
     />
   )
 }
 
-function TrainCard({ icon, name, sub, taken, cost, loss, cash, open, onTrain, pf, apply }: { icon: React.ReactNode; pf: Portfolio; apply: (p: Portfolio) => Portfolio; name: string; sub: string; taken: number; cost: number; loss: number; cash: number; open: boolean; onTrain: () => void }) {
+function TrainCard({ icon, name, sub, taken, cost, loss, cash, open, onTrain }: {
+  icon: React.ReactNode; name: string; sub: string; taken: number; cost: number; loss: number; cash: number; open: boolean; onTrain: (course: Course) => void
+}) {
+  const [choosing, setChoosing] = useState(false)
   const done = taken >= MAX_TRAININGS
-  return (
-    <ShopRow icon={icon} tint="#e9e4d8" name={`${name} · ${'●'.repeat(taken)}${'○'.repeat(MAX_TRAININGS - taken)}`} effect={sub} label="Kurs" owned={done}
-      extra={<Impact pf={pf} apply={apply} />}
-      note={cash < cost ? 'Kasa yetmiyor.' : `O hafta −${loss} puan iş`}
-      cost={cost} disabled={!open || cash < cost} onBuy={onTrain} />
-  )
+  return <>
+    <button type="button" className="client-row" onClick={() => setChoosing(true)}><ItemTile icon={icon} />
+      <span className="client-row-main"><strong>{name}</strong><small>{sub}</small></span>
+      <span className="row-status">{taken}/{MAX_TRAININGS}</span>
+    </button>
+    {choosing && <Sheet title={`${name} · Eğitim`} onClose={() => setChoosing(false)}>
+      <div className="management-card">
+        <p className="sheet-note">{done ? 'Bu kişi tüm kurs haklarını kullandı.' : !open ? 'Eğitim ay başında planlanır.' : `Bu hafta ${loss} puan kapasite harcanır.`}</p>
+        {COURSE_IDS.map((course) => <ShopLine key={course} name={COURSES[course].label} effect={COURSES[course].effect} cost={cost} disabled={done || !open || cash < cost} label="Kurs" onBuy={() => { onTrain(course); setChoosing(false) }} />)}
+      </div>
+    </Sheet>}
+  </>
 }

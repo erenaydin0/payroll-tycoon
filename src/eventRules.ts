@@ -1,3 +1,4 @@
+import { TRANSFER_CHANCE, TRANSFER_COOLDOWN, TRANSFER_MIN_TENURE } from './management'
 import { pruneBoard } from './portfolio/board'
 /**
  * Payroll Tycoon - random event cards. A card may be drawn at the start of each
@@ -12,6 +13,7 @@ import {
   catalogEntry,
   clientFee,
   clientSpecialty,
+  candidateRange,
   employeeCapacity,
   employeeErrorRate,
   errorRisk,
@@ -120,6 +122,18 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
     return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
   }
+  if (week === 4 && month - (pf.lastTransferMonth ?? 0) >= TRANSFER_COOLDOWN) {
+    const transfer = mulberry32((pf.seed * 113 + month * 12007) >>> 0)
+    if (transfer() * 100 < TRANSFER_CHANCE) {
+      const eligible = pf.employees.filter((employee) => employee.tenure >= TRANSFER_MIN_TENURE && employee.level >= 2 &&
+        Math.round(employee.salary * 1.2) <= candidateRange(employee.archetype).salMax * 2)
+      const person = eligible[Math.floor(transfer() * eligible.length)]
+      if (person) {
+        const rivalId = transfer() < 0.5 ? 'kartal' as const : undefined
+        return { id: 'headhunt', clientId: null, employeeId: person.id, amount: Math.round(person.salary * 1.2), ...(rivalId && { rivalId }) }
+      }
+    }
+  }
   if (rand() * 100 >= (week === 1 ? MONTH_START_CHANCE_PERCENT : EVENT_CHANCE_PERCENT)) return null
   // A due client story chapter takes the place of this random card (never in addition to it).
   const story = rollStory(pf, month, week)
@@ -219,6 +233,12 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
       if (!view) return { id: ev.id, title: 'Müşteri hikâyesi', body: 'Bu hikâye kaldığı yerden devam edemiyor.', choices: [{ id: 'a', label: 'Tamam', effects: ['Değişiklik yok'] }, { id: 'b', label: 'Geç', effects: ['Değişiklik yok'] }] }
       return { id: ev.id, title: view.title, body: view.body, choices: view.choices, story: { tag: view.tag, clientName: view.clientName } }
     }
+    case 'headhunt':
+      return { id: ev.id, title: 'Çalışanına transfer teklifi', body: `${ev.rivalId ? RIVAL_PROFILES[ev.rivalId].name : 'Büyük bir holding'}, ${person?.name ?? 'ekip üyene'} transfer teklifi yaptı.`,
+        choices: [
+          { id: 'a', label: 'Maaşını %20 artırıp tut', effects: [`Yeni aylık maaş ${money(ev.amount)}`, '+5 moral'] },
+          { id: 'b', label: 'Referans ver ve uğurla', effects: [`Ay sonunda ${money(person?.salary ?? 0)} tazminat`, 'Çalışan ekipten ayrılır'] },
+        ] }
     case 'urgent':
       return {
         id: ev.id,
@@ -442,6 +462,12 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       const outcome = resolveStory(pf, ev, choice === 'a' ? 'a' : 'b', month)
       return outcome ? finish(outcome.changes, outcome.money, outcome.message, outcome.kind) : finish({}, 0, 'Hikâye kaldığı yerden devam edemedi.', 'info')
     }
+    case 'headhunt':
+      if (!person) return finish({}, 0, 'Transfer teklifi kapanmış.', 'info')
+      return choice === 'a'
+        ? finish({ lastTransferMonth: month, employees: pf.employees.map((employee) => employee.id === person.id
+          ? { ...employee, salary: ev.amount, morale: clampMorale(employee.morale + 5) } : employee) }, 0, `${person.name} zamla ekipte kaldı.`, 'success')
+        : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id) }, -person.salary, `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
     case 'urgent':
       return choice === 'a'
         ? finish({ ...crisis(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')

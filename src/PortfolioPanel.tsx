@@ -133,6 +133,9 @@ function MonthCosts({ state }: { state: GameState }) {
   const name = (id: string) => catalogEntry(id)?.name ?? id
   const penalty = report.lines.reduce((sum, line) => sum + line.penalty, 0)
   const costs = [
+    report.insurance?.premium ? { label: 'Poliçe primi', note: '', value: -report.insurance.premium } : null,
+    report.insurance?.fine ? { label: 'SGK / vergi idari cezası', note: '', value: -report.insurance.fine } : null,
+    report.insurance?.covered ? { label: 'Sigorta ödemesi', note: '', value: report.insurance.covered } : null,
     penalty > 0 ? { label: 'Hata telafisi', note: report.lines.filter((l) => l.penalty > 0).map((l) => name(l.clientId)).join(', '), value: -penalty } : null,
     report.eventNet !== 0 ? { label: pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi', note: '', value: report.eventNet } : null,
     report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,

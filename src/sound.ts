@@ -4,7 +4,7 @@
  * so the audio context is created on the first touch of the page.
  * Note: iPhones ignore the vibration API; vibration only works on Android.
  */
-export type Sfx = 'tick' | 'cash' | 'goal' | 'bad' | 'event' | 'coin' | 'tap'
+export type Sfx = 'keys' | 'stamp' | 'tick' | 'cash' | 'goal' | 'bad' | 'event' | 'coin' | 'tap'
 
 const KEY = 'payroll-tycoon-sound-v1'
 let ctx: AudioContext | null = null
@@ -39,6 +39,8 @@ export function unlockAudioOnFirstTouch() {
 type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number }
 
 const SOUNDS: Record<Sfx, { notes: Note[]; buzz?: number | number[] }> = {
+  keys: { notes: [420, 560, 470, 610].map((f, index) => ({ f, at: index * 0.046, len: 0.025, type: 'triangle', vol: 0.03 })) },
+  stamp: { notes: [{ f: 165, at: 0, len: 0.055, type: 'triangle', vol: 0.065 }, { f: 280, at: 0.012, len: 0.022, type: 'square', vol: 0.02 }] },
   tick: { notes: [{ f: 1568, at: 0, len: 0.04, type: 'square', vol: 0.05 }] },
   tap: { notes: [{ f: 880, at: 0, len: 0.05, type: 'triangle', vol: 0.1 }] },
   coin: { notes: [{ f: 988, at: 0, len: 0.06, type: 'square', vol: 0.07 }, { f: 1319, at: 0.06, len: 0.12, type: 'square', vol: 0.07 }], buzz: 15 },

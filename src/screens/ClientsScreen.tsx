@@ -10,6 +10,8 @@ import {
   raiseChance,
   catalogEntry,
   clientFee,
+  clientHistory,
+  LOYALTY_LEAVE,
   clientWorkload,
   feeFor,
   loadBand,
@@ -30,11 +32,12 @@ import Sheet from '../Sheet'
 import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
-type View = 'main' | 'offers'
+type View = 'main' | 'offers' | 'raises'
 
 export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
+  const [historyId, setHistoryId] = useState<string | null>(null)
   const [dropId, setDropId] = useState<string | null>(null)
 
   if (!pf && state.phase === 'offer') {
@@ -81,8 +84,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     return [c.id, clientWorkload(c) - c.remaining + ahead]
   }))
   const { capacityLeft, workLeft } = capacityOutlook(pf, plan)
+  const selected = pf.clients.find((client) => client.id === historyId)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
-  const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0
+  const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0 && !pf.event
+  if (view === 'raises' && canNegotiate) return <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} />
   return (
     <div className="screen">
       <header className="screen-head">
@@ -102,24 +107,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
       {pf.clients.length > 0 && state.phase === 'week' && (plannedDone.length > 0 || plannedLate.length > 0) && (
         <div className="screen-note">{plannedDone.length ? `Bu hafta biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
       )}
-      {canNegotiate && (
-        <div className="raise-card">
-          <strong>Yıllık zam pazarlığı</strong>
-          <small>Ocak ayı: her müşteriyle ücret konuşabilirsin. Memnun müşteri kabul eder; reddedilirse küser. Tavan %{MAX_RAISE}.</small>
-          {pf.clients.map((client) => (
-            <div key={client.id} className="raise-row">
-              <span>{catalogEntry(client.id)!.name}</span>
-              {client.asked ? <span className="tag">Konuşuldu</span> : (
-                <div>
-                  {RAISE_ASKS.map((ask) => (
-                    <button key={ask} type="button" className="chip" disabled={client.raise + ask > MAX_RAISE} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })} aria-label={`${catalogEntry(client.id)!.name} için yüzde ${ask} zam iste`}>+%{ask} · %{raiseChance(client.loyalty, ask)}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      {canNegotiate && <button type="button" className="row-button january-link" onClick={() => setView('raises')}>Ocak zam görüşmeleri <span className="tag">{pf.clients.filter((client) => !client.asked).length} bekliyor</span></button>}
       {pf.clients.length === 0 && <EmptyState quip="Ofis bu kadar sessiz olmamalı. Bir teklif kabul et, çaylar benden.">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</EmptyState>}
     {groups.map((group) => (
       <section key={group.week} className={`week-group${group.tight ? ' is-tight' : ''}`} aria-label={`${group.week}. hafta teslimleri`}>
@@ -137,7 +125,8 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
             <div key={client.id} className="client-row">
               <SectorIcon sector={entry.sector} size={40} />
               <div className="client-row-main">
-                <strong>{entry.name}{storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}</strong>
+                <button type="button" className="client-history-link" onClick={() => setHistoryId(client.id)}><strong>{entry.name}</strong></button>
+                {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
                 <small>
                   {client.payrolls} bordro · {tl(clientFee(client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                   {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
@@ -157,6 +146,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
       </section>
     ))}
+    {selected && <Sheet title={catalogEntry(selected.id)!.name} onClose={() => setHistoryId(null)}>
+      <div className="team-card management-card">
+        <strong>{selected.since ? `${state.month - selected.since + 1} aydır müşterimiz` : 'Müşteri geçmişi'}</strong>
+        <small>{tl(clientHistory(pf, selected).paid)} kayıtlı tahsilat · {clientHistory(pf, selected).late} ay gecikme</small>
+      </div>
+      <p className="sheet-note">{selected.payrolls} bordro · {clientWorkload(selected)} iş puanı · {tl(clientFee(selected))}/ay</p>
+    </Sheet>}
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
         <div className="drop-sheet">
@@ -174,6 +170,26 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
 /** A story chain for this client has started and still has chapters left. */
 function storyOpen(pf: Portfolio, clientId: string): boolean {
   return STORY_IDS.some((id) => STORIES[id].clientId === clientId && pf.stories[id] !== undefined && pf.stories[id].chapter < STORY_CHAPTERS[id])
+}
+
+const STRATEGY = { 5: 'Enflasyon altı', 10: 'Piyasa oranı', 15: 'Yüksek zam' } as const
+
+function RaiseView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
+  return <div className="screen">
+    <SubHead title="Ocak zam görüşmeleri" back={back} />
+    <p className="screen-note">Her müşteriyle bir kez görüşebilirsin. Toplam zam tavanı %{MAX_RAISE}.</p>
+    <div className="card-list">
+      {pf.clients.map((client) => <article key={client.id} className="team-card management-card">
+        <strong>{catalogEntry(client.id)?.name} <small>· {tl(clientFee(client))}/ay · ♥ {client.loyalty}</small></strong>
+        {client.asked ? <small>Görüşüldü</small> : <div className="management-choices">
+          {RAISE_ASKS.map((ask) => <button key={ask} type="button" className="event-choice" disabled={client.raise + ask > MAX_RAISE} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })}>
+            <strong>{STRATEGY[ask]} · +%{ask}</strong>
+            <small>{client.raise + ask > MAX_RAISE ? 'Zam tavanını aşıyor' : `Kabul ihtimali %${Math.min(95, raiseChance(client.loyalty, ask) + (pf.founderArchetype === 'sales' ? 5 : 0))} · ${ask === 5 ? 'Sadakati korur' : ask === 10 ? 'Orta memnuniyet kaybı' : client.loyalty - 18 <= LOYALTY_LEAVE ? 'Reddedilirse sözleşme biter' : 'Yüksek memnuniyet kaybı'}`}</small>
+          </button>)}
+        </div>}
+      </article>)}
+    </div>
+  </div>
 }
 
 function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {

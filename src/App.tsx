@@ -13,7 +13,7 @@ import BottomNav, { type TabId } from './BottomNav'
 import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
 import StarterPick from './StarterPick'
-import SetupWizard from './SetupWizard'
+import SetupWizard, { type SetupDraft } from './SetupWizard'
 import { DEFAULT_LOOK, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
@@ -131,7 +131,7 @@ export default function App() {
   const [toast, setToast] = useState<GameState['feedback']>(null)
   const [playing, setPlaying] = useState(false)
   const [offersFirst, setOffersFirst] = useState(false)
-  const [draft, setDraft] = useState<{ company: string; founder: string } & Look>({ company: '', founder: '', ...DEFAULT_LOOK })
+  const [draft, setDraft] = useState<SetupDraft>({ company: '', founder: '', ...DEFAULT_LOOK })
   const lastLevel = useRef<number>(boot.state.portfolio?.level ?? 1)
   const lastSavedKey = useRef<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -173,7 +173,8 @@ export default function App() {
     if (state.feedback === lastFeedback.current) { setToast(null); return }
     lastFeedback.current = state.feedback
     // The weeks of a month play out on the home screen; their short results are not toasts.
-    if (!state.feedback || state.feedback.code === 'WEEK_DONE') { setToast(null); return }
+    if (state.feedback?.code === 'WEEK_DONE') { sfx('stamp'); setToast(null); return }
+    if (!state.feedback) { setToast(null); return }
     setToast(payrollNotice ? null : state.feedback)
     if (state.feedback.code !== 'MONTH_CLOSED') sfx(state.feedback.kind === 'error' ? 'bad' : state.feedback.kind === 'success' ? 'coin' : 'tap')
     if (payrollNotice) return
@@ -189,8 +190,9 @@ export default function App() {
     // The loop also pauses when the player leaves the office tab; "Devam et" resumes it.
     if (tab !== 'office' || state.phase !== 'week' || !state.portfolio || state.portfolio.event || (code !== 'WEEK_DONE' && code !== 'EVENT_RESOLVED')) { setPlaying(false); return }
     const slow = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const keys = window.setTimeout(() => sfx('keys'), slow ? 380 : 60)
     const timer = window.setTimeout(() => dispatch({ type: 'WORK_WEEK' }), slow ? 1100 : 250)
-    return () => window.clearTimeout(timer)
+    return () => { window.clearTimeout(keys); window.clearTimeout(timer) }
   }, [playing, state, tab, payrollNotice])
 
   // After an event card is answered mid-month, the month plays on by itself.
@@ -309,7 +311,7 @@ export default function App() {
   const primary: { label: string; disabled?: boolean; run: () => void } | null =
     onboarding ? null :
     state.portfolio ? (state.phase === 'week'
-      ? { label: playing ? 'Hesaplanıyor…' : state.portfolio.week === 1 ? 'Bordroları hesapla' : 'Devam et', disabled: playing, run: () => { setPlaying(true); dispatch({ type: 'WORK_WEEK' }) } }
+      ? { label: playing ? 'Hesaplanıyor…' : state.portfolio.week === 1 ? 'Bordroları hesapla' : 'Devam et', disabled: playing, run: () => { sfx('keys'); setPlaying(true); dispatch({ type: 'WORK_WEEK' }) } }
       : { label: 'Sonraki aya geç', run: () => dispatch({ type: 'NEXT_MONTH' }) }) :
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
@@ -351,7 +353,7 @@ export default function App() {
         <SetupWizard
           draft={draft}
           onChange={setDraft}
-          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, ...lookOf(draft) })}
+          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, archetype: draft.archetype, ...lookOf(draft) })}
         />
       )}
 

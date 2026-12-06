@@ -6,12 +6,11 @@
  * clients first, and whatever they do not use flows back into the pool the same week. A matching sector
  * specialty makes that work faster and safer; a mismatch only adds a little error risk.
  */
-import { capacityOf, effectiveCapacity, employeeCapacity } from './capacity'
+import { capacityOf, effectiveCapacity, employeeCapacity, founderCapacity } from './capacity'
 import { catalogEntry, clientWorkload } from './catalog'
-import { FOUNDER_CAPACITY, GOKSEL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { GOKSEL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialty'
 import { hasTalent } from '../crew'
-import { TRAINING_CAPACITY } from '../shop'
 
 export const FOUNDER_ID = 'founder'
 export const MATCH_SPEED_PERCENT = 115 // a matched specialist finishes 15% more work per capacity point
@@ -37,11 +36,11 @@ export function founderSpecialty(pf: Pick<Portfolio, 'founderSpecialty' | 'clien
   return pf.founderSpecialty ?? (pf.clients[0] ? clientSpecialty(pf.clients[0].id) : 'food')
 }
 
-type BoardView = Pick<Portfolio, 'employees' | 'desks' | 'founderTrainings' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
+type BoardView = Pick<Portfolio, 'employees' | 'desks' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
 
 export function boardPeople(pf: BoardView): BoardPerson[] {
   return [
-    { id: FOUNDER_ID, specialty: founderSpecialty(pf), nominal: FOUNDER_CAPACITY + TRAINING_CAPACITY * pf.founderTrainings },
+    { id: FOUNDER_ID, specialty: founderSpecialty(pf), nominal: founderCapacity(pf) },
     ...pf.employees.map((e) => ({ id: e.id, specialty: employeeSpecialty(e), nominal: employeeCapacity(pf, e) })),
   ]
 }
@@ -180,5 +179,7 @@ export function clientRisk(pf: BoardView & { goksel?: boolean }, clientId: strin
 
 export function clientTalentBonus(pf: BoardView, clientId: string, teams = assignmentTeams(pf)): number {
   const owners = teams.get(clientId)
-  return pf.employees.some((e) => owners?.includes(e.id) && hasTalent(e, 'client')) ? 1 : 0
+  const trained = owners?.map((id) => id === FOUNDER_ID ? pf.founderCourses?.relations ?? 0 : pf.employees.find((e) => e.id === id)?.courses?.relations ?? 0) ?? []
+  const talent = pf.employees.some((e) => owners?.includes(e.id) && hasTalent(e, 'client')) ? 1 : 0
+  return talent + 2 * Math.max(0, ...trained)
 }

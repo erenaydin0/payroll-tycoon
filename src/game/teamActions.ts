@@ -1,4 +1,5 @@
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
+import { COURSES, COURSE_IDS, leaveOptions } from '../management'
 import { MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
 import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
@@ -7,7 +8,7 @@ import { employeeCapacity } from '../portfolio/capacity'
 import { SEATS, TEAM_CAP, TEKIN_SALARY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
 import { FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost } from '../shop'
 
-export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
+export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
 export function teamActions(state: GameState, pf: Portfolio, action: TeamAction): GameState {
   const update = portfolioUpdater(state)
@@ -51,7 +52,22 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       )
     }
 
+    case 'SET_INSURANCE':
+      return typeof action.insured !== 'boolean' ? rejected(state, 'BAD_POLICY', 'Geçersiz poliçe seçimi.')
+        : update({ ...pf, insured: action.insured }, 'info', 'INSURANCE_CHANGED', action.insured ? 'Mesleki sorumluluk poliçesi etkin.' : 'Mesleki sorumluluk poliçesi kapatıldı.')
+
+    case 'PLAN_LEAVE': {
+      const employee = pf.employees.find((item) => item.id === action.employeeId)
+      if (!employee?.leave || employee.leave.month < state.month || !leaveOptions(state.month).includes(action.month)) {
+        return rejected(state, 'LEAVE_UNAVAILABLE', 'Bu çalışan için seçilen ayda bekleyen izin talebi yok.')
+      }
+      return update({ ...pf, employees: pf.employees.map((item) => item.id === employee.id
+        ? { ...item, leave: { month: action.month, active: action.month === state.month } } : item) }, 'info', 'LEAVE_PLANNED', `${employee.name} için yıllık izin planlandı.`)
+    }
+
     case 'TRAIN': {
+      const course = action.course
+      if (course !== undefined && !COURSE_IDS.includes(course)) return rejected(state, 'BAD_COURSE', 'Geçersiz eğitim dalı.')
       const founder = action.target === 'founder'
       const person = founder ? null : pf.employees.find((item) => item.id === action.target)
       if (!founder && !person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
@@ -62,18 +78,22 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (pf.weekMod - loss < WEEK_MOD_MIN) return rejected(state, 'TRAINING_TOO_MUCH', 'Bu ay daha fazla eğitim kapasiteyi kaldırmaz.')
       const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
+      const existing = founder ? pf.founderCourses : person?.courses
+      const courses = course ? { ...existing, [course]: (existing?.[course] ?? 0) + 1 } : existing
+      const gain = !course || course === 'automation' ? TRAINING_CAPACITY : 0
       const next: Portfolio = {
         ...pf,
+        ...(founder && courses && { founderCourses: courses }),
         oneOff: pf.oneOff + cost,
         weekMod: pf.weekMod - loss,
         founderTrainings: founder ? taken + 1 : pf.founderTrainings,
-        employees: founder ? pf.employees : pf.employees.map((item) => (item.id === person!.id ? { ...item, trainings: item.trainings + 1, capacity: item.capacity + TRAINING_CAPACITY, morale: clampMorale(item.morale + moraleShift(item.trait, MORALE_TRAINING_GAIN) + (item.trait === 'ambitious' ? MORALE_TRAINING_GAIN : 0)) } : item)),
+        employees: founder ? pf.employees : pf.employees.map((item) => (item.id === person!.id ? { ...item, trainings: item.trainings + 1, capacity: item.capacity + gain, ...(courses && { courses }), morale: clampMorale(item.morale + moraleShift(item.trait, MORALE_TRAINING_GAIN) + (item.trait === 'ambitious' ? MORALE_TRAINING_GAIN : 0)) } : item)),
       }
       return withFeedback(
         { ...state, cash: spent, portfolio: next },
         'success',
         'TRAINING_DONE',
-        `${founder ? 'Kurucu' : person!.name} eğitime katıldı (${tl(cost)}). Bu hafta ${loss} puan iş çıkmaz; kapasite +${TRAINING_CAPACITY}, hata payı düşer.`,
+        `${founder ? 'Kurucu' : person!.name} eğitime katıldı (${tl(cost)}). Bu hafta ${loss} puan iş çıkmaz; ${course ? COURSES[course].effect : `kapasite +${TRAINING_CAPACITY}, hata payı düşer`}.`,
       )
     }
 

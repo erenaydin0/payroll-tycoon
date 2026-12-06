@@ -177,3 +177,17 @@ button.client-row:active { transform: scale(.99); }
 .item-sheet .shop-note { color: var(--text-muted); font-style: italic; }
 .item-sheet .owned-mark { text-align: center; color: #3c5a2a; font-weight: 800; }
 .item-sheet .gear-rows { display: grid; gap: 6px; }
+
+.management-card { display: grid; gap: 8px; }
+.management-card > button { justify-self: start; min-height: 44px; }
+.management-list { display: grid; gap: 6px; padding: 0; list-style: none; }
+.management-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 10px; overflow-wrap: anywhere; }
+.management-list li div { display: grid; gap: 3px; }
+.management-list li b { font-size: 13px; }
+.management-select, .wizard .field select { min-height: 44px; border: 1px solid var(--line); border-radius: 9px; padding: 4px 9px; background: var(--surface); color: var(--navy); font-size: 16px; }
+.management-choices { display: grid; gap: 6px; }
+.management-choices button { min-height: 44px; }
+.management-choices button:disabled { opacity: .6; }
+.client-history-link { min-height: 24px; width: fit-content; max-width: 100%; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; overflow-wrap: anywhere; }
+.client-history-link:hover { text-decoration: underline; }
+.january-link { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; width: 100%; min-height: 44px; }

@@ -28,6 +28,8 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   BUY_PERK: ['SHOP_CLOSED', 'Yatırımlar yalnızca ay başında yapılır.'],
   BUY_DESK: ['SHOP_CLOSED', 'Masa yalnızca ay başında alınır.'],
   BUY_GEAR: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
+  PLAN_LEAVE: ['LEAVE_CLOSED', 'İzinler ay başında planlanır.'],
+  SET_INSURANCE: ['SHOP_CLOSED', 'Poliçe ay başında değiştirilebilir.'],
   TRAIN: ['SHOP_CLOSED', 'Eğitim yalnızca ay başında planlanır.'],
   BUY_DECOR: ['SHOP_CLOSED', 'Dekor yalnızca ay başında alınır.'],
   HIRE_TEKIN: ['SHOP_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
@@ -69,6 +71,8 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':
     case 'TRAIN':
+    case 'PLAN_LEAVE':
+    case 'SET_INSURANCE':
     case 'HIRE_TEKIN':
     case 'SET_TEA':
     case 'SET_OVERTIME':

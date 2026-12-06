@@ -1,4 +1,5 @@
 /** Game state, actions, constants and the small state helpers. */
+import type { Course, FounderArchetype } from '../management'
 import type { ModuleId } from '../dev'
 import type { EventChoice } from '../events'
 import type { SpecialtyId } from '../portfolio/specialty'
@@ -103,6 +104,7 @@ export interface Profile {
   skin: FounderSkin
   // Added with the character creator; older saves lack them (see lookOf).
   hair?: number
+  archetype?: FounderArchetype
   hairstyle?: number
   outfit?: number
   glasses?: boolean
@@ -131,7 +133,8 @@ export type GameAction =
       style: FounderStyle
       skin: FounderSkin
       hair?: number
-      hairstyle?: number
+      archetype?: FounderArchetype
+  hairstyle?: number
       outfit?: number
       glasses?: boolean
     }
@@ -143,7 +146,7 @@ export type GameAction =
   | { type: 'BUY_PERK'; perkId: PerkId }
   | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
   | { type: 'BUY_DESK' }
-  | { type: 'TRAIN'; target: string } // 'founder' or an employee id
+  | { type: 'TRAIN'; target: string; course?: Course } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'WORK_WEEK' }
@@ -159,6 +162,8 @@ export type GameAction =
   | { type: 'OPEN_BRANCH'; cityId: string; candidateId: string }
   | { type: 'SET_MANAGER'; candidateId: string }
   | { type: 'FIX_BRANCH' }
+  | { type: 'SET_INSURANCE'; insured: boolean }
+  | { type: 'PLAN_LEAVE'; employeeId: string; month: number }
   | { type: 'SET_TEA'; level: number }
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
