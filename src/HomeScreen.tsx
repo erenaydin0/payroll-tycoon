@@ -347,13 +347,14 @@ function MonthStats({ state, summary, tone, onBoard }: {
 }) {
   const pf = state.portfolio!
   const { capacity, workload, percent, risk } = summary
-  const utilization = capacity === 0 && workload > 0 ? 'Kapasite yok' : `%${percent}`
+  const noCapacity = capacity === 0 && workload > 0
+  const utilization = noCapacity ? 'Kapasite yok' : `%${percent}`
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, employee) => sum + employee.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
   const unassigned = board && pf.week === 1 && board.assigned < board.total
   const capacityBody = <>
     <span className="month-tile-label"><FinanceIcon />Kapasite</span>
-    <span className="month-tile-value"><strong>{utilization}</strong><small>{workload}/{capacity} puan</small></span>
+    <span className="month-tile-value"><strong>{noCapacity ? 'yok' : utilization}</strong></span>
   </>
 
   return <div className="month-stats" role="group" aria-label="Bu ay">
@@ -364,7 +365,7 @@ function MonthStats({ state, summary, tone, onBoard }: {
         </button>
       : <span className="month-tile month-tile--capacity">{capacityBody}</span>}
     <span className={`month-tile month-tile--risk tone-risk-${riskBand(risk)}`}>
-      <span className="month-tile-label"><ShieldIcon />Hata riski</span>
+      <span className="month-tile-label"><ShieldIcon />Hata<span className="visually-hidden"> riski</span></span>
       <span className="month-tile-value"><strong>%{risk}</strong></span>
     </span>
     {morale !== null && <span className="month-tile month-tile--morale">
