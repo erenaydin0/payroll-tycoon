@@ -15,7 +15,7 @@ export interface WeekPlanRow {
   deliveries: { clientId: string; points: number; completed: boolean; late: boolean; alreadyLate: boolean }[]
 }
 
-function weekCapacityBudget(portfolio: Portfolio): number {
+export function weekCapacityBudget(portfolio: Portfolio): number {
   const base = weekBudget(effectiveCapacity(portfolio), portfolio.week)
   const capacity = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
   const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? TEA_BREAK_CAPACITY : 0

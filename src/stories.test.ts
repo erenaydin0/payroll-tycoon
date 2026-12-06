@@ -3,7 +3,7 @@ import { createInitialState, gameReducer, validateGameState, type GameState } fr
 import { STORY_CHAPTERS, STORY_IDS, isPendingEvent, isValidStories, type PendingEvent, type StoryId } from './events'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
 import { STORIES, nextChapter, resolveStory, rollStory } from './stories'
-import { catalogEntry, createPortfolio, newClient, validatePortfolio, type Portfolio } from './portfolio'
+import { catalogEntry, createPortfolio, newClient, validatePortfolio, weekCapacityBudget, type Portfolio } from './portfolio'
 
 const clientsOf = (...ids: string[]) => ids.map((id) => newClient(catalogEntry(id)!))
 
@@ -105,6 +105,15 @@ describe('client stories', () => {
     expect(out.portfolio.stories['mavi-firin-ikinci-sube']).toEqual({ chapter: 1, choice: 'a', nextMonth: 6 })
     // ...and with one card per month, nothing else is drawn this month.
     expect(rollEvent({ ...out.portfolio, seed: 1 }, 3, 3)).toBeNull()
+  })
+
+  it('shows the weekly capacity before and after a story choice', () => {
+    const event = card('mert-nalbur-degisen-liste', 1)
+    const pf = { ...base(['mert-nalbur', 'deniz-kafe', 'kuzey-market']), event }
+    const after = resolveEvent(pf, 'a', 3)!.portfolio
+    expect(describeEvent(event, pf, 3).choices[0].effects).toContainEqual({
+      kind: 'capacity', tone: 'loss', text: `Bu hafta kapasite ${weekCapacityBudget(pf)} → ${weekCapacityBudget(after)} puan`,
+    })
   })
 
   it('shows the next chapter only after the delay, in order, until the chain ends', () => {

@@ -453,7 +453,6 @@ export function storyEffectLines(fx: StoryFx, refund = 0): DecisionEffect[] {
   if (fx.payrollTarget) lines.push(effect('payroll', 'caution', `Bordro sayısı ${fx.payrollTarget} kişiye çıkar`))
   if (fx.payrolls) lines.push(effect('payroll', 'caution', `Bordro sayısı +${fx.payrolls}`))
   if (fx.reputation) lines.push(effect('reputation', fx.reputation > 0 ? 'gain' : 'loss', `İtibar ${fx.reputation > 0 ? '+' : '−'}${Math.abs(fx.reputation)}`))
-  if (fx.weekMod) lines.push(effect('capacity', fx.weekMod > 0 ? 'gain' : 'loss', `Bu hafta kapasite ${fx.weekMod > 0 ? '+' : '−'}${Math.abs(fx.weekMod)}`))
   if (fx.offer) lines.push(effect('people', 'caution', 'Teklif listesine yeni bir müşteri düşebilir'))
   if (fx.leave) {
     lines.push(effect('people', 'loss', 'Müşteri ayrılır'))

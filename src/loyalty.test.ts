@@ -19,6 +19,7 @@ import {
   raiseAccepted,
   raiseChance,
   startMonth,
+  weekCapacityBudget,
   type OfficeLevel,
 } from './portfolio'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
@@ -166,6 +167,14 @@ describe('events move client satisfaction', () => {
     expect(describeEvent(urgent(id), base).choices[0].effects.map(({ kind, tone }) => [kind, tone])).toEqual([
       ['cash', 'gain'], ['capacity', 'loss'], ['risk', 'caution'], ['morale', 'gain'],
     ])
+  })
+
+  it('previews the exact week-three budget after accepting an urgent job', () => {
+    const base = { ...pf(), week: 3, weekMod: -2 }
+    const event = urgent(base.clients[0].id)
+    const after = resolveEvent({ ...base, event }, 'a', 5)!.portfolio
+    const effect = describeEvent(event, base, 5).choices[0].effects.find((item) => item.kind === 'capacity')
+    expect(effect?.text).toBe(`Bu hafta kapasite ${weekCapacityBudget(base)} → ${weekCapacityBudget(after)} puan`)
   })
 
   it('a discount calms a rival offer; legal action sours the relationship', () => {

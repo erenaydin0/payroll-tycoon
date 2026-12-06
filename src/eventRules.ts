@@ -1,3 +1,5 @@
+import { officeLoad } from './loadView'
+import { squeezeText } from './squeeze'
 import { effect, type DecisionEffect } from './decisionImpact'
 import { activePrepayment, refundablePrepayment } from './portfolio/prepayment'
 import { TRANSFER_CHANCE, TRANSFER_COOLDOWN, TRANSFER_MIN_TENURE } from './management'
@@ -17,6 +19,8 @@ import {
   clientSpecialty,
   candidateRange,
   capacityOf,
+  weekCapacityBudget,
+  workloadFor,
   employeeCapacity,
   employeeErrorRate,
   errorRisk,
@@ -29,7 +33,7 @@ import {
 } from './portfolio'
 import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
 import { minReputationFor } from './shop'
-import { titleOf, INTERN_CAPACITY, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
 import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
 
@@ -231,18 +235,29 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
     const next = errorRisk({ ...pf, riskBoost: Math.min(RISK_BOOST_MAX, pf.riskBoost + extra) })
     return effect('risk', next > risk ? 'caution' : 'neutral', `Hata riski %${risk} → %${next} bu ay`)
   }
-  const crisisLoss = (points: number) => protectedCrisisLoss(pf, points)
-  const weekLeft = (points: number) => effect('capacity', points > 0 ? 'loss' : 'neutral', `Bu hafta kapasite −${points}`)
+  // Capacity previews use only deterministic choices and the same budget as actual week processing.
+  const capacityAfter = (choice: EventChoice, period: 'week' | 'month' = 'week') => {
+    const measure = period === 'week' ? weekCapacityBudget : capacityOf
+    const before = measure(pf)
+    const result = resolveEvent({ ...pf, event: ev }, choice, month ?? (pf.history.at(-1)?.month ?? 0) + 1)
+    const after = result ? measure(result.portfolio) : before
+    const label = period === 'week' ? 'Bu hafta kapasite' : 'Aylık kapasite'
+    return effect('capacity', after > before ? 'gain' : after < before ? 'loss' : 'neutral', `${label} ${before} → ${after} puan`)
+  }
 
   switch (ev.id) {
     case 'story': {
       const view = describeStory(ev, pf)
       if (!view) return { id: ev.id, title: 'Müşteri hikâyesi', body: 'Bu hikâye kaldığı yerden devam edemiyor.', choices: [{ id: 'a', label: 'Tamam', effects: [effect('status', 'neutral', 'Değişiklik yok')] }, { id: 'b', label: 'Geç', effects: [effect('status', 'neutral', 'Değişiklik yok')] }] }
-      return { id: ev.id, title: view.title, body: view.body, choices: view.choices, story: { tag: view.tag, clientName: view.clientName } }
+      const choices = view.choices.map((choice) => {
+        const capacity = capacityAfter(choice.id)
+        if (capacity.tone === 'neutral') return choice
+        return { ...choice, effects: [...choice.effects, capacity] }
+      })
+      return { id: ev.id, title: view.title, body: view.body, choices, story: { tag: view.tag, clientName: view.clientName } }
     }
     case 'headhunt': {
-      const withoutEmployee = person ? { ...pf, employees: pf.employees.filter((employee) => employee.id !== person.id) } : pf
-      const lostCapacity = Math.max(0, capacityOf(pf) - capacityOf(withoutEmployee))
+      const separationCapacity = capacityAfter('b', 'month')
       return { id: ev.id, title: 'Çalışanına transfer teklifi', body: `${ev.rivalId ? RIVAL_PROFILES[ev.rivalId].name : 'Büyük bir holding'}, ${person?.name ?? 'ekip üyene'} transfer teklifi yaptı.`,
         choices: [
           { id: 'a', label: 'Maaşını %20 artırıp tut', effects: [
@@ -252,7 +267,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
           { id: 'b', label: 'Referans ver ve uğurla', effects: [
             effect('cash', 'loss', `−${money(person?.salary ?? 0)} tazminat · ay sonunda`),
             effect('people', 'loss', 'Çalışan ekipten ayrılır'),
-            ...(lostCapacity > 0 ? [effect('capacity', 'loss', `Aylık kapasite −${lostCapacity} puan`)] : []),
+            ...(separationCapacity.tone !== 'neutral' ? [separationCapacity] : []),
           ] },
         ] }
     }
@@ -262,7 +277,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Acil bordro',
         body: `${client?.name} bu hafta içinde ek bir bordro hazırlanmasını istiyor. Ek ücret ödemeye hazır.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [effect('cash', 'gain', `+${money(ev.amount)} ek ücret (ay sonunda)`), weekLeft(crisisLoss(URGENT_CAPACITY_LOSS)), riskAfter(URGENT_RISK), effect('morale', 'gain', `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`)] },
+          { id: 'a', label: 'Kabul et', effects: [effect('cash', 'gain', `+${money(ev.amount)} ek ücret (ay sonunda)`), capacityAfter('a'), riskAfter(URGENT_RISK), effect('morale', 'gain', `Müşteri memnuniyeti +${URGENT_ACCEPT_SATISFACTION}`)] },
           { id: 'b', label: 'Geri çevir', effects: [effect('morale', 'loss', `Müşteri memnuniyeti ${URGENT_REFUSE_SATISFACTION}`)] },
         ],
       }
@@ -272,7 +287,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Çalışan hastalandı',
         body: `${person?.name} ateşli ve halsiz görünüyor. İzin verebilir ya da çalışmasını isteyebilirsin.`,
         choices: [
-          { id: 'a', label: 'İzin ver', effects: [weekLeft(ev.amount)] },
+          { id: 'a', label: 'İzin ver', effects: [capacityAfter('a')] },
           { id: 'b', label: 'Çalıştır', effects: [riskAfter(SICK_RISK)] },
         ],
       }
@@ -284,7 +299,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
           body: 'Müşterinin gelecek bordro dosyasındaki düzeltme evrakları portala geç düştü. Hızlı aktarım için servis çağırabilir ya da bekletebilirsin.',
           choices: [
             { id: 'a', label: 'Hızlı aktarım al', effects: [effect('cash', 'loss', `−${money(ev.amount)} masraf (ay sonunda)`)] },
-            { id: 'b', label: 'Bir hafta bekle', effects: [weekLeft(crisisLoss(OUTAGE_WAIT_LOSS)), riskAfter(OUTAGE_WAIT_RISK)] },
+            { id: 'b', label: 'Bir hafta bekle', effects: [capacityAfter('b'), riskAfter(OUTAGE_WAIT_RISK)] },
           ],
         }
       }
@@ -294,7 +309,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         body: 'Ofisteki bilgisayarlardan biri açılmıyor. Teknik servis hemen gelebilir.',
         choices: [
           { id: 'a', label: 'Hemen onar', effects: [effect('cash', 'loss', `−${money(ev.amount)} (ay sonunda)`)] },
-          { id: 'b', label: 'Bekle', effects: [weekLeft(crisisLoss(OUTAGE_WAIT_LOSS)), riskAfter(OUTAGE_WAIT_RISK)] },
+          { id: 'b', label: 'Bekle', effects: [capacityAfter('b'), riskAfter(OUTAGE_WAIT_RISK)] },
         ],
       }
     case 'rival-attack': {
@@ -306,7 +321,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         body: `${rival.name} kurucusu ${rival.founder}, ${client?.name} için indirimli bir teklif hazırladı.${rivalId === 'kartal' ? ' “Bu dosyayı ikimiz de tanıyoruz. Bakalım bu kez kimi seçecekler?”' : ''}`,
         choices: [
           { id: 'a', label: 'Fiyat kır', effects: [effect('cash', 'loss', `−${money(ev.amount)} bu ay`), effect('morale', 'gain', 'Müşteri kalır · memnuniyet +5')] },
-          { id: 'b', label: 'Ek değer sun', effects: [weekLeft(RIVAL_VALUE_CAPACITY), effect('morale', 'gain', 'Müşteri kalır · memnuniyet +8'), effect('reputation', 'gain', 'İtibar +1')] },
+          { id: 'b', label: 'Ek değer sun', effects: [capacityAfter('b'), effect('morale', 'gain', 'Müşteri kalır · memnuniyet +8'), effect('reputation', 'gain', 'İtibar +1')] },
           { id: 'c', label: 'Müşteriyi bırak', effects: [effect('people', 'loss', 'Bu ay sözleşme biter'), effect('reputation', 'loss', 'Kapanışta itibar −5'), ...(refund ? [effect('cash', 'loss', `−${money(refund)} peşin ödeme iadesi`)] : [])] },
         ],
       }
@@ -321,16 +336,20 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
           { id: 'b', label: 'Reddet', effects: [effect('risk', 'caution', `%${rivalLossPercent(pf, ev.clientId)} ihtimalle müşteri ayrılır`), effect('morale', 'caution', `Kalırsa memnuniyeti ${RIVAL_REFUSE_SATISFACTION}`)] },
         ],
       }
-    case 'referral':
+    case 'referral': {
+      const squeeze = client && squeezeText(pf, client)
+      const load = client ? [effect('capacity', squeeze ? 'caution' : 'neutral',
+        `Doluluk %${officeLoad(pf)} → %${officeLoad(pf, workloadFor(client, client.payrolls))}`)] : []
       return {
         id: ev.id,
         title: 'Tavsiye ile yeni müşteri',
         body: `${client?.name} (${client?.sector}) seni tavsiye üzerine buldu. Ödeme günü ${client?.deadline}. hafta; ay ortasında başlamak zor olabilir.`,
         choices: [
-          { id: 'a', label: 'Kabul et', effects: [effect('cash', 'gain', `+${money(ev.amount)} imza primi (ay sonunda)`), effect('schedule', 'neutral', `Portföye eklenir, ${client?.deadline}. hafta teslim`)] },
+          { id: 'a', label: 'Kabul et', effects: [effect('cash', 'gain', `+${money(ev.amount)} imza primi (ay sonunda)`), effect('schedule', 'neutral', `Portföye eklenir, ${client?.deadline}. hafta teslim`), ...load, ...(squeeze ? [effect('schedule', 'caution', `Plana göre ${squeeze}`)] : [])] },
           { id: 'b', label: 'Geç', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
+    }
     case 'collection':
       return {
         id: ev.id,
@@ -347,7 +366,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Bayram öncesi yoğunluk',
         body: 'Müşteriler bayramdan önce bordroların hazır olmasını istiyor; ofis telefonları susmuyor.',
         choices: [
-          { id: 'a', label: 'Fazla mesai yap', effects: [effect('capacity', 'gain', `Bu hafta kapasite +${ev.amount}`), effect('cash', 'loss', `−${money(RUSH_COST)} mesai (ay sonunda)`), riskAfter(RUSH_RISK)] },
+          { id: 'a', label: 'Fazla mesai yap', effects: [capacityAfter('a'), effect('cash', 'loss', `−${money(RUSH_COST)} mesai (ay sonunda)`), riskAfter(RUSH_RISK)] },
           { id: 'b', label: 'Normal mesaide kal', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
@@ -367,7 +386,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Düğün izni',
         body: `${person?.name} bu ay evleniyor ve izin istiyor. Yüzü gülüyor, kafası bordroda değil.`,
         choices: [
-          { id: 'a', label: 'İzin ver, tebrik et', effects: [weekLeft(ev.amount), effect('morale', 'gain', 'Ekip seni sever')] },
+          { id: 'a', label: 'İzin ver, tebrik et', effects: [capacityAfter('a'), effect('morale', 'gain', 'Ekip seni sever')] },
           { id: 'b', label: 'Yoğunluk var, olmaz', effects: [riskAfter(WEDDING_RISK)] },
         ],
       }
@@ -377,7 +396,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Doğum günü',
         body: `${person?.name} bugün yaş günü. Ofiste kimse bir şey demedi ama gözü kapıda.`,
         choices: [
-          { id: 'a', label: 'Pasta ve hediye', effects: [effect('cash', 'loss', `−${money(ev.amount)}`), effect('capacity', 'gain', `Bu hafta kapasite +${BIRTHDAY_CAPACITY}`)] },
+          { id: 'a', label: 'Pasta ve hediye', effects: [effect('cash', 'loss', `−${money(ev.amount)}`), capacityAfter('a')] },
           { id: 'b', label: 'Sözlü kutla', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
@@ -387,7 +406,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Çalışandan fikir',
         body: `${person?.name} klasör düzenini ve evrak akışını değiştirmeyi öneriyor; dosya dolabı ve etiket gerekiyor.`,
         choices: [
-          { id: 'a', label: 'Dene', effects: [effect('cash', 'loss', `−${money(ev.amount)}`), effect('capacity', 'gain', `Bu hafta kapasite +${IDEA_CAPACITY}`)] },
+          { id: 'a', label: 'Dene', effects: [effect('cash', 'loss', `−${money(ev.amount)}`), capacityAfter('a')] },
           { id: 'b', label: 'Şimdilik kalsın', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
@@ -414,7 +433,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Terfi zamanı',
         body: `${person.name} ${person.tenure} aydır ekipte. Kişisel hata payı %${errorRate}; terfi için gereken süreyi doldurdu.`,
         choices: [
-          { id: 'a', label: 'Terfi ver', effects: [effect('people', 'gain', `Unvan ${titleOf(person.level)} → ${titleOf(person.level + 1)}`), effect('cash', 'loss', `Aylık maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`), effect('capacity', 'gain', `Kapasite +${PROMOTION_CAPACITY}`), effect('risk', 'gain', `Hata payı −${PROMOTION_ERROR}`), effect('morale', 'gain', `Moral +${PROMOTION_MORALE}`), ...Object.values(TALENTS).filter((talent) => talent.level === (person?.level ?? 1) + 1).map((talent) => effect('people', 'gain', `${talent.name} · ${talent.detail}`))] },
+          { id: 'a', label: 'Terfi ver', effects: [effect('people', 'gain', `Unvan ${titleOf(person.level)} → ${titleOf(person.level + 1)}`), effect('cash', 'loss', `Aylık maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`), capacityAfter('a', 'month'), effect('risk', 'gain', `Hata payı −${PROMOTION_ERROR}`), effect('morale', 'gain', `Moral +${PROMOTION_MORALE}`), ...Object.values(TALENTS).filter((talent) => talent.level === (person?.level ?? 1) + 1).map((talent) => effect('people', 'gain', `${talent.name} · ${talent.detail}`))] },
           { id: 'b', label: 'Şimdilik olmaz', effects: [effect('morale', 'loss', `Moral −${PROMOTION_MORALE}`)] },
         ],
       }
@@ -425,7 +444,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Stajyer başvurusu',
         body: `“Merhaba, işletme bölümü 3. sınıf öğrencisiyim. ${internSeason(month ?? (pf.history[pf.history.length - 1]?.month ?? 0) + 1)} bir muhasebe ofisinde staj yapmak istiyorum; sizde çalışabilir miyim?”`,
         choices: [
-          { id: 'a', label: `Stajyer al (${INTERN_MONTHS} ay)`, effects: [effect('cash', 'loss', `Aylık gider −${money(ev.amount)}`), effect('capacity', 'gain', `Kapasite +${INTERN_CAPACITY}`), effect('schedule', 'neutral', `${INTERN_MONTHS} ay çalışır`)] },
+          { id: 'a', label: `Stajyer al (${INTERN_MONTHS} ay)`, effects: [effect('cash', 'loss', `Aylık gider −${money(ev.amount)}`), capacityAfter('a', 'month'), effect('schedule', 'neutral', `${INTERN_MONTHS} ay çalışır`)] },
           { id: 'b', label: 'Bu yıl olmaz', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
