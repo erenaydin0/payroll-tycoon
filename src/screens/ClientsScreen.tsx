@@ -1,4 +1,4 @@
-import DecisionImpacts, { ImpactLabel } from '../DecisionImpact'
+import DecisionImpacts, { ImpactLabel } from '../ImpactLabels'
 import { deliveryStatus } from '../deliveryStatus'
 import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'

@@ -1,4 +1,4 @@
-import { ImpactLabel } from './DecisionImpact'
+import { ImpactLabel } from './ImpactLabels'
 import { effect } from './decisionImpact'
 import { deliveryStatus } from './deliveryStatus'
 import { useEffect, useRef, useState, type ReactNode } from 'react'

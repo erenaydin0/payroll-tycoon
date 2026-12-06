@@ -1,4 +1,4 @@
-import DecisionImpacts, { ImpactLabel } from '../DecisionImpact'
+import DecisionImpacts, { ImpactLabel } from '../ImpactLabels'
 import { effect, type DecisionEffect } from '../decisionImpact'
 import Avatar from '../Avatar'
 import { employeeLook } from '../look'

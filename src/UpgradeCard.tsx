@@ -1,4 +1,4 @@
-import DecisionImpacts from './DecisionImpact'
+import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { tl } from './format'

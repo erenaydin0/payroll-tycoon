@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import DecisionImpacts from './DecisionImpact'
+import DecisionImpacts from './ImpactLabels'
 import Avatar from './Avatar'
 import { employeeLook } from './look'
 import { RIVAL_PROFILES } from './rivals'

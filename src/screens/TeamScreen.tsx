@@ -1,4 +1,4 @@
-import { ImpactLabel } from '../DecisionImpact'
+import { ImpactLabel } from '../ImpactLabels'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'

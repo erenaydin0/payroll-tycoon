@@ -1,4 +1,4 @@
-import { ImpactLabel } from './DecisionImpact'
+import { ImpactLabel } from './ImpactLabels'
 import { activePrepayment } from './portfolio/prepayment'
 import { anniversaryHeadline } from './finale'
 import { type GameAction, type GameState } from './game'
