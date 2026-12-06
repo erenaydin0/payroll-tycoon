@@ -38,3 +38,22 @@
 .prepayment-facts .is-refund { color: var(--bad); font-weight: 750; }
 .prepayment-actions { justify-content: flex-end; }
 .prepayment-actions .chip { min-height: 44px; }
+
+.finance-report.report-card { gap: 0; padding: 3px 12px; background: var(--surface); }
+.finance-report > div { padding: 8px 4px; }
+.finance-report .finance-row + .finance-row { border-top: 1px dotted var(--line); }
+.finance-report .finance-amount-gain { color: #2f6946; }
+.finance-report .finance-amount-loss { color: #a3362b; }
+.finance-report .finance-total { margin: 3px -5px; padding: 9px; border: 0; border-radius: var(--radius-s); background: var(--frost); }
+.finance-report .finance-total-gain { background: #e7f3e8; }
+.finance-report .finance-total-loss { background: #f9e7e3; }
+.finance-report strong { flex-shrink: 0; }
+.prepayment-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.prepayment-trigger > span:first-child { display: grid; gap: 2px; }
+.prepayment-trigger small { color: var(--text-muted); }
+.prepayment-trigger .tag, .profitability-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.prepayment-trigger .tag { color: var(--navy); background: var(--frost); }
+.prepayment-trigger svg, .profitability-toggle svg { width: 15px; height: 15px; }
+.management-list.profitability-list > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.profitability-rank { min-width: 21px; text-align: right; color: var(--slate); font-size: 12px; font-variant-numeric: tabular-nums; }
+.profitability-toggle { min-height: 44px; margin-bottom: 5px; }

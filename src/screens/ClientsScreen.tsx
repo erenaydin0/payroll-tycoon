@@ -69,6 +69,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   if (view === 'offers') return <OffersView pf={pf} dispatch={dispatch} back={() => setView('main')} />
 
   const firstWeek = pf.week === 1
+  const canDrop = firstWeek && state.phase === 'week' && !pf.event
   const offers = firstWeek ? pf.offerIds.length : 0
   const plan = weekPlan(pf)
   const thisWeekPlan = state.phase === 'week' ? plan[0] : undefined
@@ -151,7 +152,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                         <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
                       </span>}
                 </div>
-                {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /><span>Ayrıl</span></button>}
               </div>
             </div>
           )
@@ -159,7 +159,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
       </section>
     ))}
-    {selected && selectedEntry && history && <Sheet title={selectedEntry.name} onClose={() => setHistoryId(null)}>
+    {selected && selectedEntry && history && !dropping && <Sheet title={selectedEntry.name} onClose={() => setHistoryId(null)}>
       <section className="team-card detail-panel">
         <div className="employee-identity">
           <SectorIcon sector={selectedEntry.sector} size={44} />
@@ -183,6 +183,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           <p>{selectedTerm.remaining} ay kaldı · {tl(refundablePrepayment(pf, selected.id))} kullanılmamış bakiye</p>
         </section>}
       </section>
+      <div className="client-detail-actions">
+        {canDrop ? <button type="button" className="chip client-end-action" onClick={() => setDropId(selected.id)}><ExitIcon />Sözleşmeyi sonlandır</button>
+          : <small>Sözleşme ay başında sonlandırılabilir.</small>}
+      </div>
     </Sheet>}
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
@@ -194,7 +198,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
             effect('cash', 'loss', `−${tl(serviceFee(pf, dropping))} aylık gelir`),
             ...(refund > 0 ? [effect('cash', 'loss', `−${tl(refund)} peşin ödeme iadesi`)] : []),
           ]} />
-          <button type="button" className="danger-button" onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null) }}>Evet, yolları ayır</button>
+          <button type="button" className="danger-button" disabled={!canDrop} onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null); setHistoryId(null) }}>Evet, yolları ayır</button>
           <button type="button" className="secondary-button" onClick={() => setDropId(null)}>Vazgeç</button>
         </div>
       </Sheet>

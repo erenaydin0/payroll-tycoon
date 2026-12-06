@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Sheet from '../Sheet'
-import { CalendarIcon, DownloadIcon, HeartIcon, RefundIcon, WalletIcon } from '../icons'
+import { CalendarIcon, ChevronIcon, DownloadIcon, HeartIcon, RefundIcon, WalletIcon } from '../icons'
 import type { GameAction } from '../game'
 import { clientFee, catalogEntry, type Portfolio } from '../portfolio'
 import { activePrepayment, PREPAY_DISCOUNT, PREPAY_INTERVAL, PREPAY_MIN_LOYALTY, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable, refundablePrepayment } from '../portfolio/prepayment'
@@ -15,8 +15,9 @@ export default function PrepaymentPanel({ pf, month, open, dispatch }: Props) {
   const available = pf.clients.filter((client) => open && !prepaymentUnavailable(pf, client, month)).length
 
   return <>
-    <button type="button" className="row-button january-link" onClick={() => setShow(true)}>
-      Peşin tahsilat <span className="tag">{balance ? `${tl(balance)} kullanılmamış` : `${available} uygun müşteri`}</span>
+    <button type="button" className="row-button prepayment-trigger" aria-haspopup="dialog" onClick={() => setShow(true)}>
+      <span><strong>Peşin tahsilat</strong><small>{balance ? `${tl(balance)} kullanılmamış` : `${available} uygun müşteri`}</small></span>
+      <span className="tag">{available ? 'Teklif seç' : 'İncele'}<ChevronIcon /></span>
     </button>
     {show && <Sheet title="Peşin tahsilat" onClose={() => { setShow(false); setPending(null) }}>
       <section className="prepayment-terms" aria-label="Teklif koşulları">

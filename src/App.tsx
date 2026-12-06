@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useDialogFocus } from './useDialogFocus'
 import { usePreloadNextOffice } from './preloadOffice'
+import { preloadAvatar } from './Avatar'
 import { forecast } from './forecast'
 import { monthName } from './calendar'
 import EventModal from './EventModal'
@@ -14,7 +15,7 @@ import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
 import StarterPick from './StarterPick'
 import SetupWizard, { type SetupDraft } from './SetupWizard'
-import { DEFAULT_LOOK, lookOf, type Look } from './look'
+import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { type RestoreOption } from './screens/ProfileScreen'
@@ -316,6 +317,20 @@ export default function App() {
     state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   const pf = state.portfolio
   usePreloadNextOffice(pf?.level)
+  const profile = state.profile
+  const employees = pf?.employees
+  const developers = pf?.dev.team
+  const manager = pf?.branch?.manager
+  const hasTekir = (pf?.level ?? 1) >= 2
+  const hasGoksel = pf?.goksel
+  useEffect(() => {
+    if (profile) preloadAvatar(lookOf(profile))
+    for (const person of employees ?? []) preloadAvatar(employeeLook(person.name))
+    for (const person of developers ?? []) preloadAvatar(employeeLook(person.name))
+    if (manager) preloadAvatar(employeeLook(manager.name))
+    if (hasTekir) preloadAvatar(undefined, true)
+    if (hasGoksel) preloadAvatar(GOKSEL_LOOK)
+  }, [profile, employees, developers, manager, hasTekir, hasGoksel])
   // The month's expected net (same estimate as the finance screen); booked when the month closes.
   const pending = pf && state.phase === 'week' ? forecast(state).net : 0
   const offerBadge = pf && pf.week === 1 && state.phase === 'week' ? pf.offerIds.length : 0
@@ -358,7 +373,7 @@ export default function App() {
       )}
 
       {!onboarding && (
-        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
+        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} monthlyNet={pending} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}

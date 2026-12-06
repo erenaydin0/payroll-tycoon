@@ -144,6 +144,22 @@ function render(src: string, tint: Tint): Promise<string> {
   })
 }
 
+export function prepareTinted(src: string, tint: Tint): Promise<string> {
+  const key = `${src}|${JSON.stringify(tint)}`
+  const ready = cache.get(key)
+  if (ready) return Promise.resolve(ready)
+  let job = pending.get(key)
+  if (!job) {
+    job = render(src, tint).then((url) => {
+      if (url !== src) cache.set(key, url)
+      pending.delete(key)
+      return url
+    })
+    pending.set(key, job)
+  }
+  return job
+}
+
 /** The recoloured data URL of a sprite layer: the previous tinted one while the new one renders, null before any is ready (never the default colours). */
 export function useTinted(src: string, tint: Tint): string | null {
   const key = `${src}|${JSON.stringify(tint)}`
@@ -152,14 +168,10 @@ export function useTinted(src: string, tint: Tint): string | null {
   useEffect(() => {
     if (!src || cache.has(key)) return
     let alive = true
-    if (!pending.has(key)) pending.set(key, render(src, tint).then((url) => {
-      if (url !== src) cache.set(key, url)
-      pending.delete(key)
-      return url
-    }))
-    void pending.get(key)?.then((url) => {
-      if (alive) last.current = url
-      if (alive) setTick((n) => n + 1)
+    void prepareTinted(src, tint).then((url) => {
+      if (!alive) return
+      last.current = url
+      setTick((n) => n + 1)
     })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,3 +1,4 @@
+import { ChevronIcon } from '../icons'
 import PrepaymentPanel from './PrepaymentPanel'
 import { serviceFee } from '../portfolio/prepayment'
 import EmptyState from '../EmptyState'
@@ -75,16 +76,29 @@ export default function FinanceScreen({ state, dispatch }: { state: GameState; d
   )
 }
 
+const amountTone = (value: number) => value > 0 ? 'gain' : value < 0 ? 'loss' : 'neutral'
+
+function FinanceAmount({ label, value, total = false, signed = true }: { label: string; value: number; total?: boolean; signed?: boolean }) {
+  return <div className={total ? `report-total finance-total finance-total-${amountTone(value)}` : 'finance-row'}>
+    <span>{label}</span><strong className={`finance-amount-${signed ? amountTone(value) : 'neutral'}`}>{signed ? signedTl(value) : tl(value)}</strong>
+  </div>
+}
+
 function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
   const { expected, rent, living, salaries, licence, branch, premium, fixed, net: forecastNet, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
+  const hasMore = ranked.length > 4
+  const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
+    .filter(({ rank }) => showAll || !hasMore || rank <= 2 || rank > ranked.length - 2)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
   const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
   const endingCash = !closed && pf ? state.monthStartingCash + cashChange : null
+  const net = closed ? report?.net : pf ? forecastNet : undefined
   const coverage = fixed > 0 ? Math.round(expected / fixed * 100) : 100
 
   const history = pf
@@ -93,8 +107,9 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
 
   return (
     <>
-      <dl className="cash-hero business-cash">
+      <dl className={`cash-hero business-cash${endingCash !== null ? ' has-forecast' : ''}`}>
         <div><dt>Kasadaki para</dt><dd>{tl(state.cash)}</dd></div>
+        {net !== undefined && <div className="business-net"><dt>Bu ay net</dt><dd className={`business-net-${amountTone(net)}`}>{signedTl(net)}</dd></div>}
         {endingCash !== null && <div><dt>Tahmini ay sonu kasası</dt><dd>{tl(endingCash)}</dd></div>}
       </dl>
 
@@ -108,40 +123,40 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
             {expected < fixed && <small className="neg">Başa baş için {tl(fixed - expected)} daha müşteri geliri gerekiyor.</small>}
           </div>}
           <h3 className="section-label">{closed ? `${state.month}. AY SONUCU` : `${state.month}. AY BEKLENTİSİ`}</h3>
-          {closed && !report ? <EmptyState quip="Defteri aradım, bu ayın sayfası yok.">Bu ayın kayıtlı finans raporu bulunamadı.</EmptyState> : <div className="report-card">
+          {closed && !report ? <EmptyState quip="Defteri aradım, bu ayın sayfası yok.">Bu ayın kayıtlı finans raporu bulunamadı.</EmptyState> : <div className="report-card finance-report">
             {report ? <>
-              <div><span>Gerçekleşen gelir</span><strong>{signedTl(report.income)}</strong></div>
-              {report.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(report.eventNet)}</strong></div>}
-              {report.goalBonus !== 0 && <div><span>Hedef bonusu</span><strong>{signedTl(report.goalBonus)}</strong></div>}
-              {!!report.insurance?.fine && <div><span>SGK / vergi idari cezası</span><strong>{signedTl(-report.insurance.fine)}</strong></div>}
-              {!!report.insurance?.covered && <div><span>Sigorta ödemesi</span><strong>{signedTl(report.insurance.covered)}</strong></div>}
-              {!!report.insurance?.premium && <div><span>Poliçe primi</span><strong>{signedTl(-report.insurance.premium)}</strong></div>}
-              {report.penalty !== 0 && <div><span>Hata telafileri</span><strong>{signedTl(-report.penalty)}</strong></div>}
-              <div><span>Kira</span><strong>{signedTl(-report.rent)}</strong></div>
-              <div><span>Kurucu gideri</span><strong>{signedTl(-report.founder)}</strong></div>
-              {report.salary > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-report.salary)}</strong></div>}
-              {report.moveCost > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-report.moveCost)}</strong></div>}
-              <div className="report-total"><span>Gerçekleşen net</span><strong>{signedTl(report.net)}</strong></div>
+              <FinanceAmount label="Gerçekleşen gelir" value={report.income} />
+              {report.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={report.eventNet} />}
+              {report.goalBonus !== 0 && <FinanceAmount label="Hedef bonusu" value={report.goalBonus} />}
+              {!!report.insurance?.fine && <FinanceAmount label="SGK / vergi idari cezası" value={-report.insurance.fine} />}
+              {!!report.insurance?.covered && <FinanceAmount label="Sigorta ödemesi" value={report.insurance.covered} />}
+              {!!report.insurance?.premium && <FinanceAmount label="Poliçe primi" value={-report.insurance.premium} />}
+              {report.penalty !== 0 && <FinanceAmount label="Hata telafileri" value={-report.penalty} />}
+              <FinanceAmount label="Kira" value={-report.rent} />
+              <FinanceAmount label="Kurucu gideri" value={-report.founder} />
+              {report.salary > 0 && <FinanceAmount label="Çalışan maaşları" value={-report.salary} />}
+              {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
+              <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {report.prepayment && <>
-                {report.prepayment.received > 0 && <div><span>Peşin tahsilat</span><strong>{signedTl(report.prepayment.received)}</strong></div>}
-                {report.prepayment.applied > 0 && <div><span>Peşin ödemeden karşılanan gelir</span><strong>{tl(report.prepayment.applied)}</strong></div>}
-                {report.prepayment.refunded > 0 && <div><span>Peşin ödeme iadesi</span><strong>{signedTl(-report.prepayment.refunded)}</strong></div>}
-                <div className="report-total"><span>Kasadaki değişim</span><strong>{signedTl(report.endingCash - report.startingCash)}</strong></div>
+                {report.prepayment.received > 0 && <FinanceAmount label="Peşin tahsilat" value={report.prepayment.received} />}
+                {report.prepayment.applied > 0 && <FinanceAmount label="Peşin ödemeden karşılanan gelir" value={report.prepayment.applied} signed={false} />}
+                {report.prepayment.refunded > 0 && <FinanceAmount label="Peşin ödeme iadesi" value={-report.prepayment.refunded} />}
+                <FinanceAmount label="Kasadaki değişim" value={report.endingCash - report.startingCash} total />
               </>}
             </> : <>
-              <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
-              <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
-              {pf.eventNet !== 0 && <div><span>Olay etkisi</span><strong>{signedTl(pf.eventNet)}</strong></div>}
-              {licence !== 0 && <div><span>Program lisans geliri</span><strong>{signedTl(licence)}</strong></div>}
-              {branch !== 0 && <div><span>Şube net sonucu</span><strong>{signedTl(branch)}</strong></div>}
-              <div><span>Kira</span><strong>{signedTl(-rent)}</strong></div>
-              <div><span>Kurucu gideri</span><strong>{signedTl(-living)}</strong></div>
-              {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
-              {premium > 0 && <div><span>Poliçe primi</span><strong>{signedTl(-premium)}</strong></div>}
-              {pf.oneOff > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-pf.oneOff)}</strong></div>}
-              {!!pf.prepaymentCash?.received && <div><span>Kasaya giren peşin ödeme</span><strong>{signedTl(pf.prepaymentCash.received)}</strong></div>}
-              {!!pf.prepaymentCash?.refunded && <div><span>Kasadan çıkan iade</span><strong>{signedTl(-pf.prepaymentCash.refunded)}</strong></div>}
-              <div className="report-total"><span>Tahmini net</span><strong>{signedTl(forecastNet)}</strong></div>
+              <FinanceAmount label="Beklenen gelir" value={expected} />
+              <FinanceAmount label="Bu ay teslim edilip faturalanan" value={pf.collected} />
+              {pf.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={pf.eventNet} />}
+              {licence !== 0 && <FinanceAmount label="Program lisans geliri" value={licence} />}
+              {branch !== 0 && <FinanceAmount label="Şube net sonucu" value={branch} />}
+              <FinanceAmount label="Kira" value={-rent} />
+              <FinanceAmount label="Kurucu gideri" value={-living} />
+              {salaries > 0 && <FinanceAmount label="Çalışan maaşları" value={-salaries} />}
+              {premium > 0 && <FinanceAmount label="Poliçe primi" value={-premium} />}
+              {pf.oneOff > 0 && <FinanceAmount label="Tek seferlik gider" value={-pf.oneOff} />}
+              {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
+              {!!pf.prepaymentCash?.refunded && <FinanceAmount label="Kasadan çıkan iade" value={-pf.prepaymentCash.refunded} />}
+              <FinanceAmount label="Tahmini net" value={forecastNet} total />
             </>}
           </div>}
           {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her üç ayda +%5).</p>}
@@ -160,9 +175,16 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
       {ranked.length > 0 && <section aria-label="Müşteri kârlılığı">
         <h3 className="section-label">MÜŞTERİ KÂRLILIĞI</h3>
         <small>Gelir / iş puanı. Müşteriler puan başına getiriye göre sıralanır.</small>
-        <ol className="management-list">
-          {ranked.map(({ id, fee, workload }) => <li key={id}><div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} puan</small></div><b>{tl(Math.round(fee / workload))} / puan</b></li>)}
+        <ol id="profitability-list" className="management-list profitability-list">
+          {visible.map(({ id, fee, workload, rank }) => <li key={id} value={rank}>
+            <span className="profitability-rank" aria-hidden="true">{rank}</span>
+            <div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} puan</small></div>
+            <b>{tl(Math.round(fee / workload))} / puan</b>
+          </li>)}
         </ol>
+        {hasMore && <button type="button" className="chip profitability-toggle" aria-controls="profitability-list" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Özeti göster' : `Tümünü gör (${ranked.length})`}<ChevronIcon />
+        </button>}
       </section>}
       <h3 className="section-label">SON AYLAR</h3>
       <CashChart points={[...history].reverse().slice(-12)} />

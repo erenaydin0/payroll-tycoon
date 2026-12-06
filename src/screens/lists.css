@@ -48,8 +48,6 @@ button.summary-cell { cursor: pointer; }
 .client-row .confirm-inline { display: flex; align-items: center; gap: 4px; }
 .client-row .confirm-inline small { font-size: 12px; }
 .row-status i { position: absolute; inset: 0 auto 0 0; z-index: -1; background: currentColor; opacity: .16; }
-.exit-button { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; width: auto; height: 30px; min-height: 0; padding: 0 8px; border: 0; border-radius: 8px; background: #b23b35; color: #fff; }
-.exit-button:active { transform: scale(.95); }
 .drop-sheet { display: grid; gap: 10px; }
 .drop-sheet p { margin: 0; color: var(--text-soft); line-height: 1.45; }
 .drop-sheet .card-ident small { display: block; color: var(--text-muted); }
@@ -211,10 +209,12 @@ button.client-row:active { transform: scale(.99); }
   .client-list-head h2 { display: flex; align-items: baseline; gap: 4px; font-size: 18px; }
   .client-list-head .count-note { margin-inline-start: 0; }
   .client-list-head .head-action { padding-inline: 8px; }
-  .customer-list-row .exit-button { min-width: 36px; min-height: 36px; justify-content: center; }
-  .customer-list-row .exit-button span { display: none; }
   .client-detail-chevron { display: none; }
   .detail-metrics dt { font-size: 11px; }
   .detail-metrics dt svg { width: 13px; height: 13px; }
 }
 .january-link { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; width: 100%; min-height: 44px; }
+
+.client-detail-actions { display: flex; justify-content: flex-end; margin-top: 10px; color: var(--text-muted); }
+.client-end-action { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--bad); border-color: #d9a597; }
+.client-end-action:hover { background: var(--bad-soft); }

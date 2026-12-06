@@ -10,9 +10,9 @@ import { ClientsPlusIcon, MedalIcon } from './icons'
 import ReputationCard from './ReputationCard'
 import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
-import { tl } from './format'
+import { signedTl, tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from './crew'
-import { capacityOutlook, loadBand, ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
+import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, capacityOf, founderCapacity, catalogEntry, employeeCapacity, errorRisk, riskBand, sharedPeople, utilizationPercent, weekPlan, workloadOf } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -27,7 +27,11 @@ import Avatar from './Avatar'
 import SectorIcon from './SectorIcon'
 import { sfx } from './sound'
 
-const loadWord = { ok: 'Rahat', tight: 'Dolu', over: 'Taşıyor' } as const
+const loadWord = { ok: 'Rahat', tight: 'Sınıra yakın', over: 'Taşıyor' } as const
+
+function monthLoadBand(work: number, capacity: number) {
+  return work > capacity ? 'over' : capacity > 0 && work / capacity >= 0.9 ? 'tight' : 'ok'
+}
 
 const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
 
@@ -36,6 +40,7 @@ type Props = {
   state: GameState
   dispatch: (action: GameAction) => void
   look: Look
+  monthlyNet: number
   primary: { label: string; disabled?: boolean; run: () => void } | null
   go: (tab: TabId) => void
   onOffers: () => void // open the new-client page directly
@@ -56,7 +61,7 @@ let calendarShownMonth = 0
 const CLOSING_MS = 1800
 
 /** The mobile home: the office in the middle, three small status chips, one big button. Details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, go, onOffers, progress, playing, blocked, notice }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, monthlyNet, go, onOffers, progress, playing, blocked, notice }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<Sheet>(null)
   const [view, setView] = useState<'payroll' | 'dev' | 'branch'>('payroll')
@@ -137,6 +142,9 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
 
   const views: ('payroll' | 'dev' | 'branch')[] = pf?.branch ? ['payroll', 'dev', 'branch'] : ['payroll', 'dev']
   const summary = pf ? loadSummary(state) : null
+  const monthTone = summary ? monthLoadBand(summary.workload, summary.capacity) : 'ok'
+  const showMonthAction = !!pf && state.phase === 'week'
+  const startingMonth = showMonthAction && pf.week === 1 && !playing
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
   const note = calendarNote(state.month)
   // A calendar month (minimum wage, mid-year raise, year end) explains itself once, as a card, at the start of the month.
@@ -226,12 +234,15 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
       <div className="home-bottom">
         {pf && summary ? (
           <>
-            {state.phase === 'week' && <StatusCard state={state} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} onCalendar={note ? () => setSheet('calendar') : undefined} />}
+            {state.phase === 'week' && <StatusCard state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} onOvertime={() => setSheet('overtime')} onCalendar={note ? () => setSheet('calendar') : undefined} />}
           </>
         ) : (
           <div className="home-card"><TutorialPanel /></div>
         )}
-        {primary && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{closing ? 'Ay kapanıyor…' : primary.label}</button>}
+        {primary && <button type="button" className={`primary-button${showMonthAction ? ` month-cta month-cta-${monthTone}` : ''}`} disabled={primary.disabled || reportPending} onClick={primary.run}>
+          <span>{closing ? 'Ay kapanıyor…' : startingMonth && monthTone === 'over' ? 'Riskli hesapla' : primary.label}</span>
+          {showMonthAction && !playing && <small>{monthTone === 'over' ? 'Kapasite taşıyor · ' : monthTone === 'tight' ? 'Sınıra yakın · ' : ''}Tahmini {signedTl(monthlyNet)}</small>}
+        </button>}
       </div>
 
       {active && <>
@@ -330,24 +341,19 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
 }
 
 /** The month in one card, like the clients page: capacity spoken for, then the team mood and the overtime plan. */
-function StatusCard({ state, onBoard, onOvertime, onCalendar }: { state: GameState; onBoard?: () => void; onOvertime: () => void; onCalendar?: () => void }) {
+function StatusCard({ state, summary, tone, onBoard, onOvertime, onCalendar }: { state: GameState; summary: ReturnType<typeof loadSummary>; tone: keyof typeof loadWord; onBoard?: () => void; onOvertime: () => void; onCalendar?: () => void }) {
   const pf = state.portfolio!
-  const { capacityLeft, workLeft } = capacityOutlook(pf)
-  const over = workLeft > capacityLeft
-  // Same figures as the line above, so a capacity cut (event, calendar) moves the percentage too.
-  const percent = utilizationPercent(workLeft, capacityLeft)
-  const band = loadBand(percent)
-  const risk = errorRisk(pf)
+  const { capacity: capacityLeft, workload: workLeft, percent, risk } = summary
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
   const body = (
     <>
       <i aria-hidden="true"><em style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
-      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı</span><span className="status-go">{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
+      {board && <small className="status-board"><span>⇄ İş dağıtımı · {board.assigned}/{board.total} müşteri atandı</span><span className={`status-go${pf.week === 1 && board.assigned < board.total ? ' has-unassigned' : ''}`}>{pf.week === 1 ? 'Dağıt' : 'Gör'} ›</span></small>}
     </>
   )
   return (
-    <div className={`status-card${over ? ' is-over' : ''}`}>
+    <div className={`status-card status-card-${tone}${tone === 'over' ? ' is-over' : ''}`}>
       <div className="status-card-head" onClick={onBoard}>
         <strong>Bu ay</strong>
         {onCalendar && <button type="button" className="cap-change" onClick={(e) => { e.stopPropagation(); onCalendar() }} aria-label={`Bu ay kapasite ${calendarNote(state.month)!.capacity}, hata riski +${calendarNote(state.month)!.risk}: ${calendarNote(state.month)!.title}. Nedenini gör`}>{String(calendarNote(state.month)!.capacity).replace('-', '−')} <i aria-hidden="true">i</i></button>}
@@ -357,7 +363,7 @@ function StatusCard({ state, onBoard, onOvertime, onCalendar }: { state: GameSta
         ? <button type="button" className="status-card-main is-link" onClick={onBoard} aria-label={`Bu ay ${Math.min(workLeft, capacityLeft)} / ${capacityLeft} puan işe ayrıldı. İş dağıtımını aç`}>{body}</button>
         : <div className="status-card-main">{body}</div>}
       <div className="status-card-foot">
-        <span><span className={`tone-${band}`}>{loadWord[band]} %{percent}</span> · <span className={`tone-risk-${riskBand(risk)}`} title="Ay sonunda teslim başına hata ihtimali">hata %{risk}</span>{morale !== null ? ` · ♥ ${morale}` : ''}</span>
+        <span><span className={`tone-${tone}`}>{capacityLeft === 0 && workLeft > 0 ? 'Kapasite yok' : `${loadWord[tone]} %${percent}`}</span> · <span className={`tone-risk-${riskBand(risk)}`} title="Ay sonunda teslim başına hata ihtimali">hata %{risk}</span>{morale !== null ? ` · ♥ ${morale}` : ''}</span>
         <button type="button" className={`status-pill${pf.overtime > 0 ? ' is-on' : ''}`} onClick={onOvertime}>⏱ {OVERTIME_PLANS[pf.overtime].label} ›</button>
       </div>
     </div>

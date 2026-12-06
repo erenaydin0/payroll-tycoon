@@ -334,6 +334,8 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* Avatars and character creator (P7) */
 .avatar-box { position: relative; display: block; flex: none; overflow: hidden; border-radius: 10px; background: #dae8e7; }
+.avatar-placeholder { display: grid; position: absolute; inset: 0; place-items: center; color: var(--slate); }
+.avatar-box:has(> img) .avatar-placeholder { display: none; }
 .creator { display: grid; gap: 10px; }
 .creator-preview { display: grid; place-items: center; padding: 10px; border-radius: var(--radius-m); background: #dae8e7; }
 .creator-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -717,3 +719,23 @@ body:has(.sheet-full) .toast { display: none; }
 .anniversary-card { margin: 14px 0; padding: 12px; border-block: 3px double #927358; background: #f8eee0; color: #412e22; }
 .anniversary-card p { margin: 0; font-size: 13px; }
 .anniversary-card h3 { margin: 4px 0; font-family: Georgia, serif; font-size: 21px; line-height: 1.15; }
+
+.business-cash.has-forecast { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.business-cash { gap: 8px; text-align: center; }
+.business-cash dt { font-size: clamp(11px, 2.7vw, 13px); }
+.business-cash dd { font-size: clamp(15px, 4vw, 28px); }
+.business-net dd { display: inline-block; padding: 3px 6px; border-radius: 7px; background: #41617b; }
+.business-net dd.business-net-gain { background: #265640; color: #e2f7e8; }
+.business-net dd.business-net-loss { background: #7d3c37; color: #ffe9e5; }
+@media (max-width: 380px) {
+  .business-net dd { padding-inline: 4px; font-size: 13px; }
+}
+.primary-button.month-cta { display: grid; justify-items: center; gap: 3px; color: #fff; background: var(--month-color); }
+.month-cta small { font-size: 12px; font-weight: 650; }
+.primary-button.month-cta:hover:not(:disabled) { filter: brightness(.92); }
+.month-cta-ok, .status-card-ok { --month-color: #306747; }
+.month-cta-tight, .status-card-tight { --month-color: #a05011; }
+.month-cta-over, .status-card-over { --month-color: #ad3733; }
+.status-card[class*='status-card-'] .status-card-main em { background: var(--month-color); }
+.status-card .status-go.has-unassigned { border: 1px solid #c77930; background: #fff3e1; color: #82430d; }
+.screen-head h2, .sheet-head h2 { letter-spacing: .035em; }
