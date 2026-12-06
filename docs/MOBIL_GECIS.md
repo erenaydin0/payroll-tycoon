@@ -5,7 +5,8 @@
 - uçsuz büyüme hedefleri
 - gerçeğe yakın ekonomi: asgari ücrete bağlı maaşlar, gerçek müşteri büyüklükleri, metrekareyle kira
 - ofis tasarımları
-- Tekir Abi ve Köksal Bey
+- Tekir Abi, Köksal Bey ve nadir özellikli çalışanlar
+- müşteri kazanma: pazarlık masası, fuar standı, ihale
 - Kaşe, başarımlar, mağaza ve reklam noktaları
 - teknik yapı ve uygulama sırası
 
@@ -21,7 +22,7 @@
 - **Buton yok, ay kendiliğinden akar.** Uygulama kapalıyken de akar. Oyuncu döndüğünde yokken geçen haftaların özetini görür.
 - **Bitiş yok.** On yıl hedefi kalkar. Yerine hiç bitmeyen hedefler gelir: şirket değeri, sektör sıralaması, şube ağı, rakipleri satın almak, ofis koleksiyonu.
 - **TL işin parası, Kaşe ayrıcalığın parası.** Büyümek için gereken her şey TL ile alınır. Kaşe zamanı kısaltır, karakterleri getirir, ofise tasarım ve görünüm katar.
-- **Kurallar belirlenimci kalır.** Aynı şirket adı aynı teklifleri, adayları ve olayları üretir. Saat yalnızca bir şeyin *ne zaman* olacağını belirler.
+- **Kurallar belirlenimci kalır.** Aynı şirket adı aynı fırsatları, adayları ve olayları üretir. Saat yalnızca bir şeyin *ne zaman* olacağını belirler.
 
 ---
 
@@ -52,7 +53,7 @@ Gerçek oyuncu botlardan hızlı ya da yavaş olabilir. Ama ölçek doğru: ilk 
 
 ### 2.2 Kararlar ne zaman verilir
 Ay başı bekleme noktası olmaktan çıkar. Kararlar her an verilebilir, etkileri sıradaki haftadan başlar:
-- **Teklifler:** Ay boyunca gelir; her teklif bir ay geçerlidir. Kabul edilen müşterinin işi sıradaki haftadan başlar.
+- **Fırsatlar:** Ay boyunca gelir; her fırsat bir ay açık kalır. Pazarlıkla kazanılan müşterinin işi sıradaki haftadan başlar (bölüm 7).
 - **İşe alım ve çıkarma:** Her an. Yeni çalışan sıradaki hafta masasına oturur.
 - **Alışveriş:** Her an ve anında. Ekipman, dekor, ofis tasarımı.
 - **Mesai ve çay planı:** Her an değişir, sıradaki haftadan geçerlidir.
@@ -60,11 +61,11 @@ Ay başı bekleme noktası olmaktan çıkar. Kararlar her an verilebilir, etkile
 
 ### 2.3 Talimatlar: oyuncu yokken ofis nasıl yönetilir
 Oyuncu yokken oyunun ne yapacağını Ayarlar'daki **Talimatlar** belirler:
-- **Teklif kabul:** "Kapasite %85'i geçmeyecekse ve itibar şartı tutuyorsa kabul et" (açık/kapalı, eşik ayarlı).
+- **Fırsatlar:** "Satış ekibi pazarlık etsin, kapasite %85'i geçmeyecekse imzala" (açık/kapalı, eşik ayarlı).
 - **Mesai:** "Gecikme riski varsa yoğun mesaiye geç, yoksa normal tempo."
 - **Çay planı:** "Ortalama moral 50'nin altına düşerse sık çay molası."
 - **Olay kartları:** Kart bir oyun haftası boyunca oyuncuyu bekler, sonra varsayılan seçenek uygulanır. 4. katta varsayılanı Köksal Bey seçer ve daha iyi seçer (bölüm 6).
-- **Kasa koruması:** Kasa eksiye düşecekse mesai kapanır, yeni teklif alınmaz.
+- **Kasa koruması:** Kasa eksiye düşecekse mesai kapanır, yeni müşteri imzalanmaz.
 
 ### 2.4 Uygulama kapalıyken
 - Aylar akmaya devam eder. Çevrimdışı akış **24 saat** sürer. Sonra ofis "kapalı" levhası asar ve oyuncu dönene kadar bekler. VIP'te bu süre 72 saattir.
@@ -93,7 +94,7 @@ Aylar oyuncu yokken de aktığı için oyun "game over" ile bitmez:
 - **Rakipleri satın almak:** 5. kattan itibaren her rakip firma bir satın alma hedefidir. Fiyatı büyüklüğüyle orantılıdır. Satın alınan rakibin müşterileri ve bir çalışanı gelir.
 - **Şube ağı:** Bugünkü tek şube yerine şehir şehir şube: İzmir, Ankara, Bursa, Antalya, Kocaeli, Adana, Konya, Gaziantep… Her yeni şehir daha pahalı, daha büyük pazar.
 - **Ofis koleksiyonu:** Her katın alternatif tasarımları ve dekor setleri (bölüm 5).
-- **Başarımlar:** Uzun soluklu ve katmanlı seriler (bölüm 8).
+- **Başarımlar:** Uzun soluklu ve katmanlı seriler (bölüm 9).
 
 Bugünkü 120. ay finali ve unvanları kalkar. Unvan merdiveni yıllık törene taşınır.
 
@@ -264,7 +265,7 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 - **Ekipman katmanları ve yenileme** (bölüm 4.7).
 
 **Büyüme:**
-- **Pazarlama bütçesi (aylık, ayarlı):** Dijital reklam, LinkedIn, sektör dergisi. Daha çok ve daha büyük teklif getirir.
+- **Pazarlama bütçesi (aylık, ayarlı):** Dijital reklam, LinkedIn, sektör dergisi. Daha çok ve daha büyük fırsat getirir.
 - **İtibar yatırımları:** Basın bülteni, sektör ödülü başvurusu, sosyal sorumluluk.
 - **Belgeler:** KVKK uyum denetimi, ISO 27001. Kurumsal ve dev müşteriler bu belgeleri şart koşar.
 - **Fırsat kartları (6 ayda bir, yalnızca o ay):** "Rakip ofis kapanıyor: hazır müşterilerini devral."
@@ -318,7 +319,7 @@ Faiz oranları başlangıç değerleridir (karşılaştırma sitelerinde 2026 KO
 - Taksit ödenemezse gecikme faizi işler ve not düşer. Üç ay üst üste ödenemezse yeniden yapılanma başlar (bölüm 2.6).
 
 **Talimatlar (oyuncu yokken):**
-- "Esnek hesabı kullan": açık ya da kapalı. Kapalıysa ofis eksiye düşmemek için mesaiyi ve yeni teklifleri keser.
+- "Esnek hesabı kullan": açık ya da kapalı. Kapalıysa ofis eksiye düşmemek için mesaiyi ve yeni imzaları keser.
 - "Taksitleri erken öde": kasa belirli bir eşiği geçince fazlası borca gider.
 
 **Başarımlar:** "Borçsuz yıl" (12 ay hiç borç yok), "Kredi notu 1.500", "Bina bizim" (bina kredisi bitti).
@@ -381,41 +382,192 @@ Alternatifler yalnızca görünüştür; alan, kişi sınırı ve kira aynıdır
 - **Dışarıdan danışman (200 Kaşe, 3. kat):** 3 oyun ayı boyunca haftada iki gün gelir: etkisinin yarısı, maaşı yok.
 - **Banka avansı (ödüllü reklam, günde 1):** Aylık netin %35'i kadar faizsiz avans; sonraki iki ayda geri ödenir. 1 Kaşe verir.
 - **Denetim (25 Kaşe, ayda bir):** O ay hata telafisi çıkmaz, gecikme cezası yarıya iner.
-- **Pazarlık masası (40 Kaşe, Ocak):** Bir müşterinin zam tavanı +5 puan.
+- **Masada Köksal Bey:** 4. katta pazarlık destesine "Köksal Bey masada" kartı girer. 40 Kaşe ile kart bir pazarlıkta ikinci kez oynanır; Ocak zam görüşmesinde zam tavanı +5 puan.
 - **Makam odası ve takım elbise:** Patron paketinde.
 
-### 6.3 Diğerleri
+### 6.3 Çalışanlar: nitelik, özellik ve nadirlik
+Her çalışan biriktirilecek, peşine düşülecek bir kart gibidir. İyi bir çalışan ofisin kaderini değiştirir. Efsanevi bir aday için oyuncu ilanı defalarca yeniden yayınlar ya da Kaşe ile kendi yıldızını yaratır.
+
+**Nitelikler (1–20):**
+
+| Nitelik | Ne yapar |
+|---|---|
+| Hız | Kapasite (sb/ay) |
+| Doğruluk | Hata payı |
+| Dayanıklılık | Mesai ve yoğun aylarda moral ve kapasite kaybı |
+| İletişim | Atandığı müşterinin memnuniyeti, pazarlıkta ek kart |
+| Mevzuat | Karmaşık sektörlerde ve mevzuat olaylarında hata payı |
+| Liderlik | Takım lideri olunca takımına kapasite ve moral |
+
+- Seviye (Asistan → Usta) nitelik tavanını yükseltir. Eğitim ve sertifikalar nitelik puanı verir.
+- Her çalışanın bir ana uzmanlığı vardır (Yeme-içme, Perakende, Hizmet ve sağlık, Sanayi ve lojistik, Kurumsal). Efsanevilerin iki uzmanlığı olur.
+
+**Nadirlik:**
+
+| Nadirlik | Renk | Nitelik toplamı | Özellik | Maaş beklentisi | Aylık havuzda şans |
+|---|---|---|---|---|---|
+| Sıradan | Gri | ~40 | 1 (bazen 1 olumsuz) | Seviye maaşı | %75 |
+| Nadir | Mavi | ~50 | 2 | +%10 | %20 |
+| Epik | Mor | ~60 | 2 + 1 nadir özellik | +%25 | %4,5 |
+| Efsanevi | Altın | ~72 | 3 + 1 efsanevi özellik | +%50 | %0,5 |
+
+İtibar ve ofis katı nadir adayların şansını artırır. Büyük şirkete iyi insan gelir. Yüksek maaş beklentisi, güçlü kadronun TL'yi de yemesini sağlar.
+
+**Özellik havuzu (~40 özellik, örnekler):**
+
+| Nadirlik | Özellikler |
+|---|---|
+| Sıradan, olumlu | Titiz, Sakin, Neşeli, Hırslı, Hızlı ama dalgın (bugünküler) · Erkenci (1. hafta +%10 kapasite) · Gece kuşu (mesaide moral kaybı yok) · Excel sihirbazı (programsız +%10) · Sabırlı (zor müşteride memnuniyet kaybı yarıya iner) · Takım oyuncusu (takımına +1 moral) · Çay tiryakisi (Tekir Abi'nin çayından 2× moral) |
+| Sıradan, olumsuz | Dağınık (hata +1) · Pazartesi sendromu (1. hafta −%10) · Dedikoducu (düşük morali yayar) · Gözü dışarıda (rakip teklifine açık) · Sık izin |
+| Nadir | Mevzuat kurdu (SGK değişikliği olaylarında hata yok) · Teşvik avcısı (müşterilerine teşvik bulur: memnuniyet +3, ücret +%5) · Vardiya ustası (hastane, otel, fabrikada +%15) · Müfettiş gözü (takımın hata payı −1) · Mentor ruhlu (Usta olmadan mentorluk) · Çok dilli (yabancı firmalar açılır) |
+| Epik | Kriz yöneticisi (olay kartlarında kapasite kaybı yok) · Müşteri fısıldayan (atandığı müşteri 5'e düşmeden ayrılmaz) · Otomasyon dehası (yazılım çarpanı +0,3) · Pazarlıkçı (pazarlık destesine 2 güçlü kart) · Bordro makinesi (kapasite +%20, moral kaybı 2×) |
+| Efsanevi | Eski SGK Müfettişi (bütün ekipte hata payı −2, denetimde ödül) · Sıfır Hata (hiç hata yapmaz) · Yıldız Satışçı (her ay ek fırsat, pazarlıkta 3 kart) · Bordro Efsanesi (kapasite 2×, maaş 2×) · Yaşayan Mevzuat (yeni mevzuat olayları fırsata döner) |
+
+**Gizli özellik:** Her çalışanın bir özelliği ilk 3 ay "?" olarak görünür ve çalıştıkça ortaya çıkar. Sürpriz bazen sevindirir, bazen üzer. **Referans kontrolü** (5 Kaşe) gizli özelliği işe almadan önce gösterir.
+
+**Aday bulma yolları:** Her yolun ayrı bir rolü var. Kural: **kontrol pahalıdır, şans ucuzdur.** Ne istediğini seçen her zaman daha çok öder, ama hiçbir şans yolu oluşturmaktan daha ucuza aynı sonucu garanti etmez.
+
+1. **Aylık havuz:** Ücretsiz, bugünkü gibi her ay 3–4 aday.
+2. **İlanı yeniden yayınla (ödüllü reklam, günde 5):** Havuz baştan çekilir. Bedava ama yavaş; efsanevi aday kovalamanın sabırlı yolu.
+3. **Kaşe ile yenile (10 Kaşe):** Reklam hakkı bitince havuzu yenilemek için.
+4. **Şans garantisi:** Reklamla ve Kaşe ile yapılan bütün yenilemeler aynı sayacı ilerletir. Her 10 yenilemede en az bir Nadir, her 40'ta en az bir Epik, her 150'de bir Efsanevi aday gelir. Sayaç ekranda görünür ("Efsanevi adaya 37 yenileme kaldı"). Yalnızca reklamla efsanevi bir aday yaklaşık bir ayda gelir.
+5. **Yetenek avcısı (60 Kaşe):** Uzmanlığı oyuncunun seçtiği tek bir aday getirir. En az Nadir garanti, %10 Epik, %1 Efsanevi şansı. Özellikleri ve nitelikleri rastgeledir. "Bu ay kurumsal uzmanı lazım" diyen oyuncu içindir.
+6. **Çalışan oluştur:** Kurucu yaratma ekranı gibi:
+   - Görünüş, isim ve uzmanlık seçilir.
+   - Nitelik puanları istenen yere dağıtılır.
+   - Özellikler havuzdan seçilir.
+   - Oluşturulan çalışan **sadıktır**: rakip teklifleri ona işlemez, gizli özelliği yoktur.
+   - Fiyat: Nadir 150, Epik 400, Efsanevi 1.000 Kaşe.
+   - Aynı anda en fazla 2 oluşturulmuş Efsanevi çalışabilir. Maaşı TL olarak ödenir.
+7. **Rakipten transfer:** Rakip firmaların yıldız çalışanları görünür. TL bonus ve maaş teklifiyle, pazarlık masasında (bölüm 7.2) ikna edilir. Kaşe gerekmez, TL harcatır.
+
+**Bir nadirliğe ulaşmanın bedeli (beklenen):**
+
+| Yol | Nadir | Epik | Efsanevi | Ne seçilir |
+|---|---|---|---|---|
+| Reklamla yenileme | ~10 reklam | ~40 reklam (8 gün) | ~150 reklam (30 gün) | Hiçbir şey |
+| Kaşe ile yenileme | ~100 Kaşe | ≤400 Kaşe | ≤1.500 Kaşe | Hiçbir şey |
+| Yetenek avcısı | 60 Kaşe | ~600 Kaşe | ~6.000 Kaşe | Uzmanlık |
+| Çalışan oluştur | 150 Kaşe | 400 Kaşe | 1.000 Kaşe | Her şey + sadakat |
+
+Yetenek avcısı Nadir için en ucuz yoldur ama Epik ve Efsanevi için kötü bir kumardır. Belirli bir Epik ya da Efsanevi isteyen oluşturur. Para vermeden isteyen reklamla sabırla yeniler.
+
+**Kaybetme riski:**
+- Nadir ve üstü çalışanlara rakipler teklif yapar (olay kartı). Oyuncu TL zam ya da terfiyle karşı teklif verir, ya da kaybeder.
+- Morali uzun süre düşük kalan çalışan istifa eder.
+- Yıldızı tutmak da bir harcama yeridir.
+
+### 6.4 Diğerleri
 - **Kurucu:** Yeni saç, kıyafet ve aksesuarlar (20–60 Kaşe).
-- **Aday listesini yenile:** 10 Kaşe.
-- **Yıldız aday (yılda bir, 80 Kaşe):** Usta seviyesinde, nadir özellikli aday. Maaşı TL.
 - **İkinci stajyer:** O yıl için 30 Kaşe.
 - **Yazılım projesi:** Kalan her hafta için 5 Kaşe ile kısaltılır.
 
 ---
 
-## 7. Kaşe
+## 7. Müşteri kazanma
 
-### 7.1 Kazanma
+Teklif listesinden "Kabul et"e basmak kalkar. Müşteriler **fırsat** olarak gelir ve kazanılmaları gerekir. Her yolun kendi küçük oyunu var.
+
+### 7.1 Satış hunisi
+**Fırsat → Toplantı → Pazarlık → İmza**
+
+Fırsatların kaynakları:
+- itibar
+- pazarlama bütçesi
+- satış ekibi
+- mutlu müşterilerin referansları
+- fuarlar
+- Tekir Abi'nin dedikodusu
+
+Bir fırsat bir oyun ayı açık kalır. Ofis büyüdükçe fırsatlar büyür.
+
+### 7.2 Pazarlık masası (ana mini oyun)
+30–60 saniyelik, kartlı bir pazarlık. Yeni müşteri, Ocak zam görüşmesi, yıllık sözleşme yenilemesi ve rakipten transfer aynı masada oynanır.
+
+**Müşterinin kartı:**
+- **Kişilik:** Fiyatçı, Kaliteci, Aceleci, İlişkici, Şüpheci. Her biri farklı kartlardan etkilenir.
+- **Gizli bütçe:** Liste fiyatının %80–120'si arası.
+- **Sabır:** 3–5 tur.
+- **İkna çubuğu:** Dolunca anlaşma olur.
+
+**Oyuncunun destesi:** Elde 5 kart. Deste oyuncunun şirketinden kurulur; büyüyen şirket daha güçlü kartlarla masaya oturur:
+
+| Kart | Nereden gelir | Kime iyi gelir |
+|---|---|---|
+| Fiyat indirimi %5 / %10 | Her zaman | Fiyatçı (ama anlaşma ucuzlar) |
+| Ücretsiz ilk ay | Her zaman | Şüpheci |
+| Uzun sözleşme | Her zaman | Fiyatçı, İlişkici |
+| Referans: mutlu müşterin | Memnuniyeti 85+ müşteri | Şüpheci, Kaliteci |
+| Hız garantisi | Gecikmesiz son 3 ay | Aceleci |
+| Uzman ekibimiz | Müşterinin sektöründe uzman çalışan | Kaliteci |
+| Yazılım demosu | Bordro programı | Kaliteci, Aceleci |
+| Belgelerimiz | KVKK, ISO 27001 | Kurumsal müşteriler |
+| Tekir Abi'nin çayı | Tekir Abi | İlişkici (çok sever) |
+| Köksal Bey masada | 4. kat | Herkes, bir kez |
+| Hatip kurucu | Kurucu tipi İyi Hatip / Satışçı | Herkes |
+| Pazarlıkçı / Yıldız Satışçı | Çalışan özelliği | Ek güçlü kartlar |
+
+**Akış:**
+- Her tur oyuncu bir kart oynar. Müşteri kişiliğine göre tepki verir, bazen itiraz kartı çıkarır: "Rakip daha ucuz", "Geçen sene sorun yaşadık", "Patronla konuşmam lazım". İtiraz doğru kartla karşılanır.
+- **Sonuç:** Anlaşılan ücret (liste fiyatının %80–120'si), sözleşme süresi ve başlangıç memnuniyeti. İndirim kartlarıyla kazanmak kolaydır ama ucuzdur; doğru kartlarla tam fiyata ya da üstüne kazanmak ustalıktır.
+- Aynı fırsat aynı müşteri kartını üretir (tohum); şans değil, okuma ve deste kazandırır.
+
+**Reklam ve Kaşe:**
+- **İkinci şans (ödüllü reklam, günde 2):** Kaçan müşteriyle bir tur daha.
+- **Hazırlık dosyası (10 Kaşe):** Müşterinin kişiliğini ve bütçe aralığını masaya oturmadan gösterir.
+
+**Oyuncu yokken:** Talimatlarda "Satış ekibi pazarlık etsin" açıksa fırsat ortalama sonuçla kapanır (liste fiyatı −%5). Oyuncunun kendi pazarlığı her zaman daha iyidir.
+
+### 7.3 Fuar standı (fuar aylarında)
+- CHRO Summit, İK Zirvesi, New HR Summit ve GPA fuarlarında 60 saniyelik stand oyunu oynanır.
+- Standın önünden ziyaretçiler geçer: İK müdürü, patron, öğrenci, rakip firmanın casusu, bedava kalem avcısı.
+- Doğru kişilere dokunup kartvizit toplanır. Topladığın kartvizitler fırsata dönüşür; büyük firmaların kartviziti daha değerlidir.
+- Standın büyüklüğü ve görünüşü TL ile alınır: daha çok ziyaretçi, daha uzun süre.
+
+### 7.4 İhale (kurumsal ve dev müşteriler)
+- Büyük müşteriler kapalı zarfla ihaleye çıkar.
+- Oyuncu fiyatı ve hizmet paketini seçer: teslim günü, ayrılan ekip, ek hizmetler (izin takibi, raporlama).
+- Rakip firmalardan 2–4'ü de teklif verir. Puan: fiyat, itibar, belgeler ve teslim garantisi.
+- Zarflar küçük bir törenle açılır. Kaybedilen ihalenin raporu gelir: kim kazandı, ne kadar farkla, neden.
+
+### 7.5 Rakipten müşteri çalmak
+- Tekir Abi'nin dedikodusu ya da bir olay kartı rakibin mutsuz müşterisini haber verir: "Kahve daveti".
+- Pazarlık zor modda oynanır: müşteri sadıktır, sabrı azdır. "Geçiş kolaylığı" kartı (verilerin taşınması bizden) burada açılır.
+- Kazanılan müşteri rakibin sıralamasını düşürür.
+
+### 7.6 Satış ekibi
+- Satış köşesi 3. katta **satış departmanına** dönüşür.
+- Satışçılar da çalışan kartıdır. İletişim niteliği ve özellikleri fırsat sayısını ve oyuncu yokken pazarlık sonucunu belirler.
+- İyi satışçının özellikleri oyuncunun destesine kart ekler.
+
+---
+
+## 8. Kaşe
+
+### 8.1 Kazanma
 
 | Kaynak | Miktar |
 |---|---|
-| Başarım | 3–5 Kaşe (bölüm 8) |
-| Ödüllü reklam | 1 Kaşe (günde en fazla 6) |
+| Başarım | 3–5 Kaşe (bölüm 9) |
+| Ödüllü reklam | 1 Kaşe (günde en fazla 6; aday yenileme ve ikinci şans Kaşe vermez) |
 | Yılın Bordrocusu töreni | Sıralamaya göre 5–15 Kaşe |
 | Mağaza paketleri | 150–1.200 Kaşe |
 
 Ücretsiz Kaşe damla damla gelir. Aylık oyunda ~150–250 Kaşe birikir: bir alternatif ofis ya da Tekir Abi ve birkaç küçük şey. Büyük koleksiyon için paket gerekir.
 
-### 7.2 Harcama
+### 8.2 Harcama
 
 | Ne | Kaşe |
 |---|---|
 | Sayacı bitir | Saat başı 1 (en az 2) |
-| Teklif / aday listesini yenile | 10 |
+| Referans kontrolü (gizli özelliği gör) | 5 |
+| Aday listesini yenile | 10 |
+| Hazırlık dosyası (pazarlıktan önce müşterinin kartı) | 10 |
+| Yeni fırsat ara | 10 |
 | Köksal Bey denetimi | 25 |
 | İkinci stajyer | 30 |
-| Pazarlık masası | 40 |
-| Yıldız aday | 80 |
+| Masada Köksal Bey (ikinci kez) | 40 |
+| Yetenek avcısı (seçilen uzmanlıkta en az Nadir aday) | 60 |
 | **Tekir Abi** | **100** |
 | Tekir Abi özel demleme | 120 |
 | Tekir'in kedisi | 150 |
@@ -424,15 +576,16 @@ Alternatifler yalnızca görünüştür; alan, kişi sınırı ve kira aynıdır
 | Kurucu görünümü | 20–60 |
 | Tema | 120–250 |
 | Alternatif ofis | 250–600 (kata göre) |
+| Çalışan oluştur: Nadir / Epik / Efsanevi | 150 / 400 / 1.000 |
 
-### 7.3 Saklama
+### 8.3 Saklama
 - Kaşe oyun kaydından **ayrı bir cüzdanda** durur (ör. `payroll-tycoon.wallet`).
 - Kurtarma noktaları, yedek dosyası ve yeni oyun cüzdana dokunmaz. Açılan tasarımlar, temalar ve karakter ayrıcalıkları hesaba bağlıdır, yeni şirkette de kalır.
 - Satın alımlar mağaza makbuzuyla eşlenir. Bulut kayıt gelince cüzdan hesaba bağlanır.
 
 ---
 
-## 8. Başarımlar
+## 9. Başarımlar
 
 Başarımlar hesaba bağlıdır ve her biri bir kez kazanılır. Ödüller küçüktür: **3 Kaşe** (sıradan) ya da **5 Kaşe** (zor). Seriler basamaklıdır, böylece aylarca yeni başarım açılır.
 
@@ -451,15 +604,19 @@ Başarımlar hesaba bağlıdır ve her biri bir kez kazanılır. Ödüller küç
 | Rakip satın alma | 1 · 3 · 5 | 3 · 5 · 5 |
 | Yılın Bordrocusu | ilk 3 · birincilik · 3 kez birincilik | 3 · 5 · 5 |
 | Usta yetiştir | 1 · 5 çalışanı Usta seviyesine | 3 · 5 |
+| Yıldız kadro | 1 Epik · 1 Efsanevi · aynı anda 5 Efsanevi | 3 · 5 · 5 |
+| Pazarlık ustası | Liste fiyatı ya da üstüne 10 · 50 anlaşma | 3 · 5 |
+| İhale | 1 · 10 ihale kazan | 3 · 5 |
+| Fuar avcısı | Bir fuarda 20 kartvizit | 3 |
 | Program ve modüller | program · tüm modüller | 3 · 5 |
 | Ofis koleksiyonu | 5 · 15 · 30 dekor | 3 · 3 · 5 |
 | Gizli | "Küllerinden doğdu" (yeniden yapılanmadan çık), "Tekir'in dostu" (kediyi 100 kez sev), "Gece kuşu" (gece 3'te ay kapanışı gör) | 3 · 3 · 3 |
 
-Toplam ~50 başarım, ~180 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
+Toplam ~60 başarım, ~210 Kaşe. Bugünkü 13 başarım bu serilerin ilk basamaklarına dönüşür.
 
 ---
 
-## 9. Mağaza
+## 10. Mağaza
 
 | Paket | Fiyat | İçerik |
 |---|---|---|
@@ -470,7 +627,7 @@ Toplam ~50 başarım, ~180 Kaşe. Bugünkü 13 başarım bu serilerin ilk basama
 
 "Aylık net", son üç ayın ortalamasıdır, en az 30.000 TL. Fiyatlar App Store Türkiye'nin 3 Aralık 2026 kademelerine göre konmuştur. Son tablo App Store Connect ve Play Console'dan alınır.
 
-## 10. Reklam noktaları (yalnızca isteğe bağlı, ödüllü)
+## 11. Reklam noktaları (yalnızca isteğe bağlı, ödüllü)
 
 | Nokta | Günlük | Ödül |
 |---|---|---|
@@ -478,12 +635,14 @@ Toplam ~50 başarım, ~180 Kaşe. Bugünkü 13 başarım bu serilerin ilk basama
 | Dönüş özeti 2× | 1 | Yokken kapanan ayların hedef bonusu 2× |
 | Tekir Abi'nin çay turu | 1 | O hafta çay bedelsiz, +4 moral + 1 Kaşe |
 | Köksal Bey'in banka avansı | 1 | Aylık netin %35'i avans + 1 Kaşe |
+| İlanı yeniden yayınla | 5 | Aday havuzu yenilenir, şans garantisi sayacı ilerler |
+| Pazarlıkta ikinci şans | 2 | Kaçan müşteriyle bir tur daha |
 
 VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 ---
 
-## 11. Teknik yapı
+## 12. Teknik yapı
 
 - **Zaman:**
   - Oyun durumuna `clock: { monthStartedAt, weekLengthMs, lastTickAt }` eklenir.
@@ -493,6 +652,8 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 - **Kararların her an açılması:** Kararlar bugün 1. haftayla sınırlı (`week === 1` kontrolleri). Bu kontroller kalkar, etkiler sıradaki haftaya yazılır.
 - **Saat güvenliği:** Geri giden saat yok sayılır. Çevrimiçiyken sunucu saatiyle eşlenir.
 - **Cüzdan:** `storage.ts` üzerinden ayrı anahtar, kayıt doğrulamasından bağımsız.
+- **Çalışanlar:** `Employee`'ye `stats` (altı nitelik), `traits` (liste), `rarity` ve `hiddenTrait` eklenir. Aday üretimi nadirlik zarı atar; yenileme sayacı ve şans garantisi `GameState.recruit` içinde tutulur. Aynı tohum + sayaç aynı adayları verir.
+- **Müşteri kazanma:** Teklif listesi fırsat listesine dönüşür. Pazarlık saf bir fonksiyondur: `negotiate(seed, client, deck, moves)` her hamlenin sonucunu ve son ücreti verir; aynı fırsat aynı müşteri kartını üretir. İhale de saf bir puanlamadır. Fuar standı yalnızca arayüzde oynanır, sonucunda kartvizit sayısı eyleme yazılır.
 - **Ofis:** Oda çizimi katmanlara bölünür. `layout.ts`'e dekor yuvaları eklenir. `OfficeScene.tsx` katmanları sırayla çizer.
 - **Ekonomi:**
   - İş yükü birimi standart bordro (sb) olur; kapasite, ücret ve büyüklük çarpanları tek bir tablodan gelir.
@@ -509,11 +670,11 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
   - Bildirimler Local Notifications ile gönderilir.
 
 ### Etkilenecek dosyalar
-`game/state.ts`, `game/validate.ts`, `game/reducer.ts`, `game/weekActions.ts`, `game/teamActions.ts`, `game/shopActions.ts`, `game/clientActions.ts`, `portfolio/model.ts`, `portfolio/month.ts`, `portfolio/catalog.ts`, `save.ts`, `storage.ts`, `App.tsx`, `HomeScreen.tsx`, `OfficeScene.tsx`, `OfficeScene.css`, `layout.ts`, `recolor.tsx`, `Gallery.tsx`, `screens/*`, `shop.ts`, `crew.ts`, `rivals.ts`, `branch.ts`, `dev.ts`, `achievements.ts`, `finale.ts`, `events.ts`, `Tips.tsx`, `TutorialPanel.tsx`, `balanceBot.ts`, `balance.test.ts`, `economy.report.ts`, `tools/pixel/*`, `DESIGN.md`, `README.md`.
+`game/state.ts`, `game/validate.ts`, `game/reducer.ts`, `game/weekActions.ts`, `game/teamActions.ts`, `game/shopActions.ts`, `game/clientActions.ts`, `portfolio/model.ts` (çalışan kartı), `portfolio/model.ts`, `portfolio/month.ts`, `portfolio/catalog.ts`, `save.ts`, `storage.ts`, `App.tsx`, `HomeScreen.tsx`, `OfficeScene.tsx`, `OfficeScene.css`, `layout.ts`, `recolor.tsx`, `Gallery.tsx`, `screens/*`, `shop.ts`, `crew.ts` (özellik havuzu), `rivals.ts`, `branch.ts`, `dev.ts`, `achievements.ts`, `finale.ts`, `events.ts`, `Tips.tsx`, `TutorialPanel.tsx`, `balanceBot.ts`, `balance.test.ts`, `economy.report.ts`, `tools/pixel/*`, `DESIGN.md`, `README.md`.
 
 ---
 
-## 12. Uygulama sırası (bu dalda)
+## 13. Uygulama sırası (bu dalda)
 
 Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu belgeye işlenir.
 
@@ -521,9 +682,10 @@ Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu 
 2. **Zaman:** Kendiliğinden akan aylar, kat başı süreler, kararların her an açılması, talimatlar, çevrimdışı akış ve Dönüş özeti, yeniden yapılanma.
 3. **Uçsuz hedefler:** Şirket değeri, sektör sıralaması ve yıllık tören, şube ağı, rakip satın alma. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, yeni başarım serileri, Kaşe harcamaları.
-5. **Karakterler:** Tekir Abi (Kaşe ile), Köksal Bey ayrıcalıkları, yıldız aday, kurucu görünümleri.
-6. **Ofis tasarımı:** Katmanlı odalar, dekor yuvaları, alternatif ofisler, temalar, mevsimlik dekor.
-7. **Mağaza paketi:** Capacitor, ödüllü reklam, satın alma, bildirimler, bulut kayıt.
+5. **Karakterler ve çalışanlar:** Tekir Abi (Kaşe ile), Köksal Bey ayrıcalıkları, kurucu görünümleri. Nitelikler, ~40 özellik, nadirlik, gizli özellik, aday yenileme ve şans garantisi sayacı, yetenek avcısı, çalışan oluşturma (sadık), rakipten transfer.
+6. **Müşteri kazanma:** Satış hunisi, pazarlık masası (yeni müşteri, Ocak zammı, sözleşme yenileme), fuar standı, ihale, rakipten müşteri çalma, satış ekibi.
+7. **Ofis tasarımı:** Katmanlı odalar, dekor yuvaları, alternatif ofisler, temalar, mevsimlik dekor.
+8. **Mağaza paketi:** Capacitor, ödüllü reklam, satın alma, bildirimler, bulut kayıt.
 
 ---
 
