@@ -64,6 +64,7 @@ button.summary-cell { cursor: pointer; }
 .capacity-card i { display: block; height: 8px; border-radius: 999px; background: #dfe5e9; overflow: hidden; }
 .capacity-card b { display: block; height: 100%; border-radius: inherit; background: var(--slate); }
 .capacity-card small { color: var(--text-muted); font-size: 12.5px; line-height: 1.35; }
+.capacity-card > .capacity-card-note { align-items: center; }
 .capacity-card.is-over span { color: #b8622e; }
 .capacity-card.is-over b { background: #b8622e; }
 

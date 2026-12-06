@@ -76,7 +76,6 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const plan = weekPlan(pf)
   const thisWeekPlan = state.phase === 'week' ? plan[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
-  const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const atRisk = new Set(state.phase === 'week'
     ? plan.flatMap((row) => row.deliveries.filter((item) => item.late).map((item) => item.clientId))
     : [])
@@ -117,11 +116,16 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
           <div><strong>Ekip kapasitesi</strong><span>{Math.min(workLeft, capacityLeft)}/{capacityLeft} puan işe ayrıldı</span></div>
           <i aria-hidden="true"><b style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
-          <small>{workLeft > capacityLeft ? `${workLeft - capacityLeft} puan iş kapasiteye sığmıyor; bazı teslimler gecikebilir.` : `${capacityLeft - workLeft} puan boşta. Her müşterinin sağındaki oran, ödeme gününe kadar ona ayrılan iş gücü.`}</small>
+          <div className="capacity-card-note">
+            <small>{workLeft > capacityLeft ? `${workLeft - capacityLeft} puan iş kapasiteye sığmıyor; bazı teslimler gecikebilir.` : `${capacityLeft - workLeft} puan boşta. Her müşterinin sağındaki oran, ödeme gününe kadar ona ayrılan iş gücü.`}</small>
+            <HelpButton title="İş sırası">
+              <p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p>
+            </HelpButton>
+          </div>
         </div>
       )}
-      {pf.clients.length > 0 && state.phase === 'week' && (plannedDone.length > 0 || plannedLate.length > 0) && (
-        <div className="screen-note decision-inline">{plannedDone.length > 0 && <ImpactLabel kind="schedule" tone="neutral" text={`Bu hafta bitmesi beklenen: ${plannedDone.join(', ')}`} />}{plannedLate.length > 0 && <ImpactLabel kind="schedule" tone="caution" text={`Gecikme riski: ${plannedLate.join(', ')}`} />}<HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
+      {pf.clients.length > 0 && state.phase === 'week' && plannedLate.length > 0 && (
+        <div className="screen-note decision-inline"><ImpactLabel kind="schedule" tone="caution" text={`Gecikme riski: ${plannedLate.join(', ')}`} /></div>
       )}
       {canNegotiate && <button type="button" className="row-button january-link" onClick={() => setView('raises')}>Ocak zam görüşmeleri <span className="tag">{pf.clients.filter((client) => !client.asked).length} bekliyor</span></button>}
       {pf.clients.length === 0 && <EmptyState quip="Ofis bu kadar sessiz olmamalı. Bir teklif kabul et, çaylar benden.">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</EmptyState>}
