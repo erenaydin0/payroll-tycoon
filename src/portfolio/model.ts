@@ -1,3 +1,4 @@
+import type { Prepayment, PrepaymentCash } from './prepayment'
 import type { Courses, FounderArchetype } from '../management'
 /** Portfolio data model: types, office constants, archetypes and the candidate pool. */
 import type { Branch } from '../branch'
@@ -126,6 +127,7 @@ export interface PortfolioClient {
 }
 
 export interface ReportLine {
+  prepaidBaseFee?: number
   clientId: string
   payrolls: number
   fee: number
@@ -144,6 +146,7 @@ export function coolingOff(history: readonly Pick<PortfolioReport, 'month' | 'de
 }
 
 export interface PortfolioReport {
+  prepayment?: PrepaymentCash & { applied: number }
   insurance?: { premium: number; fine: number; covered: number }
   month: number
   lines: ReportLine[]
@@ -172,6 +175,8 @@ export interface JourneyStats {
 }
 
 export interface Portfolio {
+  prepayments?: Record<string, Prepayment>
+  prepaymentCash?: PrepaymentCash
   founderArchetype?: FounderArchetype
   founderCourses?: Courses
   insured?: boolean

@@ -6,6 +6,8 @@ import { shopActions, type ShopAction } from './shopActions'
 import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
+import { NO_PREPAYMENT_CASH, refundablePrepayment } from '../portfolio/prepayment'
+import { tl } from './shared'
 import { pruneBoard } from '../portfolio/board'
 
 export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction | WeekAction | BoardAction
@@ -13,6 +15,7 @@ export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction
 /** Decisions that exist only in week 1 of a month: [rejection code, message when attempted later]. */
 const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string, string]>> = {
   ACCEPT_OFFER: ['OFFERS_CLOSED', 'Teklifler yalnızca ay başında kabul edilir.'],
+  OFFER_PREPAYMENT: ['PREPAYMENT_CLOSED', 'Peşin ödeme teklifi ay başında yapılır.'],
   DROP_CLIENT: ['DROP_CLOSED', 'Sözleşme yalnızca ay başında sonlandırılır.'],
   HIRE_EMPLOYEE: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
   FIRE_EMPLOYEE: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
@@ -58,13 +61,34 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
   }
 
   const next = route(state, pf, action)
-  // A client or person who left takes their board assignments with them.
-  return next.portfolio && next.portfolio !== pf ? { ...next, portfolio: pruneBoard(next.portfolio) } : next
+  if (!next.portfolio || next.portfolio === pf) return next
+  const portfolio = pruneBoard(next.portfolio)
+  // Month-end handles its own refunds; this path covers cancellations, negotiations and events during play.
+  if (next.phase !== 'week' || !pf.prepayments || portfolio.clients === pf.clients) return { ...next, portfolio }
+  const currentClients = new Set(portfolio.clients.map((client) => client.id))
+  const prepayments = { ...portfolio.prepayments }
+  let refund = 0
+  for (const client of pf.clients) {
+    if (currentClients.has(client.id)) continue
+    const amount = refundablePrepayment(pf, client.id)
+    if (!amount) continue
+    refund += amount
+    prepayments[client.id] = { ...prepayments[client.id], remaining: 0 }
+  }
+  if (!refund) return { ...next, portfolio }
+  const cash = next.cash - refund
+  if (!Number.isSafeInteger(cash)) return rejected(state, 'AMOUNT_OVERFLOW', 'İade güvenli tutar sınırını aşıyor.')
+  const movement = portfolio.prepaymentCash ?? NO_PREPAYMENT_CASH
+  return {
+    ...next, cash, portfolio: { ...portfolio, prepayments, prepaymentCash: { ...movement, refunded: movement.refunded + refund } },
+    feedback: next.feedback && { ...next.feedback, message: `${next.feedback.message} Peşin ödeme iadesi: ${tl(refund)}.` },
+  }
 }
 
 function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action: PortfolioAction): GameState {
   switch (action.type) {
     case 'ACCEPT_OFFER':
+    case 'OFFER_PREPAYMENT':
     case 'DROP_CLIENT':
     case 'NEGOTIATE':
       return clientActions(state, pf, action)

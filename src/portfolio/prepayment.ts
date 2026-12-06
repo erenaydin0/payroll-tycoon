@@ -1,0 +1,60 @@
+import { catalogEntry, clientFee, clientPayrollMax, feeFor, payrollRange } from './catalog'
+import { MAX_RAISE, type Portfolio, type PortfolioClient } from './model'
+
+export const PREPAY_MONTHS = 3
+export const PREPAY_DISCOUNT = 10
+export const PREPAY_MIN_LOYALTY = 75
+export const PREPAY_INTERVAL = 12
+
+export interface Prepayment {
+  started: number
+  baseFee: number
+  remaining: number
+}
+
+export interface PrepaymentCash {
+  received: number
+  refunded: number
+}
+
+export const NO_PREPAYMENT_CASH: PrepaymentCash = { received: 0, refunded: 0 }
+
+export const prepayInstallment = (baseFee: number) => Math.round(baseFee * (100 - PREPAY_DISCOUNT) / 100)
+
+export function activePrepayment(pf: Pick<Portfolio, 'prepayments'>, clientId: string): Prepayment | undefined {
+  const term = pf.prepayments?.[clientId]
+  return term && term.remaining > 0 ? term : undefined
+}
+
+export function serviceFee(pf: Pick<Portfolio, 'prepayments'>, client: PortfolioClient): number {
+  const term = activePrepayment(pf, client.id)
+  return term ? prepayInstallment(term.baseFee) : clientFee(client)
+}
+
+export function refundablePrepayment(pf: Pick<Portfolio, 'prepayments'>, clientId: string): number {
+  const term = activePrepayment(pf, clientId)
+  return term ? term.remaining * prepayInstallment(term.baseFee) : 0
+}
+
+export function prepaymentUnavailable(pf: Portfolio, client: PortfolioClient, month: number): string {
+  if (pf.week !== 1 || pf.event) return 'Teklif ay başında yapılır.'
+  if (client.settled) return 'Bu ayın bordrosu zaten teslim edildi.'
+  if (activePrepayment(pf, client.id)) return 'Peşin ödeme dönemi devam ediyor.'
+  const last = pf.prepayments?.[client.id]
+  if (last && month - last.started < PREPAY_INTERVAL) return 'Son teklifin üzerinden 12 ay geçmesi gerekir.'
+  if (client.loyalty < PREPAY_MIN_LOYALTY) return `Müşteri memnuniyeti en az ${PREPAY_MIN_LOYALTY} olmalı.`
+  return ''
+}
+
+export function validPrepaymentFee(id: string, baseFee: number): boolean {
+  const entry = catalogEntry(id)
+  if (!entry) return false
+  for (let count = payrollRange(entry).min; count <= clientPayrollMax(entry); count += 1) {
+    for (let raise = 0; raise <= MAX_RAISE; raise += 1) {
+      const fee = feeFor(entry, count, raise)
+      if (fee === baseFee) return true
+      if (fee > baseFee) break
+    }
+  }
+  return false
+}

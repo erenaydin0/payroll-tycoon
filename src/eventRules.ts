@@ -1,3 +1,4 @@
+import { activePrepayment } from './portfolio/prepayment'
 import { TRANSFER_CHANCE, TRANSFER_COOLDOWN, TRANSFER_MIN_TENURE } from './management'
 import { pruneBoard } from './portfolio/board'
 /**
@@ -186,7 +187,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   }
   options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }))
   options.push(() => ({ id: 'rush', clientId: null, employeeId: null, amount: RUSH_CAPACITY_GAIN }))
-  const paidClients = pf.clients.filter((c) => c.settled && c.paid > 0)
+  const paidClients = pf.clients.filter((c) => c.settled && c.paid > 0 && !activePrepayment(pf, c.id))
   if (paidClients.length > 0) {
     options.push(() => {
       const c = pick(paidClients)

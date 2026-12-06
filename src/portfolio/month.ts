@@ -9,9 +9,10 @@ import { FINE_CHANCE, INSURANCE_COVERAGE, INSURANCE_PREMIUM, summerStart, type F
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
-import { averageLoyalty, catalogEntry, clientFee, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
+import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
 import { FOUNDER_LIVING, LOYALTY_LEAVE, RENT, coolingOff, UPGRADES, candidatesFor, indexed, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
+import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee } from './prepayment'
 import { payFor } from './week'
 import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
 
@@ -82,6 +83,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
 export interface CloseResult {
   report: PortfolioReport
   survivors: PortfolioClient[]
+  prepayments: Portfolio['prepayments']
   reputation: number // after this month
   employees: Employee[] // with this month's morale change applied
 }
@@ -94,21 +96,30 @@ export function closeMonth(
   let founderExpense: number
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
+  const prepayments = portfolio.prepayments && { ...portfolio.prepayments }
+  const prepayment = { ...(portfolio.prepaymentCash ?? NO_PREPAYMENT_CASH), applied: 0 }
   const departed = [...(portfolio.rivalDepartures ?? [])]
   const risk = errorRisk(portfolio)
   const teams = assignmentTeams(portfolio)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
-    const fee = clientFee(client)
+    const term = activePrepayment(portfolio, client.id)
+    const fee = serviceFee(portfolio, client)
     const workload = workloadFor(entry, client.payrolls)
     const done = workload - client.remaining
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk, teams)) ? errorPenalty(fee) : 0
-    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty })
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }) })
     const streak = late ? client.lateStreak + 1 : 0
     const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -12 : 4) + (penalty > 0 ? -8 : 0) - 2 + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
-    if (streak >= 2 || loyalty <= LOYALTY_LEAVE) departed.push(client.id)
+    const leaves = streak >= 2 || loyalty <= LOYALTY_LEAVE
+    if (term && prepayments) {
+      prepayment.applied += paid
+      prepayment.refunded += fee - paid + (leaves ? (term.remaining - 1) * prepayInstallment(term.baseFee) : 0)
+      prepayments[client.id] = { ...term, remaining: leaves ? 0 : term.remaining - 1 }
+    }
+    if (leaves) departed.push(client.id)
     else {
       const prior = client.track ?? clientHistory(portfolio, client)
       survivors.push({ ...client, lateStreak: streak, loyalty, late, settled: true, paid,
@@ -129,7 +140,8 @@ export function closeMonth(
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
-  const beforeBonus = startingCash + income + extra - penalty - expenses - fine + covered
+  const advanceCashNet = prepayment.received - prepayment.applied - prepayment.refunded
+  const beforeBonus = startingCash + income + extra - penalty - expenses - fine + covered + advanceCashNet
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
     met:
@@ -143,10 +155,12 @@ export function closeMonth(
   const net = income + extra + goalBonus - penalty - expenses - fine + covered
   return {
     survivors,
+    prepayments,
     employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
     reputation: clampReputation(portfolio.reputation + reputationDelta(lines, departed.length)),
     report: {
       month,
+      ...(prepayment.received || prepayment.refunded || prepayment.applied ? { prepayment } : {}),
       ...(premium || fine ? { insurance: { premium, fine, covered } } : {}),
       lines,
       departed,
@@ -162,7 +176,7 @@ export function closeMonth(
       penalty,
       net,
       startingCash,
-      endingCash: startingCash + net,
+      endingCash: startingCash + net + advanceCashNet,
       capacity,
       workload,
     },
@@ -285,6 +299,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
         clients,
       offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio.history, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
       collected: 0,
+      prepaymentCash: undefined,
       oneOff: 0,
       capBonus: 0,
       tea: 0,

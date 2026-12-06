@@ -1,3 +1,4 @@
+import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
@@ -86,6 +87,8 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const { capacityLeft, workLeft } = capacityOutlook(pf, plan)
   const selected = pf.clients.find((client) => client.id === historyId)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
+  const selectedTerm = selected && activePrepayment(pf, selected.id)
+  const refund = dropping ? refundablePrepayment(pf, dropping.id) : 0
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0 && !pf.event
   if (view === 'raises' && canNegotiate) return <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} />
   return (
@@ -128,7 +131,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 <button type="button" className="client-history-link" onClick={() => setHistoryId(client.id)}><strong>{entry.name}</strong></button>
                 {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
                 <small>
-                  {client.payrolls} bordro · {tl(clientFee(client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
+                  {client.payrolls} bordro · {tl(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                   {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
                 </small>
               </div>
@@ -151,13 +154,15 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         <strong>{selected.since ? `${state.month - selected.since + 1} aydır müşterimiz` : 'Müşteri geçmişi'}</strong>
         <small>{tl(clientHistory(pf, selected).paid)} kayıtlı tahsilat · {clientHistory(pf, selected).late} ay gecikme</small>
       </div>
-      <p className="sheet-note">{selected.payrolls} bordro · {clientWorkload(selected)} iş puanı · {tl(clientFee(selected))}/ay</p>
+      <p className="sheet-note">{selected.payrolls} bordro · {clientWorkload(selected)} iş puanı · {tl(serviceFee(pf, selected))}/ay</p>
+      {selectedTerm && <p className="sheet-note">Peşin ödemede {selectedTerm.remaining} ay kaldı. Kullanılmamış bakiye {tl(refundablePrepayment(pf, selected.id))}.</p>}
     </Sheet>}
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
         <div className="drop-sheet">
           <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · {tl(clientFee(dropping))}/ay · ♥ {dropping.loyalty}</small></div></div>
           <p>Sözleşme hemen biter: bu ay ve sonraki aylarda <strong>{tl(clientFee(dropping))}</strong> gelir gelmez, ekibin üstünden {clientWorkload(dropping)} puan iş kalkar. Geri dönüşü yok; ileride teklif olarak yeniden gelebilir.</p>
+          {refund > 0 && <p>Bu sözleşme biterse kasadan <strong>{tl(refund)}</strong> peşin ödeme iadesi çıkar.</p>}
           <button type="button" className="danger-button" onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null) }}>Evet, yolları ayır</button>
           <button type="button" className="secondary-button" onClick={() => setDropId(null)}>Vazgeç</button>
         </div>

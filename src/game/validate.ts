@@ -4,6 +4,7 @@ import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { FOUNDER_ARCHETYPE_IDS } from '../management'
 import { isLookIndex } from '../look'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
+import { NO_PREPAYMENT_CASH, PREPAY_MONTHS } from '../portfolio/prepayment'
 import { catalogEntry, clientPayrollMax } from '../portfolio/catalog'
 import { validatePortfolio } from '../portfolio/validate'
 
@@ -146,11 +147,15 @@ export function validateGameState(value: unknown): GameStateValidation {
     const pf = checked.portfolio
     const month = value.month
     if (Object.values(pf.late.firms ?? {}).some((firm) => firm.lastOffer > month) || (pf.rivalOfferMonth ?? 0) > month || (pf.journey?.longest?.months ?? 0) > month) return invalid('Müşteri veya rakip kaydının ayı geçersiz.')
+    for (const term of Object.values(pf.prepayments ?? {})) {
+      if (term.started > month || (term.remaining > 0 && term.remaining !== PREPAY_MONTHS - (month - term.started) - Number(value.phase === 'monthReport'))) return invalid('Peşin ödeme dönemi geçersiz.')
+    }
     if (value.phase === 'week') {
       const paidSum = pf.clients.reduce((sum, client) => sum + client.paid, 0)
-      // Income and event money wait for month end, so mid-month cash only reflects one-off costs.
+      // Monthly service income is booked at closing; advances and refunds move cash immediately.
       const start = value.monthStartingCash as number
-      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff) {
+      const advance = pf.prepaymentCash ?? NO_PREPAYMENT_CASH
+      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff + advance.received - advance.refunded) {
         return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }
     } else {

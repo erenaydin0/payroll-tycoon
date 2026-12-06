@@ -1,9 +1,10 @@
+import { serviceFee } from './prepayment'
 import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
 import { TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
 /** The weekly allocation of capacity, the week plan forecast and week-end collection. */
 import { assignmentTeams, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
 import { effectiveCapacity, weekBudget } from './capacity'
-import { catalogEntry, clientFee } from './catalog'
+import { catalogEntry } from './catalog'
 import { LATE_DISCOUNT_PERCENT, WEEKS_PER_MONTH, type Portfolio } from './model'
 
 export interface WeekPlanRow {
@@ -137,7 +138,7 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     if (next.settled) return next
     const deadline = catalogEntry(next.id)!.deadline
     if (next.remaining === 0) {
-      const fee = clientFee(next)
+      const fee = serviceFee(portfolio, next)
       next.settled = true
       next.paid = next.late ? latePay(fee) : fee
       collected += next.paid

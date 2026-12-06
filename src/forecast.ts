@@ -1,6 +1,7 @@
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game'
 import { INSURANCE_PREMIUM } from './management'
-import { FOUNDER_LIVING, RENT, clientFee, indexed, salaryTotal } from './portfolio'
+import { activePrepayment, NO_PREPAYMENT_CASH, serviceFee } from './portfolio/prepayment'
+import { FOUNDER_LIVING, RENT, indexed, salaryTotal } from './portfolio'
 import { devLicence } from './dev'
 import { branchResult } from './branch'
 
@@ -11,7 +12,7 @@ import { branchResult } from './branch'
  */
 export function forecast(state: GameState) {
   const pf = state.portfolio
-  const expected = pf ? pf.clients.reduce((sum, client) => sum + clientFee(client), 0) : 0
+  const expected = pf ? pf.clients.reduce((sum, client) => sum + serviceFee(pf, client), 0) : 0
   const rent = pf ? indexed(RENT[pf.level], state.month) : MONTHLY_RENT
   const living = pf ? indexed(FOUNDER_LIVING, state.month) : FOUNDER_MONTHLY_EXPENSE
   const salaries = pf ? salaryTotal(pf) : 0
@@ -20,5 +21,8 @@ export function forecast(state: GameState) {
   const premium = pf?.insured ? INSURANCE_PREMIUM : 0
   const fixed = rent + living + salaries + premium
   const net = pf ? expected + pf.eventNet + licence + branch - fixed - pf.oneOff : 0
-  return { expected, rent, living, salaries, licence, branch, premium, fixed, net }
+  const { received, refunded } = pf?.prepaymentCash ?? NO_PREPAYMENT_CASH
+  const applied = pf ? pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? serviceFee(pf, client) : 0), 0) : 0
+  const cashChange = net + received - refunded - applied
+  return { expected, rent, living, salaries, licence, branch, premium, fixed, net, cashChange }
 }

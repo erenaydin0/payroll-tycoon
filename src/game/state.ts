@@ -139,6 +139,7 @@ export type GameAction =
       glasses?: boolean
     }
   | { type: 'ACCEPT_OFFER'; offerId: string }
+  | { type: 'OFFER_PREPAYMENT'; clientId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
   | { type: 'HIRE_EMPLOYEE'; candidateId: string }
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }

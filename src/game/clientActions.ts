@@ -1,10 +1,11 @@
 /** Client portfolio decisions: offers, dropping and raise negotiations. */
-import { nameOf, portfolioUpdater } from './shared'
-import { rejected, type GameAction, type GameState } from './state'
-import { catalogEntry, newClient, raiseAccepted } from '../portfolio/catalog'
+import { NO_PREPAYMENT_CASH, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable } from '../portfolio/prepayment'
+import { nameOf, portfolioUpdater, tl } from './shared'
+import { rejected, safeAdd, withFeedback, type GameAction, type GameState } from './state'
+import { catalogEntry, clientFee, newClient, raiseAccepted } from '../portfolio/catalog'
 import { LOYALTY_LEAVE, MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
 
-export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'DROP_CLIENT' | 'NEGOTIATE' }>
+export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' }>
 
 export function clientActions(state: GameState, pf: Portfolio, action: ClientAction): GameState {
   const update = portfolioUpdater(state)
@@ -22,6 +23,25 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
         'OFFER_ACCEPTED',
         `${entry.name} portföye eklendi. Ödeme günü ${entry.deadline}. hafta.`,
       )
+    }
+
+    case 'OFFER_PREPAYMENT': {
+      const client = pf.clients.find((item) => item.id === action.clientId)
+      if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
+      const reason = prepaymentUnavailable(pf, client, state.month)
+      if (reason) return rejected(state, 'PREPAYMENT_UNAVAILABLE', reason)
+      const baseFee = clientFee(client)
+      const amount = PREPAY_MONTHS * prepayInstallment(baseFee)
+      const cash = safeAdd(state.cash, amount)
+      const movement = pf.prepaymentCash ?? NO_PREPAYMENT_CASH
+      const received = safeAdd(movement.received, amount)
+      if (cash === null || received === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Peşin ödeme güvenli tutar sınırını aşıyor.')
+      return withFeedback({
+        ...state, cash, portfolio: { ...pf,
+          prepayments: { ...pf.prepayments, [client.id]: { started: state.month, baseFee, remaining: PREPAY_MONTHS } },
+          prepaymentCash: { ...movement, received },
+        },
+      }, 'success', 'PREPAYMENT_ACCEPTED', `${nameOf(client.id)} üç ay için ${tl(amount)} peşin ödedi.`)
     }
 
     case 'DROP_CLIENT': {

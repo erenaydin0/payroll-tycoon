@@ -1,3 +1,4 @@
+import { activePrepayment } from './portfolio/prepayment'
 import { anniversaryHeadline } from './finale'
 import { type GameAction, type GameState } from './game'
 import { percentOf, signedTl, tl } from './format'
@@ -158,15 +159,18 @@ function MonthCosts({ state }: { state: GameState }) {
           <span>İşletme sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
           <b className={operating(report) < 0 ? 'is-neg' : ''}>{signedTl(operating(report))}</b>
         </li>
-        {report.moveCost > 0 && (
+        {(report.moveCost > 0 || report.prepayment) && (
           <>
-            <li className="mc-row">
+            {report.moveCost > 0 && <li className="mc-row">
               <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
-            </li>
+            </li>}
+            {!!report.prepayment?.received && <li className="mc-row"><span>Peşin tahsilat</span><b>{signedTl(report.prepayment.received)}</b></li>}
+            {!!report.prepayment?.applied && <li className="mc-row"><span>Peşin ödemeden karşılanan gelir</span><b>{tl(report.prepayment.applied)}</b></li>}
+            {!!report.prepayment?.refunded && <li className="mc-row"><span>Peşin ödeme iadesi</span><b>{signedTl(-report.prepayment.refunded)}</b></li>}
             <li className="mc-row mc-total">
               <span>Kasaya etkisi</span>
-              <b className={report.net < 0 ? 'is-neg' : ''}>{signedTl(report.net)}</b>
+              <b className={report.endingCash < report.startingCash ? 'is-neg' : ''}>{signedTl(report.endingCash - report.startingCash)}</b>
             </li>
           </>
         )}
@@ -202,7 +206,7 @@ export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfol
   switch (goal.id) {
     case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
     case 'load': return load >= 85 && load <= 100 ? 'ok' : 'fail'
-    case 'cash': return cash + pf.collected + pf.eventNet >= goal.target ? 'ok' : 'wait'
+    case 'cash': return cash + pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? 0 : client.paid), 0) + pf.eventNet >= goal.target ? 'ok' : 'wait'
     case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
     case 'noerror': return 'wait'
   }
@@ -308,7 +312,7 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
     <div className="mc">
       <div className="mc-hero">
         <span className={`mc-net${done ? (operating(report) < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
-        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && report.moveCost > 0 ? ` · yatırım ve tek seferlik ${signedTl(-report.moveCost)} · kasaya ${signedTl(report.net)}` : ''} · kasa {tl(report.endingCash)}</span>
+        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && (report.moveCost > 0 || report.prepayment) ? ` · kasaya ${signedTl(report.endingCash - report.startingCash)}` : ''} · kasa {tl(report.endingCash)}</span>
       </div>
       {done && (
         <>

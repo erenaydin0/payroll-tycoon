@@ -1,3 +1,5 @@
+import PrepaymentPanel from './PrepaymentPanel'
+import { serviceFee } from '../portfolio/prepayment'
 import EmptyState from '../EmptyState'
 import { INSURANCE_PREMIUM, INSURANCE_COVERAGE, FINE_CHANCE } from '../management'
 import { useState } from 'react'
@@ -7,7 +9,7 @@ import { forecast } from '../forecast'
 import './finance.css'
 import type { GameAction, GameState } from '../game'
 import { percentOf, signedTl, tl } from '../format'
-import { catalogEntry, clientFee, clientWorkload, priceIndexPercent } from '../portfolio'
+import { catalogEntry, clientWorkload, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
 const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
@@ -75,14 +77,14 @@ export default function FinanceScreen({ state, dispatch }: { state: GameState; d
 
 function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const pf = state.portfolio
-  const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: clientFee(client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, licence, branch, premium, fixed, net: forecastNet } = forecast(state)
+  const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
+  const { expected, rent, living, salaries, licence, branch, premium, fixed, net: forecastNet, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const top = fees.reduce((best, row) => (row.fee > best.fee ? row : best), { id: '', fee: 0 })
   const share = expected > 0 ? Math.round((top.fee / expected) * 100) : 0
   const closed = state.phase === 'monthReport'
   const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
-  const endingCash = !closed && pf ? state.monthStartingCash + forecastNet : null
+  const endingCash = !closed && pf ? state.monthStartingCash + cashChange : null
   const coverage = fixed > 0 ? Math.round(expected / fixed * 100) : 100
 
   const history = pf
@@ -96,6 +98,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
         {endingCash !== null && <div><dt>Tahmini ay sonu kasası</dt><dd>{tl(endingCash)}</dd></div>}
       </dl>
 
+      {pf && pf.clients.length > 0 && <PrepaymentPanel pf={pf} month={state.month} open={!closed} dispatch={dispatch} />}
       {pf && (
         <>
           {!closed && <div className="team-card break-even">
@@ -119,6 +122,12 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {report.salary > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-report.salary)}</strong></div>}
               {report.moveCost > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-report.moveCost)}</strong></div>}
               <div className="report-total"><span>Gerçekleşen net</span><strong>{signedTl(report.net)}</strong></div>
+              {report.prepayment && <>
+                {report.prepayment.received > 0 && <div><span>Peşin tahsilat</span><strong>{signedTl(report.prepayment.received)}</strong></div>}
+                {report.prepayment.applied > 0 && <div><span>Peşin ödemeden karşılanan gelir</span><strong>{tl(report.prepayment.applied)}</strong></div>}
+                {report.prepayment.refunded > 0 && <div><span>Peşin ödeme iadesi</span><strong>{signedTl(-report.prepayment.refunded)}</strong></div>}
+                <div className="report-total"><span>Kasadaki değişim</span><strong>{signedTl(report.endingCash - report.startingCash)}</strong></div>
+              </>}
             </> : <>
               <div><span>Beklenen gelir</span><strong>{signedTl(expected)}</strong></div>
               <div><span>Bu ay teslim edilip faturalanan</span><strong>{signedTl(pf.collected)}</strong></div>
@@ -130,6 +139,8 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {salaries > 0 && <div><span>Çalışan maaşları</span><strong>{signedTl(-salaries)}</strong></div>}
               {premium > 0 && <div><span>Poliçe primi</span><strong>{signedTl(-premium)}</strong></div>}
               {pf.oneOff > 0 && <div><span>Tek seferlik gider</span><strong>{signedTl(-pf.oneOff)}</strong></div>}
+              {!!pf.prepaymentCash?.received && <div><span>Kasaya giren peşin ödeme</span><strong>{signedTl(pf.prepaymentCash.received)}</strong></div>}
+              {!!pf.prepaymentCash?.refunded && <div><span>Kasadan çıkan iade</span><strong>{signedTl(-pf.prepaymentCash.refunded)}</strong></div>}
               <div className="report-total"><span>Tahmini net</span><strong>{signedTl(forecastNet)}</strong></div>
             </>}
           </div>}
