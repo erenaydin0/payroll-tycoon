@@ -1,13 +1,19 @@
 // Screenshots of every main screen at phone widths, plus a horizontal-overflow check.
 // Usage: npm run screens            (all scenarios)
 //        npm run screens -- late    (only scenarios whose name contains "late")
-// Output: screenshots/<scenario>/<width>/<screen>.png and a list of overflowing elements.
+//        SCREENS_LABEL=toast npm run screens   (names the run folder: shots/2026-12-06-1405-toast)
+// Output: shots/<date-time>[-label]/<scenario>/<width>/<screen>.png and a list of overflowing elements.
+// Every run gets its own folder under shots/, so before/after runs sit side by side; SCREENS_OUT overrides the folder.
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
-const OUT = process.env.SCREENS_OUT ?? 'screenshots'
+const now = new Date()
+const pad = (n) => String(n).padStart(2, '0')
+const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+const label = (process.env.SCREENS_LABEL ?? '').replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '')
+const OUT = process.env.SCREENS_OUT ?? `shots/${stamp}${label ? `-${label}` : ''}`
 const BASE = `http://localhost:${PORT}`
 const WIDTHS = [360, 390, 430]
 // Safari on an iPhone leaves ~740px of viewport once its toolbars are shown.
@@ -23,12 +29,15 @@ const SCENARIOS = [
 ]
 const filter = process.argv[2]
 
-const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' })
+// --bypass-lock: the capture server runs on its own port next to an open `npm run dev`.
+const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 const stop = () => server.kill()
 process.on('exit', stop)
 await new Promise((resolve, reject) => {
-  const timer = setTimeout(() => reject(new Error('vite did not start')), 30000)
-  server.stdout.on('data', (d) => { if (String(d).includes('Local')) { clearTimeout(timer); resolve() } })
+  let log = ''
+  const timer = setTimeout(() => reject(new Error(`vite did not start:\n${log}`)), 30000)
+  server.stderr.on('data', (d) => { log += String(d) })
+  server.stdout.on('data', (d) => { log += String(d); if (String(d).includes('Local')) { clearTimeout(timer); resolve() } })
 })
 
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
@@ -56,6 +65,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
         try { for (const t of coach.coachTips(probe)) ids.add(t.id) } catch { /* shape differences: ignore */ }
       }
       for (const id of ['coach-job', 'coach-work', 'coach-offers', 'coach-overtime', 'goals', 'load', 'invest', 'morale']) ids.add(id)
+      for (const level of [2, 3, 4, 5]) { ids.add(`level-${level}`); ids.add(`level-${level}-next`) } // move-in tips (week phase only)
       localStorage.setItem('payroll-tycoon-tips-v1', JSON.stringify([...ids]))
       localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: 1, current: state, restorePoints: [] }))
     }, sc)
@@ -107,7 +117,18 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
       await shot('01-month-close-bottom')
       await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+      // The month report can only be left by starting the next month; the other scenarios cover the screens behind it.
+      if (await page.locator('.sheet-full').count()) continue
       await shot('01-office-after-close')
+    }
+    // A month-start event card or a payroll-change notice covers the office: keep a shot of it, then clear it
+    // through the dev-server GAME hook (src/debug.ts) so the rest of the walk can click.
+    for (let i = 0; i < 3; i += 1) {
+      const card = await page.evaluate(() => { const s = window.GAME?.state; return s?.payrollNotice ? 'notice' : s?.portfolio?.event ? 'event' : null })
+      if (!card) break
+      await shot(`01d-${card}`)
+      await page.evaluate((kind) => window.GAME.dispatch(kind === 'event' ? { type: 'RESOLVE_EVENT', choice: 'a' } : { type: 'ACK_PAYROLL_NOTICE' }), card)
+      await page.waitForTimeout(250)
     }
     const capCut = page.locator('.cap-change')
     if (await capCut.count()) { await capCut.click(); await page.waitForTimeout(200); await shot('01c-calendar'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
@@ -134,7 +155,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       const b = page.getByRole('tab', { name: t })
       if (await b.count()) { await b.click(); await shot(`0${7 + i}-invest-${t.toLowerCase()}`) }
     }
-    await tab('Finans'); await shot('09-finance')
+    await tab('İşletme'); await shot('09-finance')
     await page.locator('.top-profile').click(); await page.waitForTimeout(200); await shot('10-profile')
     const ach = page.locator('.achievement-card')
     if (await ach.count()) { await ach.click(); await shot('11-achievements'); await page.keyboard.press('Escape') }
@@ -144,5 +165,6 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
 
 await browser.close()
 stop()
+console.log(`Screenshots: ${OUT}/`)
 console.log(problems.length ? `Problems (${problems.length}):\n${[...new Set(problems)].join('\n')}` : 'No overflow or page errors.')
 process.exit(0)

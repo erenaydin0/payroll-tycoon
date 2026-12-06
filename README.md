@@ -20,6 +20,7 @@ npm run typecheck    # TypeScript check
 npm run build        # typecheck and production bundle
 npm run preview      # preview dist/
 npm run balance      # long printed balance report (BALANCE_SEEDS=40 for a quick look)
+npm run screens      # every main screen at 360/390/430 px into shots/<date-time>/ (SCREENS_LABEL=name to tag a run)
 ```
 
 ### Debug addresses (dev server only)
