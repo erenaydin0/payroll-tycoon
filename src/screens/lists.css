@@ -121,46 +121,61 @@ button.client-row:active { transform: scale(.99); }
 .team-screen .person-row .client-row-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
 
 /* Staff sheets use the same metric grid as the team overview. */
-.employee-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.employee-profile { margin: 0; }
+.employee-profile, .detail-panel, .candidate-card { margin: 0; }
+.employee-profile, .detail-panel { gap: 12px; }
 .employee-identity { display: flex; align-items: center; gap: 10px; }
 .employee-identity > div:last-child { display: grid; min-width: 0; gap: 2px; }
 .employee-identity strong { font-size: 16px; }
 .employee-profile .staff-hire { justify-self: start; min-height: 44px; }
+.detail-metrics dt, .detail-section h3, .training-stats small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.detail-metrics svg, .detail-section h3 svg, .training-stats svg { flex: none; width: 15px; height: 15px; color: var(--slate); }
+.detail-metrics dd { line-height: 1.2; }
 .employee-workload { display: grid; gap: 5px; padding: 8px 10px; border-radius: 8px; background: var(--surface-warm); }
 .employee-workload strong { font-size: 13px; font-variant-numeric: tabular-nums; }
 .employee-workload.is-over strong { color: var(--bad); }
 .employee-workload.is-over .bar > span { background: var(--bad); }
-.employee-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  color: var(--navy);
-  overflow-wrap: anywhere;
-}
 .employee-section-label { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
-.employee-section-label :is(h3, strong) { margin: 0; font-size: 14px; }
-.employee-section-label h3 { font-weight: 650; }
-.employee-section .board-field select { min-height: 44px; font-size: 16px; }
-.employee-fold { display: block; padding: 0; }
-.employee-fold summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; font-size: 14px; cursor: pointer; list-style: none; }
-.employee-fold summary::-webkit-details-marker { display: none; }
-.employee-fold summary > span:first-child { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.employee-fold summary > .tag { max-width: 47%; white-space: normal; }
-.employee-fold summary small { color: var(--text-muted); font-size: 12px; line-height: 1.35; }
-.employee-fold summary::after { content: ''; flex: none; width: 7px; height: 7px; margin-inline: 1px 3px; border-right: 2px solid var(--slate); border-bottom: 2px solid var(--slate); transform: rotate(45deg); }
-.employee-fold[open] summary::after { transform: rotate(225deg); }
-.employee-fold > p, .employee-effects { margin: 0 12px; padding: 8px 0 12px; border-top: 1px solid var(--line); }
-.employee-fold > p, .employee-effects dd { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
-.employee-effects { display: grid; gap: 8px; }
-.employee-effects dt { font-size: 13px; font-weight: 750; }
-.employee-effects dd { margin: 2px 0 0; }
-.employee-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+.employee-section-label strong { font-size: 14px; }
+.detail-section { display: grid; gap: 5px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
+.detail-section h3 { margin: 0 0 2px; font-size: 14px; color: var(--navy); }
+.detail-section p, .employee-effects { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.detail-section p b, .employee-effects dt { color: var(--navy); }
+.detail-section .board-field { font-size: 13px; }
+.detail-section .board-field select { min-height: 44px; font-size: 16px; }
+.employee-effects { display: grid; gap: 5px; }
+.employee-effects dt { display: inline; font-weight: 750; }
+.employee-effects dt::after { content: ' · '; }
+.employee-effects dd { display: inline; margin: 0; }
+.candidate-card { gap: 10px; }
+.candidate-effects { border-top: 1px solid var(--line); padding-top: 8px; }
+.candidate-card .client-actions { justify-content: space-between; }
+.employee-actions { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--line); }
+.detail-history { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.detail-history dt { font-size: 12px; color: var(--text-muted); }
+.detail-history dd { margin: 3px 0 0; font-weight: 750; font-size: 14px; }
+
+.training-row { text-align: left; min-height: 64px; }
+.training-row-main { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.training-row-main strong { overflow-wrap: anywhere; font-size: 15px; }
+.training-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+.training-stats small { color: var(--text-muted); line-height: 1.3; font-size: 12px; }
+.training-count { flex: none; display: grid; gap: 1px; min-width: 36px; padding: 4px; text-align: center; color: var(--slate); }
+.training-count small { color: var(--text-muted); font-size: 11px; }
+.training-chevron, .client-detail-chevron { flex: none; display: grid; place-items: center; color: var(--slate); }
+.training-chevron svg, .client-detail-chevron svg { width: 16px; height: 16px; }
+.training-options { display: grid; }
+.training-options label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 49px; padding: 7px 2px; cursor: pointer; }
+.training-options label + label { border-top: 1px solid var(--line); }
+.training-options label > svg { width: 18px; height: 18px; color: var(--slate); }
+.training-options label > span { display: grid; gap: 2px; }
+.training-options label strong { font-size: 14px; }
+.training-options input { width: 18px; height: 18px; accent-color: var(--slate); }
+.training-options label:has(input:disabled) { opacity: .7; cursor: default; }
+.detail-panel > .sheet-note { margin: 0; }
 
 /* Shop items (investments, desks) in the clients-page style: icon tile, name, one line, price pill; details in a sheet. */
 .item-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; font-size: 22px; line-height: 1; }
@@ -188,6 +203,18 @@ button.client-row:active { transform: scale(.99); }
 .management-choices { display: grid; gap: 6px; }
 .management-choices button { min-height: 44px; }
 .management-choices button:disabled { opacity: .6; }
-.client-history-link { min-height: 24px; width: fit-content; max-width: 100%; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; overflow-wrap: anywhere; }
-.client-history-link:hover { text-decoration: underline; }
+.client-detail-trigger { display: flex; align-items: center; flex: 1; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0; text-align: left; color: inherit; background: transparent; }
+.client-detail-trigger :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
+.client-detail-trigger .story-mark { justify-self: start; margin-left: 0; }
+@media (max-width: 360px) {
+  .client-list-head { gap: 6px; }
+  .client-list-head h2 { display: flex; align-items: baseline; gap: 4px; font-size: 18px; }
+  .client-list-head .count-note { margin-inline-start: 0; }
+  .client-list-head .head-action { padding-inline: 8px; }
+  .customer-list-row .exit-button { min-width: 36px; min-height: 36px; justify-content: center; }
+  .customer-list-row .exit-button span { display: none; }
+  .client-detail-chevron { display: none; }
+  .detail-metrics dt { font-size: 11px; }
+  .detail-metrics dt svg { width: 13px; height: 13px; }
+}
 .january-link { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; width: 100%; min-height: 44px; }

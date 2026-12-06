@@ -2,7 +2,8 @@ import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
-import { PlusIcon } from '../icons'
+import { ChevronIcon, FinanceIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
+import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
 import {
   MAX_RAISE,
@@ -88,12 +89,14 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const selected = pf.clients.find((client) => client.id === historyId)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
   const selectedTerm = selected && activePrepayment(pf, selected.id)
+  const history = selected && clientHistory(pf, selected)
+  const selectedEntry = selected && catalogEntry(selected.id)
   const refund = dropping ? refundablePrepayment(pf, dropping.id) : 0
   const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0 && !pf.event
   if (view === 'raises' && canNegotiate) return <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} />
   return (
     <div className="screen">
-      <header className="screen-head">
+      <header className="screen-head client-list-head">
         <h2>Müşteriler <small className="count-note">{pf.clients.length}</small></h2>
         <button type="button" className="head-action" disabled={!firstWeek} onClick={() => setView('offers')}>
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
@@ -125,16 +128,19 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const sharePct = Math.round((share / workload) * 100)
           const short = state.phase === 'week' && share < workload
           return (
-            <div key={client.id} className="client-row">
-              <SectorIcon sector={entry.sector} size={40} />
-              <div className="client-row-main">
-                <button type="button" className="client-history-link" onClick={() => setHistoryId(client.id)}><strong>{entry.name}</strong></button>
-                {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
-                <small>
-                  {client.payrolls} bordro · {tl(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
-                  {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
-                </small>
-              </div>
+            <div key={client.id} className="client-row customer-list-row">
+              <button type="button" className="client-detail-trigger" aria-label={entry.name} onClick={() => setHistoryId(client.id)}>
+                <SectorIcon sector={entry.sector} size={36} />
+                <span className="client-row-main">
+                  <strong>{entry.name}</strong>
+                  {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
+                  <small>
+                    {client.payrolls} bordro · {tl(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
+                    {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
+                  </small>
+                </span>
+                <span className="client-detail-chevron"><ChevronIcon /></span>
+              </button>
               <div className="client-row-side">
                 {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ {workload}/{workload}</span>
                   : client.late ? <span className="row-status is-warn" title="Gecikti">! {done}/{workload}</span>
@@ -149,19 +155,36 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
       </section>
     ))}
-    {selected && <Sheet title={catalogEntry(selected.id)!.name} onClose={() => setHistoryId(null)}>
-      <div className="team-card management-card">
-        <strong>{selected.since ? `${state.month - selected.since + 1} aydır müşterimiz` : 'Müşteri geçmişi'}</strong>
-        <small>{tl(clientHistory(pf, selected).paid)} kayıtlı tahsilat · {clientHistory(pf, selected).late} ay gecikme</small>
-      </div>
-      <p className="sheet-note">{selected.payrolls} bordro · {clientWorkload(selected)} iş puanı · {tl(serviceFee(pf, selected))}/ay</p>
-      {selectedTerm && <p className="sheet-note">Peşin ödemede {selectedTerm.remaining} ay kaldı. Kullanılmamış bakiye {tl(refundablePrepayment(pf, selected.id))}.</p>}
+    {selected && selectedEntry && history && <Sheet title={selectedEntry.name} onClose={() => setHistoryId(null)}>
+      <section className="team-card detail-panel">
+        <div className="employee-identity">
+          <SectorIcon sector={selectedEntry.sector} size={44} />
+          <div><strong>{selectedEntry.sector}</strong><small>Ödeme {selectedEntry.deadline}. hafta{selected.since ? ` · ${state.month - selected.since + 1} aydır müşterimiz` : ''}</small></div>
+        </div>
+        <dl className="team-metrics detail-metrics">
+          <DetailMetric label="Aylık ücret" icon={<WalletIcon />}>{tl(serviceFee(pf, selected))}</DetailMetric>
+          <DetailMetric label="Bordro" icon={<PayrollIcon />}>{selected.payrolls}</DetailMetric>
+          <DetailMetric label="İş yükü" icon={<FinanceIcon />}>{clientWorkload(selected)} puan</DetailMetric>
+        </dl>
+        <section className="detail-section" aria-label="Müşteri geçmişi">
+          <h3><HistoryIcon />Müşteri geçmişi</h3>
+          <dl className="detail-history">
+            <DetailMetric label="Tahsil edilen">{tl(history.paid)}</DetailMetric>
+            <DetailMetric label="Gecikme">{history.late} ay</DetailMetric>
+            <DetailMetric label="Memnuniyet"><span className={`loyalty-dot loyalty-${loyaltyBand(selected.loyalty)}`}>{selected.loyalty}/100</span></DetailMetric>
+          </dl>
+        </section>
+        {selectedTerm && <section className="detail-section" aria-label="Peşin tahsilat">
+          <h3><WalletIcon />Peşin tahsilat</h3>
+          <p>{selectedTerm.remaining} ay kaldı · {tl(refundablePrepayment(pf, selected.id))} kullanılmamış bakiye</p>
+        </section>}
+      </section>
     </Sheet>}
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
         <div className="drop-sheet">
-          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · {tl(clientFee(dropping))}/ay · ♥ {dropping.loyalty}</small></div></div>
-          <p>Sözleşme hemen biter: bu ay ve sonraki aylarda <strong>{tl(clientFee(dropping))}</strong> gelir gelmez, ekibin üstünden {clientWorkload(dropping)} puan iş kalkar. Geri dönüşü yok; ileride teklif olarak yeniden gelebilir.</p>
+          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · {tl(serviceFee(pf, dropping))}/ay · ♥ {dropping.loyalty}</small></div></div>
+          <p>Sözleşme hemen biter ve ekibin üzerinden {clientWorkload(dropping)} puan iş kalkar. Müşteri ileride yeniden teklif gönderebilir.</p>
           {refund > 0 && <p>Bu sözleşme biterse kasadan <strong>{tl(refund)}</strong> peşin ödeme iadesi çıkar.</p>}
           <button type="button" className="danger-button" onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null) }}>Evet, yolları ayır</button>
           <button type="button" className="secondary-button" onClick={() => setDropId(null)}>Vazgeç</button>

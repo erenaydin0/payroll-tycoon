@@ -1,6 +1,9 @@
+import { mentorships } from '../crew'
 import { COURSE_IDS, COURSES, lawCourses, type Course } from '../management'
 import type { GameAction, GameState } from '../game'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ChevronIcon, ClientsIcon, FinanceIcon, MedalIcon, ShieldIcon, WalletIcon } from '../icons'
+import DetailMetric from './DetailMetric'
 import LateSection, { Impact, ItemTile, ShopLine, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
@@ -11,7 +14,6 @@ import ScreenTabs from './ScreenTabs'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import {
-  ARCHETYPES,
   founderCapacity,
   employeeCapacity,
   employeeErrorRate,
@@ -86,12 +88,13 @@ export default function InvestScreen({ state, dispatch }: Props) {
         <TrainCard
           icon={state.profile ? <Avatar look={lookOf(state.profile)} scale={1} label="Sen" /> : '🎓'}
           name="Sen (kurucu)"
-          sub={`Kapasite ${founderCapacity(pf)} · hata payı %${founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}`}
+          capacity={founderCapacity(pf)}
+          error={founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}
           taken={pf.founderTrainings}
           cost={founderCourseCost(pf.founderTrainings)}
           loss={FOUNDER_COURSE_WEEK_LOSS}
           cash={state.cash}
-          open={open}
+          open={open && !pf.event}
           onTrain={(course) => dispatch({ type: 'TRAIN', target: 'founder', course })}
         />
         {pf.employees.map((employee) => <EmployeeTrain key={employee.id} pf={pf} employee={employee} cash={state.cash} open={open} dispatch={dispatch} />)}
@@ -198,32 +201,62 @@ function EmployeeTrain({ employee, pf, cash, open, dispatch }: { pf: Portfolio; 
     <TrainCard
       icon={<Avatar look={employeeLook(employee.name)} scale={1} label={employee.name} />}
       name={employee.name}
-      sub={`${ARCHETYPES[employee.archetype].label} · kapasite ${employee.capacity} · hata payı %${employeeErrorRate(employee, false)}`}
+      capacity={employeeCapacity(pf, employee)}
+      error={employeeErrorRate(employee, false, mentorships(pf.employees).has(employee.id))}
       taken={employee.trainings}
       cost={trainingCost(employee.salary, employee.trainings)}
       loss={Math.floor(employeeCapacity(pf, employee) / 4)}
       cash={cash}
-      open={open}
+      open={open && !pf.event}
       onTrain={(course) => dispatch({ type: 'TRAIN', target: employee.id, course })}
     />
   )
 }
 
-function TrainCard({ icon, name, sub, taken, cost, loss, cash, open, onTrain }: {
-  icon: React.ReactNode; name: string; sub: string; taken: number; cost: number; loss: number; cash: number; open: boolean; onTrain: (course: Course) => void
+const COURSE_ICON = { law: ShieldIcon, automation: FinanceIcon, relations: ClientsIcon }
+
+function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open, onTrain }: {
+  icon: ReactNode; name: string; capacity: number; error: number; taken: number; cost: number; loss: number; cash: number; open: boolean; onTrain: (course: Course) => void
 }) {
   const [choosing, setChoosing] = useState(false)
+  const [selected, setSelected] = useState<Course | null>(null)
   const done = taken >= MAX_TRAININGS
+  const unavailable = done ? 'Tüm kurs hakları kullanıldı.' : !open ? 'Eğitim ay başında planlanır.' : cash < cost ? 'Kasa bu eğitim için yetersiz.' : ''
   return <>
-    <button type="button" className="client-row" onClick={() => setChoosing(true)}><ItemTile icon={icon} />
-      <span className="client-row-main"><strong>{name}</strong><small>{sub}</small></span>
-      <span className="row-status">{taken}/{MAX_TRAININGS}</span>
+    <button type="button" className="client-row training-row" onClick={() => { setSelected(null); setChoosing(true) }}>
+      <ItemTile icon={icon} />
+      <span className="training-row-main">
+        <strong>{name}</strong>
+        <span className="training-stats"><small><FinanceIcon />{capacity} puan</small><small><ShieldIcon />%{error} hata payı</small></span>
+      </span>
+      <span className="training-count"><b>{taken}/{MAX_TRAININGS}</b><small>kurs</small></span>
+      <span className="training-chevron"><ChevronIcon /></span>
     </button>
     {choosing && <Sheet title={`${name} · Eğitim`} onClose={() => setChoosing(false)}>
-      <div className="management-card">
-        <p className="sheet-note">{done ? 'Bu kişi tüm kurs haklarını kullandı.' : !open ? 'Eğitim ay başında planlanır.' : `Bu hafta ${loss} puan kapasite harcanır.`}</p>
-        {COURSE_IDS.map((course) => <ShopLine key={course} name={COURSES[course].label} effect={COURSES[course].effect} cost={cost} disabled={done || !open || cash < cost} label="Kurs" onBuy={() => { onTrain(course); setChoosing(false) }} />)}
-      </div>
+      <section className="team-card detail-panel">
+        <dl className="team-metrics detail-metrics">
+          <DetailMetric label="Kullanılan" icon={<MedalIcon />}>{taken}/{MAX_TRAININGS}</DetailMetric>
+          {!done && <>
+            <DetailMetric label="Kurs ücreti" icon={<WalletIcon />}>{tl(cost)}</DetailMetric>
+            <DetailMetric label="Bu hafta" icon={<FinanceIcon />}>−{loss} puan</DetailMetric>
+          </>}
+        </dl>
+        <section className="detail-section" aria-label="Eğitim dalı">
+          <h3>Eğitim dalı</h3>
+          <div className="training-options" role="radiogroup" aria-label="Eğitim dalı">
+            {COURSE_IDS.map((course) => {
+              const Icon = COURSE_ICON[course]
+              return <label key={course}>
+                <Icon />
+                <span><strong>{COURSES[course].label}</strong><small>{COURSES[course].effect}</small></span>
+                <input type="radio" name="course" checked={selected === course} disabled={!!unavailable} onChange={() => setSelected(course)} />
+              </label>
+            })}
+          </div>
+        </section>
+        {unavailable && <p className="sheet-note">{unavailable}</p>}
+        {!done && <button type="button" className="primary-button" disabled={!selected || !!unavailable} onClick={() => { if (selected) { onTrain(selected); setChoosing(false) } }}>Kursa kaydet</button>}
+      </section>
     </Sheet>}
   </>
 }

@@ -47,3 +47,15 @@ export const EditIcon = (): ReactElement => (
 export const ChevronIcon = (): ReactElement => (
   <svg {...base}><path d="M9 5l7 7-7 7" /></svg>
 )
+export const WalletIcon = (): ReactElement => (
+  <svg {...base}><path d="M20 8V6a2 2 0 0 0-2-2L5 7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9H5" /><path d="M21 13h-5a1.5 1.5 0 0 0 0 3h5" /></svg>
+)
+export const ShieldIcon = (): ReactElement => (
+  <svg {...base}><path d="M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6l-8-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+)
+export const PayrollIcon = (): ReactElement => (
+  <svg {...base}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8m-8 4h5" /></svg>
+)
+export const HeartIcon = (): ReactElement => (
+  <svg {...base}><path d="M20.8 8.6c0 4.2-5.6 8.3-8.8 11-3.2-2.7-8.8-6.8-8.8-11A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.4Z" /></svg>
+)

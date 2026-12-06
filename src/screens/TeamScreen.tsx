@@ -3,9 +3,10 @@ import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } fro
 import { useState, type ReactNode } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
-import { signedTl, tl } from '../format'
+import { tl } from '../format'
 import { officeLoad } from '../loadView'
-import { PlusIcon } from '../icons'
+import { FinanceIcon, HeartIcon, MedalIcon, OfficeIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
+import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
 import ConfirmChip from '../ConfirmChip'
 import {
@@ -21,6 +22,7 @@ import {
   TEKIN_SALARY,
   capacityOf,
   employeeErrorRate,
+  employeeCapacity,
   deskMate,
   founderErrorRate,
   loadBand,
@@ -29,7 +31,6 @@ import {
   boardOpen,
   employeeSpecialty,
   founderSpecialty,
-  type Candidate,
   type Employee,
   type Portfolio,
 } from '../portfolio'
@@ -282,67 +283,61 @@ function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employe
   const promotion = months > 0 ? `${months} ay kaldı` : eligibleForPromotion(employee, errorRate) ? 'Hazır' : 'Moral bekleniyor'
   const talents = Object.values(TALENTS).filter((talent) => talent.level <= employee.level)
   const moraleEffect = moraleEffectText(employee.morale)
-  const teaPlan = TEA_PLANS[pf.tea]
+  const studied = COURSE_IDS.filter((course) => employee.courses?.[course])
+  const legacyCourses = employee.trainings - studied.reduce((sum, course) => sum + (employee.courses?.[course] ?? 0), 0)
+  const canShareDesk = sharedPeople(pf.employees.length, pf.desks) > 0
   return (
-    <div className="employee-details">
-      <StaffCard role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={employeeLook(employee.name)} scale={1.25} label={employee.name} />}>
-        <dl className="team-metrics">
-          <div><dt>Moral</dt><dd className={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</dd></div>
-          <div><dt>Hata payı</dt><dd>%{errorRate}</dd></div>
-          <div><dt>Aylık maaş</dt><dd>{tl(employee.salary)}</dd></div>
-        </dl>
-        <WorkLoad pf={pf} personId={employee.id} />
-      </StaffCard>
+    <StaffCard role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={employeeLook(employee.name)} scale={1.25} label={employee.name} />}>
+      <dl className="team-metrics detail-metrics">
+        <DetailMetric label="Moral" icon={<HeartIcon />} tone={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</DetailMetric>
+        <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{errorRate}</DetailMetric>
+        <DetailMetric label="Aylık maaş" icon={<WalletIcon />}>{tl(employee.salary)}</DetailMetric>
+      </dl>
+      <WorkLoad pf={pf} personId={employee.id} />
 
-      <section className="employee-section" aria-label="Çalışan geçmişi">
-        <strong>Ekip geçmişi</strong>
-        <small>{employee.tenure} ay kıdem · {employee.trainings} eğitim{employee.promotedAtTenure !== undefined ? ` · Son terfi ${employee.promotedAtTenure}. kıdem ayında` : ''}</small>
-        {employee.courses && <small>{COURSE_IDS.filter((course) => employee.courses?.[course]).map((course) => `${COURSES[course].label} ×${employee.courses?.[course]}`).join(' · ')}</small>}
-        {employee.leave && <small>{employee.leave.active ? 'Bu ay yıllık izinde' : `Yıllık izin ${monthName(employee.leave.month)} ayında`}</small>}
-      </section>
-      {employee.level < MAX_LEVEL && (
-        <details className="employee-section employee-fold">
-          <summary>
-            <span><strong>Terfi</strong><small>Sonraki unvan {titleOf(employee.level + 1)}</small></span>
-            <span className={`tag${promotion === 'Hazır' ? ' tag-ok' : ''}`}>{promotion}</span>
-          </summary>
-          <p>Terfi için en az {PROMOTION_MONTHS} ay ve 50 moral gerekir. Hata payında %{PROMOTION_ERROR_BASELINE} üzerindeki her puan bekleme süresine bir ay ekler. Terfi teklifi olay kartıyla gelir.</p>
-        </details>
-      )}
+      {(employee.level < MAX_LEVEL || employee.promotedAtTenure !== undefined || employee.trainings > 0 || employee.leave) && <section className="detail-section" aria-label="Kariyer">
+        <h3><MedalIcon />Kariyer</h3>
+        {employee.level < MAX_LEVEL && <>
+          <div className="employee-section-label"><strong>Sonraki unvan · {titleOf(employee.level + 1)}</strong><span className={`tag${promotion === 'Hazır' ? ' tag-ok' : ''}`}>{promotion}</span></div>
+          <p>En az {PROMOTION_MONTHS} ay ve 50 moral gerekir. %{PROMOTION_ERROR_BASELINE} üzerindeki her hata puanı süreye 1 ay ekler.</p>
+        </>}
+        {employee.promotedAtTenure !== undefined && <p><b>Son terfi</b> · {employee.promotedAtTenure}. kıdem ayında</p>}
+        {employee.trainings > 0 && <p><b>Eğitim</b> · {[
+          ...studied.map((course) => `${COURSES[course].label} ×${employee.courses?.[course]}`),
+          ...(legacyCourses > 0 ? [`${legacyCourses} genel kurs`] : []),
+        ].join(' · ')}</p>}
+        {employee.leave && <p><b>Yıllık izin</b> · {employee.leave.active ? 'Bu ay izinde' : monthName(employee.leave.month)}</p>}
+      </section>}
 
-      <section className="employee-section" aria-label="Masa düzeni">
-        <div className="employee-section-label">
-          <h3>{mate ? 'Masa arkadaşı' : 'Masa'}</h3><strong>{mate?.name ?? 'Kendi masasında'}</strong>
-        </div>
-        {sharedPeople(pf.employees.length, pf.desks) > 0 && (
-          <label className="board-field">
-            {onSwap ? 'Masa yerini değiştir' : 'Masa değişimi ay başında yapılır'}
-            <select disabled={!onSwap} value="" onChange={(event) => { if (event.target.value) onSwap?.(event.target.value) }}>
-              <option value="">Çalışan seç</option>
-              {pf.employees.filter((e) => e.id !== employee.id).map((e) => <option key={e.id} value={e.id}>{e.name} · {TRAITS[e.trait].label}</option>)}
-            </select>
-          </label>
-        )}
-      </section>
-
-      <details className="employee-section employee-fold">
-        <summary>
-          <span><strong>Kişilik ve yetenekler</strong><small>{trait.label}{talents.length === 1 ? ` · ${talents[0].name}` : talents.length > 1 ? ` · ${talents.length} yetenek` : ''}</small></span>
-        </summary>
+      <section className="detail-section" aria-label="Kişilik ve yetenekler">
+        <h3><HeartIcon />Kişilik ve yetenekler</h3>
         <dl className="employee-effects">
           <div><dt>{trait.label}</dt><dd>{trait.blurb}</dd></div>
           <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
           {talents.map((talent) => <div key={talent.name}><dt>{talent.name}</dt><dd>{talent.detail}</dd></div>)}
-          {mentor && <div><dt>Mentoru {mentor.name}</dt><dd>Kapasite +{MENTEE_CAPACITY} puan, hata payı −{MENTEE_ERROR} puan.</dd></div>}
-          {mentee && <div><dt>{mentee.name} ile mentorluk</dt><dd>Eğitim için ayrılan süre kapasiteden {MENTOR_CAPACITY} puan düşürür.</dd></div>}
-          {mate && <div><dt>Masa paylaşımı</dt><dd>İki Neşeli çalışan birlikte +2 moral alır. Yoğun ayda Sakin masa arkadaşı +1 moral verir.</dd></div>}
+          {mentor && <div><dt>Mentoru {mentor.name}</dt><dd>Kapasite +{MENTEE_CAPACITY}, hata payı −{MENTEE_ERROR} puan.</dd></div>}
+          {mentee && <div><dt>{mentee.name} ile mentorluk</dt><dd>Eğitim süresi kapasiteden {MENTOR_CAPACITY} puan düşürür.</dd></div>}
           {moraleEffect && <div><dt>Moralin etkisi</dt><dd>{moraleEffect}</dd></div>}
-          {pf.tea > 0 && <div><dt>{teaPlan.label}</dt><dd>Ekip kapasitesi −{teaPlan.capacity} puan, ay sonunda +{teaPlan.morale} moral.</dd></div>}
         </dl>
-      </details>
+      </section>
+
+      <section className="detail-section" aria-label="Masa düzeni">
+        <h3><OfficeIcon />Masa düzeni</h3>
+        <p>{mate ? <>Masa arkadaşı <b>{mate.name}</b></> : 'Kendi masasında'}</p>
+        {mate && employee.trait === 'cheerful' && mate.trait === 'cheerful' && <p>Birlikte ay sonunda +2 moral alırlar.</p>}
+        {mate?.trait === 'steady' && <p>Yoğun ayda masa arkadaşından +1 moral alır.</p>}
+        {canShareDesk && onSwap && <label className="board-field">
+          Masa yerini değiştir
+          <select value="" onChange={(event) => { if (event.target.value) onSwap(event.target.value) }}>
+            <option value="">Çalışan seç</option>
+            {pf.employees.filter((e) => e.id !== employee.id).map((e) => <option key={e.id} value={e.id}>{e.name} · {TRAITS[e.trait].label}</option>)}
+          </select>
+        </label>}
+        {canShareDesk && !onSwap && <p>Masa değişimi ay başında yapılır.</p>}
+      </section>
 
       {onFire && <div className="employee-actions"><ConfirmChip label="İşten çıkar" onConfirm={onFire} /></div>}
-    </div>
+    </StaffCard>
   )
 }
 
@@ -352,8 +347,12 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const [sort, setSort] = useState<Sort>('value')
   const full = pf.employees.length >= TEAM_CAP[pf.level]
   const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
-  const sorted: Candidate[] = [...pf.candidates].sort((a, b) =>
-    sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary' ? a.salary - b.salary : b.capacity / b.salary - a.capacity / a.salary)
+  const candidates = pf.candidates.map((candidate) => {
+    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1 }
+    const hiringPlan = { ...pf, employees: [...pf.employees, employee] }
+    return { employee, hiringPlan, capacity: employeeCapacity(hiringPlan, employee) }
+  }).sort((a, b) => sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary'
+    ? a.employee.salary - b.employee.salary : b.capacity / b.employee.salary - a.capacity / a.employee.salary)
 
   if (pf.level < 2) {
     return (
@@ -377,25 +376,30 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {TEAM_CAP[pf.level]} çalışan ({SEATS[pf.level]} masada ikişer kişi). Birini işten çıkarıp yenisini alabilirsin.</p>}
       {!noDesk && !full && pf.employees.length >= pf.desks && <p className="screen-note">Boş masa yok: yeni gelen bir masayı paylaşır. Paylaşan iki kişinin kapasitesi %5 düşer, morali biraz bozulur.</p>}
       <div className="card-list">
-        {sorted.map((c) => {
-          const a = ARCHETYPES[c.archetype]
-          const after = officeLoad(pf, 0, { ...pf, employees: [...pf.employees, { ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }] })
+        {candidates.map(({ employee: c, hiringPlan, capacity }) => {
+          const archetype = ARCHETYPES[c.archetype]
+          const trait = TRAITS[c.trait]
+          const after = officeLoad(pf, 0, hiringPlan)
           return (
-            <div key={c.id} className="offer-card">
-              <div className="member">
-                <Avatar look={employeeLook(c.name)} scale={2} label={c.name} />
-                <div className="client-top"><div><strong>{c.name}</strong><small>{a.label}</small></div><span className="tag">{tl(c.salary)}/ay</span></div>
+            <article key={c.id} className="team-card candidate-card" aria-label={c.name}>
+              <div className="employee-identity">
+                <Avatar look={employeeLook(c.name)} scale={1.25} label={c.name} />
+                <div><strong>{c.name}</strong><small>{titleOf(c.level)} · {SPECIALTIES[employeeSpecialty(c)].label}</small></div>
               </div>
-              <div className="stat-bars">
-                <label>Kapasite <b>{c.capacity}</b><span className="bar bar-small"><span style={{ width: `${(c.capacity / 48) * 100}%` }} /></span></label>
-                <label>Maaş <b>{tl(c.salary)}</b><span className="bar bar-small bar-warm"><span style={{ width: `${(c.salary / 190_000) * 100}%` }} /></span></label>
-              </div>
-              <small className="muted"><b>Unvanı: {titleOf(START_LEVEL[c.archetype] ?? 1)}.</b> <b>Uzmanlık: {SPECIALTIES[employeeSpecialty(c)].label}.</b> <b>{TRAITS[c.trait].label}:</b> {TRAITS[c.trait].blurb} {a.blurb} Başlangıç hata payı %{employeeErrorRate({ ...c, tenure: 0, trainings: 0, morale: MORALE_START, level: 1 }, false)}.</small>
+              <dl className="team-metrics detail-metrics">
+                <DetailMetric label="Kapasite" icon={<FinanceIcon />}>{capacity} puan</DetailMetric>
+                <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{employeeErrorRate(c, false, mentorships(hiringPlan.employees).has(c.id))}</DetailMetric>
+                <DetailMetric label="Aylık maaş" icon={<WalletIcon />}>{tl(c.salary)}</DetailMetric>
+              </dl>
+              <dl className="employee-effects candidate-effects">
+                <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
+                <div><dt>{trait.label}</dt><dd>{trait.blurb}</dd></div>
+              </dl>
               <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{officeLoad(pf)} → %{after} · gider {signedTl(-c.salary)}</small>
+                <small className={`impact impact-${loadBand(after)}`}>Ekip doluluğu %{officeLoad(pf)} → %{after}</small>
                 <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
               </div>
-            </div>
+            </article>
           )
         })}
       </div>
