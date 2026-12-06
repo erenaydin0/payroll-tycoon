@@ -47,7 +47,7 @@ export function loadSummary(state: GameState) {
 }
 
 /** Everything the home screen keeps out of sight: load, risk, delivery calendar, calendar note and the move-up card. */
-export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState; dispatch: (action: GameAction) => void; onCalendar?: () => void }) {
   const pf = state.portfolio!
   const { capacity, workload, percent, band, risk } = loadSummary(state)
   const plan = weekPlan(pf)
@@ -56,7 +56,7 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
   return (
     <>
       {calendarNote(state.month) && (
-        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}, hata riski +{calendarNote(state.month)!.risk}.</small></div>
+        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}, hata riski +{calendarNote(state.month)!.risk}.</small>{onCalendar && <button type="button" className="chip" onClick={onCalendar}>Takvim ayrıntıları ›</button>}</div>
       )}
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>

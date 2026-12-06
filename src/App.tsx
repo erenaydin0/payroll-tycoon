@@ -373,7 +373,7 @@ export default function App() {
       )}
 
       {!onboarding && (
-        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} monthlyNet={pending} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
+        <HomeScreen active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)} progress={progressFor(state)} playing={playing} blocked={picking || movedIn !== 0 || !!pf?.event || !!payrollNotice} notice={tab === 'office' ? toastNode : null} />
       )}
 
       {!onboarding && tab === 'clients' && <ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />}
