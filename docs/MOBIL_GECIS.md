@@ -3,7 +3,7 @@
 **Ne bu:** Payroll Tycoon'un mobil mağazaya geçişinde oyunun nasıl çalışacağını anlatan plan. Konular:
 - ayların kendiliğinden ve uzun soluklu akışı
 - uçsuz büyüme hedefleri
-- ekonomi ve fiyat dengesi
+- gerçeğe yakın ekonomi: asgari ücrete bağlı maaşlar, gerçek müşteri büyüklükleri, metrekareyle kira
 - ofis tasarımları
 - Tekir Abi ve Köksal Bey
 - Kaşe, başarımlar, mağaza ve reklam noktaları
@@ -54,7 +54,7 @@ Gerçek oyuncu botlardan hızlı ya da yavaş olabilir. Ama ölçek doğru: ilk 
 Ay başı bekleme noktası olmaktan çıkar. Kararlar her an verilebilir, etkileri sıradaki haftadan başlar:
 - **Teklifler:** Ay boyunca gelir; her teklif bir ay geçerlidir. Kabul edilen müşterinin işi sıradaki haftadan başlar.
 - **İşe alım ve çıkarma:** Her an. Yeni çalışan sıradaki hafta masasına oturur.
-- **Alışveriş:** Her an ve anında. Masa, ekipman, dekor, ofis tasarımı.
+- **Alışveriş:** Her an ve anında. Ekipman, dekor, ofis tasarımı.
 - **Mesai ve çay planı:** Her an değişir, sıradaki haftadan geçerlidir.
 - **Taşınma:** Şartlar tutunca her an. Taşınma bir hafta sürer, o hafta kapasite yarıya düşer.
 
@@ -99,7 +99,9 @@ Bugünkü 120. ay finali ve unvanları kalkar. Unvan merdiveni yıllık törene 
 
 ---
 
-## 4. Ekonomi ve fiyat dengesi
+## 4. Ekonomi: gerçeğe yakın sayılar
+
+Ücretler, maaşlar, kiralar ve müşterilerin çalışan sayıları gerçek Türkiye 2026 değerlerine yaklaşır. Oyunun TL tutarları bugünkünün 10–100 katına çıkar. Ölçek her katta büyür: garaj binlerle, genel merkez milyonlarla çalışır.
 
 ### 4.1 Bugünkü durum (bot ölçümü, medyan)
 
@@ -109,69 +111,181 @@ Bugünkü 120. ay finali ve unvanları kalkar. Unvan merdiveni yıllık törene 
 | 24 | 85.415 TL | 18.318 | 6.050 | 11.217 | %63 | 2 |
 | 51 | 429.829 TL | 32.425 | 12.300 | 16.100 | %61 | 3 |
 | 120 | 1.328.867 TL | 36.688 | 18.550 | 12.665 | %49 | 3 |
-| 180 | 2.031.282 TL | 38.300 | 23.800 | 10.663 | %37 | 3 |
 
-**Hedef:**
-- Marj ilk yıl %35–40, sonra %20–30 bandında.
-- Kasa birikmez, büyümeye harcanır.
-- Her harcamanın oyuncunun hissedeceği bir geri dönüşü olur.
+### 4.2 Gerçek dayanaklar (Aralık 2026)
 
-### 4.2 Ölçek: tutarlar büyür
-Bütün TL tutarları **10 kat** büyür. Oranlar korunduğu için denge bozulmaz, sayılar tycoon türüne yakışır hâle gelir.
-
-| Kalem | Bugün | Yeni |
+| Veri | Değer | Kaynak |
 |---|---|---|
-| Başlangıç kasası | 5.000 TL | 50.000 TL |
-| Bordro başı ücret (karmaşıklık 1,0) | 250 TL | 2.500 TL |
-| Kira L1–L5 | 350 / 1.000 / 3.000 / 6.000 / 10.000 | 3.500 / 10.000 / 30.000 / 60.000 / 100.000 |
-| Kurucu geçimi | 1.100 TL | 11.000 TL |
-| Maaşlar | 800–1.750 TL | 8.000–17.500 TL |
-| Masa | 8.000 TL'den | 80.000 TL'den |
-| Taşınma L2 / L3 / L4 / L5 | 6.000 / 25.000 / 60.000 / 100.000 | 60.000 / 250.000 / 600.000 / 1.000.000 |
-| Basit Bordro Programı | 45.000 TL | 450.000 TL |
-| Şube | 300.000 TL | 3.000.000 TL'den (her şehir daha pahalı) |
+| Brüt asgari ücret 2026 | 33.030 TL (net 28.075,50 TL) | ÇSGB, PwC |
+| SGK işveren payı | %21,75 (teşvikle %16,75) → asgari ücretin işverene maliyeti 40.874,63 TL | PwC |
+| Bordro uzmanı | aylık ortalama ~56.000–69.000 TL | Kariyer.net, Eleman.net |
+| Kıdemli bordro uzmanı | ~80.000 TL | Kariyer.net, Yenibiris |
+| Bordro / özlük müdürü | ~86.000–117.000 TL | Eleman.net, Kariyer.net |
+| Birinci sınıf ofis kirası | Levent-Etiler 52 $/m², Maslak 40 $/m²; Türkiye ortalaması ~2.359 TL/m² (aylık) | Cushman & Wakefield 2026 ilk yarı |
+| 2027 asgari ücreti | Henüz açıklanmadı; tahminler %20–30 zam | Haber kaynakları |
 
-### 4.3 Enflasyon: kasa durdukça erir
-- Her çeyrek bütün fiyatlar %5 artar (yılda ~%21,5): kira, maaş, ekipman, dekor, taşınma, şube. Bugün yalnızca kira ve kurucu gideri artıyor; bu kural her şeye yayılır.
-- Müşteri ücretleri Ocak zam pazarlığı ve yıllık sözleşme yenilemesiyle yetişir. İyi pazarlık yapan oyuncu enflasyonun önünde kalır.
-- Sonuç: kasada bekleyen para yıldan yıla daha az şey alır. Oyuncu parayı yatırıma çevirmek ister.
+**Tahmini olanlar:** Türkiye'de dış kaynak bordro hizmetinin kişi başı fiyatı için kaynak bulamadım. Aşağıdaki ücretler, bir uzmanın maliyetini ve iş yükünü karşılayacak biçimde hesaplanmıştır. Ofis satış fiyatı da tahmindir.
 
-### 4.4 Yeni giderler
-- **Kurumlar vergisi:** 2. katta şirket kurulmuş sayılır. Kârlı her ayın %22'si vergiye gider. Garajda vergi yok.
-- **SGK işveren payı:** Maaşların %20'si kadar ek gider (2. kattan itibaren). Ekranda maaşın yanında görünür.
-- **Lisans:** 3. kattan itibaren çalışan başı aylık 4.500 TL yazılım ve SGK portal lisansı. Kendi programımız bitince yarıya iner.
+### 4.3 İşin birimi: standart bordro
+- İş yükü **standart bordro (sb)** ile ölçülür: orta ölçekli, düzenli bir firmanın bir çalışanının aylık bordrosu = 1 sb.
+- Müşterinin büyüklüğü işin zorluğunu değiştirir. Küçük işletmede belgeler dağınık ve her şey elle girilir; büyük firmada veri otomatik gelir.
+- Ücret de büyüklükle düşer: büyük müşteri hacim indirimi ister.
+- Sonuç: Her sb yaklaşık **500 TL** gelir getirir. Müşteri türü değişse de kazanç dengelidir; fark işin riskinde ve zamanlamasındadır.
 
-### 4.5 Nakit harcama yerleri
+| Müşteri büyüklüğü | Çalışan (bordro) sayısı | sb çarpanı | Bordro başı aylık ücret | Açıldığı kat |
+|---|---|---|---|---|
+| Mikro | 2–9 | 1,3 | 650 TL | 1 |
+| Küçük | 10–49 | 1,1 | 550 TL | 1–2 |
+| Orta | 50–249 | 1,0 | 500 TL | 2–3 |
+| Büyük | 250–999 | 0,8 | 400 TL | 3–4 |
+| Kurumsal | 1.000–4.999 | 0,7 | 350 TL | 4–5 |
+| Dev | 5.000–30.000 | 0,6 | 300 TL | 5 |
+
+Sektör çarpanları bugünkü karmaşıklık değerinden gelir: hastane ve otel vardiya, fabrika fazla mesai, banka ve enerji prim ve yan hak yoğun.
+
+**Katalogdaki firmaların yeni büyüklükleri (örnekler):**
+
+| Firma | Bugün | Yeni |
+|---|---|---|
+| Yıldız Kuaför, Çaycı Cemal | 3 | 4 |
+| Mavi Fırın | 6 | 12 |
+| Deniz Kafe | 10 | 18 |
+| Lale Eczanesi | 12 | 8 |
+| Kuzey Market | 18 | 45 |
+| Mor Dershane | 14 | 60 |
+| Anka Nakliyat | 11 | 85 |
+| Boğaz Otel | 26 | 180 |
+| Atlas Tekstil | 22 | 240 |
+| Demir Çelik Sanayi | 30 | 650 |
+| Marmara Hastanesi | 42 | 900 |
+| Mikros, BOM Market | 28 / 20 | 3.500 / 2.800 (bölge mağazaları) |
+| LC Vaykiki, Defakto | 26 / 24 | 4.000 / 3.200 (bölge mağazaları) |
+| Ülkar, Pınır Süt | 44 / 38 | 6.000 / 4.500 |
+| Arçalık, Vestal | 52 / 46 | 12.000 / 9.000 |
+| Ada Finans | 66 | 14.000 |
+| Koş Holding, Sabancal Holding | 58 / 56 | 25.000 / 22.000 (grup şirketlerinin bordrosu) |
+
+Müşteri sayısı yönetilebilir kalır (aynı anda ~10–25 müşteri). Büyüyen ofis daha çok değil, daha büyük müşteri alır. Çalışan sayısı her ay işe giriş ve çıkışlarla bugünkü gibi oynar.
+
+### 4.4 Maaşlar: asgari ücretten başlar, seviyeyle artar
+Maaşlar brüt asgari ücretin katlarıdır. Asgari ücret her Ocak artınca bütün maaşlar onunla birlikte artar. İşverene maliyet brüt + %21,75 SGK işveren payıdır.
+
+| Seviye | Brüt maaş | İşverene maliyet | Kapasite (sb/ay, Excel ile) |
+|---|---|---|---|
+| Asistan | 1,0× asgari = 33.030 TL | 40.214 TL | 100 |
+| Uzman | 2,0× = 66.060 TL | 80.428 TL | 180 |
+| Kıdemli | 2,8× = 92.484 TL | 112.599 TL | 260 |
+| Takım lideri | 3,6× = 118.908 TL | 144.770 TL | 300 + ekibine destek |
+| Usta | 4,5× = 148.635 TL | 180.963 TL | 380 + mentorluk |
+
+- **Terfi:** Bugünkü terfi kuralı aynen kalır. Terfide maaş bir üst basamağa çıkar.
+- **Kişilik:** Özellikler maaşı ±%10 oynatır (örneğin Hırslı daha pahalı, Neşeli aynı).
+- **SGK teşviki:** Üç ay üst üste gecikmesiz bildirge veren şirket 5 puanlık teşvik alır; işveren payı %16,75'e düşer. Bordro firması için gerçek ve anlamlı bir ödül.
+- **Kurucu:** Kurucu geçimi asgari ücretle başlar, şirket büyüdükçe artar: garajda 30.000 TL, genel merkezde 300.000 TL.
+- **Tekir Abi:** Asgari ücret (33.030 TL brüt).
+- **Köksal Bey:** Genel müdür yardımcısı, 250.000 TL brüt.
+
+### 4.5 Yazılım: kapasiteyi katlayan yatırım
+Excel ile bir çalışan maaşının ancak 1,05–1,25 katı iş çıkarır. Program alındıkça birim ekonomisi açılır:
+
+| Araç | Kat | Kapasite çarpanı | Bedel |
+|---|---|---|---|
+| Excel | 1 | 1,0× | — |
+| Basit Bordro Programı | 2 | 1,5× | Kullanıcı başı aylık 4.500 TL lisans |
+| Kendi bordro programımız | 5 | 2,0× (+ her modül %5) | Geliştirme projesi; lisans yarıya iner |
+
+| Seviye | Excel ile gelir / maliyet | Basit programla | Kendi programımızla |
+|---|---|---|---|
+| Asistan | 1,24× | 1,87× | 2,49× |
+| Uzman | 1,12× | 1,68× | 2,24× |
+| Kıdemli | 1,15× | 1,73× | 2,31× |
+| Takım lideri | 1,04× | 1,55× | 2,07× |
+| Usta | 1,05× | 1,57× | 2,10× |
+
+Kıdemliler oranca daha az kazandırır ama daha az hata yapar (hata telafisi ücretin %25'i), takımı ve yeni gelenleri taşır.
+
+### 4.6 Ofisler: metrekare, kişi sınırı, kira
+Kira gerçek metrekare fiyatıyla hesaplanır ve üst katlarda hızla büyür. Kişi sınırı metrekareden gelir (kişi başı ~10–12 m²).
+
+| Kat | Ofis | Alan | Kişi sınırı | Aylık kira | Taşınma (3 ay depozito + tadilat) | Taşınma şartı |
+|---|---|---|---|---|---|---|
+| 1 | Garaj | — | yalnız kurucu | 3.000 TL (elektrik, internet) | — | — |
+| 2 | Küçük ofis | 60 m² | 5 | 40.000 TL | 200.000 TL | 8 müşteri, 350.000 TL kasa, gecikmesiz ay |
+| 3 | Modern ofis (plaza katı) | 250 m² | 20 | 300.000 TL | 1.500.000 TL | 1.200 sb, 3 milyon TL, 50 itibar |
+| 4 | Yönetim katı (Levent) | 700 m² | 60 | 1.680.000 TL | 8 milyon TL | 5.000 sb, 15 milyon TL, 70 itibar |
+| 5 | Genel merkez | 2.500 m² | 200 | 6.000.000 TL | 30 milyon TL | 15.000 sb, 60 milyon TL, 85 itibar |
+
+Kira her yıl enflasyonla artar (bölüm 4.10).
+
+### 4.7 Masa yerine çalışma seti
+- **Masa satın alma kalkar.** Ofisin kişi sınırı metrekareden gelir; masa ofisle birlikte gelir.
+- **İşe alımda çalışma seti:** Her yeni çalışan için tek seferlik **60.000 TL** (dizüstü bilgisayar, masa, sandalye). Gerçek bir şirketin işe alım maliyeti budur.
+- **Ekipman katmanları kişiye bağlanır:** Ergonomik koltuk 18.000 TL (+%3 kapasite), ikinci monitör 15.000 TL (+%4), gürültü önleyici kulaklık 9.000 TL (+%2 ve hata −1), ayakta çalışma masası 25.000 TL (moral +2). Ekipman 3 yılda yıpranır ve yenilenir.
+- **Paylaşımlı masa** gerçek hayattaki "hot desk"e dönüşür: 3. kattan itibaren ofis kapasitesinin %20 üstüne kadar kişi alınabilir ama herkes −%5 kapasiteyle çalışır.
+
+### 4.8 Bina satın alma (4. ve 5. kat)
+- 4. ya da 5. kattaki ofis binası (katı) satın alınabilir. Tahmini fiyat ~150.000 TL/m²: Yönetim katı ~105 milyon TL, Genel merkez ~375 milyon TL.
+- **Ödeme:** %30 peşinat ve 60 ay ticari kredi taksiti. Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
+- Bina şirket değerine eklenir ve değeri her yıl enflasyonla artar.
+- 4. kattaki ince marjı (aşağıda) toparlayan büyük hamle budur.
+
+### 4.9 Katlara göre hedef tablo
+Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tamamen kullanıldığı varsayılır.
+
+| Kat | Ekip | Kapasite | Aylık gelir | Maaş + SGK | Kira | Diğer (lisans, kurucu, Köksal Bey) | Vergi öncesi marj | Vergi sonrası |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Kurucu | 120 sb | 60.000 TL | — | 3.000 | 30.000 | %45 | %45 (vergi yok) |
+| 2 | 5 kişi | 1.230 sb | 615.000 TL | 353.883 | 40.000 | 67.500 | %25 | %19 |
+| 3 | 20 kişi | 5.520 sb | 2,76 milyon TL | 1,62 mn | 300.000 | 170.000 | %24 | %19 |
+| 4 | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | 1,68 mn | 724.375 | %14 | %11 |
+| 4 + bina | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | — | 724.375 | %33 | %26 |
+| 5 | 200 kişi | 79.200 sb | 39,6 milyon TL | 17,65 mn | 6 mn | 1,05 mn | %38 | %29 |
+
+**Oyunun hikâyesi bu tabloda:** Garaj kârlı ama küçük. Ekip kurmak marjı düşürür ama toplam kâr büyür. 4. kat pahalı ve sıkışıktır; bina, Köksal Bey ve iyi müşteri karışımı rahatlatır. Genel merkezde kendi programımız büyük farkı yaratır. Bu değerler başlangıçtır, uygulamada botlarla ayarlanır.
+
+### 4.10 Enflasyon ve yıllık zamlar
+- **Ocak:** Asgari ücret artar, bütün maaşlar onunla birlikte artar. Oyun içi zam oranı her yıl tohuma göre %20–35 arası çıkar.
+- **Temmuz:** Yüksek enflasyonlu yıllarda ara zam gelebilir (olay kartı).
+- **Kira:** Her yıl artar; sözleşme yenilemesinde pazarlık edilebilir.
+- **Ekipman, dekor, set fiyatları:** Her çeyrek %5 artar.
+- **Müşteri ücretleri:** Ocak zam pazarlığı ve yıllık sözleşme yenilemesiyle yetişir. Pazarlığı iyi yapan enflasyonun önünde kalır, yapmayan geride düşer.
+- Kasada bekleyen para her yıl daha az şey alır. Oyuncu parayı yatırıma çevirmek ister.
+
+### 4.11 Vergiler ve yasal giderler
+- **Kurumlar vergisi:** 2. katta şirket kurulmuş sayılır. Kârlı ayların %22'si vergiye gider. Garajda vergi yok.
+- **SGK işveren payı:** Maaş tablosunda zaten var (%21,75; teşvikle %16,75).
+- **Kıdem tazminatı:** İşten çıkarmada çalışma yılı başına bir brüt maaş (bugünkü tazminat kuralının gerçek hâli).
+- **Yıllık izin:** Her çalışanın yılda 14 gün izni var; izin planı bugünkü gibi kapasiteyi düşürür.
+
+### 4.12 Nakit harcama yerleri
 **Ekip:**
-- **Yan haklar (aylık):** Yemek kartı, özel sağlık sigortası, servis, uzaktan çalışma desteği. Her biri moral verir ve istifa riskini düşürür.
-- **Eğitim bütçesi:** Bugünkü kurslara ek olarak sertifika programları (SGK mevzuatı, bordro uzmanlığı). Bir çalışan aynı anda bir programda olabilir.
-- **Ekipman katmanları:** Koltuk ve monitörün üstüne bilgisayar yenileme, kulaklık, ayakta çalışma masası. Her katman pahalanır, her biri az da olsa kapasite verir.
-- **Bakım:** Ekipman 24 ayda yıpranır ve yenilenmezse bonusu yarıya iner.
+- **Yan haklar (aylık, kişi başı):** Yemek kartı ~6.000 TL, özel sağlık sigortası ~4.000 TL, servis. Moral verir, istifa riskini düşürür.
+- **Sertifika programları:** SGK mevzuatı, bordro uzmanlığı, KVKK. Kişi başı 20.000–60.000 TL.
+- **Ekipman katmanları ve yenileme** (bölüm 4.7).
 
 **Büyüme:**
-- **Pazarlama bütçesi (aylık, ayarlı):** Dijital reklam, LinkedIn, sektör dergisi. Teklif sayısını ve büyük müşteri şansını artırır.
-- **İtibar yatırımları (tek seferlik):** Basın bülteni, sektör ödülü başvurusu, sosyal sorumluluk projesi.
-- **Belgeler:** KVKK uyum denetimi, ISO 27001. Holding ve büyük müşteriler belge şartı arar.
-- **Fırsat kartları (6 ayda bir, yalnızca o ay):** "Rakip ofis kapanıyor: 3 hazır müşterisini devral." Fiyatı ofis büyüklüğüne göre.
+- **Pazarlama bütçesi (aylık, ayarlı):** Dijital reklam, LinkedIn, sektör dergisi. Daha çok ve daha büyük teklif getirir.
+- **İtibar yatırımları:** Basın bülteni, sektör ödülü başvurusu, sosyal sorumluluk.
+- **Belgeler:** KVKK uyum denetimi, ISO 27001. Kurumsal ve dev müşteriler bu belgeleri şart koşar.
+- **Fırsat kartları (6 ayda bir, yalnızca o ay):** "Rakip ofis kapanıyor: hazır müşterilerini devral."
 
 **Büyük yatırımlar:**
-- **Ofis binasını satın almak:** Kira biter, bina şirket değerine eklenir. 3. kattan itibaren.
-- **Şube ağı** ve **rakip satın alma** (bölüm 3).
-- **Ofis tasarımı ve dekor** (bölüm 5).
+- Bina satın alma (4.–5. kat)
+- Şube ağı ve rakip satın alma (bölüm 3)
+- Ofis tasarımı ve dekor (bölüm 5)
 
-### 4.6 Fiyat dengesi kuralı: geri dönüş süresi
-Her TL harcamasının bir hedef geri dönüş süresi vardır. Fiyatlar bu kurala göre konur ve `economy.report.ts` ile ölçülür:
+### 4.13 Fiyat dengesi kuralı: geri dönüş süresi
 
 | Harcama türü | Kendini ödeme süresi (oyun ayı) |
 |---|---|
-| Küçük ekipman, yan hak | 3–6 ay |
-| Masa, eğitim, pazarlama | 6–12 ay |
+| Ekipman, yan hak | 3–6 ay |
+| Çalışma seti, eğitim, pazarlama | 6–12 ay |
 | Program, belge, itibar yatırımı | 12–24 ay |
 | Taşınma | 18–30 ay |
-| Bina, şube, rakip satın alma | 36–60 ay |
+| Bina, şube, rakip satın alma | 48–72 ay |
 | Dekor | Doğrudan dönüş yok: moral ve itibar |
 
-Kural basit: Pahalı olan daha uzun vadede, daha büyük kazandırır. Hiçbir harcama hiçbir zaman ölü para değildir.
+Pahalı olan daha uzun vadede, daha büyük kazandırır. Her fiyat bu tabloya göre konur ve `economy.report.ts` ile ölçülür.
 
 ---
 
@@ -183,9 +297,14 @@ Bugün her kat tek parça bir oda çizimi (`PT_PIX_S{n}_Room`) ve üstünde masa
 2. **Duvarlar:** Boya rengi, tuğla, ahşap panel, cam bölme.
 3. **Pencere ve manzara:** Sokak, park, şehir, Boğaz, gece.
 4. **Işık:** Floresan, sarkıt lamba, gün ışığı, akşam.
-5. **Mobilya seti:** Masa ve sandalye görünümü (bonusları ekipmandan gelir, görünüşü setten).
+5. **Mobilya seti:** Masa ve sandalye görünümü (bonusları kişinin ekipmanından gelir, görünüşü setten).
 6. **Dekor yuvaları:** Her katta adlandırılmış yerler, ör. köşe bitkisi, duvar çerçevesi, raf, halı, tavan lambası, kahve köşesi, toplantı masası, Tekir Abi'nin köşesi, kedi yatağı. Yuvalar `layout.ts`'te karo konumu olarak tanımlanır. Böylece yeni dekor eklemek bir çizim ve bir satır olur.
 7. **Karakterler:** Bugünkü gibi.
+
+**Kalabalık katlar:** 3. katta 20, 5. katta 200 kişi çalışır. Sahne herkesi tek tek çizmez:
+- 1.–3. katta her çalışan kendi masasında görünür.
+- 4.–5. katta her takım bir masa adasıdır: takım lideri ve birkaç temsilci çizilir, adanın üstünde takımın adı ve doluluğu durur.
+- Dokununca takımın listesi açılır.
 
 Renk değişimleri `recolor.tsx` boyamasıyla yapılır; aynı çizim farklı paletle farklı tasarım olur. Çizimler `tools/pixel/generate_assets.py` ile katman katman üretilir.
 
@@ -200,7 +319,7 @@ Her katın bir varsayılan (TL) ofisi ve Kaşe ile açılan alternatifleri vard�
 | 4 | Levent kulesi | Boğaz yalısı, Teknopark |
 | 5 | Genel merkez kampüsü | Cam kule, Restore fabrika |
 
-Alternatifler yalnızca görünüştür; kapasite, kira ve masa sayısı aynıdır.
+Alternatifler yalnızca görünüştür; alan, kişi sınırı ve kira aynıdır.
 
 ### 5.3 Dekor ve temalar
 - **TL dekorları:** Bitki, çerçeve, kupa, raf, halı, toplantı masası, kahve makinesi… Küçük moral ya da itibar verir. Enflasyonla pahalanan nakit harcama yerleridir.
@@ -213,7 +332,7 @@ Alternatifler yalnızca görünüştür; kapasite, kira ve masa sayısı aynıd�
 ## 6. Karakterler
 
 ### 6.1 Tekir Abi
-- **100 Kaşe ile işe alınır,** 2. kattan itibaren. TL ile işe alım kalkar; aylık maaşı (8.000 TL) TL olarak sürer.
+- **100 Kaşe ile işe alınır,** 2. kattan itibaren. TL ile işe alım kalkar; maaşı asgari ücrettir ve TL olarak ödenir.
 - Çay planlarını ve 2. hafta molasını açar (bugünkü gibi).
 - **Çay turu (ödüllü reklam, günde 1):** "Tekir Abi bugün herkese çay ısmarlıyor." O hafta çayın kapasite bedeli kalkar, herkese +4 moral gelir, 1 Kaşe verir.
 - **Özel demleme (120 Kaşe):** Semaver ve Türk kahvesi köşesi; çay planlarının moral etkisi +1 artar. Ofiste kendi dekor yuvasına konur.
@@ -221,7 +340,7 @@ Alternatifler yalnızca görünüştür; kapasite, kira ve masa sayısı aynıd�
 - **Dedikodu:** Oyuncu döndüğünde Dönüş özetinin bir satırı Tekir Abi'den gelir: moral düşen çalışan, sıkılan müşteri, rakipten duyulan haber.
 
 ### 6.2 Köksal Bey
-- 4. katta gelir (bugünkü gibi), aylık 40.000 TL. Kapasite +8, hata payı −2, holding koruması.
+- 4. katta gelir (bugünkü gibi). Genel müdür yardımcısı: 250.000 TL brüt. Bütün ekipte kapasite +%5, hata payı −2, holding ve kurumsal müşterilerde ek hata koruması.
 - **Vekil:** Oyuncu yokken olay kartlarında varsayılanı o seçer ve en iyi seçeneği seçer.
 - **Dışarıdan danışman (200 Kaşe, 3. kat):** 3 oyun ayı boyunca haftada iki gün gelir: etkisinin yarısı, maaşı yok.
 - **Banka avansı (ödüllü reklam, günde 1):** Aylık netin %35'i kadar faizsiz avans; sonraki iki ayda geri ödenir. 1 Kaşe verir.
@@ -286,12 +405,12 @@ Başarımlar hesaba bağlıdır ve her biri bir kez kazanılır. Ödüller küç
 | Müşteri sayısı | 5 · 10 · 20 · 40 · 80 | 3 · 3 · 3 · 5 · 5 |
 | Gecikmesiz aylar (üst üste) | 3 · 6 · 12 · 24 | 3 · 3 · 5 · 5 |
 | Hatasız aylar (üst üste) | 3 · 6 · 12 | 3 · 3 · 5 |
-| Ekip büyüklüğü | 2 · 6 · 12 · 24 | 3 · 3 · 5 · 5 |
+| Ekip büyüklüğü | 5 · 20 · 60 · 200 | 3 · 3 · 5 · 5 |
 | Ofis katı | 2 · 3 · 4 · 5 | 3 · 3 · 5 · 5 |
 | İtibar | 40 · 70 · 100 | 3 · 3 · 5 |
-| Şirket değeri | 1 mn · 10 mn · 100 mn · 1 mr TL | 3 · 3 · 5 · 5 |
+| Şirket değeri | 10 mn · 100 mn · 1 mr · 10 mr TL | 3 · 3 · 5 · 5 |
 | Bir müşteriyle kesintisiz | 1 · 3 · 5 yıl | 3 · 3 · 5 |
-| Büyük balık (aylık ücreti) | 50 bin · 250 bin · 1 mn TL | 3 · 3 · 5 |
+| Büyük balık (tek müşterinin çalışan sayısı) | 250 · 1.000 · 10.000 | 3 · 3 · 5 |
 | Şube sayısı | 1 · 3 · 8 | 3 · 5 · 5 |
 | Rakip satın alma | 1 · 3 · 5 | 3 · 5 · 5 |
 | Yılın Bordrocusu | ilk 3 · birincilik · 3 kez birincilik | 3 · 5 · 5 |
@@ -313,7 +432,7 @@ Toplam ~50 başarım, ~180 Kaşe. Bugünkü 13 başarım bu serilerin ilk basama
 | Destekçi Paketi | 199,99 TL | 300 Kaşe + 3 tema + Tekir'in kedisi + profil rozeti |
 | Patron Sermaye Paketi | 399,99 TL | 1.200 Kaşe + 6 aylık net TL + Köksal Bey makam odası ve takım elbise + bir alternatif ofis |
 
-"Aylık net", son üç ayın ortalamasıdır, en az 50.000 TL. Fiyatlar App Store Türkiye'nin 3 Aralık 2026 kademelerine göre konmuştur. Son tablo App Store Connect ve Play Console'dan alınır.
+"Aylık net", son üç ayın ortalamasıdır, en az 30.000 TL. Fiyatlar App Store Türkiye'nin 3 Aralık 2026 kademelerine göre konmuştur. Son tablo App Store Connect ve Play Console'dan alınır.
 
 ## 10. Reklam noktaları (yalnızca isteğe bağlı, ödüllü)
 
@@ -340,9 +459,11 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 - **Cüzdan:** `storage.ts` üzerinden ayrı anahtar, kayıt doğrulamasından bağımsız.
 - **Ofis:** Oda çizimi katmanlara bölünür. `layout.ts`'e dekor yuvaları eklenir. `OfficeScene.tsx` katmanları sırayla çizer.
 - **Ekonomi:**
-  - ×10 ölçek tek bir sabit tablosundan uygulanır.
-  - Eski kayıtlar açılırken tutarlar 10 ile çarpılır.
-  - Enflasyon bütün fiyatlara bir çarpan olarak eklenir.
+  - İş yükü birimi standart bordro (sb) olur; kapasite, ücret ve büyüklük çarpanları tek bir tablodan gelir.
+  - Maaşlar `minimumWage(year)` × seviye çarpanı olarak hesaplanır; asgari ücret her Ocak tohuma göre artar.
+  - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar, işe alımda çalışma seti ödenir.
+  - Eski kayıtlar yeni ölçeğe bir kerelik göçle çevrilir: müşteri büyüklükleri, maaşlar ve kasa yeni ölçeğe oranlanır.
+  - 4. kattan itibaren ekipler bireyler yerine takımlar hâlinde yönetilir (bir takım lideri + üyeleri); takımın kapasitesi, morali ve hata payı ortalamayla hesaplanır.
 - **Paketleme:**
   - Capacitor ile Android ve iOS.
   - Kayıt Capacitor Preferences'a taşınır.
@@ -359,7 +480,7 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu belgeye işlenir.
 
-1. **Ekonomi:** ×10 ölçek, enflasyon, vergi, SGK payı, lisans, yeni harcama yerleri, geri dönüş süresi tablosu. Kayıt göçü ve denge testleri.
+1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, enflasyon ve yıllık zamlar, vergi ve SGK, yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
 2. **Zaman:** Kendiliğinden akan aylar, kat başı süreler, kararların her an açılması, talimatlar, çevrimdışı akış ve Dönüş özeti, yeniden yapılanma.
 3. **Uçsuz hedefler:** Şirket değeri, sektör sıralaması ve yıllık tören, şube ağı, rakip satın alma. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, yeni başarım serileri, Kaşe harcamaları.
@@ -370,6 +491,13 @@ Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu 
 ---
 
 ## Kaynaklar
+- [ÇSGB: Asgari ücret](https://csgb.gov.tr/poco-pages/asgari-ucret/)
+- [PwC: 2026 yılı asgari ücreti ve sektörlere göre işveren maliyeti](https://www.pwc.com.tr/tr/medya/kose-yazilari/celal-ozcan/2026-yili-asgari-ucreti-ve-sektorlere-gore-isveren-maliyeti.html)
+- [Kariyer.net: Bordro uzmanı maaşları](https://www.kariyer.net/pozisyonlar/bordro+uzmani/maas)
+- [Eleman.net: Bordro uzmanı maaşları](https://www.eleman.net/meslek/bordro-uzmani/maas)
+- [Yenibiris: Kıdemli bordro uzmanı maaşları](https://www.yenibiris.com/maaslar/kidemli-bordro-uzmani-maaslari)
+- [Eleman.net: Bordro ve özlük işleri müdürü maaşları](https://www.eleman.net/meslek/bordro-ve-ozluk-isleri-muduru/maas)
+- [Para Dergi: Ofis kiralarında yeni rekor (Cushman & Wakefield 2026)](https://www.paradergi.com.tr/sektorler/2026/08/17/ofis-kiralarinda-yeni-rekor-birincil-kiralar-52-dolara-cikti/amp)
 - [Apple Developer: Upcoming price changes on the App Store in Türkiye](https://developer.apple.com/news/?id=4li349ao)
 - [Webtekno: Türkiye App Store fiyatları zamlanıyor](https://webtekno.com/turkiye-app-store-fiyatlari-zamlaniyor-h229585.html)
 - [Google Türkiye Blog: Google Play ödeme seçenekleri ve ücretler](https://blog.google/intl/tr-tr/sirket-haberleri/google-play-is-modeli-ile-ilgili-guncellemeler/)
