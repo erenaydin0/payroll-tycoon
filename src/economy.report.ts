@@ -1,7 +1,8 @@
 /**
  * Economy trace for docs/MOBIL_GECIS.md: month-by-month cash, income, costs, margin and payroll count
  * of the bots over 180 months, plus how many real days each office takes when months flow on their own
- * (MONTH_HOURS: one game month lasts this many real hours on each floor).
+ * (MONTH_HOURS: one game month lasts this many real hours on each floor), and a hand model of the planned
+ * economy that shows in which game month and on which real day each floor is reached (PLANNED_FLOORS).
  * Runs with `npm run balance`.
  */
 import { it } from 'vitest'
@@ -60,3 +61,51 @@ const MONTH_HOURS: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }
 /** The first three months are short so a new player sees month ends in the first session: 3, 5 and 10 minutes. */
 const FIRST_MONTHS_HOURS = [3 / 60, 5 / 60, 10 / 60]
 const monthHours = (index: number, level: number) => FIRST_MONTHS_HOURS[index] ?? MONTH_HOURS[level]
+
+/**
+ * The planned economy of docs/MOBIL_GECIS.md (sections 4.6 and 4.9), in TL at 2026 prices: amounts are indexed to the
+ * minimum wage, so inflation does not change the pace. The floor fills with clients (gain sb a month, 1,5 % churn),
+ * people are hired as work grows (60.000 TL kit each), profit is taxed 22 % from floor 2, and the next floor opens once
+ * work and cash reach the gate; the move cost is then paid.
+ */
+type PlannedFloor = { cap: number; people: number; rent: number; other: number; salary: number; gain: number; price: number; gate?: { sb: number; cash: number; move: number } }
+const PLANNED_FLOORS: Record<number, PlannedFloor> = {
+  1: { cap: 120, people: 0, rent: 3_000, other: 30_500, salary: 0, gain: 12, price: 550, gate: { sb: 100, cash: 250_000, move: 150_000 } },
+  2: { cap: 1_230, people: 5, rent: 40_000, other: 70_000, salary: 70_777, gain: 60, price: 500, gate: { sb: 1_200, cash: 4_000_000, move: 1_500_000 } },
+  3: { cap: 5_520, people: 20, rent: 300_000, other: 180_000, salary: 81_000, gain: 300, price: 500, gate: { sb: 5_000, cash: 25_000_000, move: 8_000_000 } },
+  4: { cap: 17_820, people: 60, rent: 1_680_000, other: 754_375, salary: 88_333, gain: 1_000, price: 500, gate: { sb: 15_000, cash: 120_000_000, move: 30_000_000 } },
+  5: { cap: 79_200, people: 200, rent: 6_000_000, other: 1_150_000, salary: 88_250, gain: 4_000, price: 500 },
+}
+const FOUNDER_SB = 120
+
+/** Game month in which each floor is reached under the planned economy. */
+export function plannedArrivals(): Record<number, number> {
+  let floor = 1
+  let sb = 0
+  let cash = 50_000
+  let people = 0
+  const arrive: Record<number, number> = { 1: 0 }
+  for (let month = 1; month <= 600 && floor < 5; month += 1) {
+    const f = PLANNED_FLOORS[floor]
+    const perPerson = f.people ? f.cap / f.people : 0
+    sb = Math.min(sb * 0.985 + f.gain, f.cap + (floor > 1 ? FOUNDER_SB : 0))
+    const need = floor === 1 ? 0 : Math.min(f.people, Math.ceil(Math.max(0, sb - FOUNDER_SB) / perPerson))
+    if (need > people) { cash -= (need - people) * 60_000; people = need }
+    const capacity = floor === 1 ? f.cap : FOUNDER_SB + people * perPerson
+    let profit = Math.min(sb, capacity) * f.price - f.rent - f.other - people * f.salary
+    if (floor >= 2 && profit > 0) profit *= 0.78
+    cash += profit
+    if (f.gate && sb >= f.gate.sb && cash >= f.gate.cash) { cash -= f.gate.move; floor += 1; arrive[floor] = month }
+  }
+  return arrive
+}
+
+it('planned economy pace (informational)', () => {
+  const arrive = plannedArrivals()
+  // Real days, given how many game months a player lets flow a day (the 12-hour offline cap included).
+  const day = (month: number, perDay: number) => (FIRST_MONTHS_HOURS.reduce((a, b) => a + b, 0) + Math.max(0, month - FIRST_MONTHS_HOURS.length)) / perDay
+  for (const level of [2, 3, 4, 5]) {
+    const m = arrive[level]
+    say(`planned: floor ${level} in game month ${m ?? '-'}` + (m ? `, real day ${[24, 18, 12].map((p) => day(m, p).toFixed(1)).join(' / ')} (24 / 18 / 12 months a day)` : ''))
+  }
+})

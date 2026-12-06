@@ -11,14 +11,14 @@
 - teknik yapı ve sürüm planı (v1.0 → v1.3)
 
 **Dal:** `mobil-ekonomi-gecisi`
-**Ölçüm aracı:** `src/economy.report.ts` (`npm run balance` ile çalışır). Botları 40 tohumla 180 ay oynatır. Kasa, gelir, gider, marj ve bordro sayısını ölçer. Ayrıca aylar gerçek saatle akınca her ofise kaçıncı gün varıldığını hesaplar.
+**Ölçüm aracı:** `src/economy.report.ts` (`npm run balance` ile çalışır). Botları 40 tohumla 180 ay oynatır. Kasa, gelir, gider, marj ve bordro sayısını ölçer. Ayrıca planlanan ekonominin bir modeliyle her kata kaçıncı oyun ayında ve kaçıncı gerçek günde varıldığını hesaplar.
 **Tarih:** 6 Aralık 2026
 
 ---
 
 ## 1. Temel ilkeler
 
-- **Bir oyun ayı gerçek bir saattir.** Her katta aynı tempo. Oyuncu günde birkaç kez uğrar, karar verir, sonra ofis kendi kendine çalışır. Katlar ilk günlerde, uçsuz hedefler sonraki haftalarda oynanır.
+- **Bir oyun ayı gerçek bir saattir.** Her katta aynı tempo. Oyuncu günde birkaç kez uğrar, karar verir, sonra ofis kendi kendine çalışır. Oyunun uzunluğunu ay süresi değil **ekonomi** belirler: bir üst kata taşınmak, o katta birkaç oyun yılı kâr biriktirmeyi ister.
 - **Buton yok, ay kendiliğinden akar.** Uygulama kapalıyken de akar. Oyuncu döndüğünde yokken geçen haftaların özetini görür.
 - **Bitiş yok.** On yıl hedefi kalkar. Yerine hiç bitmeyen hedefler gelir: şirket değeri, sektör sıralaması, şube ağı, rakipleri satın almak, ofis koleksiyonu.
 - **TL işin parası, Kaşe ayrıcalığın parası.** Büyümek için gereken her şey TL ile alınır. Kaşe zamanı kısaltır, karakterleri getirir, ofise tasarım ve görünüm katar.
@@ -36,21 +36,27 @@ Bir oyun ayı her katta **1 gerçek saat** sürer; ayın dört haftası 15'er da
 | Bir hafta | 15 dakika |
 | Bir ay | 1 saat (ilk üç ay 3 / 5 / 10 dk) |
 | Bir yıl | 12 saat: günde iki yıl sonu, iki Ocak zammı, iki yıllık tören |
-| 180 oyun ayı | ~7,5 gün kesintisiz akış |
 
-Oyuncu sabah, öğle ve akşam uğrarsa her dönüşünde 4–8 ay geçmiş olur. Talimatlar (bölüm 2.3) bu yüzden ilk günden önemlidir.
+Ay hiçbir katta uzamaz; oyuncu her dönüşünde yeni bir şey görür. Sabah, öğle ve akşam uğrayan oyuncu her seferinde 4–8 ay geçmiş bulur. Talimatlar (bölüm 2.3) bu yüzden ilk günden önemlidir.
 
-Botların bu tempoyla ölçülen gidişi (medyan, 40 tohum, bugünkü ekonomiyle):
+**Takvimi ekonomi belirler.** Bir üst kata taşınmanın kasa şartı, o katın tam dolu hâlde birkaç yıllık kârıdır (bölüm 4.6). Küçük ofis kasayı ~4 yılda, modern ofis ~4 yılda, yönetim katı ~10 yılda doldurur. Planlanan ekonomiyle (`src/economy.report.ts`, "planned economy pace"):
 
-| Hedef | Ne zaman |
-|---|---|
-| 2. kat | ilk gün, ~7. saat |
-| 3. kat | ilk gün, ~22. saat |
-| 4. kat | ~2. gün |
-| 5. kat | ~2. gün sonu |
-| 180 oyun ayı | ~7,5 gün |
+| Kat | Oyun ayı | Şirketin yaşı | Yoğun oyuncu (24 ay/gün) | Düzenli (18 ay/gün) | Ara sıra (12 ay/gün) |
+|---|---|---|---|---|---|
+| 2 Küçük ofis | ~16 | 1,3 yıl | ilk gün | ilk gün, ~13. saat | 2. gün |
+| 3 Modern ofis | ~61 | 5 yıl | 2,4. gün | 3. gün | 5. gün |
+| 4 Yönetim katı | ~114 | 9,5 yıl | 4,6. gün | 6. gün | 9. gün |
+| 5 Genel merkez | ~238 | 20 yıl | 10. gün | **13. gün** | 20. gün |
 
-Bu takvim bugünkü kat şartlarıyla ölçüldü (bugün botların ancak dörtte biri 4. kata çıkıyor). Yeni ekonominin kat şartları (bölüm 4.9) takvimi belirleyecek; hedef, 5. kata ilk haftanın sonunda varılmasıdır.
+"Ay/gün", oyuncunun bir günde akıttığı ay sayısıdır; 12 saatlik çevrimdışı sınırı (bölüm 2.4) gece boyunca akışı korur, uzun aralarda keser.
+
+**Uzun katlarda ara hedefler:** Yönetim katı en uzun duraktır: düzenli oyuncuda ~7 gerçek gün. Bina alan oyuncu kredi bitince hızlanır (bölüm 4.8; model bunu saymaz). Bu sürede oyuncuyu taşıyan ara hedefler:
+- Günde iki yıl sonu: tören, sıralama, Ocak zammı pazarlığı.
+- Bina kredisi ve kredinin bitişi (bölüm 4.8), Köksal Bey, Teknopark ve hizmet ihracatı teşvikleri.
+- Kurumsal müşteri ihaleleri ve çalışan kartlarında Efsanevi kovalamak.
+- 5. katın kasa şartı bir ilerleme çubuğu olarak hep görünür.
+
+**Uzun takvimin sonuçları:** 5. kata ~20 oyun yılında varılır. Bütün TL şartları ve fiyatlar asgari ücrete endekslidir, yani enflasyon takvimi değiştirmez (bölüm 4.10). Kurucu yıllar içinde yaşlanır (görünüm: kırlaşan saç, gözlük); 20 yıl kıdemi dolan çalışan emekli olabilir (veda töreni, kıdem tazminatı).
 
 **İlk oturum (ilk 15 dakika):** Mobilde oyuncu ilk oturumda döngünün tamamını görmeli. Garajın ilk üç ayı bu yüzden kısadır:
 
@@ -65,7 +71,7 @@ Bu takvim bugünkü kat şartlarıyla ölçüldü (bugün botların ancak dörtt
 - Garajda reklam görünmez; ilk gün yalnızca oyunu sevdirmek içindir.
 - Garajda ayın kalanını bitirmek ücretsizdir ama günde 3 kez ("Kahve molası: ay 15 dk ileri").
 
-Gerçek oyuncu botlardan hızlı ya da yavaş olabilir. Ölçek: ilk gün erken oyun, ilk hafta katlar, sonrası büyük şirket ve uçsuz hedefler (bölüm 3).
+Ölçek: ilk gün garaj ve küçük ofis, ilk hafta modern ofis ve yönetim katı, ikinci hafta genel merkez; sonrası uçsuz hedefler (bölüm 3).
 
 ### 2.2 Kararlar ne zaman verilir
 Ay başı bekleme noktası olmaktan çıkar. Kararlar her an verilebilir, etkileri sıradaki haftadan başlar:
@@ -227,12 +233,23 @@ Kira gerçek metrekare fiyatıyla hesaplanır ve üst katlarda hızla büyür. K
 | Kat | Ofis | Alan | Kişi sınırı | Aylık kira | Taşınma (3 ay depozito + tadilat) | Taşınma şartı |
 |---|---|---|---|---|---|---|
 | 1 | Garaj | — | yalnız kurucu | 3.000 TL (elektrik, internet) | — | — |
-| 2 | Küçük ofis | 60 m² | 5 | 40.000 TL | 200.000 TL | 8 müşteri, 350.000 TL kasa, gecikmesiz ay |
-| 3 | Modern ofis (plaza katı) | 250 m² | 20 | 300.000 TL | 1.500.000 TL | 1.200 sb, 3 milyon TL, 50 itibar |
-| 4 | Yönetim katı (Levent) | 700 m² | 60 | 1.680.000 TL | 8 milyon TL | 5.000 sb, 15 milyon TL, 70 itibar |
-| 5 | Genel merkez | 2.500 m² | 200 | 6.000.000 TL | 30 milyon TL | 15.000 sb, 60 milyon TL, 85 itibar |
+| 2 | Küçük ofis | 60 m² | 5 | 40.000 TL | 150.000 TL | 8 müşteri, 250.000 TL kasa, gecikmesiz ay |
+| 3 | Modern ofis (plaza katı) | 250 m² | 20 | 300.000 TL | 1.500.000 TL | 1.200 sb, 4 milyon TL, 50 itibar |
+| 4 | Yönetim katı (Levent) | 700 m² | 60 | 1.680.000 TL | 8 milyon TL | 5.000 sb, 25 milyon TL, 70 itibar |
+| 5 | Genel merkez | 2.500 m² | 200 | 6.000.000 TL | 30 milyon TL | 15.000 sb, 120 milyon TL, 85 itibar |
 
 Kira her yıl enflasyonla artar (bölüm 4.10).
+
+**Kasa şartı oyunun saatidir.** İş şartı (sb) bir katı doldurunca birkaç oyun yılında tutar; asıl bekleten kasadır. Şartlar, bir katın tam dolu kârının şu kadar ayına denk gelir:
+
+| Taşınma | Kasa şartı | Bulunulan katın tam dolu net kârı | Kaç aylık kâr |
+|---|---|---|---|
+| 1 → 2 | 250.000 TL | ~26.500 TL | ~9 ay |
+| 2 → 3 | 4 milyon TL | ~117.000 TL | ~34 ay |
+| 3 → 4 | 25 milyon TL | ~524.000 TL | ~48 ay |
+| 4 → 5 | 120 milyon TL | ~891.000 TL | ~135 ay |
+
+Kat dolana kadar kâr daha düşük olduğu için gerçek süre biraz daha uzundur (bölüm 2.1'deki oyun ayları). Takvimi ayarlamanın yolu bu tablodur: ay süresi değil, kasa şartları ve müşteri kazanma hızı oynatılır. Bütün tutarlar asgari ücrete endekslidir; her Ocak asgari ücretle aynı oranda artar.
 
 ### 4.7 Masa yerine çalışma seti
 - **Masa satın alma kalkar.** Ofisin kişi sınırı metrekareden gelir; masa ofisle birlikte gelir.
@@ -253,6 +270,8 @@ Kira her yıl enflasyonla artar (bölüm 4.10).
 | 4 | %17 | %14 | %12 | %19 |
 | 5 | %14 | %11 | %9 | %19 |
 | 6+ | — (bina bizim) | — | — | %19 |
+
+  4. kata genelde oyunun ~10. yılında varılır; o yıllarda enflasyon %10–15 bandındadır (bölüm 4.10). Faiz kuralıyla faiz aylık ~%1,3, taksit ~1,77 milyon TL olur: ilk yıl cironun %20'si (kira %19), 5. yılda %13. Sonuç aynıdır.
 
   Toplamda bina, kiranın ancak 5.–6. oyun yılında önüne geçer. Bir oyun yılı 12 gerçek saattir; yani bina yaklaşık 3 gerçek gün boyunca yük, sonra kalıcı kazançtır. "Erken bedava" olmaz, çünkü faiz enflasyonun üstündedir.
 - **Faiz kuralı:** Yatırım kredisinin faizi imza anındaki faiz döneminden gelir: yıllık enflasyon + reel faiz. Böylece faiz hiçbir dönemde enflasyonun çok altında kalmaz.
@@ -276,7 +295,8 @@ Tam dolu bir ofisin aylık tablosu, teşviksiz. Ekip karışımı örnektir; kap
 **Oyunun hikâyesi bu tabloda:** Garaj kârlı ama küçük. Ekip kurmak marjı düşürür ama toplam kâr büyür. 4. kat pahalı ve sıkışıktır; bina, Köksal Bey ve iyi müşteri karışımı rahatlatır. Genel merkezde kendi programımız büyük farkı yaratır. Bu değerler başlangıçtır, uygulamada botlarla ayarlanır.
 
 ### 4.10 Enflasyon ve yıllık zamlar
-- **Ocak:** Asgari ücret artar, bütün maaşlar onunla birlikte artar. Oyun içi zam oranı her yıl tohuma göre %20–35 arası çıkar.
+- **Ocak:** Asgari ücret artar, bütün maaşlar onunla birlikte artar.
+- **Enflasyon yolu:** Oyun 20 yılı aşkın sürdüğü için enflasyon sabit kalmaz, gerçek bir dezenflasyon programı gibi iner: ilk 3 yıl %25–35, sonra her yıl birkaç puan düşer ve ~7. yıldan itibaren %8–15 bandında dalgalanır. Tohuma göre ara sıra şok yılı gelir (+10 puan). 20 yılda fiyatlar ~13 katına çıkar; tutarlar büyür ama okunur kalır.
 - **Temmuz:** Yüksek enflasyonlu yıllarda ara zam gelebilir (olay kartı).
 - **Kira:** Her yıl artar; sözleşme yenilemesinde pazarlık edilebilir.
 - **Ekipman, dekor, set fiyatları:** Her çeyrek %5 artar.
@@ -774,12 +794,12 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 ## 13. Sürüm planı
 
-Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** mağazaya çıkar, gerisi canlı güncellemelerle gelir. Ay 1 saat sürdüğü için oyuncular 5. kata ilk haftada varır. Bu yüzden v1.1 ve v1.2, 5. kattaki oyunculara yeni hedef ve mekanik olarak gelir; v1.0'ın uçsuz hedefleri bu aradaki haftaları doldurmalıdır.
+Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** mağazaya çıkar, gerisi canlı güncellemelerle gelir. Düzenli oyuncu 4. kata ~6. günde, 5. kata ~13. günde varır (bölüm 2.1). Bu yüzden v1.1 ve v1.2, 5. kattaki oyunculara yeni hedef ve mekanik olarak gelir; v1.0'ın uçsuz hedefleri bu aradaki haftaları doldurmalıdır.
 
 | Sürüm | Ne zaman | İçerik |
 |---|---|---|
 | **v1.0** | İlk çıkış | Ekonomi, zaman, uçsuz hedeflerin çekirdeği, Kaşe ve başarımlar, karakterler ve çalışan kartları, pazarlık masası, palet temaları, mağaza, reklam, bildirimler |
-| **v1.1** | Çıkıştan 2–3 hafta sonra (ilk oyuncular uçsuz hedeflerdeyken) | Fuar standı, ihale, rakipten müşteri çalma, satış ekibi, katmanlı odalar, alternatif ofisler, mevsimlik dekor |
+| **v1.1** | Çıkıştan 2–3 hafta sonra (ilk oyuncular 5. kattayken) | Fuar standı, ihale, rakipten müşteri çalma, satış ekibi, katmanlı odalar, alternatif ofisler, mevsimlik dekor |
 | **v1.2** | Çıkıştan 4–5 hafta sonra | Şube ağı, rakip satın alma, rakipten çalışan transferi, Teknopark, Ar-Ge merkezi, bölgesel teşvik, hizmet ihracatı |
 | **v1.3** | Sonra | Hesap ve bulut kayıt (cihazlar arası), web sürümü, yeni mevsimlik içerik |
 
@@ -818,10 +838,10 @@ Bir aşama, bot ölçümü ve testler geçmeden bitmiş sayılmaz:
 - **Bina:**
   - 4. katta bina alan bot ile almayan bot karşılaştırılır.
   - Bina ilk iki oyun yılında yavaşlatmalı, 5. oyun yılında öne geçirmeli.
-  - 5. kata varışta ikisi arasında 3 oyun ayından (3 saat) fazla açılmamalı. Açılırsa vade ya da faiz ayarlanır.
+  - 5. kata varışta ikisi arasında 12 oyun ayından fazla açılmamalı. Açılırsa vade ya da faiz ayarlanır.
 - **Zaman:**
   - İlk 15 dakikada 3 ay kapanışı görülmeli.
-  - 5. kata varış ilk haftanın sonuna düşmeli (bölüm 2.1).
+  - Botların kat varış ayları bölüm 2.1'deki planlanan aylara ±%20 içinde kalmalı (5. kat ~238. ay). Tutmazsa kasa şartları (bölüm 4.6) ayarlanır, ay süresi değil.
 - **Kaşe:** Bir ay oynayan reklam izleyici oyuncu 150–250 Kaşe toplamalı.
 - **Arayüz:** Her yeni mekanik telefon ekranında (375 px) ekran görüntüsüyle kontrol edilir.
 
