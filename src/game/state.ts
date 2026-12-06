@@ -146,6 +146,7 @@ export type GameAction =
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'BUY_PERK'; perkId: PerkId }
   | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
+  | { type: 'BUY_REMAINING_GEAR' }
   | { type: 'BUY_DESK' }
   | { type: 'TRAIN'; target: string; course?: Course } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }

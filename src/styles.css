@@ -81,6 +81,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--coral); ou
 .sheet-head h2 { margin: 0; font-family: var(--font-pixel); font-weight: 600; font-size: 21px; }
 .sheet-close { display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 10px; background: var(--frost); color: var(--navy); font-size: 18px; }
 .sheet-body { overflow-y: auto; padding: 0 14px calc(14px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+.sheet:has(> .sheet-actions) .sheet-body { padding-bottom: 14px; }
+.sheet-actions { display: grid; flex: none; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--cream); }
 .sheet-section { display: grid; gap: 8px; margin-bottom: 16px; }
 .sheet-section h3 { margin: 4px 0 0; color: var(--slate); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .sheet-section button, .sheet-section select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #aab7be; border-radius: var(--radius-s); background: var(--surface); color: var(--navy); text-align: left; }
@@ -509,6 +511,13 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .count-note { margin-left: 6px; color: #607689; font-size: .62em; font-weight: 750; }
 
 .month-cal { display: grid; gap: 0; width: min(100%, 560px); margin: 0 auto 6px; }
+.month-upcoming { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; margin: 5px 0 0; padding: 5px 7px; border-radius: var(--radius-s); background: var(--warn-soft); color: #805016; font-size: .75rem; }
+.month-upcoming svg { width: 14px; height: 14px; flex: none; }
+.month-upcoming strong { margin-inline-start: auto; white-space: nowrap; }
+@media (max-width: 360px) {
+  .month-upcoming { padding-inline: 4px; column-gap: 3px; font-size: 11px; }
+  .month-upcoming svg { width: 12px; height: 12px; }
+}
 .month-cal-list { position: relative; }
 .month-cal-open { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; }
 .month-weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }

@@ -38,6 +38,7 @@ import {
   PERK_IDS,
   DESK_IDS,
   desksOf,
+  remainingDeskGear,
   type DeskId,
   DECOR,
   DECOR_IDS,
@@ -65,6 +66,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
   }
   const open = pf.week === 1 && state.phase === 'week'
   const happyLocked = pf.level < 2 || pf.employees.length === 0
+  const remaining = remainingDeskGear(pf.gear, pf.desks)
 
   return (
     <div className="screen">
@@ -77,6 +79,12 @@ export default function InvestScreen({ state, dispatch }: Props) {
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
       </h3>
       <p className="screen-note desk-note">Yalnızca üzerinde oturulan masaların ekipmanı kapasiteye eklenir.</p>
+      {pf.level >= GEAR_LEVEL && pf.desks > 0 && remaining.count > 0 && <div className="gear-bulk">
+        <button type="button" className="secondary-button" disabled={!open || !!pf.event || state.cash < remaining.cost} onClick={() => dispatch({ type: 'BUY_REMAINING_GEAR' })}>
+          <span>Kalan masalara uygula</span><b>{tl(remaining.cost)}</b>
+        </button>
+        <small>{remaining.count} masanın eksik koltuk ve monitörleri{state.cash < remaining.cost ? ' · Kasa yetmiyor' : ''}</small>
+      </div>}
       <div className="card-list">
         {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}

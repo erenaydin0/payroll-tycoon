@@ -55,6 +55,20 @@ export function desksOf(owned: number): DeskId[] {
   return DESK_IDS.slice(0, 1 + Math.max(0, Math.min(owned, DESK_IDS.length - 1)))
 }
 
+export function remainingDeskGear(gear: Gear, ownedDesks: number): { gear: Gear; count: number; cost: number } {
+  const upgraded = { ...gear }
+  let count = 0
+  let cost = 0
+  for (const desk of desksOf(ownedDesks)) {
+    const missing = GEAR_ITEMS.slice(gear[desk])
+    if (!missing.length) continue
+    upgraded[desk] = GEAR_ITEMS.length
+    count += 1
+    for (const item of missing) cost += GEAR_COST[item]
+  }
+  return { gear: upgraded, count, cost }
+}
+
 /** Capacity from equipment: the founder's desk always counts; an employee desk counts once someone sits at it. */
 export function gearCapacity(gear: Gear, employeeCount: number, ownedDesks: number): number {
   const at = (n: number) => (n >= 1 ? GEAR_CAPACITY.ergo : 0) + (n >= 2 ? GEAR_CAPACITY.monitor : 0)

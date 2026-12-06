@@ -6,9 +6,9 @@ import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
 import { OFFICE_NAMES_TO, SEATS, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
-import { DECOR, DECOR_REPUTATION_GAIN, DESK_LABEL, GEAR_COST, GEAR_ITEMS, GEAR_LABEL, GEAR_LEVEL, PERKS, clampReputation, deskCost, desksOf } from '../shop'
+import { DECOR, DECOR_REPUTATION_GAIN, DESK_LABEL, GEAR_COST, GEAR_ITEMS, GEAR_LABEL, GEAR_LEVEL, PERKS, clampReputation, deskCost, desksOf, remainingDeskGear } from '../shop'
 
-export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
+export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_GEAR' | 'BUY_REMAINING_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
 
 export function shopActions(state: GameState, pf: Portfolio, action: ShopAction): GameState {
   switch (action.type) {
@@ -76,6 +76,20 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         'success',
         'GEAR_BOUGHT',
         `${DESK_LABEL[action.desk]}: ${GEAR_LABEL[action.item]} alındı (${tl(cost)}).`,
+      )
+    }
+
+    case 'BUY_REMAINING_GEAR': {
+      if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
+      const { gear, count, cost } = remainingDeskGear(pf.gear, pf.desks)
+      if (count === 0) return rejected(state, 'GEAR_OWNED', 'Tüm masaların ekipmanı tamam.')
+      const spent = charge(state, cost)
+      if (typeof spent !== 'number') return spent
+      return withFeedback(
+        { ...state, cash: spent, portfolio: { ...pf, gear, oneOff: pf.oneOff + cost } },
+        'success',
+        'GEAR_BOUGHT',
+        `${count} masanın ekipmanı tamamlandı (${tl(cost)}).`,
       )
     }
 

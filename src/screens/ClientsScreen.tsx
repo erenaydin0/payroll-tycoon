@@ -5,7 +5,7 @@ import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
-import { ChevronIcon, FinanceIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
+import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
 import {
@@ -36,12 +36,14 @@ import './lists.css'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
 type View = 'main' | 'offers' | 'raises'
+type ClientFilter = 'all' | 'low' | 'risk'
 
 export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
   const [historyId, setHistoryId] = useState<string | null>(null)
   const [dropId, setDropId] = useState<string | null>(null)
+  const [filter, setFilter] = useState<ClientFilter>('all')
 
   if (!pf && state.phase === 'offer') {
     // No client yet: the starter list is one tap away from here too (e.g. after closing it without choosing).
@@ -75,12 +77,18 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const thisWeekPlan = state.phase === 'week' ? plan[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
   const plannedDone = thisWeekPlan?.deliveries.filter((item) => item.completed).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
-  // Same rule as the home month calendar: a past week is done, otherwise tight when the plan flags risk.
-  const groups = [...new Set(pf.clients.map((c) => catalogEntry(c.id)!.deadline))].sort((a, b) => a - b).map((week) => ({
-    week,
-    clients: pf.clients.filter((c) => catalogEntry(c.id)!.deadline === week),
-    tight: state.phase === 'week' && week >= pf.week && !!plan.find((row) => row.week === week)?.risk,
-  }))
+  const atRisk = new Set(state.phase === 'week'
+    ? plan.flatMap((row) => row.deliveries.filter((item) => item.late).map((item) => item.clientId))
+    : [])
+  const showFilters = pf.clients.length > 15
+  const activeFilter = showFilters ? filter : 'all'
+  const visibleClients = pf.clients.filter((client) =>
+    activeFilter === 'all' || (activeFilter === 'low' ? loyaltyBand(client.loyalty) === 'low' : atRisk.has(client.id)),
+  )
+  const groups = [...new Set(visibleClients.map((c) => catalogEntry(c.id)!.deadline))].sort((a, b) => a - b).map((week) => {
+    const clients = visibleClients.filter((c) => catalogEntry(c.id)!.deadline === week)
+    return { week, clients, tight: clients.some((c) => atRisk.has(c.id)) }
+  })
   // Capacity the team will put on each client before its pay day this month (the same simulation as the real weeks).
   const planned = new Map(pf.clients.map((c) => {
     const deadline = catalogEntry(c.id)!.deadline
@@ -117,6 +125,14 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
       )}
       {canNegotiate && <button type="button" className="row-button january-link" onClick={() => setView('raises')}>Ocak zam görüşmeleri <span className="tag">{pf.clients.filter((client) => !client.asked).length} bekliyor</span></button>}
       {pf.clients.length === 0 && <EmptyState quip="Ofis bu kadar sessiz olmamalı. Bir teklif kabul et, çaylar benden.">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</EmptyState>}
+      {showFilters && <div className="client-filters" role="group" aria-label="Müşteri filtreleri">
+        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Tümü</button>
+        <button type="button" aria-pressed={filter === 'low'} onClick={() => setFilter('low')}><HeartIcon />Memnuniyeti düşük</button>
+        <button type="button" aria-pressed={filter === 'risk'} onClick={() => setFilter('risk')}><CalendarIcon />Gecikme riskli</button>
+      </div>}
+      {activeFilter !== 'all' && visibleClients.length === 0 && <p className="screen-note" role="status">
+        {activeFilter === 'low' ? 'Memnuniyeti düşük müşteri yok.' : 'Gecikme riski olan müşteri yok.'}
+      </p>}
     {groups.map((group) => (
       <section key={group.week} className={`week-group${group.tight ? ' is-tight' : ''}`} aria-label={`${group.week}. hafta teslimleri`}>
         <h3 className="week-group-head"><span>{group.week}. hafta · {group.clients.length} teslim</span>{group.tight && <ImpactLabel kind="schedule" tone="caution" text="Sıkışık" />}</h3>
@@ -128,7 +144,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const pct = Math.round((done / workload) * 100)
           const share = Math.min(workload, planned.get(client.id) ?? done)
           const sharePct = Math.round((share / workload) * 100)
-          const short = state.phase === 'week' && share < workload
+          const short = atRisk.has(client.id)
           const status = deliveryStatus(client.late, client.settled, short)
           return (
             <div key={client.id} className="client-row customer-list-row">

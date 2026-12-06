@@ -57,6 +57,25 @@ describe('desk gear', () => {
     const later = run(rich, { type: 'WORK_WEEK' })
     expect(run(later, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' }).feedback?.code).toBe('SHOP_CLOSED')
   })
+
+  it('completes purchased desks atomically and charges only for missing equipment', () => {
+    const bulk = { type: 'BUY_REMAINING_GEAR' } as const
+    const setup = run(start(50_000_000, 2), { type: 'BUY_DESK' }, { type: 'BUY_GEAR', desk: 'founder', item: 'ergo' })
+    const cost = GEAR_COST.ergo + 2 * GEAR_COST.monitor
+    const exact = { ...setup, cash: cost, monthStartingCash: cost + setup.portfolio!.oneOff }
+    const poor = { ...exact, cash: cost - 1, monthStartingCash: exact.monthStartingCash - 1 }
+    const refused = run(poor, bulk)
+    expect(refused.feedback?.code).toBe('INSUFFICIENT_CASH')
+    expect(refused.cash).toBe(poor.cash)
+    expect(refused.portfolio).toBe(poor.portfolio)
+    const bought = run(exact, bulk)
+    expect(bought.cash).toBe(0)
+    expect(bought.portfolio!.gear).toEqual({ ...NO_GEAR, founder: 2, d1: 2 })
+    expect(bought.portfolio!.oneOff).toBe(setup.portfolio!.oneOff + cost)
+    expect(validateGameState(bought).ok).toBe(true)
+    expect(run(bought, bulk).feedback?.code).toBe('GEAR_OWNED')
+    expect(run(run(setup, { type: 'WORK_WEEK' }), bulk).feedback?.code).toBe('SHOP_CLOSED')
+  })
 })
 
 describe('perks', () => {

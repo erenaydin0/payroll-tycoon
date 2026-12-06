@@ -7,6 +7,11 @@
 
 /* Shop rows: name + effect left, price button right */
 .desk-note { margin: 0 0 8px; }
+.gear-bulk { display: grid; gap: 4px; margin-bottom: 10px; }
+.gear-bulk button { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; text-align: left; }
+.gear-bulk button:disabled { opacity: .55; cursor: not-allowed; }
+.gear-bulk button b { white-space: nowrap; }
+.gear-bulk small { padding-inline: 2px; color: var(--text-muted); }
 .invest-card { gap: 6px; padding: 8px 12px; }
 .shop-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
 .shop-row.invest-card { padding: 8px 12px; }

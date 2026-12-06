@@ -6,7 +6,7 @@ import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
 import CoachModal from './Tips'
 import { coachTips } from './coach'
-import { CheckIcon, ClientsPlusIcon, FinanceIcon, HeartIcon, MedalIcon, ShieldIcon } from './icons'
+import { CalendarIcon, CheckIcon, ClientsPlusIcon, FinanceIcon, HeartIcon, MedalIcon, ShieldIcon } from './icons'
 import ReputationCard from './ReputationCard'
 import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from './PortfolioPanel'
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
@@ -275,8 +275,10 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
         </Sheet>
       )}
       {sheet === 'report' && pf && state.phase === 'monthReport' && (
-        <Sheet full title={`${monthName(state.month)} kapandı`}>
-          <MonthClose state={state} animate={animateReport} onNext={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }} />
+        <Sheet full title={`${monthName(state.month)} kapandı`} footer={
+          <button type="button" className="primary-button" onClick={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }}>Sonraki aya geç</button>
+        }>
+          <MonthClose state={state} animate={animateReport} />
         </Sheet>
       )}
 
@@ -296,6 +298,7 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
   const pf = state.portfolio!
   const plan = weekPlan(pf)
   const report = state.phase === 'monthReport'
+  const upcoming = calendarNote(state.month + 1)
   const late = new Set(plan.flatMap((row) => row.deliveries.filter((d) => d.late).map((d) => d.clientId)))
   // What the month start still has open, shown in the header instead of hint bars.
   const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < TEAM_CAP[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
@@ -334,6 +337,7 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
           })}
         </ol>
       </button>
+      {upcoming && <p className="month-upcoming"><CalendarIcon /><span><b>Gelecek ay</b> · {upcoming.title}</span><strong>−{Math.abs(upcoming.capacity)} kapasite</strong></p>}
     </div>
   )
 }

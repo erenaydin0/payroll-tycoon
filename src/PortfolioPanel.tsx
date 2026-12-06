@@ -291,7 +291,7 @@ function GoalMark({ state }: { state: 'ok' | 'fail' | 'open' }) {
 }
 
 /** `animate` plays the payments in one by one; off when the report is reopened (tab switch, reload), so it shows at once. */
-export function MonthClose({ state, onNext, animate = true }: { state: GameState; onNext: () => void; animate?: boolean }) {
+export function MonthClose({ state, animate = true }: { state: GameState; animate?: boolean }) {
   const pf = state.portfolio!
   const report = pf.history[pf.history.length - 1]
   const lines = report?.lines ?? []
@@ -307,13 +307,13 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
   useEffect(() => { if (shown > 0 && !done) sfx('tick') }, [shown, done])
   useEffect(() => {
     if (!done || !report || !animate) return
-    sfx(operating(report) < 0 ? 'bad' : 'cash')
+    sfx(report.net < 0 ? 'bad' : 'cash')
     if (!report.goals.some((g) => g.met)) return
     const timer = window.setTimeout(() => sfx('goal'), 450)
     return () => window.clearTimeout(timer)
   }, [done, report])
   const running = lines.slice(0, shown).reduce((sum, l) => sum + l.paid, 0)
-  const shownValue = useCountUp(done && report ? operating(report) : running, 450, still)
+  const shownValue = useCountUp(done && report ? report.net : running, 450, still)
   if (!report) return <p role="alert">Dönem raporu bulunamadı.</p>
   const stars = monthStars(lines)
   const label = stars === 3 ? 'Kusursuz ay' : stars === 2 ? 'İyi ay' : 'Zor ay'
@@ -322,31 +322,32 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
   return (
     <div className="mc">
       <div className="mc-hero">
-        <span className={`mc-net${done ? (operating(report) < 0 ? ' is-neg' : ' is-pos') : ''}`} role="status" aria-live="off">{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</span>
-        <span className="mc-sub">{done ? 'İşletme sonucu' : 'Tahsilat'}{done && (report.moveCost > 0 || report.prepayment) ? ` · kasaya ${signedTl(report.endingCash - report.startingCash)}` : ''} · kasa {tl(report.endingCash)}</span>
-      </div>
-      {done && (
-        <>
-          <div className={`mc-stars is-in`} role="img" aria-label={`${stars} yıldız: ${label}`}>
+        <div>
+          <span className="mc-sub">{done ? 'Ayın net sonucu' : 'Tahsilat'}</span>
+          <strong className={`mc-net${done ? (report.net < 0 ? ' is-neg' : ' is-pos') : ''}`}>{done ? signedTl(shownValue) : `+ ${tl(shownValue)}`}</strong>
+          {done && <span className="mc-sub">Kasa {tl(report.endingCash)}</span>}
+        </div>
+        {done && <div className="mc-rating">
+          <div className="mc-stars is-in" role="img" aria-label={`${stars}/3 yıldız`}>
             {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? '' : 'off'} aria-hidden="true">{n <= stars ? '★' : '☆'}</span>)}
           </div>
-          <div className="mc-grade">{label}</div>
-          {report.goals.length > 0 && (
-            <div className="mc-goals">
-              {met.length > 0 && <div className="mc-burst" aria-hidden="true">{BURST.map((b, i) => <i key={i} style={{ '--x': `${b.x}px`, '--y': `${b.y}px`, '--d': b.d, '--c': b.c } as React.CSSProperties} />)}</div>}
-              <h3 className="section-label">HEDEFLER · {met.length}/{report.goals.length}</h3>
-              <ul className="goal-list">
-                {report.goals.map((goal) => (
-                  <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
-                    <GoalMark state={goal.met ? 'ok' : 'fail'} />
-                    <span className="goal-text">{goalText(goal)}</span>
-                    <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
+          <span className="mc-sub">{label}</span>
+        </div>}
+      </div>
+      {done && report.goals.length > 0 && (
+        <div className="mc-goals">
+          {met.length > 0 && <div className="mc-burst" aria-hidden="true">{BURST.map((b, i) => <i key={i} style={{ '--x': `${b.x}px`, '--y': `${b.y}px`, '--d': b.d, '--c': b.c } as React.CSSProperties} />)}</div>}
+          <h3 className="section-label">HEDEFLER · {met.length}/{report.goals.length}</h3>
+          <ul className="goal-list">
+            {report.goals.map((goal) => (
+              <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
+                <GoalMark state={goal.met ? 'ok' : 'fail'} />
+                <span className="goal-text">{goalText(goal)}</span>
+                <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <h3 className="section-label">TAHSİLAT</h3>
       <ul className="mc-rows" aria-label="Müşteri ödemeleri">
@@ -361,9 +362,6 @@ export function MonthClose({ state, onNext, animate = true }: { state: GameState
         ))}
       </ul>
       {done && <MonthCosts state={state} />}
-      <div className="mc-actions">
-        <button type="button" className="primary-button" onClick={onNext}>Sonraki aya geç</button>
-      </div>
     </div>
   )
 }
