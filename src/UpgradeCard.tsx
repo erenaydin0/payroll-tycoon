@@ -1,3 +1,5 @@
+import DecisionImpacts from './DecisionImpact'
+import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { tl } from './format'
 import { OFFICE_NAMES, RENT, indexed, upgradeStatus } from './portfolio'
@@ -16,6 +18,7 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
   const status = upgradeStatus(pf, state.cash)
   const { target, spec } = status
   if (!target || !spec) return null
+  const rentIncrease = indexed(RENT[target], state.month) - indexed(RENT[pf.level], state.month)
   return (
     <div className="upgrade-card">
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
@@ -25,9 +28,13 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
         {spec.reputation > 0 && <li className={status.reputationOk ? 'is-ok' : ''}>{pf.reputation}/{spec.reputation} itibar</li>}
         <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
       </ul>
-      <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın · {tl(spec.cost)}</button>
+      <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın</button>
       {!open && <small>Taşınma yalnızca ayın 1. haftasında yapılır.</small>}
-      <small>Kira {tl(indexed(RENT[pf.level], state.month))} → {tl(indexed(RENT[target], state.month))}. {PERKS_TEXT[target]}</small>
+      <DecisionImpacts effects={[
+        effect('cash', 'loss', `−${tl(spec.cost)} taşınma gideri`),
+        effect('cash', 'loss', `−${tl(rentIncrease)}/ay ek kira`),
+        effect('people', 'gain', PERKS_TEXT[target]),
+      ]} />
     </div>
   )
 }

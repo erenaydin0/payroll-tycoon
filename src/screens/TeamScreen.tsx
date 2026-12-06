@@ -1,3 +1,4 @@
+import { ImpactLabel } from '../DecisionImpact'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'
@@ -25,7 +26,6 @@ import {
   employeeCapacity,
   deskMate,
   founderErrorRate,
-  loadBand,
   salaryTotal,
   SPECIALTIES,
   boardOpen,
@@ -387,16 +387,16 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <div><strong>{c.name}</strong><small>{titleOf(c.level)} · {SPECIALTIES[employeeSpecialty(c)].label}</small></div>
               </div>
               <dl className="team-metrics detail-metrics">
-                <DetailMetric label="Kapasite" icon={<FinanceIcon />}>{capacity} puan</DetailMetric>
+                <DetailMetric label="Kapasite" icon={<FinanceIcon />} tone="impact-tone-gain">{capacity} puan</DetailMetric>
                 <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{employeeErrorRate(c, false, mentorships(hiringPlan.employees).has(c.id))}</DetailMetric>
-                <DetailMetric label="Aylık maaş" icon={<WalletIcon />}>{tl(c.salary)}</DetailMetric>
+                <DetailMetric label="Aylık maaş" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(c.salary)}</DetailMetric>
               </dl>
               <dl className="employee-effects candidate-effects">
                 <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
                 <div><dt>{trait.label}</dt><dd>{trait.blurb}</dd></div>
               </dl>
               <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Ekip doluluğu %{officeLoad(pf)} → %{after}</small>
+                <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
                 <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
               </div>
             </article>

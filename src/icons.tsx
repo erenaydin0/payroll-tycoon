@@ -65,3 +65,12 @@ export const CalendarIcon = (): ReactElement => (
 export const RefundIcon = (): ReactElement => (
   <svg {...base}><path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-3" /></svg>
 )
+export const CheckIcon = (): ReactElement => (
+  <svg {...base}><path d="m5 12 4 4L19 6" /></svg>
+)
+export const ClockIcon = (): ReactElement => (
+  <svg {...base}><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3 2" /></svg>
+)
+export const WarningIcon = (): ReactElement => (
+  <svg {...base}><path d="M10.5 4.7a1.7 1.7 0 0 1 3 0l7.1 12.7a1.7 1.7 0 0 1-1.5 2.6H4.9a1.7 1.7 0 0 1-1.5-2.6Z" /><path d="M12 9v4m0 3h.01" /></svg>
+)

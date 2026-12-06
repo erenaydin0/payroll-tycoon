@@ -1,5 +1,5 @@
 /** The client catalog, client terms (fees, workload, loyalty) and monthly offers. */
-import { LOYALTY_START, type OfficeLevel, type PortfolioClient } from './model'
+import { LOYALTY_LEAVE, LOYALTY_START, type OfficeLevel, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
 import { REPUTATION_MAX, minReputationFor, offerCountFor, offerLimitFor, type PerkId } from '../shop'
 
@@ -158,14 +158,21 @@ export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'> & { r
 }
 
 /** Chance (percent) that a client accepts a raise request of `ask` percent. */
-export function raiseChance(loyalty: number, ask: number): number {
-  return Math.max(5, Math.min(95, loyalty + 40 - 4 * ask))
+export function raiseChance(loyalty: number, ask: number, sales = false): number {
+  const base = Math.max(5, Math.min(95, loyalty + 40 - 4 * ask))
+  return Math.min(95, base + (sales ? 5 : 0))
+}
+
+export function raisePreview(client: Pick<PortfolioClient, 'loyalty'>, ask: number, sales = false) {
+  const acceptedLoss = Math.min(client.loyalty, ask === 5 ? 0 : ask === 10 ? 2 : 6)
+  const refusedLoss = Math.min(client.loyalty, ask === 5 ? 4 : ask === 10 ? 9 : 18)
+  return { chance: raiseChance(client.loyalty, ask, sales), acceptedLoss, refusedLoss, leaves: ask === 15 && client.loyalty - refusedLoss <= LOYALTY_LEAVE }
 }
 
 export function raiseAccepted(seed: number, month: number, clientId: string, loyalty: number, ask: number, sales = false): boolean {
   let hash = 0
   for (const char of clientId) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
-  return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < Math.min(95, raiseChance(loyalty, ask) + (sales ? 5 : 0))
+  return mulberry32((seed * 71 + month * 1009 + hash * 17 + ask) >>> 0)() * 100 < raiseChance(loyalty, ask, sales)
 }
 
 /** Mean client satisfaction (50 when there are no clients yet). */

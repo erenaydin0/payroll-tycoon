@@ -1,3 +1,4 @@
+import { effect } from '../decisionImpact'
 import { mentorships } from '../crew'
 import { COURSE_IDS, COURSES, lawCourses, type Course } from '../management'
 import type { GameAction, GameState } from '../game'
@@ -28,6 +29,7 @@ import {
   MAX_TRAININGS,
   DESK_LABEL,
   GEAR_CAPACITY,
+  SOFTWARE_ERROR,
   GEAR_COST,
   GEAR_ITEMS,
   GEAR_LABEL,
@@ -117,7 +119,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
           const owned = pf.decor.includes(id)
           const note = owned ? 'Ofiste' : pf.level < 2 ? '2. seviye ofis gerekir' : pf.reputation < item.reputation ? `${item.reputation} itibar gerekir` : state.cash < item.cost ? 'Kasa yetmiyor' : ''
           return (
-            <ShopRow key={id} icon={DECOR_ICON[id]} tint="#e4efe2" name={item.label} effect={item.blurb} note={owned ? undefined : note} owned={owned} cost={item.cost} disabled={!open || note !== ''} onBuy={() => dispatch({ type: 'BUY_DECOR', decorId: id })} />
+            <ShopRow key={id} icon={DECOR_ICON[id]} tint="#e4efe2" name={item.label} effect={item.blurb} benefits={[effect('reputation', 'gain', `İtibar +${DECOR_REPUTATION_GAIN}`)]} note={owned ? undefined : note} owned={owned} cost={item.cost} disabled={!open || note !== ''} onBuy={() => dispatch({ type: 'BUY_DECOR', decorId: id })} />
           )
         })}
       </div>
@@ -126,7 +128,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       {tab === 'events' && <>
       <h3 className="section-label">GEÇİCİ</h3>
       <div className="card-list">
-        <ShopRow icon="🥐" tint="#f7e7d6" name="Happy Hour" effect={`Ekibe börek ve çay. Bu ay kapasite +${HAPPY_HOUR_POINTS}; sıkıştığın ayı kurtarır.`} label="Ayarla" owned={pf.capBonus > 0}
+        <ShopRow icon="🥐" tint="#f7e7d6" name="Happy Hour" effect="Ekibe börek ve çay." benefits={[effect('capacity', 'gain', `Bu ay kapasite +${HAPPY_HOUR_POINTS} puan`)]} label="Ayarla" owned={pf.capBonus > 0}
           extra={<Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_POINTS })} />}
           note={happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}
           cost={HAPPY_HOUR_COST} disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onBuy={() => dispatch({ type: 'HAPPY_HOUR' })} />
@@ -167,7 +169,7 @@ function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfo
                 const blocked = index > have
                 const note = locked ? `${GEAR_LEVEL}. seviye ofis` : blocked ? 'Önce koltuk' : poor ? 'Kasa yetmiyor' : !open ? 'Ay başında alınır' : ''
                 return (
-                  <ShopLine key={item} name={GEAR_LABEL[item]} effect={`Kapasite +${GEAR_CAPACITY[item]}`} note={note} owned={owned} cost={GEAR_COST[item]}
+                  <ShopLine key={item} name={GEAR_LABEL[item]} benefits={[effect('capacity', sits ? 'gain' : 'neutral', `Kapasite +${GEAR_CAPACITY[item]} puan${sits ? '' : ' · masa dolunca'}`)]} note={note} owned={owned} cost={GEAR_COST[item]}
                     extra={!blocked ? <Impact pf={pf} apply={(p) => ({ ...p, gear: { ...p.gear, [desk]: index + 1 } })} /> : null}
                     disabled={locked || blocked || poor || !open} onBuy={() => dispatch({ type: 'BUY_GEAR', desk, item })} />
                 )
@@ -190,7 +192,8 @@ function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfoli
   const poor = cash < perk.cost
   const note = lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
   return (
-    <ShopRow icon={PERK_ICON[perk.id] ?? '⭐'} tint="#e6e4f4" name={perk.label} effect={perk.blurb} note={note} owned={owned} cost={perk.cost}
+    <ShopRow icon={PERK_ICON[perk.id] ?? '⭐'} tint="#e6e4f4" name={perk.label} effect={perk.id === 'software' ? 'Bordrolar hazır bir programda hazırlanır.' : 'Yeni müşteri görüşmeleri için ofiste bir alan açılır.'}
+      benefits={perk.id === 'software' ? [effect('capacity', 'gain', `Kapasite +${perk.capacity} puan`), effect('risk', 'gain', `Hata payı −${SOFTWARE_ERROR} puan`)] : [effect('people', 'gain', 'Her ay +1 müşteri teklifi')]} note={note} owned={owned} cost={perk.cost}
       extra={<Impact pf={pf} apply={(p) => ({ ...p, perks: [...p.perks, perk.id] })} />}
       disabled={!open || lockedLevel || lockedOrder || poor} onBuy={() => dispatch({ type: 'BUY_PERK', perkId: perk.id })} />
   )
@@ -237,8 +240,8 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
         <dl className="team-metrics detail-metrics">
           <DetailMetric label="Kullanılan" icon={<MedalIcon />}>{taken}/{MAX_TRAININGS}</DetailMetric>
           {!done && <>
-            <DetailMetric label="Kurs ücreti" icon={<WalletIcon />}>{tl(cost)}</DetailMetric>
-            <DetailMetric label="Bu hafta" icon={<FinanceIcon />}>−{loss} puan</DetailMetric>
+            <DetailMetric label="Tek seferlik ücret" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(cost)}</DetailMetric>
+            <DetailMetric label="Bu haftanın kapasitesi" icon={<FinanceIcon />} tone={loss ? "impact-tone-caution" : undefined}>−{loss} puan</DetailMetric>
           </>}
         </dl>
         <section className="detail-section" aria-label="Eğitim dalı">
@@ -248,7 +251,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
               const Icon = COURSE_ICON[course]
               return <label key={course}>
                 <Icon />
-                <span><strong>{COURSES[course].label}</strong><small>{COURSES[course].effect}</small></span>
+                <span><strong>{COURSES[course].label}</strong><small className="training-benefit">{COURSES[course].effect}</small></span>
                 <input type="radio" name="course" checked={selected === course} disabled={!!unavailable} onChange={() => setSelected(course)} />
               </label>
             })}

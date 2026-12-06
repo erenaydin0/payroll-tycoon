@@ -1,3 +1,6 @@
+import DecisionImpacts, { ImpactLabel } from '../DecisionImpact'
+import { deliveryStatus } from '../deliveryStatus'
+import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
@@ -9,15 +12,13 @@ import {
   MAX_RAISE,
   RAISE_ASKS,
   loyaltyBand,
-  raiseChance,
+  raisePreview,
   catalogEntry,
   clientFee,
   clientHistory,
-  LOYALTY_LEAVE,
   clientWorkload,
   feeFor,
   loadBand,
-  newClient,
   weekPlan,
   capacityOutlook,
   workloadFor,
@@ -65,7 +66,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     )
   }
 
-  if (view === 'offers') return <OffersView state={state} pf={pf} dispatch={dispatch} back={() => setView('main')} />
+  if (view === 'offers') return <OffersView pf={pf} dispatch={dispatch} back={() => setView('main')} />
 
   const firstWeek = pf.week === 1
   const offers = firstWeek ? pf.offerIds.length : 0
@@ -111,13 +112,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
       )}
       {pf.clients.length > 0 && state.phase === 'week' && (plannedDone.length > 0 || plannedLate.length > 0) && (
-        <div className="screen-note">{plannedDone.length ? `Bu hafta biter: ${plannedDone.join(', ')}.` : ''}{plannedLate.length ? ` Gecikme riski: ${plannedLate.join(', ')}.` : ''} <HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
+        <div className="screen-note decision-inline">{plannedDone.length > 0 && <ImpactLabel kind="schedule" tone="neutral" text={`Bu hafta bitmesi beklenen: ${plannedDone.join(', ')}`} />}{plannedLate.length > 0 && <ImpactLabel kind="schedule" tone="caution" text={`Gecikme riski: ${plannedLate.join(', ')}`} />}<HelpButton title="İş sırası"><p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p></HelpButton></div>
       )}
       {canNegotiate && <button type="button" className="row-button january-link" onClick={() => setView('raises')}>Ocak zam görüşmeleri <span className="tag">{pf.clients.filter((client) => !client.asked).length} bekliyor</span></button>}
       {pf.clients.length === 0 && <EmptyState quip="Ofis bu kadar sessiz olmamalı. Bir teklif kabul et, çaylar benden.">Aktif müşterin yok. Gelir olmadan giderler kasayı eritir.</EmptyState>}
     {groups.map((group) => (
       <section key={group.week} className={`week-group${group.tight ? ' is-tight' : ''}`} aria-label={`${group.week}. hafta teslimleri`}>
-        <h3 className="week-group-head"><span>{group.week}. hafta · {group.clients.length} teslim</span>{group.tight && <b>sıkışık</b>}</h3>
+        <h3 className="week-group-head"><span>{group.week}. hafta · {group.clients.length} teslim</span>{group.tight && <ImpactLabel kind="schedule" tone="caution" text="Sıkışık" />}</h3>
         <div className="card-list">
           {group.clients.map((client) => {
           const entry = catalogEntry(client.id)!
@@ -127,6 +128,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const share = Math.min(workload, planned.get(client.id) ?? done)
           const sharePct = Math.round((share / workload) * 100)
           const short = state.phase === 'week' && share < workload
+          const status = deliveryStatus(client.late, client.settled, short)
           return (
             <div key={client.id} className="client-row customer-list-row">
               <button type="button" className="client-detail-trigger" aria-label={entry.name} onClick={() => setHistoryId(client.id)}>
@@ -142,11 +144,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 <span className="client-detail-chevron"><ChevronIcon /></span>
               </button>
               <div className="client-row-side">
-                {client.settled ? <span className="row-status is-ok" title={`Tahsil edildi ${tl(client.paid)}`}>✓ {workload}/{workload}</span>
-                  : client.late ? <span className="row-status is-warn" title="Gecikti">! {done}/{workload}</span>
-                  : <span className={`row-status${short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${share}/${workload} puan iş gücü ayrıldı, ${done} puan yapıldı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share} title={`Ödeme gününe kadar ayrılan iş gücü ${share}/${workload} · yapılan ${done}`}>
-                      <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
-                    </span>}
+                <div className="customer-delivery">
+                  <ImpactLabel {...status} />
+                  {client.settled ? <span className={`row-status${client.late ? ' is-late' : ' is-ok'}`} title={`Tahsilat ${tl(client.paid)}`}>{done}/{workload}</span>
+                    : <span className={`row-status${client.late ? ' is-late' : short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${share}/${workload} puan iş gücü ayrıldı, ${done} puan yapıldı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share}>
+                        <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
+                      </span>}
+                </div>
                 {firstWeek && <button type="button" className="exit-button" aria-label={`${entry.name} ile yolları ayır`} title="Yolları ayır" onClick={() => setDropId(client.id)}><ExitIcon /><span>Ayrıl</span></button>}
               </div>
             </div>
@@ -183,9 +187,13 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
         <div className="drop-sheet">
-          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · {tl(serviceFee(pf, dropping))}/ay · ♥ {dropping.loyalty}</small></div></div>
-          <p>Sözleşme hemen biter ve ekibin üzerinden {clientWorkload(dropping)} puan iş kalkar. Müşteri ileride yeniden teklif gönderebilir.</p>
-          {refund > 0 && <p>Bu sözleşme biterse kasadan <strong>{tl(refund)}</strong> peşin ödeme iadesi çıkar.</p>}
+          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · Memnuniyet {dropping.loyalty}/100</small></div></div>
+          <p>Sözleşme hemen biter. Müşteri ileride yeniden teklif gönderebilir.</p>
+          <DecisionImpacts effects={[
+            effect('capacity', 'gain', `${clientWorkload(dropping)} iş puanı boşalır`),
+            effect('cash', 'loss', `−${tl(serviceFee(pf, dropping))} aylık gelir`),
+            ...(refund > 0 ? [effect('cash', 'loss', `−${tl(refund)} peşin ödeme iadesi`)] : []),
+          ]} />
           <button type="button" className="danger-button" onClick={() => { dispatch({ type: 'DROP_CLIENT', clientId: dropping.id }); setDropId(null) }}>Evet, yolları ayır</button>
           <button type="button" className="secondary-button" onClick={() => setDropId(null)}>Vazgeç</button>
         </div>
@@ -210,37 +218,53 @@ function RaiseView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['dis
       {pf.clients.map((client) => <article key={client.id} className="team-card management-card">
         <strong>{catalogEntry(client.id)?.name} <small>· {tl(clientFee(client))}/ay · ♥ {client.loyalty}</small></strong>
         {client.asked ? <small>Görüşüldü</small> : <div className="management-choices">
-          {RAISE_ASKS.map((ask) => <button key={ask} type="button" className="event-choice" disabled={client.raise + ask > MAX_RAISE} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })}>
-            <strong>{STRATEGY[ask]} · +%{ask}</strong>
-            <small>{client.raise + ask > MAX_RAISE ? 'Zam tavanını aşıyor' : `Kabul ihtimali %${Math.min(95, raiseChance(client.loyalty, ask) + (pf.founderArchetype === 'sales' ? 5 : 0))} · ${ask === 5 ? 'Sadakati korur' : ask === 10 ? 'Orta memnuniyet kaybı' : client.loyalty - 18 <= LOYALTY_LEAVE ? 'Reddedilirse sözleşme biter' : 'Yüksek memnuniyet kaybı'}`}</small>
-          </button>)}
+          {RAISE_ASKS.map((ask) => {
+            const blocked = client.raise + ask > MAX_RAISE
+            const preview = raisePreview(client, ask, pf.founderArchetype === 'sales')
+            const delta = clientFee({ ...client, raise: client.raise + ask }) - clientFee(client)
+            const term = activePrepayment(pf, client.id)
+            return <button key={ask} type="button" className="event-choice" disabled={blocked} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })}>
+              <strong>{STRATEGY[ask]} · +%{ask}</strong>
+              <DecisionImpacts effects={blocked ? [effect('risk', 'caution', 'Zam tavanını aşıyor')] : [
+                effect('cash', 'gain', `Kabul edilirse +${tl(delta)}/ay${term ? ' · peşin dönem bitince' : ''}`),
+                effect('risk', 'caution', `Kabul ihtimali %${preview.chance}`),
+                effect('morale', preview.acceptedLoss > 0 ? 'loss' : 'gain', preview.acceptedLoss > 0 ? `Kabul ederse memnuniyet −${preview.acceptedLoss}` : 'Kabul ederse memnuniyet korunur'),
+                preview.leaves ? effect('risk', 'caution', 'Reddedilirse sözleşme biter') : effect('morale', 'caution', `Reddederse memnuniyet −${preview.refusedLoss}`),
+                ...(preview.leaves && term ? [effect('cash', 'caution', `Ayrılırsa ${tl(refundablePrepayment(pf, client.id))} iade`)] : []),
+              ]} />
+            </button>
+          })}
         </div>}
       </article>)}
     </div>
   </div>
 }
 
-function OffersView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
+function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
   const percent = officeLoad(pf)
   return (
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
-      <p className="screen-note">{state.month === 3 ? 'Bu ay iki teklifi karşılaştır: aylık ücret, bordro yükü, ödeme günü ve alırsan gecikecek dosyalar.' : 'Aynı haftaya çok teslim yığma; ödeme günlerini dağıt.'}</p>
+      <p className="screen-note">Teklifleri aylık gelir ve teslim yüküne göre karşılaştır.</p>
       {pf.offerIds.length === 0 && <EmptyState quip="Telefon çalmıyor, kapı açılmıyor.">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</EmptyState>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
           const entry = catalogEntry(id)!
           const after = officeLoad(pf, workloadFor(entry, entry.payrolls))
           const squeeze = squeezeText(pf, entry)
-          const preview = state.month === 3 ? weekPlan({ ...pf, clients: [...pf.clients, newClient(entry)] })[0] : undefined
-          const threatened = preview?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
           return (
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
-              <ul className="kv-info"><li>{tl(feeFor(entry, entry.payrolls))}/ay</li><li>{entry.payrolls} bordro</li><li>ödeme {entry.deadline}. hafta</li></ul>
-              {preview && <small className="offer-forecast">Bu teklifi alırsan bu hafta: {threatened.length ? `gecikme riski ${threatened.join(', ')}` : 'haftalık planda yeni gecikme görünmüyor'}.</small>}
+              <div className="decision-inline">
+                <ImpactLabel kind="cash" tone="gain" text={`+${tl(feeFor(entry, entry.payrolls))}/ay gelir`} />
+                <ImpactLabel kind="payroll" tone="neutral" text={`${entry.payrolls} bordro`} />
+                <ImpactLabel kind="schedule" tone="neutral" text={`Ödeme ${entry.deadline}. hafta`} />
+              </div>
               <div className="client-actions">
-                <small className={`impact impact-${loadBand(after)}`}>Doluluk %{percent} → %{after}{squeeze ? ` · ${squeeze}` : ''}</small>
+                <div className="decision-inline">
+                  <ImpactLabel kind="capacity" tone={loadBand(after) === 'ok' ? 'neutral' : 'caution'} text={`Doluluk %${percent} → %${after}`} />
+                  <ImpactLabel kind={squeeze ? 'risk' : 'status'} tone={squeeze ? 'caution' : 'gain'} text={squeeze ? `Plana göre ${squeeze}` : 'Yeni gecikme görünmüyor'} />
+                </div>
                 <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
               </div>
             </div>

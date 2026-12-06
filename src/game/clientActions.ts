@@ -2,8 +2,8 @@
 import { NO_PREPAYMENT_CASH, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable } from '../portfolio/prepayment'
 import { nameOf, portfolioUpdater, tl } from './shared'
 import { rejected, safeAdd, withFeedback, type GameAction, type GameState } from './state'
-import { catalogEntry, clientFee, newClient, raiseAccepted } from '../portfolio/catalog'
-import { LOYALTY_LEAVE, MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
+import { catalogEntry, clientFee, newClient, raiseAccepted, raisePreview } from '../portfolio/catalog'
+import { MAX_RAISE, RAISE_ASKS, type Portfolio } from '../portfolio/model'
 
 export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' }>
 
@@ -67,9 +67,9 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       if (client.asked) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
       if (client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için daha fazla zam istenemez.`)
       const ok = raiseAccepted(pf.seed, state.month, client.id, client.loyalty, action.ask, pf.founderArchetype === 'sales')
-      const loss = action.ask === 5 ? (ok ? 0 : 4) : action.ask === 10 ? (ok ? 2 : 9) : (ok ? 6 : 18)
-      const leaves = !ok && action.ask === 15 && client.loyalty - loss <= LOYALTY_LEAVE
-      if (leaves) return update({ ...pf, clients: pf.clients.filter((item) => item.id !== client.id),
+      const preview = raisePreview(client, action.ask)
+      const loss = ok ? preview.acceptedLoss : preview.refusedLoss
+      if (!ok && preview.leaves) return update({ ...pf, clients: pf.clients.filter((item) => item.id !== client.id),
         rivalDepartures: [...(pf.rivalDepartures ?? []), client.id] }, 'warning', 'RAISE_CLIENT_LEFT', `${nameOf(client.id)} yüksek zam talebini reddedip sözleşmeyi bitirdi.`)
       const next = pf.clients.map((item) =>
         item.id !== client.id ? item : ok

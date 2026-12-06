@@ -1,0 +1,27 @@
+.decision-impacts, .event-choice .decision-impacts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.decision-impacts > li { min-width: 0; }
+.decision-impact { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; font-size: 13px; line-height: 1.4; font-weight: 650; text-align: left; color: var(--slate); overflow-wrap: anywhere; }
+.decision-impact svg { flex: none; align-self: flex-start; width: 15px; height: 15px; margin-top: 1px; }
+.decision-impact > span { min-width: 0; }
+.impact-tone-gain { color: #2f6946; }
+.impact-tone-loss { color: #a3362b; }
+.impact-tone-caution { color: #805016; }
+.decision-inline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
+.decision-inline .decision-impact { font-size: 12px; }
+.month-strip .decision-impact { font-size: 11px; gap: 2px; }
+.month-strip .decision-impact svg { width: 12px; height: 12px; }
+.month-strip-weeks .week-status-label { display: flex; min-width: 0; }
+@media (max-width: 360px) {
+  .month-strip .decision-impact { font-size: 10px; }
+}
+.customer-delivery { display: grid; justify-items: end; gap: 2px; }
+.customer-delivery .decision-impact { font-size: 11px; }
+.customer-delivery .decision-impact svg { width: 13px; height: 13px; }
+.row-status.is-late { background: var(--bad-soft); color: #a3362b; }
+.month-strip-weeks .ico.is-at-risk { box-shadow: 0 0 0 2px #e0a25f; }
+.week-row .week-names { grid-area: names; display: flex; }
+.training-options .training-benefit { color: #2f6946; font-weight: 700; }
+.detail-metrics dd.impact-tone-loss { color: #a3362b; }
+.detail-metrics dd.impact-tone-caution { color: #805016; }
+.detail-metrics dd.impact-tone-gain { color: #2f6946; }
+.detail-metrics dt { align-items: flex-start; }

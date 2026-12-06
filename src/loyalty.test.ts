@@ -162,7 +162,10 @@ describe('events move client satisfaction', () => {
     const refused = resolveEvent({ ...base, event: urgent(id) }, 'b', 5)!
     expect(accepted.portfolio.clients[0].loyalty).toBeGreaterThan(before)
     expect(refused.portfolio.clients[0].loyalty).toBeLessThan(before)
-    expect(describeEvent({ ...urgent(id) }, base).choices[1].effects.join(' ')).toContain('memnuniyeti')
+    expect(describeEvent({ ...urgent(id) }, base).choices[1].effects.map((effect) => effect.text).join(' ')).toContain('memnuniyeti')
+    expect(describeEvent(urgent(id), base).choices[0].effects.map(({ kind, tone }) => [kind, tone])).toEqual([
+      ['cash', 'gain'], ['capacity', 'loss'], ['risk', 'caution'], ['morale', 'gain'],
+    ])
   })
 
   it('a discount calms a rival offer; legal action sours the relationship', () => {

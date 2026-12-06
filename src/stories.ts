@@ -1,3 +1,5 @@
+import { effect, type DecisionEffect } from './decisionImpact'
+import { refundablePrepayment } from './portfolio/prepayment'
 /**
  * Payroll Tycoon - client story chains. Each chain is tied to one catalog client and tells 2-3 chapters
  * over several months. A chapter is an ordinary two-choice event card (it takes the place of a random
@@ -443,18 +445,21 @@ function chapterOf(ev: PendingEvent, pf: Portfolio): StoryChapter | null {
 }
 
 /** Effect lines shown under a choice, in the same style as the other cards. */
-export function storyEffectLines(fx: StoryFx): string[] {
-  const lines: string[] = []
-  if (fx.money) lines.push(`${fx.money > 0 ? '+' : '−'}${money(fx.money)} (ay sonunda)`)
-  if (fx.loyalty) lines.push(`Müşteri memnuniyeti ${fx.loyalty > 0 ? '+' : '−'}${Math.abs(fx.loyalty)}`)
-  if (fx.raise) lines.push(`Aylık ücret +%${fx.raise}`)
-  if (fx.payrollTarget) lines.push(`Bordro sayısı ${fx.payrollTarget} kişiye çıkar`)
-  if (fx.payrolls) lines.push(`Bordro sayısı +${fx.payrolls}`)
-  if (fx.reputation) lines.push(`İtibar ${fx.reputation > 0 ? '+' : '−'}${Math.abs(fx.reputation)}`)
-  if (fx.weekMod) lines.push(`Bu hafta kapasite ${fx.weekMod > 0 ? '+' : '−'}${Math.abs(fx.weekMod)}`)
-  if (fx.offer) lines.push('Teklif listesine yeni bir müşteri düşebilir')
-  if (fx.leave) lines.push('Müşteri ayrılır')
-  return lines.length > 0 ? lines : ['Değişiklik yok']
+export function storyEffectLines(fx: StoryFx, refund = 0): DecisionEffect[] {
+  const lines: DecisionEffect[] = []
+  if (fx.money) lines.push(effect('cash', fx.money > 0 ? 'gain' : 'loss', `${fx.money > 0 ? '+' : '−'}${money(fx.money)} (ay sonunda)`))
+  if (fx.loyalty) lines.push(effect('morale', fx.loyalty > 0 ? 'gain' : 'loss', `Müşteri memnuniyeti ${fx.loyalty > 0 ? '+' : '−'}${Math.abs(fx.loyalty)}`))
+  if (fx.raise) lines.push(effect('cash', 'gain', `Aylık ücret +%${fx.raise}`))
+  if (fx.payrollTarget) lines.push(effect('payroll', 'caution', `Bordro sayısı ${fx.payrollTarget} kişiye çıkar`))
+  if (fx.payrolls) lines.push(effect('payroll', 'caution', `Bordro sayısı +${fx.payrolls}`))
+  if (fx.reputation) lines.push(effect('reputation', fx.reputation > 0 ? 'gain' : 'loss', `İtibar ${fx.reputation > 0 ? '+' : '−'}${Math.abs(fx.reputation)}`))
+  if (fx.weekMod) lines.push(effect('capacity', fx.weekMod > 0 ? 'gain' : 'loss', `Bu hafta kapasite ${fx.weekMod > 0 ? '+' : '−'}${Math.abs(fx.weekMod)}`))
+  if (fx.offer) lines.push(effect('people', 'caution', 'Teklif listesine yeni bir müşteri düşebilir'))
+  if (fx.leave) {
+    lines.push(effect('people', 'loss', 'Müşteri ayrılır'))
+    if (refund) lines.push(effect('cash', 'loss', `−${money(refund)} peşin ödeme iadesi`))
+  }
+  return lines.length > 0 ? lines : [effect('status', 'neutral', 'Değişiklik yok')]
 }
 
 export interface StoryView {
@@ -462,21 +467,22 @@ export interface StoryView {
   body: string
   tag: string
   clientName: string
-  choices: [{ id: 'a'; label: string; effects: string[] }, { id: 'b'; label: string; effects: string[] }]
+  choices: [{ id: 'a'; label: string; effects: DecisionEffect[] }, { id: 'b'; label: string; effects: DecisionEffect[] }]
 }
 
 export function describeStory(ev: PendingEvent, pf: Portfolio): StoryView | null {
   const chapter = chapterOf(ev, pf)
   if (!chapter || !ev.story) return null
   const [a, b] = chapter.choices
+  const refund = refundablePrepayment(pf, STORIES[ev.story.id].clientId)
   return {
     title: chapter.title,
     body: chapter.body,
     tag: `Hikâye · ${ev.story.chapter}/${STORY_CHAPTERS[ev.story.id]}`,
     clientName: catalogEntry(STORIES[ev.story.id].clientId)?.name ?? '',
     choices: [
-      { id: 'a', label: a.label, effects: storyEffectLines(a.fx) },
-      { id: 'b', label: b.label, effects: storyEffectLines(b.fx) },
+      { id: 'a', label: a.label, effects: storyEffectLines(a.fx, refund) },
+      { id: 'b', label: b.label, effects: storyEffectLines(b.fx, refund) },
     ],
   }
 }

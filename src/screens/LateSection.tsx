@@ -1,3 +1,5 @@
+import DecisionImpacts, { ImpactLabel } from '../DecisionImpact'
+import { effect, type DecisionEffect } from '../decisionImpact'
 import Avatar from '../Avatar'
 import { employeeLook } from '../look'
 import { useState, type ReactNode } from 'react'
@@ -5,7 +7,7 @@ import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { monthName } from '../calendar'
-import { errorRisk, loadBand, type Portfolio } from '../portfolio'
+import { errorRisk, type Portfolio } from '../portfolio'
 import { officeLoad } from '../loadView'
 import { LATE_ITEMS, applyToTeam, inSeason, monthsUntil, type LateItem } from '../lateGame'
 import { leadRival, RIVAL_IDS, RIVAL_PROFILES, RIVAL_ATTACK_THRESHOLD, RIVAL_ATTACK_INTERVAL, restoreRivalFirms, rivalLoss } from '../rivals'
@@ -21,25 +23,26 @@ export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) =>
   const load = pf.clients.length > 0 && before !== after
   const risk = riskBefore !== riskAfter
   if (!load && !risk) return null
-  return (
-    <small className={`impact impact-${loadBand(after)} invest-impact`}>
-      {load && <>Doluluk %{before} → %{after}</>}{load && risk && ' · '}{risk && <>Hata riski %{riskBefore} → %{riskAfter}</>}
-    </small>
-  )
+  return <div className="decision-inline invest-impact">
+    {load && <ImpactLabel kind="capacity" tone={after < before ? 'gain' : 'caution'} text={`Doluluk %${before} → %${after}`} />}
+    {risk && <ImpactLabel kind="risk" tone={riskAfter < riskBefore ? 'gain' : 'caution'} text={`Hata riski %${riskBefore} → %${riskAfter}`} />}
+  </div>
 }
 
 /** One purchasable line inside a sheet: name + effect on the left, price button (or a quiet "Alındı") on the right. */
-export function ShopLine({ name, effect, extra, note, cost, owned = false, disabled, label, onBuy }: { name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
+export function ShopLine({ name, effect: description, benefits = [], extra, note, cost, owned = false, disabled, label, onBuy }: { name: string; effect?: string; benefits?: DecisionEffect[]; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
   const locked = !owned && disabled && !!note
+  const impacts = owned ? benefits : [...benefits, effect('cash', 'loss', `−${tl(cost)} tek seferlik`)]
   return (
     <div className={`shop-row${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`}>
       <div className="shop-main">
         <strong>{name}</strong>
-        {effect && <small>{effect}</small>}
+        {description && <small>{description}</small>}
+        {impacts.length > 0 && <DecisionImpacts effects={impacts} />}
         {!owned && extra}
         {!owned && note && <small className="shop-note">{note}</small>}
       </div>
-      {owned ? <span className="owned-mark">✓ Alındı</span> : <button type="button" className="chip chip-solid shop-buy" aria-label={label ? `${label}: ${name}` : `Satın al: ${name}`} disabled={disabled} onClick={onBuy}>{tl(cost)}</button>}
+      {owned ? <span className="owned-mark">✓ Alındı</span> : <button type="button" className="chip chip-solid shop-buy" aria-label={label ? `${label}: ${name}` : `Satın al: ${name}`} disabled={disabled} onClick={onBuy}>{label ?? 'Satın al'}</button>}
     </div>
   )
 }
@@ -53,16 +56,17 @@ export function ItemTile({ icon, tint = '#e3ebef', big = false }: { icon: ReactN
  * One purchasable item as a compact row (icon, name, one line, price); tapping opens a sheet with the full effect,
  * the load/risk preview, why it is locked, and the buy button.
  */
-export function ShopRow({ icon, tint, name, effect, extra, note, cost, owned = false, disabled, label, onBuy }: { icon: ReactNode; tint?: string; name: string; effect?: string; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
+export function ShopRow({ icon, tint, name, effect: description, benefits = [], extra, note, cost, owned = false, disabled, label, onBuy }: { icon: ReactNode; tint?: string; name: string; effect?: string; benefits?: DecisionEffect[]; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
   const [open, setOpen] = useState(false)
   const locked = !owned && disabled && !!note
+  const impacts = owned ? benefits : [...benefits, effect('cash', 'loss', `−${tl(cost)} tek seferlik`)]
   return (
     <>
       <button type="button" className={`client-row shop-item${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`} onClick={() => setOpen(true)}>
         <ItemTile icon={icon} tint={tint} />
         <span className="client-row-main">
           <strong>{name}</strong>
-          <small className={locked ? 'shop-note' : ''}>{owned ? 'Alındı' : locked ? note : effect}</small>
+          <small className={locked ? 'shop-note' : ''}>{owned ? 'Alındı' : locked ? note : description}</small>
         </span>
         <span className="client-row-side">
           {owned ? <span className="row-status is-ok">✓</span> : <span className={`row-status price${disabled ? ' is-off' : ''}`}>{tl(cost)}</span>}
@@ -73,12 +77,13 @@ export function ShopRow({ icon, tint, name, effect, extra, note, cost, owned = f
         <Sheet title={name} onClose={() => setOpen(false)}>
           <div className="item-sheet">
             <ItemTile icon={icon} tint={tint} big />
-            {effect && <p>{effect}</p>}
+            {description && <p>{description}</p>}
+            {impacts.length > 0 && <DecisionImpacts effects={impacts} />}
             {!owned && extra}
             {!owned && note && <p className="shop-note">{note}</p>}
             {owned
               ? <p className="owned-mark">✓ Alındı</p>
-              : <button type="button" className="primary-button" disabled={disabled} onClick={() => { onBuy(); setOpen(false) }}>{disabled && note ? `🔒 ${note}` : `${label ?? 'Satın al'} · ${tl(cost)}`}</button>}
+              : <button type="button" className="primary-button" disabled={disabled} onClick={() => { onBuy(); setOpen(false) }}>{disabled && note ? `🔒 ${note}` : (label ?? 'Satın al')}</button>}
           </div>
         </Sheet>
       )}
@@ -102,9 +107,16 @@ export default function LateSection({ state, dispatch, market = false }: { state
     const season = inSeason(item, state.month)
     const calm = !!item.rival && firms[lead].pressure === 0
     const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < item.cost ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
-    const effects = [item.morale ? `moral +${item.morale}` : '', item.courses ? 'herkese bir kurs' : '', item.reputation ? `itibar +${item.reputation}` : '', item.loyalty ? `müşteri memnuniyeti +${item.loyalty}` : '', item.kind === 'fair' ? 'ertesi ay +1 teklif' : '', item.rival ? `${RIVAL_PROFILES[lead].name} baskısı −${item.rival}` : ''].filter(Boolean).join(', ')
+    const benefits = [
+      ...(item.morale ? [effect('morale', 'gain', `Moral +${item.morale}`)] : []),
+      ...(item.courses ? [effect('people', 'gain', 'Uygun çalışanlara bir kurs')] : []),
+      ...(item.reputation ? [effect('reputation', 'gain', `İtibar +${item.reputation}`)] : []),
+      ...(item.loyalty ? [effect('morale', 'gain', `Müşteri memnuniyeti +${item.loyalty}`)] : []),
+      ...(item.kind === 'fair' ? [effect('people', 'gain', 'Ertesi ay +1 teklif')] : []),
+      ...(item.rival ? [effect('people', 'gain', `${RIVAL_PROFILES[lead].name} baskısı −${item.rival}`)] : []),
+    ]
     return (
-      <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={`${item.blurb} Etki: ${effects}.`} label={item.kind === 'rival' ? 'Başlat' : 'Katıl'} note={note}
+      <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={item.blurb} benefits={benefits} label={item.kind === 'rival' ? 'Başlat' : 'Katıl'} note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
         cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || calm || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )

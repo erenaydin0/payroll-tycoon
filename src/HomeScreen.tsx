@@ -1,3 +1,6 @@
+import { ImpactLabel } from './DecisionImpact'
+import { effect } from './decisionImpact'
+import { deliveryStatus } from './deliveryStatus'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import OfficeScene from './OfficeScene'
 import TutorialPanel from './TutorialPanel'
@@ -301,12 +304,19 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
             // Close to the week's capacity but still on time: warn early, before it turns into a delay.
             const busy = !done && !tight && !!row && row.due > 0 && row.due >= row.budget * 0.85
             const now = !done && w === pf.week && (playing || pf.week > 1)
+            const actualLate = due.some((client) => client.late)
+            const completed = due.length > 0 && due.every((client) => client.settled)
+            const status = due.length === 0 ? null
+              : tight && !actualLate ? effect('schedule', 'caution', 'Sıkışık')
+              : busy && !actualLate ? effect('schedule', 'caution', 'Yoğun')
+              : deliveryStatus(actualLate, completed, false)
             return (
-              <li key={w} className={`${done ? 'is-done' : ''}${tight ? ' is-tight' : ''}${busy ? ' is-busy' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${done ? ', bitti' : tight ? ', gecikme var' : busy ? ', dolu' : ''}`}>
+              <li key={w} className={`${completed && !actualLate ? 'is-done' : ''}${actualLate ? ' is-tight' : ''}${!actualLate && (tight || busy) ? ' is-busy' : ''}${now ? ' is-now' : ''}`} aria-label={`${w}. hafta: ${due.length} teslim${status ? `, ${status.text}` : ''}`}>
                 <i className="seg" aria-hidden="true" />
                 <span className="wk">{w}. hf{w === FILING_WEEK ? ' · SGK' : ''}</span>
+                <span className="week-status-label">{status && <ImpactLabel {...status} text={completed && !actualLate ? 'Teslim' : status.text} />}</span>
                 <span className="icons" aria-hidden="true">
-                  {due.slice(0, 3).map((c) => <span key={c.id} className={`ico${c.settled ? ' is-settled' : ''}${late.has(c.id) || c.late ? ' is-late' : ''}`}><SectorIcon sector={catalogEntry(c.id)!.sector} size={18} /></span>)}
+                  {due.slice(0, 3).map((c) => <span key={c.id} className={`ico${c.settled ? ' is-settled' : ''}${c.late ? ' is-late' : late.has(c.id) ? ' is-at-risk' : ''}`}><SectorIcon sector={catalogEntry(c.id)!.sector} size={18} /></span>)}
                   {due.length > 3 && <span className="more">+{due.length - 3}</span>}
                   {due.length === 0 && <span className="more">–</span>}
                 </span>

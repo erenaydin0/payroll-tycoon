@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import DecisionImpacts from './DecisionImpact'
 import Avatar from './Avatar'
 import { employeeLook } from './look'
 import { RIVAL_PROFILES } from './rivals'
@@ -46,7 +47,7 @@ export default function EventModal({ state, dispatch }: Props) {
             {view.choices.map((choice) => (
               <button key={choice.id} type="button" className="event-choice" onClick={() => dispatch({ type: 'RESOLVE_EVENT', choice: choice.id })}>
                 <strong>{choice.label}</strong>
-                <ul>{choice.effects.map((effect) => <li key={effect}>{effect}</li>)}</ul>
+                <DecisionImpacts effects={choice.effects} />
               </button>
             ))}
           </div>

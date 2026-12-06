@@ -1,3 +1,4 @@
+import { ImpactLabel } from './DecisionImpact'
 import { activePrepayment } from './portfolio/prepayment'
 import { anniversaryHeadline } from './finale'
 import { type GameAction, type GameState } from './game'
@@ -75,14 +76,24 @@ export function PlanDetails({ state, dispatch }: { state: GameState; dispatch: (
       <div className="week-chart" role="list" aria-label="Haftalık teslim yükü">
         {plan.map((row) => {
           const assigned = row.deliveries.filter((delivery) => delivery.points > 0 || delivery.late)
+          const busy = row.risk || (row.due > 0 && row.due >= row.budget * 0.85)
           return <div key={row.week} role="listitem" className={`week-row${row.risk ? ' is-risk' : ''}`}>
             <span className="week-name">{row.week}. hafta</span>
             <div className="week-track">
               <span className="week-due" style={{ width: `${(row.due / scale) * 100}%` }} />
               <i className="week-cap" style={{ left: `${(row.budget / scale) * 100}%` }} />
             </div>
-            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.risk ? ' · sıkışık' : ''}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
-            {assigned.length > 0 && <small className="week-names">{assigned.map((delivery) => `${catalogEntry(delivery.clientId)?.name ?? delivery.clientId} ${delivery.points}p${delivery.completed ? ' · teslim' : delivery.late ? ' · gecikme' : ''}`).join(' · ')}</small>}
+            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
+            {(busy || assigned.length > 0) && <div className="week-names decision-inline">
+              {busy && <ImpactLabel kind="schedule" tone="caution" text={row.risk ? 'Gecikme riski' : 'Yoğun hafta'} />}
+              {assigned.map((delivery) => {
+                const name = catalogEntry(delivery.clientId)?.name ?? delivery.clientId
+                const recordedLate = pf.clients.some((client) => client.id === delivery.clientId && client.late)
+                return <ImpactLabel key={delivery.clientId} kind={recordedLate ? 'risk' : 'schedule'} tone={recordedLate ? 'loss' : delivery.late || delivery.alreadyLate ? 'caution' : 'neutral'}
+                  text={`${name} ${delivery.points} puan${recordedLate ? ' · gecikti' : delivery.late || delivery.alreadyLate ? ' · gecikme riski' : delivery.completed ? ' · teslim bekleniyor' : ''}`} />
+              })}
+            </div>}
+
           </div>
         })}
       </div>
