@@ -56,6 +56,7 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
 export default function InvestScreen({ state, dispatch }: Props) {
   const [tab, setTab] = useState<Tab>('team')
+  const [confirmRemainingGear, setConfirmRemainingGear] = useState(false)
   const pf = state.portfolio
   if (!pf) {
     return (
@@ -68,6 +69,8 @@ export default function InvestScreen({ state, dispatch }: Props) {
   const open = pf.week === 1 && state.phase === 'week'
   const happyLocked = pf.level < 2 || pf.employees.length === 0
   const remaining = remainingDeskGear(pf.gear, pf.desks)
+  const showRemainingGear = pf.level >= GEAR_LEVEL && pf.desks > 0 && remaining.count > 0
+  const remainingGearAvailable = showRemainingGear && open && !pf.event && state.cash >= remaining.cost
 
   return (
     <div className="screen">
@@ -80,12 +83,27 @@ export default function InvestScreen({ state, dispatch }: Props) {
         <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
       </h3>
       <p className="screen-note desk-note">Yalnızca üzerinde oturulan masaların ekipmanı kapasiteye eklenir.</p>
-      {pf.level >= GEAR_LEVEL && pf.desks > 0 && remaining.count > 0 && <div className="gear-bulk">
-        <button type="button" className="secondary-button" disabled={!open || !!pf.event || state.cash < remaining.cost} onClick={() => dispatch({ type: 'BUY_REMAINING_GEAR' })}>
+      {showRemainingGear && <div className="gear-bulk">
+        <button type="button" className="secondary-button gear-bulk-trigger" aria-haspopup="dialog" disabled={!remainingGearAvailable} onClick={() => setConfirmRemainingGear(true)}>
           <span>Kalan masalara uygula</span><b>{tl(remaining.cost)}</b>
         </button>
         <small>{remaining.count} masanın eksik koltuk ve monitörleri{state.cash < remaining.cost ? ' · Kasa yetmiyor' : ''}</small>
       </div>}
+      {confirmRemainingGear && <Sheet title="Kalan masalara uygula" onClose={() => setConfirmRemainingGear(false)} footer={
+        <div className="gear-bulk-actions">
+          <button type="button" className="secondary-button" onClick={() => setConfirmRemainingGear(false)}>Vazgeç</button>
+          <button type="button" className="primary-button" disabled={!remainingGearAvailable} onClick={() => {
+            if (!remainingGearAvailable) return
+            setConfirmRemainingGear(false)
+            dispatch({ type: 'BUY_REMAINING_GEAR' })
+          }}>Satın al</button>
+        </div>
+      }>
+        <div className="gear-bulk-confirm">
+          <p>{remaining.count} masanın eksik koltuk ve monitörleri alınacak.</p>
+          <strong>Toplam {tl(remaining.cost)}</strong>
+        </div>
+      </Sheet>}
       <div className="card-list">
         {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
         {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}

@@ -11,7 +11,12 @@
 .gear-bulk button { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; text-align: left; }
 .gear-bulk button:disabled { opacity: .55; cursor: not-allowed; }
 .gear-bulk button b { white-space: nowrap; }
+.gear-bulk .gear-bulk-trigger { background: #fff2d9; border: 1px solid #d6ae70; color: #6e451d; }
+.gear-bulk .gear-bulk-trigger:not(:disabled):hover { background: #fbe8c6; }
 .gear-bulk small { padding-inline: 2px; color: var(--text-muted); }
+.gear-bulk-confirm p { margin: 0 0 10px; }
+.gear-bulk-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gear-bulk-actions .secondary-button { margin: 0; }
 .invest-card { gap: 6px; padding: 8px 12px; }
 .shop-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
 .shop-row.invest-card { padding: 8px 12px; }
