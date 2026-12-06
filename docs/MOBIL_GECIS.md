@@ -118,7 +118,7 @@ Bugünkü 120. ay finali ve unvanları kalkar. Unvan merdiveni yıllık törene 
 | Veri | Değer | Kaynak |
 |---|---|---|
 | Brüt asgari ücret 2026 | 33.030 TL (net 28.075,50 TL) | ÇSGB, PwC |
-| SGK işveren payı | %21,75 (teşvikle %16,75) → asgari ücretin işverene maliyeti 40.874,63 TL | PwC |
+| SGK işveren payı | %21,75 → asgari ücretin işverene maliyeti 40.874,63 TL. Prim indirimi NACE koduna göre: imalatta 5 puan, hizmette (bordro firması dahil) 2 puan | PwC, Alomaliye |
 | Bordro uzmanı | aylık ortalama ~56.000–69.000 TL | Kariyer.net, Eleman.net |
 | Kıdemli bordro uzmanı | ~80.000 TL | Kariyer.net, Yenibiris |
 | Bordro / özlük müdürü | ~86.000–117.000 TL | Eleman.net, Kariyer.net |
@@ -181,26 +181,26 @@ Maaşlar brüt asgari ücretin katlarıdır. Asgari ücret her Ocak artınca bü
 
 - **Terfi:** Bugünkü terfi kuralı aynen kalır. Terfide maaş bir üst basamağa çıkar.
 - **Kişilik:** Özellikler maaşı ±%10 oynatır (örneğin Hırslı daha pahalı, Neşeli aynı).
-- **SGK teşviki:** Üç ay üst üste gecikmesiz bildirge veren şirket 5 puanlık teşvik alır; işveren payı %16,75'e düşer. Bordro firması için gerçek ve anlamlı bir ödül.
+- **SGK teşvikleri:** Doğru oynayan şirketin işveren maliyeti düşer (bölüm 4.12).
 - **Kurucu:** Kurucu geçimi asgari ücretle başlar, şirket büyüdükçe artar: garajda 30.000 TL, genel merkezde 300.000 TL.
 - **Tekir Abi:** Asgari ücret (33.030 TL brüt).
 - **Köksal Bey:** Genel müdür yardımcısı, 250.000 TL brüt.
 
 ### 4.5 Yazılım: kapasiteyi katlayan yatırım
-Excel ile bir çalışan maaşının ancak 1,05–1,25 katı iş çıkarır. Program alındıkça birim ekonomisi açılır:
+Excel ile bir çalışan, maaşı ve lisansı dahil maliyetinin ancak 1,03–1,23 katı iş çıkarır. Program alındıkça birim ekonomisi açılır:
 
 | Araç | Kat | Kapasite çarpanı | Bedel |
 |---|---|---|---|
-| Excel | 1 | 1,0× | — |
-| Basit Bordro Programı | 2 | 1,5× | Kullanıcı başı aylık 4.500 TL lisans |
+| Excel (Microsoft 365) | 1 | 1,0× | Kullanıcı başı aylık 500 TL lisans |
+| Basit Bordro Programı | 2 | 1,5× | Kullanıcı başı aylık 4.500 TL lisans (Excel lisansı da sürer) |
 | Kendi bordro programımız | 5 | 2,0× (+ her modül %5) | Geliştirme projesi; lisans yarıya iner |
 
 | Seviye | Excel ile gelir / maliyet | Basit programla | Kendi programımızla |
 |---|---|---|---|
-| Asistan | 1,24× | 1,87× | 2,49× |
-| Uzman | 1,12× | 1,68× | 2,24× |
+| Asistan | 1,23× | 1,87× | 2,49× |
+| Uzman | 1,11× | 1,68× | 2,24× |
 | Kıdemli | 1,15× | 1,73× | 2,31× |
-| Takım lideri | 1,04× | 1,55× | 2,07× |
+| Takım lideri | 1,03× | 1,55× | 2,07× |
 | Usta | 1,05× | 1,57× | 2,10× |
 
 Kıdemliler oranca daha az kazandırır ama daha az hata yapar (hata telafisi ücretin %25'i), takımı ve yeni gelenleri taşır.
@@ -226,21 +226,21 @@ Kira her yıl enflasyonla artar (bölüm 4.10).
 
 ### 4.8 Bina satın alma (4. ve 5. kat)
 - 4. ya da 5. kattaki ofis binası (katı) satın alınabilir. Tahmini fiyat ~150.000 TL/m²: Yönetim katı ~105 milyon TL, Genel merkez ~375 milyon TL.
-- **Ödeme:** %30 peşinat ve 60 ay yatırım kredisi (bölüm 4.14). Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
+- **Ödeme:** %30 peşinat ve 60 ay yatırım kredisi (bölüm 4.15). Taksit kira kadardır ama sabittir; enflasyonla artmaz. Kredi bitince kira tamamen kalkar.
 - Bina şirket değerine eklenir ve değeri her yıl enflasyonla artar.
 - 4. kattaki ince marjı (aşağıda) toparlayan büyük hamle budur.
 
 ### 4.9 Katlara göre hedef tablo
-Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tamamen kullanıldığı varsayılır.
+Tam dolu bir ofisin aylık tablosu, teşviksiz. Ekip karışımı örnektir; kapasitenin tamamen kullanıldığı varsayılır. "Diğer" Excel ve program lisanslarını, kurucuyu ve Köksal Bey'i içerir.
 
 | Kat | Ekip | Kapasite | Aylık gelir | Maaş + SGK | Kira | Diğer (lisans, kurucu, Köksal Bey) | Vergi öncesi marj | Vergi sonrası |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Kurucu | 120 sb | 60.000 TL | — | 3.000 | 30.000 | %45 | %45 (vergi yok) |
-| 2 | 5 kişi | 1.230 sb | 615.000 TL | 353.883 | 40.000 | 67.500 | %25 | %19 |
-| 3 | 20 kişi | 5.520 sb | 2,76 milyon TL | 1,62 mn | 300.000 | 170.000 | %24 | %19 |
-| 4 | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | 1,68 mn | 724.375 | %14 | %11 |
-| 4 + bina | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | — | 724.375 | %33 | %26 |
-| 5 | 200 kişi | 79.200 sb | 39,6 milyon TL | 17,65 mn | 6 mn | 1,05 mn | %38 | %29 |
+| 1 | Kurucu | 120 sb | 60.000 TL | — | 3.000 | 30.500 | %44 | %44 (vergi yok) |
+| 2 | 5 kişi | 1.230 sb | 615.000 TL | 353.883 | 40.000 | 70.000 | %25 | %19 |
+| 3 | 20 kişi | 5.520 sb | 2,76 milyon TL | 1,62 mn | 300.000 | 180.000 | %24 | %19 |
+| 4 | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | 1,68 mn | 754.375 | %13 | %10 |
+| 4 + bina | 60 kişi | 17.820 sb | 8,91 milyon TL | 5,30 mn | — | 754.375 | %32 | %25 |
+| 5 | 200 kişi | 79.200 sb | 39,6 milyon TL | 17,65 mn | 6 mn | 1,15 mn | %37 | %29 |
 
 **Oyunun hikâyesi bu tabloda:** Garaj kârlı ama küçük. Ekip kurmak marjı düşürür ama toplam kâr büyür. 4. kat pahalı ve sıkışıktır; bina, Köksal Bey ve iyi müşteri karışımı rahatlatır. Genel merkezde kendi programımız büyük farkı yaratır. Bu değerler başlangıçtır, uygulamada botlarla ayarlanır.
 
@@ -254,11 +254,56 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 
 ### 4.11 Vergiler ve yasal giderler
 - **Kurumlar vergisi:** 2. katta şirket kurulmuş sayılır. Kârlı ayların %22'si vergiye gider. Garajda vergi yok.
-- **SGK işveren payı:** Maaş tablosunda zaten var (%21,75; teşvikle %16,75).
+- **SGK işveren payı:** Maaş tablosunda zaten var (%21,75; 2 puanlık indirimle %19,75).
 - **Kıdem tazminatı:** İşten çıkarmada çalışma yılı başına bir brüt maaş (bugünkü tazminat kuralının gerçek hâli).
 - **Yıllık izin:** Her çalışanın yılda 14 gün izni var; izin planı bugünkü gibi kapasiteyi düşürür.
 
-### 4.12 Nakit harcama yerleri
+### 4.12 SGK ve devlet teşvikleri
+Bordro firması teşvikleri en iyi bilen şirkettir; kendi şirketinde de kullanır. Gerçek teşvikler oyuna sade ve **ulaşılabilir hedefler** olarak girer.
+
+Finans ekranında bir **Teşvikler** paneli durur. Her teşvikte bir ilerleme çubuğu ("Kadın istihdamı: 2/3") ve eksik şartı tek satırla söyleyen bir not bulunur. Hedeflerin çoğu normal oynayarak birkaç ayda tutar. Aday havuzu bu hedeflere uygun adayları her ay mutlaka getirir: en az bir kadın, bir genç aday; 3. kattan itibaren İŞKUR listesinden bir engelli aday.
+
+#### Ana teşvik: 2 puanlık prim indirimi
+Gerçekte hizmet sektöründeki işveren 2 puan prim indirimi alır (imalatta 5 puan). Şartlar:
+- aylık prim ve hizmet belgesinin süresinde verilmesi
+- primlerin süresinde ödenmesi
+- kayıt dışı ya da sahte sigortalı olmaması
+- SGK'ya vadesi geçmiş borç bulunmaması
+
+Oyunda 2. kattan itibaren her ay ayrı ayrı kontrol edilir:
+
+| Şart | Oyunda nasıl tutar | Kaçırınca |
+|---|---|---|
+| **Kendi bordromuz zamanında** | Şirketin kendi çalışanlarının bordrosu da küçük bir iştir (çalışan başı 1 sb), ayın 4. haftası bitmeden işlenir. "Ayakkabıcının çocuğu yalınayak" olmasın. | O ay indirim yok |
+| **Prim zamanında ödendi** | Ay sonunda kasa SGK primini karşılar; esnek hesaptan ödemek sayılır. | O ay indirim yok, %2 gecikme zammı |
+| **Vadesi geçmiş SGK borcu yok** | Küçük borç (asgari ücretin onda biri kadar) tolere edilir. | Borç kapanana kadar indirim yok |
+| **Kayıt dışı çalışan yok** | Olay kartı ayartır: "Deneme süresinde sigortasız başlasın, ucuza gelir." Kabul edilirse her ay SGK denetimi riski. | Yakalanırsa 12 ay bütün teşvikler durur, geçmiş indirimler geri ödenir, itibar −10 |
+
+- Başvuru tek dokunuş, seri yok. Bir ay kaçırmak yalnızca o ayı yakar (kayıt dışı hariç).
+- Değeri: 3. katta ayda ~27.000 TL, 4. katta ~87.000 TL, 5. katta ~290.000 TL.
+- Bütün diğer teşviklerin ön şartı da budur: kayıt dışı ve borçlu şirket teşvik alamaz.
+
+#### Hedefli teşvikler
+
+| Teşvik | Oyundaki hedef | Ödül | Gerçekte |
+|---|---|---|---|
+| **Kadın istihdamı** | Ekibin en az %40'ı kadın (en az 2 kişi) | Kadın çalışanların işveren primi 2 puan daha düşük | İlave istihdam teşviklerinde kadınlar için destek daha uzun |
+| **Genç istihdamı** | 18–29 yaş arası en az 3 çalışan | Her genç çalışan için 12 ay asgari ücret üzerinden işveren primi devletten | Gençler için ilave istihdam desteği |
+| **İlave istihdam** | Son 12 ayın ortalama çalışan sayısının üstüne işe alım | Her ilave kişi için 12 ay işveren primi devletten (kadın ve gençte 18 ay) | İlave istihdam teşvikleri |
+| **Asgari ücret desteği** | Asgari ücretle çalışan her kişi (Asistanlar) | Kişi başı aylık ~1.000 TL (tutar her yıl açıklanır) | Asgari ücret desteği |
+| **Engelli istihdamı** | 50 ve üstü çalışanda %3 kota (50 kişide 2 kişi). 50'nin altında gönüllü. | Engelli çalışanın işveren primi tamamen devletten. Kota tutmazsa her eksik kişi için aylık ~37.750 TL idari para cezası | 4857 sayılı Kanun 30. madde |
+| **İŞKUR İşbaşı Eğitim Programı** | Yılda bir stajyer al (bugünkü stajyer) | Stajyerin parasını İŞKUR öder. Program sonunda işe alınırsa 12 ay işveren primi desteği | İŞKUR İşbaşı Eğitim Programı |
+| **Teknopark** | Yazılım ekibi (en az 3 kişi) bir teknoparktaki ofise taşınır. Şehir seçilir: İstanbul (İTÜ Arı Teknokent), Ankara (ODTÜ Teknokent, Bilkent Cyberpark), İzmir Teknopark, Kocaeli GOSB Teknopark, Konya, Trabzon… | Yazılımcıların gelir vergisi stopajı alınmaz, işveren priminin yarısı devletten. Kendi bordro programını müşterilere satarsan o gelir kurumlar vergisinden muaf. | 4691 sayılı Kanun; istisnalar 2028 sonuna kadar |
+| **Ar-Ge merkezi** | Yazılım ekibi 15 kişiye ulaşır | Program ve modül projeleri %30 daha ucuz, teknopark avantajları teknopark dışında da geçerli | 5746 sayılı Kanun (Ar-Ge merkezi) |
+| **Bölgesel teşvik** | 6. bölge şehirlerinde şube: Şanlıurfa, Diyarbakır, Van, Mardin, Batman, Ağrı… | Şube çalışanlarının işveren primi 5 yıl devletten, şube kirası daha düşük | Yatırım teşvik sisteminde 6. bölge destekleri |
+| **Hizmet ihracatı** | Yurt dışından müşteri (Çok dilli özellikli çalışan açar) | Yurt dışı müşteri kazancının yarısı kurumlar vergisinden düşülür | Yurt dışına verilen bazı hizmetlerde %50 kazanç indirimi |
+| **KOSGEB desteği** | Bölüm 4.15 | Faizsiz kredi | KOSGEB destekleri |
+
+**Teşvik avcısı:** Bu nadir özellikteki çalışan teşvik panelindeki hedeflere giden yolu gösterir ve müşterilerine de teşvik bulur. Müşterilerin de bir teşvik listesi olur; bordro firması onların teşviklerini tutturdukça müşteri memnuniyeti ve ücret artar.
+
+**Başarımlar:** "Teşvik ustası" (aynı anda 3 · 6 teşvik), "Eşit ekip" (kadın oranı %50), "Kota tamam" (engelli kotası ilk kez tuttu).
+
+### 4.13 Nakit harcama yerleri
 **Ekip:**
 - **Yan haklar (aylık, kişi başı):** Yemek kartı ~6.000 TL, özel sağlık sigortası ~4.000 TL, servis. Moral verir, istifa riskini düşürür.
 - **Sertifika programları:** SGK mevzuatı, bordro uzmanlığı, KVKK. Kişi başı 20.000–60.000 TL.
@@ -271,12 +316,12 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 - **Fırsat kartları (6 ayda bir, yalnızca o ay):** "Rakip ofis kapanıyor: hazır müşterilerini devral."
 
 **Büyük yatırımlar:**
-- Kredi faizleri (bölüm 4.14)
+- Kredi faizleri (bölüm 4.15)
 - Bina satın alma (4.–5. kat)
 - Şube ağı ve rakip satın alma (bölüm 3)
 - Ofis tasarımı ve dekor (bölüm 5)
 
-### 4.13 Fiyat dengesi kuralı: geri dönüş süresi
+### 4.14 Fiyat dengesi kuralı: geri dönüş süresi
 
 | Harcama türü | Kendini ödeme süresi (oyun ayı) |
 |---|---|
@@ -290,7 +335,7 @@ Tam dolu bir ofisin aylık tablosu. Ekip karışımı örnektir; kapasitenin tam
 Pahalı olan daha uzun vadede, daha büyük kazandırır. Her fiyat bu tabloya göre konur ve `economy.report.ts` ile ölçülür.
 
 
-### 4.14 Kredi ve borç
+### 4.15 Kredi ve borç
 Bordro şirketi büyümek için borçlanır. Kredi büyük adımları öne çeker, faiziyle de en büyük nakit harcama yerlerinden biri olur.
 
 **Kredi türleri:**
@@ -651,8 +696,9 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 - **Talimatlar:** `GameState.orders`. Bot politikalarına (`balanceBot.ts`) benzer saf bir fonksiyon, oyuncu yokken hangi eylemlerin uygulanacağını üretir.
 - **Kararların her an açılması:** Kararlar bugün 1. haftayla sınırlı (`week === 1` kontrolleri). Bu kontroller kalkar, etkiler sıradaki haftaya yazılır.
 - **Saat güvenliği:** Geri giden saat yok sayılır. Çevrimiçiyken sunucu saatiyle eşlenir.
+- **Teşvikler:** Her teşvik saf bir kontrol fonksiyonudur: `incentiveStatus(portfolio, month)` her şartın durumunu ve ilerlemesini verir; ay sonu raporuna "Teşvik" satırı olarak girer.
 - **Cüzdan:** `storage.ts` üzerinden ayrı anahtar, kayıt doğrulamasından bağımsız.
-- **Çalışanlar:** `Employee`'ye `stats` (altı nitelik), `traits` (liste), `rarity` ve `hiddenTrait` eklenir. Aday üretimi nadirlik zarı atar; yenileme sayacı ve şans garantisi `GameState.recruit` içinde tutulur. Aynı tohum + sayaç aynı adayları verir.
+- **Çalışanlar:** `Employee`'ye `stats` (altı nitelik), `traits` (liste), `rarity`, `hiddenTrait`, yaş, cinsiyet ve engel durumu eklenir (teşvik hedefleri için). Aday üretimi nadirlik zarı atar; yenileme sayacı ve şans garantisi `GameState.recruit` içinde tutulur. Aynı tohum + sayaç aynı adayları verir.
 - **Müşteri kazanma:** Teklif listesi fırsat listesine dönüşür. Pazarlık saf bir fonksiyondur: `negotiate(seed, client, deck, moves)` her hamlenin sonucunu ve son ücreti verir; aynı fırsat aynı müşteri kartını üretir. İhale de saf bir puanlamadır. Fuar standı yalnızca arayüzde oynanır, sonucunda kartvizit sayısı eyleme yazılır.
 - **Ofis:** Oda çizimi katmanlara bölünür. `layout.ts`'e dekor yuvaları eklenir. `OfficeScene.tsx` katmanları sırayla çizer.
 - **Ekonomi:**
@@ -678,7 +724,7 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 
 Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu belgeye işlenir.
 
-1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, kredi ve kredi notu, enflasyon ve yıllık zamlar, vergi ve SGK, yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
+1. **Ekonomi:** Standart bordro birimi, gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, metrekareyle kira ve kişi sınırı, çalışma seti, bina satın alma, kredi ve kredi notu, enflasyon ve yıllık zamlar, vergi ve SGK, Excel ve program lisansları, teşvik paneli (prim indirimi, kadın, genç, ilave istihdam, asgari ücret desteği, engelli kotası, İŞKUR, teknopark, Ar-Ge merkezi, bölgesel teşvik, hizmet ihracatı), yeni harcama yerleri, geri dönüş tablosu. Kayıt göçü ve denge testleri.
 2. **Zaman:** Kendiliğinden akan aylar, kat başı süreler, kararların her an açılması, talimatlar, çevrimdışı akış ve Dönüş özeti, yeniden yapılanma.
 3. **Uçsuz hedefler:** Şirket değeri, sektör sıralaması ve yıllık tören, şube ağı, rakip satın alma. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, yeni başarım serileri, Kaşe harcamaları.
@@ -697,6 +743,13 @@ Her aşama ayrı commit. Testler yeşil kalır, `npm run balance` ölçümü bu 
 - [Yenibiris: Kıdemli bordro uzmanı maaşları](https://www.yenibiris.com/maaslar/kidemli-bordro-uzmani-maaslari)
 - [Eleman.net: Bordro ve özlük işleri müdürü maaşları](https://www.eleman.net/meslek/bordro-ve-ozluk-isleri-muduru/maas)
 - [Hesap.com: KOBİ kredisi faiz karşılaştırması](https://hesap.com/kredi/kobi-kredisi/hesaplama/12-ay-150000-tl-kredi)
+- [Alomaliye: 5510 sayılı Kanun 2 puan / 5 puan indirim teşviki 2026](https://www.alomaliye.com/2026/07/18/5510-sayili-kanun-2-puan-5-puan-indirim-tesviki-2026/)
+- [Yatırım Destek: SGK istihdam teşvikleri özeti](https://www.yatirimadestek.gov.tr/assets/upload/dosyalar/ozet-sgk_istihdam_tesvikleri.pdf)
+- [KolayİK: Engelli çalıştırma zorunluluğu](https://kolayik.com/blog/engelli-calistirma-zorunlulugu)
+- [Vergi Merkezi: Engelli çalıştırma zorunluluğu](https://vergimerkezi.com.tr/engelli-calistirma-zorunlulugu)
+- [Faturaport: Teknopark teşvikleri 2026](https://faturaport.com/blog/e-donusum/teknoloji-gelistirme-bolgesi-teknopark-tesvikleri-2026)
+- [Yeni Birlik: Teknopark 2026 vergi istisnası rehberi](https://www.gazetebirlik.com/ekonomi/teknopark-2026-vergi-istisnasi-rehberi-uzaktan-calisma-oranlari-ve-pdks-kurallari/1125859)
+- [Heise: Microsoft 365 fiyatları Temmuz 2026](https://heise.de/-11103991)
 - [Para Dergi: Ofis kiralarında yeni rekor (Cushman & Wakefield 2026)](https://www.paradergi.com.tr/sektorler/2026/08/17/ofis-kiralarinda-yeni-rekor-birincil-kiralar-52-dolara-cikti/amp)
 - [Apple Developer: Upcoming price changes on the App Store in Türkiye](https://developer.apple.com/news/?id=4li349ao)
 - [Webtekno: Türkiye App Store fiyatları zamlanıyor](https://webtekno.com/turkiye-app-store-fiyatlari-zamlaniyor-h229585.html)
