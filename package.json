@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "preview": "vite preview",
-    "screens": "node tools/screens/capture.mjs"
+    "screens": "node tools/screens/capture.mjs",
+    "balance": "vitest run -c vitest.balance.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
