@@ -24,15 +24,24 @@ export const VIEW: Record<ArtLevel, { x: number; y: number; w: number; h: number
   5: { x: 4, y: 0, w: 380, h: 258, minW: 360 }, // S7_Room has the same opaque bounds as S4_Room
 }
 
+/** Stored pixels per art pixel of the art sets tools/pixel draws (1x in assets/, 2x in assets/x2/, 3x in assets/x3/). */
+export type ArtRes = 1 | 2 | 3
+export const ART_RESOLUTIONS: readonly ArtRes[] = [3, 2, 1]
+
 /**
- * How many stored pixels make one art pixel in each level's PNG layers (tools/pixel HIRES): the second floor is drawn
- * at double resolution. A stored pixel must also cover a whole number of device pixels, so that level only takes even scales.
+ * The finest art set whose stored pixel covers a whole number of device pixels at this device scale: the largest
+ * resolution that divides it (6 -> 3, 4 -> 2, 3 -> 3, 5 or 7 -> 1). The scale is chosen for size alone; the set follows it.
  */
-export const STORED: Record<ArtLevel, number> = { 1: 1, 2: 2, 3: 1, 4: 1, 5: 1 }
+export function pickResolution(deviceScale: number): ArtRes {
+  const scale = Math.max(1, Math.round(deviceScale))
+  return ART_RESOLUTIONS.find((res) => scale % res === 0) ?? 1
+}
 
 export interface SceneFit {
   /** Device pixels per canvas (art) pixel: a whole number, at least 1. The unit everything else derives from. */
   deviceScale: number
+  /** The art set drawn at this scale (`pickResolution`): each stored pixel is `deviceScale / res` whole device pixels. */
+  res: ArtRes
   /** The device pixel ratio the fit was made for (a sane positive number). */
   dpr: number
   /** CSS pixels per canvas pixel (`deviceScale / dpr`): a whole number of device pixels, not necessarily of CSS pixels. */
@@ -50,8 +59,8 @@ export interface SceneFit {
  * The largest whole number of device pixels per canvas pixel at which the level's essential slice fits the available
  * box (CSS pixels), and the window of the canvas shown at that scale. When the box is narrower than the full view (a
  * 390 px office on a 360 px phone), the view is cropped symmetrically, never shrunk to a fractional device scale; the
- * height never crops. Art stored at 2x only takes even scales (a stored pixel is then a whole number of device
- * pixels); when even 2 does not fit, the level keeps 1, the one case where a stored pixel is not a whole device pixel.
+ * height never crops. The art set is picked afterwards (`pickResolution`), so a stored pixel is always a whole number
+ * of device pixels and no set makes the scene smaller.
  */
 export function sceneFit(level: ArtLevel, availableWidth: number, availableHeight = Number.POSITIVE_INFINITY, devicePixelRatio = 1): SceneFit {
   const view = VIEW[level]
@@ -61,26 +70,19 @@ export function sceneFit(level: ArtLevel, availableWidth: number, availableHeigh
   const byHeight = Math.floor((availableHeight * dpr + 1e-6) / view.h)
   // Never below 1 CSS pixel per art pixel (the old floor): a narrow screen crops the room instead of shrinking it.
   const minimum = Math.max(1, Math.ceil(dpr - 1e-6))
-  let deviceScale = Math.max(minimum, Math.min(byWidth, byHeight))
-  const stored = STORED[level]
-  if (stored > 1 && deviceScale % stored !== 0) {
-    const lower = deviceScale - (deviceScale % stored)
-    if (lower >= minimum && lower >= stored) deviceScale = lower
-    else if (minimum >= stored) deviceScale = lower + stored // narrow phone: crop a little more rather than go under 1 CSS px
-  }
+  const deviceScale = Math.max(minimum, Math.min(byWidth, byHeight))
   const w = Math.max(1, Math.min(view.w, Math.floor(deviceWidth / deviceScale)))
   const offsetDevice = Math.max(0, Math.floor((deviceWidth - w * deviceScale) / 2))
-  return { deviceScale, dpr, scale: deviceScale / dpr, x: view.x + Math.floor((view.w - w) / 2), y: view.y, w, h: view.h, offset: offsetDevice / dpr }
+  return { deviceScale, res: pickResolution(deviceScale), dpr, scale: deviceScale / dpr, x: view.x + Math.floor((view.w - w) / 2), y: view.y, w, h: view.h, offset: offsetDevice / dpr }
 }
 
 /**
- * CSS pixels per art pixel for a sprite drawn outside the scene (portraits, busts): the requested scale rounded to the
- * nearest whole number of device pixels, never below 1 (art stored at 2x: an even number, never below 2), so a
- * requested 2 on a DPR 2.625 screen becomes 5 device pixels (1.905) instead of a blurry 5.25.
+ * How a sprite outside the scene (portraits, busts) is drawn: the requested CSS pixels per art pixel rounded to the
+ * nearest whole number of device pixels, never below 1, and the art set that divides it. A requested 2 on a DPR 2.625
+ * screen becomes 5 device pixels (1.905 CSS px, the 1x set) instead of a blurry 5.25; on DPR 3 it is 6 (the 3x set).
  */
-export function spriteScale(requested: number, devicePixelRatio: number, stored = 1): number {
+export function spriteFit(requested: number, devicePixelRatio: number): { scale: number; res: ArtRes } {
   const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1
   const device = Math.max(1, Math.round(requested * dpr))
-  const whole = stored > 1 ? Math.max(stored, stored * Math.round(device / stored)) : device
-  return whole / dpr
+  return { scale: device / dpr, res: pickResolution(device) }
 }

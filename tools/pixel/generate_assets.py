@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Generates the Payroll Tycoon S1 office pixel-art layers (240x182 native, 2:1 isometric).
+"""Generates the Payroll Tycoon office pixel art (2:1 isometric) at every resolution the game can show.
 
-Run:  python3 tools/pixel/generate_assets.py [outdir] [export_scale]
-Set PREVIEW=/path/preview.png to also write a 4x composite preview.
-All layers share one canvas size so the game stacks them with inset:0.
+Run:  python3 tools/pixel/generate_assets.py [outdir]
+Writes 1x files to outdir (default public/assets), 2x and 3x files with the same names to outdir/x2 and outdir/x3,
+manifest.json and, for the default outdir, src/art/artRects.ts. Set PREVIEW=/path/preview.png (and PREVIEW_RES=1..3)
+to also write composite previews of every floor.
+Every layer is drawn on its floor's canvas and cropped to its opaque bounds in whole art (logical) pixels; the rect
+(x, y, w, h in art pixels) is the same at every resolution and is listed in manifest.json -> layers.
 """
 import copy
 import os
@@ -24,7 +27,7 @@ GROW = WALL - WALL_OLD   # canvas rows added on top; BY grows by the same amount
 TK = 1 + GROW / 45        # skyline towers grow with the taller windows
 WT = WALL - 9            # top of the glass in a window (its frame adds 2, the cornice starts above that)
 THICK = 4                # floor slab thickness
-RES = 1                  # physical pixels per logical pixel (2: finer art at the same layout)
+RES = 1                  # physical pixels per logical pixel of the set being drawn (1, 2 or 3; see RESOLUTIONS)
 LEVEL = 1                # 1: single-person office (240x160), 2: small payroll office (280x190)
 SLOT = 1.7               # tiles between two neighbouring work slots along u (34 px, 17 px); a desk is one slot long
 # Work positions as (du, dv) tile offsets from the origin desk, founder first (src/layout.ts mirrors this).
@@ -36,15 +39,16 @@ POS = {
     4: [(7.0, 3.0), (0, 3.0), (0, 0), (1.7, 0), (3.4, 0), (5.1, 0), (3.0, 3.0), (4.7, 3.0)],
 }
 POS[5] = POS[4]           # level 5 (the headquarters) keeps the top floor's seating, so wiring it only changes the cap
-HIRES = {2: 2}           # levels drawn at double resolution (prototype: the small office)
+RESOLUTIONS = (1, 2, 3)  # every set is drawn at each of these; the game picks the largest that divides its device scale
+FOLDER = {1: '', 2: 'x2', 3: 'x3'}
 DESK_U0 = 1.275          # desk start; centred under the seated person
 
 
-def use_scene(level):
-    """Switch the module-level scene geometry. Level 1 matches the original assets exactly."""
+def use_scene(level, res=1):
+    """Switch the module-level scene geometry and the resolution it is drawn at. Level 1 matches the original assets exactly."""
     global W, H, BX, BY, U, V, LEVEL, RES, FOUNDER_X, FOUNDER_Y, HEAD_X, HEAD_Y, SHOULDER_L, SHOULDER_R
     LEVEL = level
-    RES = HIRES.get(level, 1)
+    RES = res
     if level == 1:
         W, H, BX, BY, U, V = 240, 160 + GROW, 110, 62 + GROW, 5.0, 4.0
     elif level == 2:
@@ -67,9 +71,14 @@ def P(u, v, z=0.0):
     return (round(x * RES) / RES, round(y * RES) / RES)   # keep the physical precision
 
 
+def P1(u, v, z=0.0):
+    """P rounded to whole art pixels, whatever the resolution: anchors of figures drawn at 1x and upscaled."""
+    return (int(round(BX + DX * (u - v))), int(round(BY + DY * (u + v) - z)))
+
+
 def smooth_hires(draw):
-    """Character art (pixel sprites and small rects) is drawn at logical resolution and doubled with EPX when the
-    level is high-resolution, so faces and figures get rounded contours instead of 2x2 blocks."""
+    """Character art (pixel sprites and small rects) is drawn at logical resolution and upscaled (EPX at 2x, Scale3x
+    at 3x) on a fine set, so faces and figures get rounded contours instead of res x res blocks."""
     def wrapped(*args):
         global RES
         if RES == 1:
@@ -79,7 +88,7 @@ def smooth_hires(draw):
             cv = draw(*args)
         finally:
             RES = res
-        return cv.epx() if RES == 2 else cv
+        return cv.upscale(RES)
     return wrapped
 
 
@@ -119,12 +128,15 @@ def mask_of(pts3):
     return m
 
 
-def darken_poly(cv, pts3, f):
+def darken_poly(cv, pts3, f, skip=None):
+    """Shade the polygon's pixels by f; pixels of the `skip` mask (an earlier shadow that touches this one) stay as they are,
+    so a shared edge is never shaded twice (that made a colour of its own at 3x)."""
     m = mask_of(pts3)
     for y in range(m.h):
         for x in range(m.w):
-            if m.px[y][x][3] and cv.px[y][x][3]:
+            if m.px[y][x][3] and cv.px[y][x][3] and not (skip and skip.px[y][x][3]):
                 cv.px[y][x] = shade(cv.px[y][x], f)
+    return m
 
 
 def lighten_poly(cv, pts3, amount):
@@ -450,10 +462,10 @@ def room():
     # soft shadows (light from top-left, falls to lower right)
     def work_shadows(du, dv):
         if LEVEL == 1:
-            darken_poly(cv, [(1.1, 1.75, 0), (3.6, 1.75, 0), (3.6, 3.15, 0), (1.1, 3.15, 0)], 0.80)
+            desk = darken_poly(cv, [(1.1, 1.75, 0), (3.6, 1.75, 0), (3.6, 3.15, 0), (1.1, 3.15, 0)], 0.80)
         else:
-            darken_poly(cv, [(DESK_U0 + du, 1.75 + dv, 0), (DESK_U0 + SLOT + du + .3, 1.75 + dv, 0), (DESK_U0 + SLOT + du + .3, 3.15 + dv, 0), (DESK_U0 + du, 3.15 + dv, 0)], 0.80)
-        darken_poly(cv, [(1.7 + du, 0.8 + dv, 0), (2.7 + du, 0.8 + dv, 0), (2.7 + du, 1.7 + dv, 0), (1.7 + du, 1.7 + dv, 0)], 0.84)
+            desk = darken_poly(cv, [(DESK_U0 + du, 1.75 + dv, 0), (DESK_U0 + SLOT + du + .3, 1.75 + dv, 0), (DESK_U0 + SLOT + du + .3, 3.15 + dv, 0), (DESK_U0 + du, 3.15 + dv, 0)], 0.80)
+        darken_poly(cv, [(1.7 + du, 0.8 + dv, 0), (2.7 + du, 0.8 + dv, 0), (2.7 + du, 1.7 + dv, 0), (1.7 + du, 1.7 + dv, 0)], 0.84, skip=desk)
     for (du, dv) in POS[LEVEL]:
         work_shadows(du, dv)
     cab_u = {1: 3.45, 2: 6.6, 3: 7.75, 4: 9.85, 5: 9.85}[LEVEL]
@@ -938,55 +950,64 @@ def head(style, skin):
     if RES == 1:
         cv.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
         return cv
-    # high resolution: the head doubled with EPX, then the face redrawn with physical pixels
+    # a fine set: the head upscaled, then the face redrawn with physical pixels
     flat = Canvas(W, H)
     flat.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
-    cv = flat.epx()
-    cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5, FACE_HI, pal)
+    cv = flat.upscale(RES)
+    cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5, face_hi(RES)[0], pal)
     return cv
 
 
-# The face area of a high-resolution head (rows 5..10 and columns 3..12 of the 16x15 head, in physical pixels):
-# thin brows, eyes with a highlight, blush, a nose shadow and a small smile. Colours are the head's own, so
-# the game's recolouring (skin, hair) applies unchanged; 'w' is a highlight that is never recoloured.
-def _face_hi():
-    g = [['s'] * 20 for _ in range(12)]
-    def put(x, y, ch):
-        g[y][x] = ch
-    for x in (4, 5, 6, 13, 14, 15):
-        put(x, 1, 'b')                                   # brows
-    for x0 in (5, 13):                                   # eyes with a highlight on the upper right
-        for dx in (0, 1):
-            for y in (3, 4):
-                put(x0 + dx, y, 'e')
-        put(x0 + 1, 3, 'w')
-    for x in (2, 3, 16, 17):
-        put(x, 6, 'k')                                   # blush
-    put(9, 6, 'd'); put(10, 6, 'd')                     # nose shadow
-    put(8, 8, 'p'); put(11, 8, 'p'); put(9, 9, 'p'); put(10, 9, 'p')   # smile
-    blink = [['.'] * 20 for _ in range(2)]
-    for x0 in (5, 13):
-        for dx in (0, 1):
-            blink[0][x0 + dx] = 's'
-            blink[1][x0 + dx] = 'd'
-        blink[1][x0 - 1] = 'd'
-        blink[1][x0 + 2] = 'd'
-    return [''.join(r) for r in g], [''.join(r) for r in blink]
+def face_geometry(r):
+    """Where the fine face parts sit in the face area (rows 5..10, columns 3..12 of the 16x15 head) at r physical pixels
+    per art pixel: eyes r x r at (x0, y0) and mirrored, brows one pixel thin two rows above them. src/recolor.tsx
+    (faceGeometry) uses the same numbers for the brows of Look v2; at r = 2 they are the original 2x face."""
+    width = 10 * r
+    x0 = 2 * r + r // 2
+    y0 = (3 * r) // 2
+    return {'width': width, 'eye': r, 'x0': x0, 'y0': y0, 'brow_y': y0 - 2, 'mirror': lambda x: width - 1 - x}
 
 
-# The face area of a high-resolution head (rows 5..10 and columns 3..12 of the 16x15 head, in physical pixels):
-# thin brows, eyes with a highlight, blush, a nose shadow and a small smile. Colours are the head's own, so the
-# game's recolouring (skin, hair) applies unchanged; 'w' is a highlight that is never recoloured.
-# BLINK_HI closes the eyes (rows 3..4 of the face area): skin over the open eyes and a lid line.
-FACE_HI, BLINK_HI = _face_hi()
+def face_hi(r):
+    """The face area of a fine head in physical pixels: thin brows, eyes with a highlight, blush, a nose shadow and a
+    small smile, and the blink overlay (eye rows only: skin over the open eyes and a lid line). Colours are the head's
+    own, so the game's recolouring (skin, hair) applies unchanged; 'w' is a highlight that is never recoloured."""
+    g = face_geometry(r)
+    width, e, x0, y0, m = g['width'], g['eye'], g['x0'], g['y0'], g['mirror']
+    grid = [['s'] * width for _ in range(6 * r)]
+
+    def both(x, y, ch, rows=grid):
+        rows[y][x] = ch
+        rows[y][m(x)] = ch
+    for x in range(x0 - 1, x0 + e):
+        both(x, g['brow_y'], 'b')
+    for x in range(x0, x0 + e):
+        for y in range(y0, y0 + e):
+            both(x, y, 'e')
+    for x0_ in (x0 + e - 1, m(x0)):                     # highlight on the upper right of each eye
+        grid[y0][x0_ + (1 if x0_ == m(x0) else 0) - (1 if x0_ == m(x0) else 0)] = 'w'
+    for x in range(r, 2 * r):
+        both(x, 3 * r, 'k')                             # blush
+    both(width // 2 - 1, 3 * r, 'd')                    # nose shadow
+    both(width // 2 - r, 4 * r, 'p')                    # smile: two corners and a bottom row
+    for x in range(width // 2 - r + 1, width // 2):
+        both(x, 4 * r + 1, 'p')
+    blink_rows = [['.'] * width for _ in range(e)]
+    for x in range(x0, x0 + e):
+        for y in range(e - 1):
+            both(x, y, 's', blink_rows)
+    for x in range(x0 - 1, x0 + e + 1):
+        both(x, e - 1, 'd', blink_rows)
+    return [''.join(row) for row in grid], [''.join(row) for row in blink_rows], y0
 
 
 def blink(skin):
     """Overlay that closes the eyes."""
     cv = Canvas(W, H, RES)
     sp = skin_pal(skin)
-    if RES == 2:
-        cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5 + 1.5, BLINK_HI, sp)
+    if RES > 1:
+        _, rows, y0 = face_hi(RES)
+        cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5 + y0 / RES, rows, sp)
         return cv
     for col in EYE_COLS:
         cv.set(HEAD_X + col, HEAD_Y + EYE_ROW, sp['d'])
@@ -1238,31 +1259,17 @@ def papers(count):
 
 # --------------------------------------------------------------------------- Tekir Abi (level 2 only)
 def tekir_sprite(frame):
-    """Tekir Abi; at high resolution his face gets finer eyes with a highlight and grey brows."""
+    """Tekir Abi; on a fine set his face gets finer eyes with a highlight and grey brows."""
     cv = _tekir_flat(frame)
-    if RES != 2:
-        return cv
-    x, y = P(0.6, V - 0.55, 0)
-    px, top = int(round(x * 2)), int(round((y - 46) * 2))
-    skin, grey = C['skin'], hexc('#aeb2b9')
-    for ex in (px - 6, px + 2):                     # clear the doubled 2x2 eyes
-        for dx in range(4):
-            for dy in range(4):
-                cv.put(ex + dx, top + 12 + dy, skin)
-    for ex in (px - 5, px + 3):
-        for dx in (0, 1):
-            for dy in (1, 2):
-                cv.put(ex + dx, top + 12 + dy, C['ink'])
-        cv.put(ex + 1, top + 13, C['white'])
-    for bx in (px - 6, px + 3):
-        for dx in range(3):
-            cv.put(bx + dx, top + 10, grey)
+    x, y = tekir_origin(whole=True)
+    characters.fine_eyes(cv, RES, [(x - 3, y - 46 + 6), (x + 1, y - 46 + 6)], C['skin'], hexc('#aeb2b9'))
     return cv
 
 
-def tekir_origin():
-    """Feet position where he enters (near the door); the game walks him along +u."""
-    return P(0.6, V - 0.55, 0)
+def tekir_origin(whole=False):
+    """Feet position where he enters (near the door); the game walks him along +u. whole: in whole art pixels, as the
+    1x figure is drawn (P is already whole inside smooth_hires)."""
+    return P1(0.6, V - 0.55, 0) if whole else P(0.6, V - 0.55, 0)
 
 
 @smooth_hires
@@ -1317,8 +1324,16 @@ def _tekir_flat(frame):
     return cv
 
 
-@smooth_hires
 def intern(frame):
+    """The student intern, with finer eyes on a fine set."""
+    cv = _intern_flat(frame)
+    x, y = tekir_origin(whole=True)
+    characters.fine_eyes(cv, RES, [(x - 2, y - 36 + 5), (x + 1, y - 36 + 5)], C['skin'], hexc('#5b3a29'))
+    return cv
+
+
+@smooth_hires
+def _intern_flat(frame):
     """The student intern: shorter and younger than the staff (36 px), hoodie, backpack and a notebook. Frames differ by the legs."""
     cv = Canvas(W, H, RES)
     x, y = tekir_origin()          # feet centre, same reference point as Tekir Abi
@@ -1380,15 +1395,14 @@ KOKSAL_SEAT = (0, 3.0)      # POS[4][1]: the front-left seat of the top floors, 
 
 
 def _on_canvas(draw):
-    """Draw a 1x character onto a fresh canvas of the level and double it with EPX on the high-resolution floor."""
+    """Draw a 1x character onto a fresh canvas of the level and upscale it to the set being drawn."""
     cv = Canvas(W, H)
     draw(cv)
-    return cv.epx() if RES == 2 else cv
+    return cv.upscale(RES)
 
 
 def station_feet(name):
-    x, y = P(*STATIONS[LEVEL][name], 0)
-    return int(round(x)), int(round(y))
+    return P1(*STATIONS[LEVEL][name], 0)
 
 
 def koksal_anchor():
@@ -1403,36 +1417,35 @@ def koksal_layers(frame):
     ox, oy = int(round(20 * (du - dv))), int(round(10 * (du + dv)))
     pts = []
     for hu, hv in ((2.2, 1.95), (2.95, 1.95)):
-        x, y = P(hu, hv, 16)
+        x, y = P1(hu, hv, 16)
         pts.append((x + ox, y + oy))
     body = _on_canvas(lambda cv: characters.koksal_body(cv, fx, fy, frame))
     hands = _on_canvas(lambda cv: characters.koksal_hands(cv, fx, fy, pts, frame))
     return body, hands
 
 
-def add_named(layers, prefix):
+def add_named(emit, prefix):
     """Tekir Abi (levels 2 and up) and the named staff that appear on the current level."""
-    meta = META.setdefault(prefix, {})
-    tx, ty = tekir_origin()
+    meta = META.setdefault(prefix, {}) if RES == 1 else {}
+    tx, ty = tekir_origin(whole=True)
     meta['Tekir'] = {'feet': [tx, ty], 'walks': True, 'layers': ['Tekir_a', 'Tekir_b']}
     for frame in ('a', 'b'):
-        layers[f'PT_PIX_{prefix}Tekir_{frame}_v001.png'] = tekir_sprite(frame)
+        emit(f'PT_PIX_{prefix}Tekir_{frame}_v001.png', tekir_sprite(frame))
     if LEVEL >= 4:
         kx, ky = koksal_anchor()
         meta['Koksal'] = {'seat': list(KOKSAL_SEAT), 'anchor': [kx, ky], 'layers': ['Koksal_a', 'Koksal_b', 'Koksal_Hands_a', 'Koksal_Hands_b'],
                           'order': 'chair, Koksal body, Desk_Analyst, Koksal_Hands, laptop and papers'}
         for frame in ('a', 'b'):
             body, hands = koksal_layers(frame)
-            layers[f'PT_PIX_{prefix}Koksal_{frame}_v001.png'] = body
-            layers[f'PT_PIX_{prefix}Koksal_Hands_{frame}_v001.png'] = hands
+            emit(f'PT_PIX_{prefix}Koksal_{frame}_v001.png', body)
+            emit(f'PT_PIX_{prefix}Koksal_Hands_{frame}_v001.png', hands)
     for name in STATIONS[LEVEL]:
         fx, fy = station_feet(name)
         meta[name] = {'tile': list(STATIONS[LEVEL][name]), 'feet': [fx, fy], 'layers': [f'{name}_a', f'{name}_b']}
         for frame in ('a', 'b'):
             cv = _on_canvas(lambda cv, n=name, f=frame: characters.STANDING[n](cv, fx, fy, f))
-            if RES == 2:
-                characters.hires_face(cv, name, fx * 2, (fy - 44) * 2)
-            layers[f'PT_PIX_{prefix}{name}_{frame}_v001.png'] = cv
+            characters.fine_face(cv, RES, name, fx, fy, frame)
+            emit(f'PT_PIX_{prefix}{name}_{frame}_v001.png', cv)
 
 
 BUST_NAMES = ('Tekir', 'Koksal', 'Nermin', 'Cem', 'Elif', 'Derya')
@@ -1441,43 +1454,152 @@ META = {}          # prefix -> character -> where it was drawn (art pixels), fil
 CANVAS_OF = {'': (240, 160 + GROW), 'S2_': (290, 188 + GROW), 'S3_': (346, 220 + GROW), 'S4_': (390, 238 + GROW), 'S5_': (390, 238 + GROW), 'S6_': (390, 238 + GROW), 'S7_': (390, 238 + GROW)}
 
 
-def make_strips(layers):
-    """One horizontal strip per animated character and floor: its frames (_a, _b) side by side, cropped to the union
-    of their opaque pixels so the game can play them with steps() from a single small image.
-    Returns {file name: (canvas, metadata)}."""
+def crop_layer(cv):
+    """(pixels, box): the layer cropped to its opaque bounds rounded out to whole art pixels. pixels is a res-1 canvas of
+    physical pixels; box is (x0, y0, x1, y1) in art pixels (x1, y1 exclusive)."""
+    r = cv.res
+    b = cv.bounds() or (0, 0, 1, 1)
+    box = (b[0] // r, b[1] // r, -(-b[2] // r), -(-b[3] // r))
+    return cv.crop(box[0] * r, box[1] * r, (box[2] - box[0]) * r, (box[3] - box[1]) * r), box
+
+
+def pad_to(layer, box, r):
+    """The cropped pixels of a layer moved onto a larger art-pixel box (the union of every resolution's box)."""
+    pixels, own = layer
+    return pixels.crop((box[0] - own[0]) * r, (box[1] - own[1]) * r, (box[2] - box[0]) * r, (box[3] - box[1]) * r)
+
+
+def union(boxes):
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def build(prefix, emit):
+    """Every layer of the current level (use_scene) at the current resolution, handed to emit(name, canvas)."""
+    emit(f'PT_PIX_{prefix}Room_v001.png' if prefix else 'PT_PIX_Room_S1_v001.png', room())
+    emit(f'PT_PIX_{prefix}Cabinet_Plant_v001.png', cabinet())
+    emit(f'PT_PIX_{prefix}Chair_v001.png', chair())
+    emit(f'PT_PIX_{prefix}Desk_Basic_v001.png', desk())
+    if LEVEL >= 2:
+        emit(f'PT_PIX_{prefix}Desk_Wide_v001.png', desk(2))
+        emit(f'PT_PIX_{prefix}Gear_Monitor_v001.png', gear_monitor())
+        emit(f'PT_PIX_{prefix}Chair_Ergo_v001.png', chair_ergo())
+        emit(f'PT_PIX_{prefix}Laptop_Used_v001.png', laptop('used'))
+        emit(f'PT_PIX_{prefix}Laptop_New_v001.png', laptop('new'))
+        emit(f'PT_PIX_{prefix}Gear_Keyboard_v001.png', gear_keyboard())
+        emit(f'PT_PIX_{prefix}Gear_Headset_v001.png', gear_headset())
+        emit(f'PT_PIX_{prefix}Gear_Standing_v001.png', gear_standing())
+    if LEVEL >= 3:
+        emit(f'PT_PIX_{prefix}Gear_MonitorExec_v001.png', gear_monitor_exec())
+        emit(f'PT_PIX_{prefix}Desk_Exec_v001.png', desk_exec())
+        emit(f'PT_PIX_{prefix}Gear_HeadsetExec_v001.png', gear_headset(True))
+        emit(f'PT_PIX_{prefix}Gear_StandingExec_v001.png', gear_standing(True))
+    if LEVEL >= 4:
+        emit(f'PT_PIX_{prefix}Desk_Analyst_v001.png', desk_analyst())
+    if LEVEL >= 3:
+        emit(f'PT_PIX_{prefix}Intern_a_v001.png', intern('a'))
+        emit(f'PT_PIX_{prefix}Intern_b_v001.png', intern('b'))
+    for style in ('m', 'f'):
+        emit(f'PT_PIX_{prefix}Torso_{style}_v001.png', torso(style))
+        for skin in SKINS:
+            emit(f'PT_PIX_{prefix}Head_{style}{skin}_v001.png', head(style, skin))
+    for skin in SKINS:
+        emit(f'PT_PIX_{prefix}Blink_{skin}_v001.png', blink(skin))
+        for frame in ('a', 'b'):
+            emit(f'PT_PIX_{prefix}Hands_{skin}{frame}_v001.png', hands(skin, frame))
+            emit(f'PT_PIX_{prefix}Hands_f{skin}{frame}_v001.png', hands(skin, frame, 'f'))
+    for i in range(1, 6):
+        emit(f'PT_PIX_{prefix}PaperStack_{i}_v001.png', papers(i))
+    if LEVEL >= 2:
+        for item in ('plant', 'frame', 'trophy'):
+            emit(f'PT_PIX_{prefix}Decor_{item}_v001.png', decor(item))
+        emit(f'PT_PIX_{prefix}Decor_HappyHour_v001.png', happy_hour())
+    if LEVEL >= 3:
+        emit(f'PT_PIX_{prefix}Decor_sales_v001.png', decor('sales'))
+    if LEVEL >= 2:
+        add_named(emit, prefix)
+
+
+# The software office (S5_) and the branch (S6_) reuse the top floor's furniture; only the room is recoloured.
+TEAM_SKIP = ('Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal')
+TEAM_ROOM = {
+    'S5_': lambda r, g, b: (int(r * .42 + 8), int(g * .46 + 14), int(b * .62 + 36)),             # dark, screen-lit
+    'S6_': lambda r, g, b: (min(255, int(r * 1.04 + 22)), min(255, int(g * .98 + 10)), int(b * .8)),  # warm, sandy
+}
+
+
+def team_office(top, prefix):
+    """The S4_ layers of one resolution renamed to prefix, with the room recoloured."""
+    out = {}
+    for name, (pixels, box) in top.items():
+        if any(key in name for key in TEAM_SKIP):
+            continue
+        new = name.replace('PT_PIX_S4_', f'PT_PIX_{prefix}')
+        if new.endswith('_Room_v001.png'):
+            pixels = copy.deepcopy(pixels)
+            tone = TEAM_ROOM[prefix]
+            for row in pixels.px:
+                for x, (r, g, b, al) in enumerate(row):
+                    if al:
+                        row[x] = tone(r, g, b) + (al,)
+        out[new] = (pixels, box)
+    return out
+
+
+def keep_palette(fine, base):
+    """A room drawn finer can hit a pixel two shadows share that the 1x room has not (one 3x pixel pair on S7 did, an 81st
+    colour). Such a colour is replaced by the nearest colour of the 1x room, so every set keeps the room's palette."""
+    palette = {p for row in base.px for p in row if p[3]}
+    swap = {}
+    for row in fine.px:
+        for x, p in enumerate(row):
+            if p[3] and p not in palette:
+                if p not in swap:
+                    swap[p] = min(palette, key=lambda q: sum((a - b) ** 2 for a, b in zip(p[:3], q[:3])))
+                row[x] = swap[p]
+
+
+def draw_floor(level, prefix, r):
+    """{file name: (pixels, box)} of one floor at resolution r (floor 4 also yields the software office and the branch)."""
+    use_scene(level, r)
+    layers = {}
+    build(prefix, lambda name, cv: layers.__setitem__(name, crop_layer(cv)))
+    if level == 4:
+        top = dict(layers)
+        for team in ('S5_', 'S6_'):
+            layers.update(team_office(top, team))
+    return layers
+
+
+def make_strips(sets, boxes):
+    """One horizontal strip per animated character and floor: its frames (_a, _b) side by side, cropped to the union of
+    their boxes. Returns {strip name: ({r: canvas}, metadata in art pixels)}."""
     plan = {}
-    for name in sorted(layers):
+    for name in sorted(boxes):
         for base in ANIMATED:
             tail = f'{base}_a_v001.png'
-            if not name.endswith('_' + tail) or name.replace('_a_v001', '_b_v001') not in layers:
+            other = name.replace('_a_v001', '_b_v001')
+            if not name.endswith('_' + tail) or other not in boxes:
                 continue
-            head = name[:-len(tail) - 1]                     # 'PT_PIX_S4'
-            frames = [name, name.replace('_a_v001', '_b_v001')]
-            xs, ys = [], []
-            for f in frames:
-                cv = layers[f]
-                for y, row in enumerate(cv.px):
-                    for x, px in enumerate(row):
-                        if px[3]:
-                            xs.append(x)
-                            ys.append(y)
-            x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys) + 1
-            w, h = x1 - x0, y1 - y0
-            strip = Canvas(w * len(frames), h)
-            for i, f in enumerate(frames):
-                for y in range(h):
-                    for x in range(w):
-                        strip.px[y][i * w + x] = layers[f].px[y0 + y][x0 + x]
-            res = layers[name].w // CANVAS_OF[head[len('PT_PIX_'):] + '_'][0]
-            plan[f'{head}_{base}_strip_v001.png'] = (strip, {
+            frames = [name, other]
+            box = union([boxes[f] for f in frames])
+            w, h = box[2] - box[0], box[3] - box[1]
+            images = {}
+            for r, layers in sets.items():
+                strip = Canvas(w * r * len(frames), h * r)
+                for i, f in enumerate(frames):
+                    pixels = pad_to(layers[f], box, r)
+                    for y in range(h * r):
+                        strip.px[y][i * w * r:(i + 1) * w * r] = pixels.px[y]
+                images[r] = strip
+            plan[f'{name[:-len(tail) - 1]}_{base}_strip_v001.png'] = (images, {
                 'frames': frames, 'frameCount': len(frames), 'frameWidth': w, 'frameHeight': h,
-                'offset': {'x': x0, 'y': y0}, 'pixelsPerArtPixel': res, 'loop': 'steps(%d)' % len(frames)})
+                'offset': {'x': box[0], 'y': box[1]}, 'loop': 'steps(%d)' % len(frames)})
     return plan
 
 
-def write_manifest(out, scale, strip_plan, busts):
-    """manifest.json lists every PT_PIX png in the folder (so a stale strip never goes unlisted), with strip frame data
-    and where the named characters stand."""
+def write_manifest(out, rects, strip_plan):
+    """manifest.json: where every layer sits on its floor canvas (art pixels, the same at every resolution), the folder
+    of each resolution, strip frame data, where the named characters stand and every 1x file with its size."""
     import json
     sys.path.insert(0, os.path.dirname(__file__))
     from check_assets import png_size
@@ -1490,13 +1612,15 @@ def write_manifest(out, scale, strip_plan, busts):
         'source': {
             'method': 'Procedurally drawn pixel art (tools/pixel/generate_assets.py), original work, no external assets',
             'date': '2026-12-07',
-            'style': '2:1 isometric pixel art, 64 px walls; canvases: floor 1 240x182, floor 2 290x210 (stored at 2x), floor 3 346x242, floors 4 and up 390x260 '
-                     '(S4_ management floor, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48',
+            'style': '2:1 isometric pixel art, 64 px walls; every floor layer is cropped to its opaque bounds and placed by its rect on the floor canvas '
+                     '(S1_ first floor, S2_..S4_ floors, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48',
         },
+        'resolutions': list(RESOLUTIONS),
+        'folders': {str(r): (FOLDER[r] + '/' if FOLDER[r] else '') for r in RESOLUTIONS},
         'canvases': {(k or 'S1_'): {'width': v[0], 'height': v[1]} for k, v in CANVAS_OF.items()},
         'characters': META,
-        'strips': {f: dict(meta, filename=f, present=os.path.exists(os.path.join(out, f))) for f, (_, meta) in sorted(strip_plan.items())
-                   if os.path.exists(os.path.join(out, f))},
+        'layers': {name: {'x': b[0], 'y': b[1], 'w': b[2] - b[0], 'h': b[3] - b[1]} for name, b in sorted(rects.items())},
+        'strips': {f: dict(meta, filename=f) for f, (_, meta) in sorted(strip_plan.items())},
         'assets': assets,
     }
     with open(os.path.join(out, 'manifest.json'), 'w') as fh:
@@ -1504,124 +1628,101 @@ def write_manifest(out, scale, strip_plan, busts):
         fh.write('\n')
 
 
+def write_rects_ts(path, rects):
+    """src/art/artRects.ts: the layer rects the game needs to place cropped layers, keyed by file stem."""
+    lines = [
+        '// Generated by tools/pixel/generate_assets.py from the art it draws. Do not edit by hand.',
+        '// Where each art layer sits on its floor canvas, in art pixels: [x, y, width, height]. The same at every resolution.',
+        'export const ART_RECTS: Readonly<Record<string, readonly [number, number, number, number]>> = {',
+    ]
+    for name, b in sorted(rects.items()):
+        lines.append(f"  '{name[len('PT_PIX_'):-len('_v001.png')]}': [{b[0]}, {b[1]}, {b[2] - b[0]}, {b[3] - b[1]}],")
+    lines.append('}')
+    with open(path, 'w') as fh:
+        fh.write('\n'.join(lines) + '\n')
+
+
+FLOORS = ((1, ''), (2, 'S2_'), (3, 'S3_'), (4, 'S4_'), (5, 'S7_'))
+
+
 def main():
     flags = [a for a in sys.argv[1:] if a.startswith('--')]
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
     out = args[0] if args else os.path.join(repo, 'public', 'assets')
-    scale = int(args[1]) if len(args) > 1 else 1
     strips = '--no-strips' not in flags
-    os.makedirs(out, exist_ok=True)
+    for r in RESOLUTIONS:
+        os.makedirs(os.path.join(out, FOLDER[r]), exist_ok=True)
 
-    def build(prefix):
-        layers = {
-            f'PT_PIX_{prefix}Room_v001.png': room(),
-            f'PT_PIX_{prefix}Cabinet_Plant_v001.png': cabinet(),
-            f'PT_PIX_{prefix}Chair_v001.png': chair(),
-            f'PT_PIX_{prefix}Desk_Basic_v001.png': desk(),
-        }
-        if LEVEL >= 2:
-            layers[f'PT_PIX_{prefix}Desk_Wide_v001.png'] = desk(2)
-        if LEVEL >= 2:
-            layers[f'PT_PIX_{prefix}Gear_Monitor_v001.png'] = gear_monitor()
-            layers[f'PT_PIX_{prefix}Chair_Ergo_v001.png'] = chair_ergo()
-            layers[f'PT_PIX_{prefix}Laptop_Used_v001.png'] = laptop('used')
-            layers[f'PT_PIX_{prefix}Laptop_New_v001.png'] = laptop('new')
-            layers[f'PT_PIX_{prefix}Gear_Keyboard_v001.png'] = gear_keyboard()
-            layers[f'PT_PIX_{prefix}Gear_Headset_v001.png'] = gear_headset()
-            layers[f'PT_PIX_{prefix}Gear_Standing_v001.png'] = gear_standing()
-        if LEVEL >= 3:
-            layers[f'PT_PIX_{prefix}Gear_MonitorExec_v001.png'] = gear_monitor_exec()
-            layers[f'PT_PIX_{prefix}Desk_Exec_v001.png'] = desk_exec()
-            layers[f'PT_PIX_{prefix}Gear_HeadsetExec_v001.png'] = gear_headset(True)
-            layers[f'PT_PIX_{prefix}Gear_StandingExec_v001.png'] = gear_standing(True)
-        if LEVEL >= 4:
-            layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'] = desk_analyst()
-        if LEVEL >= 3:
-            layers[f'PT_PIX_{prefix}Intern_a_v001.png'] = intern('a')
-            layers[f'PT_PIX_{prefix}Intern_b_v001.png'] = intern('b')
-        for style in ('m', 'f'):
-            layers[f'PT_PIX_{prefix}Torso_{style}_v001.png'] = torso(style)
-            for skin in SKINS:
-                layers[f'PT_PIX_{prefix}Head_{style}{skin}_v001.png'] = head(style, skin)
-        for skin in SKINS:
-            layers[f'PT_PIX_{prefix}Blink_{skin}_v001.png'] = blink(skin)
-            for frame in ('a', 'b'):
-                layers[f'PT_PIX_{prefix}Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
-                layers[f'PT_PIX_{prefix}Hands_f{skin}{frame}_v001.png'] = hands(skin, frame, 'f')
-        for i in range(1, 6):
-            layers[f'PT_PIX_{prefix}PaperStack_{i}_v001.png'] = papers(i)
-        if LEVEL >= 2:
-            for item in ('plant', 'frame', 'trophy'):
-                layers[f'PT_PIX_{prefix}Decor_{item}_v001.png'] = decor(item)
-            layers[f'PT_PIX_{prefix}Decor_HappyHour_v001.png'] = happy_hour()
-        if LEVEL >= 3:
-            layers[f'PT_PIX_{prefix}Decor_sales_v001.png'] = decor('sales')
-        return layers
+    def save(name, r, cv):
+        cv.save(os.path.join(out, FOLDER[r], name))
 
-    use_scene(1)
-    l1 = build('')
-    l1['PT_PIX_Room_S1_v001.png'] = l1.pop('PT_PIX_Room_v001.png')   # keep the original file name
-    l1['PT_PIX_OvertimeCup_v001.png'] = overtime_cup()
-    use_scene(2)
-    l2 = build('S2_')
-    add_named(l2, 'S2_')
-    use_scene(3)
-    l3 = build('S3_')
-    add_named(l3, 'S3_')
-    use_scene(4)
-    l4 = build('S4_')
-    add_named(l4, 'S4_')
-    use_scene(5)
-    l7 = build('S7_')
-    add_named(l7, 'S7_')
-    # level 5: the software office reuses the top floor's furniture; only the room turns into a dark, screen-lit floor
-    l5 = {name.replace('PT_PIX_S4_', 'PT_PIX_S5_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
-    l5['PT_PIX_S5_Room_v001.png'] = copy.deepcopy(l5['PT_PIX_S5_Room_v001.png'])  # recolour a copy, never the top floor's own room
-    dark = l5['PT_PIX_S5_Room_v001.png']
-    for row in dark.px:
-        for x, (r, g, b, al) in enumerate(row):
-            if al:
-                row[x] = (int(r * .42 + 8), int(g * .46 + 14), int(b * .62 + 36), al)
-    # the branch office: the same furniture on a warm, sandy floor
-    l6 = {name.replace('PT_PIX_S4_', 'PT_PIX_S6_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
-    l6['PT_PIX_S6_Room_v001.png'] = copy.deepcopy(l6['PT_PIX_S6_Room_v001.png'])
-    warm = l6['PT_PIX_S6_Room_v001.png']
-    for row in warm.px:
-        for x, (r, g, b, al) in enumerate(row):
-            if al:
-                row[x] = (min(255, int(r * 1.04 + 22)), min(255, int(g * .98 + 10)), int(b * .8), al)
-    busts = {f'PT_PIX_Bust_{n}_v001.png': characters.bust(n) for n in BUST_NAMES}
-    everything = {**l1, **l2, **l3, **l4, **l5, **l6, **l7, **busts}
-    for name, cv in everything.items():
-        cv.save(os.path.join(out, name), scale)
-    strip_plan = make_strips(everything)
-    if strips:
-        for name, (cv, _) in strip_plan.items():
-            cv.save(os.path.join(out, name), scale)
-    write_manifest(out, scale, strip_plan, busts)
+    preview_res = int(os.environ.get('PREVIEW_RES', '3'))
+    previews = {}
+    rects, strip_plan = {}, {}
+    for level, prefix in FLOORS:
+        sets = {r: draw_floor(level, prefix, r) for r in RESOLUTIONS}
+        boxes = {name: union([sets[r][name][1] for r in RESOLUTIONS]) for name in sets[1]}
+        for name in sets[1]:
+            if '_Room_' in name:
+                for r in RESOLUTIONS[1:]:
+                    keep_palette(sets[r][name][0], sets[1][name][0])
+        for r, layers in sets.items():
+            assert set(layers) == set(boxes), f'level {level} at {r}x draws other layers than at 1x'
+            for name, layer in layers.items():
+                save(name, r, pad_to(layer, boxes[name], r))
+        rects.update(boxes)
+        plan = make_strips(sets, boxes)
+        if strips:
+            for name, (images, _) in plan.items():
+                for r, cv in images.items():
+                    save(name, r, cv)
+            strip_plan.update(plan)
+        if os.environ.get('PREVIEW'):
+            previews[level] = ({name: (pad_to(layer, boxes[name], preview_res), boxes[name]) for name, layer in sets[preview_res].items()}, prefix)
+    # sprites on a canvas of their own (busts, the coffee cup): drawn at 1x and upscaled, never cropped
+    own = {f'PT_PIX_Bust_{n}_v001.png': characters.bust(n) for n in BUST_NAMES}
+    own['PT_PIX_OvertimeCup_v001.png'] = overtime_cup()
+    for name, cv in own.items():
+        for r in RESOLUTIONS:
+            save(name, r, cv.upscale(r))
+        rects[name] = (0, 0, cv.w, cv.h)
+    write_manifest(out, rects, strip_plan)
+    if not args:
+        write_rects_ts(os.path.join(repo, 'src', 'art', 'artRects.ts'), rects)
     store_dir = next((f.split('=', 1)[1] for f in flags if f.startswith('--store=')), None)
     if store_dir is None and not args and '--no-store' not in flags:
         store_dir = os.path.join(repo, 'public', 'icons')
     if store_dir:
         import store_art
         store_art.write_all(store_dir)
+    if os.environ.get('PREVIEW'):
+        write_previews(os.environ['PREVIEW'], previews, preview_res)
 
-    def blit(comp, src, dx=0, dy=0):
-        for y in range(len(src.px)):
-            for x in range(len(src.px[0])):
-                if src.px[y][x][3] and 0 <= x + dx < len(comp.px[0]) and 0 <= y + dy < len(comp.px):
-                    comp.px[y + dy][x + dx] = src.px[y][x]
 
-    def compose(layers, prefix, level, seats, named=(), koksal=False, tekir=True, intern=False, decor=(), path=None, scale=3, frame='a', grid=False):
-        """Stack the layers the way OfficeScene does, back to front. seats: (pos index, style, skin, desk kind or None)."""
+def write_previews(path, previews, r):
+    """Stack the layers the way OfficeScene does, back to front, for a quick look at every floor (zoom: PREVIEW_SCALE)."""
+    V_OF = {1: 4.0, 2: 5.0, 3: 7.0, 4: 7.2, 5: 7.2}
+    zoom = int(os.environ.get('PREVIEW_SCALE', '1'))
+
+    def blit(comp, layers, name, dx=0, dy=0):
+        pixels, box = layers[name]
+        ox, oy = box[0] * r + dx, box[1] * r + dy
+        for y, row in enumerate(pixels.px):
+            if 0 <= y + oy < comp.h:
+                for x, px in enumerate(row):
+                    if px[3] and 0 <= x + ox < comp.w:
+                        comp.px[y + oy][x + ox] = px
+
+    def compose(level, seats, named=(), koksal=False, tekir=True, intern=False, decor=(), out=None, frame='a'):
+        layers, prefix = previews[level]
+        use_scene(level, r)
         room_name = 'PT_PIX_Room_S1_v001.png' if level == 1 else f'PT_PIX_{prefix}Room_v001.png'
-        comp = Canvas(len(layers[room_name].px[0]), len(layers[room_name].px))
-        k = comp.w // {1: 240, 2: 290, 3: 346, 4: 390, 5: 390}[level]
-        blit(comp, layers[room_name])
-        blit(comp, layers[f'PT_PIX_{prefix}Cabinet_Plant_v001.png'])
+        comp = Canvas(W * r, H * r)
+        blit(comp, layers, room_name)
+        blit(comp, layers, f'PT_PIX_{prefix}Cabinet_Plant_v001.png')
         for item in decor:
-            blit(comp, layers[f'PT_PIX_{prefix}Decor_{item}_v001.png'])
+            blit(comp, layers, f'PT_PIX_{prefix}Decor_{item}_v001.png')
         items = []
         for (i, style, skin, kind) in seats:
             du, dv = POS[level][i]
@@ -1640,46 +1741,40 @@ def main():
             if kind_ == 'seat':
                 i, style, skin, dkind = data
                 du, dv = POS[level][i]
-                dx, dy = k * int(round(20 * (du - dv))), k * int(round(10 * (du + dv)))
-                blit(comp, layers[f'PT_PIX_{prefix}Chair_v001.png'], dx, dy)
-                blit(comp, layers[f'PT_PIX_{prefix}Torso_{style}_v001.png'], dx, dy)
-                blit(comp, layers[f'PT_PIX_{prefix}Head_{style}{skin}_v001.png'], dx, dy)
+                dx, dy = r * int(round(20 * (du - dv))), r * int(round(10 * (du + dv)))
+                for part in ('Chair', f'Torso_{style}', f'Head_{style}{skin}'):
+                    blit(comp, layers, f'PT_PIX_{prefix}{part}_v001.png', dx, dy)
                 if dkind:
-                    blit(comp, layers[f'PT_PIX_{prefix}Desk_{dkind}_v001.png'], dx, dy)
+                    blit(comp, layers, f'PT_PIX_{prefix}Desk_{dkind}_v001.png', dx, dy)
                     if level >= 2:
-                        blit(comp, layers[f'PT_PIX_{prefix}Laptop_New_v001.png'], dx, dy)
+                        blit(comp, layers, f'PT_PIX_{prefix}Laptop_New_v001.png', dx, dy)
                     hand = f'Hands_{skin}{frame}' if style == 'm' else f'Hands_f{skin}{frame}'
-                    blit(comp, layers[f'PT_PIX_{prefix}{hand}_v001.png'], dx, dy)
-                    blit(comp, layers[f'PT_PIX_{prefix}PaperStack_3_v001.png'], dx, dy)
+                    blit(comp, layers, f'PT_PIX_{prefix}{hand}_v001.png', dx, dy)
+                    blit(comp, layers, f'PT_PIX_{prefix}PaperStack_3_v001.png', dx, dy)
             elif kind_ == 'koksal':
-                dx, dy = k * int(round(20 * (KOKSAL_SEAT[0] - KOKSAL_SEAT[1]))), k * int(round(10 * (KOKSAL_SEAT[0] + KOKSAL_SEAT[1])))
-                blit(comp, layers[f'PT_PIX_{prefix}Chair_v001.png'], dx, dy)
-                blit(comp, layers[f'PT_PIX_{prefix}Koksal_{frame}_v001.png'])
-                blit(comp, layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'], dx, dy)
-                blit(comp, layers[f'PT_PIX_{prefix}Koksal_Hands_{frame}_v001.png'])
-                blit(comp, layers[f'PT_PIX_{prefix}PaperStack_2_v001.png'], dx, dy)
+                dx, dy = r * int(round(20 * (KOKSAL_SEAT[0] - KOKSAL_SEAT[1]))), r * int(round(10 * (KOKSAL_SEAT[0] + KOKSAL_SEAT[1])))
+                blit(comp, layers, f'PT_PIX_{prefix}Chair_v001.png', dx, dy)
+                blit(comp, layers, f'PT_PIX_{prefix}Koksal_{frame}_v001.png')
+                blit(comp, layers, f'PT_PIX_{prefix}Desk_Analyst_v001.png', dx, dy)
+                blit(comp, layers, f'PT_PIX_{prefix}Koksal_Hands_{frame}_v001.png')
+                blit(comp, layers, f'PT_PIX_{prefix}PaperStack_2_v001.png', dx, dy)
             elif kind_ == 'named':
-                blit(comp, layers[f'PT_PIX_{prefix}{data}_{frame}_v001.png'])
+                blit(comp, layers, f'PT_PIX_{prefix}{data}_{frame}_v001.png')
             elif kind_ == 'tekir':
-                blit(comp, layers[f'PT_PIX_{prefix}Tekir_{frame}_v001.png'])
+                blit(comp, layers, f'PT_PIX_{prefix}Tekir_{frame}_v001.png')
             else:
                 iu, iv = 4.0 - 0.6, 4.0 - (V_OF[level] - 0.55)
-                blit(comp, layers[f'PT_PIX_{prefix}Intern_{frame}_v001.png'], k * int(round(20 * (iu - iv))), k * int(round(10 * (iu + iv))))
-        comp.save(path, scale)
+                blit(comp, layers, f'PT_PIX_{prefix}Intern_{frame}_v001.png', r * int(round(20 * (iu - iv))), r * int(round(10 * (iu + iv))))
+        comp.save(out, zoom)
 
-    V_OF = {1: 4.0, 2: 5.0, 3: 7.0, 4: 7.2, 5: 7.2}
-    prev = os.environ.get('PREVIEW')
-    if prev:
-        base = prev.replace('.png', '')
-        crew = [(0, 'f', 2, 'Exec'), (1, 'm', 2, 'Analyst'), (2, 'm', 3, 'Wide'), (3, 'f', 1, None), (4, 'm', 1, 'Wide'), (5, 'f', 3, None), (6, 'm', 2, 'Wide'), (7, 'f', 1, None)]
-        compose(l1, '', 1, [(0, 'm', 1, 'Basic')], path=prev, scale=4, tekir=False)
-        compose(l2, 'S2_', 2, [(0, 'f', 2, 'Basic'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None)], named=('Nermin',), path=f'{base}_s2.png', scale=3)
-        compose(l3, 'S3_', 3, [(0, 'f', 2, 'Exec'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None), (3, 'm', 2, 'Wide'), (4, 'f', 3, None)], named=('Nermin', 'Cem', 'Elif'), intern=True, path=f'{base}_s3.png', scale=3)
-        # level 4 and 5: founder (index 0) Exec, the senior expert has the (0, 3) seat, six employees
-        crew45 = [(0, 'f', 2, 'Exec'), (2, 'm', 2, 'Wide'), (3, 'f', 1, None), (4, 'm', 1, 'Wide'), (5, 'f', 3, None), (6, 'm', 2, 'Wide'), (7, 'f', 1, None)]
-        compose(l4, 'S4_', 4, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), path=f'{base}_s4.png', scale=3)
-        compose(l7, 'S7_', 5, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), path=f'{base}_s7.png', scale=3)
-        compose(l7, 'S7_', 5, crew45, koksal=True, tekir=False, path=f'{base}_s7_plain.png', scale=3)
+    base = path.replace('.png', '')
+    crew45 = [(0, 'f', 2, 'Exec'), (2, 'm', 2, 'Wide'), (3, 'f', 1, None), (4, 'm', 1, 'Wide'), (5, 'f', 3, None), (6, 'm', 2, 'Wide'), (7, 'f', 1, None)]
+    compose(1, [(0, 'm', 1, 'Basic')], out=path, tekir=False)
+    compose(2, [(0, 'f', 2, 'Basic'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None)], named=('Nermin',), out=f'{base}_s2.png')
+    compose(3, [(0, 'f', 2, 'Exec'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None), (3, 'm', 2, 'Wide'), (4, 'f', 3, None)], named=('Nermin', 'Cem', 'Elif'), intern=True, out=f'{base}_s3.png')
+    compose(4, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s4.png')
+    compose(5, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s7.png')
+
 
 if __name__ == '__main__':
     main()

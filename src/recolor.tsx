@@ -3,6 +3,7 @@ import { currentThemeId, subscribeTheme, useThemeId } from './theme/theme'
 import { sceneRemap } from './theme/sceneMap'
 import { DEFAULT_THEME_ID, themeById, type ThemeId } from './theme/themes'
 import { HAIR_COLORS, OUTFIT_COLORS, SCARF_COLORS, SKIN_COLORS, type LookSkin, type LookStyle } from './look'
+import { artOfUrl } from './art/artFiles'
 
 type RGB = [number, number, number]
 
@@ -50,31 +51,55 @@ function outfitPattern(index: number, x: number, y: number, k = 1): number {
   }
 }
 
-/** Logical widths of the office canvases (OfficeScene CANVAS). Art may be stored at 2x (tools/pixel HIRES). */
-const LOGICAL_WIDTHS = [240, 290, 346, 390]
-/** Physical pixels per art pixel of a loaded sprite. */
-export function artScale(naturalWidth: number): number {
-  for (const w of LOGICAL_WIDTHS) if (naturalWidth % w === 0 && naturalWidth / w <= 3) return naturalWidth / w
-  return 1
-}
-
-/** Scale2x/EPX: doubles a grid of symbols with rounded diagonals and no new symbols. */
-export function epx(rows: string[]): string[] {
+/**
+ * A grid of symbols at k cells per cell with the generator's rules (tools/pixel/pixlib.py `upscale`): EPX/Scale2x at 2,
+ * AdvMAME3x/Scale3x at 3. Diagonals are rounded, no new symbols appear; outside the grid counts as the cell itself.
+ */
+export function upscaleGrid(rows: readonly string[], k: number): string[] {
+  if (k !== 2 && k !== 3) return [...rows]
   const h = rows.length
   const w = rows[0]?.length ?? 0
-  const at = (x: number, y: number, fx: number, fy: number) => (x < 0 || y < 0 || x >= w || y >= h ? rows[fy][fx] : rows[y][x])
-  const out: string[][] = Array.from({ length: h * 2 }, () => Array<string>(w * 2).fill('.'))
+  const out: string[][] = Array.from({ length: h * k }, () => Array<string>(w * k).fill('.'))
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const p = rows[y][x]
-      const a = at(x, y - 1, x, y), b = at(x + 1, y, x, y), c = at(x - 1, y, x, y), d = at(x, y + 1, x, y)
-      out[2 * y][2 * x] = c === a && c !== d && a !== b ? a : p
-      out[2 * y][2 * x + 1] = a === b && a !== c && b !== d ? b : p
-      out[2 * y + 1][2 * x] = d === c && d !== b && c !== a ? c : p
-      out[2 * y + 1][2 * x + 1] = b === d && b !== a && d !== c ? d : p
+      const e = rows[y][x]
+      const at = (dx: number, dy: number) => (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h ? e : rows[y + dy][x + dx])
+      const a = at(-1, -1), b = at(0, -1), c = at(1, -1), d = at(-1, 0), f = at(1, 0), g = at(-1, 1), hh = at(0, 1), i = at(1, 1)
+      const set = (cx: number, cy: number, v: string) => { out[y * k + cy][x * k + cx] = v }
+      if (k === 2) {
+        set(0, 0, d === b && d !== hh && b !== f ? b : e)
+        set(1, 0, b === f && b !== d && f !== hh ? f : e)
+        set(0, 1, hh === d && hh !== f && d !== b ? d : e)
+        set(1, 1, f === hh && f !== b && hh !== d ? hh : e)
+        continue
+      }
+      const db = d === b && b !== f && d !== hh, bf = b === f && b !== d && f !== hh
+      const dh = d === hh && d !== b && hh !== f, hf = hh === f && d !== hh && b !== f
+      set(0, 0, db ? d : e)
+      set(1, 0, (db && e !== c) || (bf && e !== a) ? b : e)
+      set(2, 0, bf ? f : e)
+      set(0, 1, (db && e !== g) || (dh && e !== a) ? d : e)
+      set(1, 1, e)
+      set(2, 1, (bf && e !== i) || (hf && e !== c) ? f : e)
+      set(0, 2, dh ? d : e)
+      set(1, 2, (dh && e !== i) || (hf && e !== g) ? hh : e)
+      set(2, 2, hf ? f : e)
     }
   }
   return out.map((row) => row.join(''))
+}
+
+/**
+ * Where the brows of a fine head sit, in physical pixels from the head sprite origin at k physical pixels per art
+ * pixel (k > 1). Same numbers as tools/pixel/generate_assets.py `face_geometry`: eyes k x k, brows one pixel thin two
+ * rows above them, from one pixel outside the eye to its inner edge, mirrored on the right.
+ */
+export function faceGeometry(k: number): { browY: number; left: [number, number]; right: [number, number] } {
+  const width = 10 * k
+  const x0 = 2 * k + Math.floor(k / 2)
+  const y0 = Math.floor((3 * k) / 2)
+  const left: [number, number] = [3 * k + x0 - 1, 3 * k + x0 + k - 1]
+  return { browY: 5 * k + y0 - 2, left, right: [3 * k + width - 1 - (x0 + k - 1), 3 * k + width - 1 - (x0 - 1)] }
 }
 
 export interface Tint {
@@ -122,19 +147,24 @@ function remember(key: string, url: string) {
 const pending = new Map<string, Promise<string>>()
 
 // ---------------------------------------------------------------- pixel painter (works on ImageData, physical pixels)
-type Painter = { w: number; h: number; get: (x: number, y: number) => RGB | null; put: (x: number, y: number, c: RGB | null) => void }
+type Painter = { get: (x: number, y: number) => RGB | null; put: (x: number, y: number, c: RGB | null) => void }
 
-function painter(data: ImageData): Painter {
+/**
+ * Reads and writes a cropped layer in the physical pixels of its whole canvas: (ox, oy) is where the crop starts, so
+ * everything drawn at canvas positions (hair, glasses, garments) lands in the right place; outside the crop is ignored.
+ */
+function painter(data: ImageData, ox = 0, oy = 0): Painter {
   const px = data.data
   const { width: w, height: h } = data
   return {
-    w, h,
-    get: (x, y) => {
+    get: (cx, cy) => {
+      const x = cx - ox, y = cy - oy
       if (x < 0 || y < 0 || x >= w || y >= h) return null
       const i = (y * w + x) * 4
       return px[i + 3] === 0 ? null : [px[i], px[i + 1], px[i + 2]]
     },
-    put: (x, y, c) => {
+    put: (cx, cy, c) => {
+      const x = cx - ox, y = cy - oy
       if (x < 0 || y < 0 || x >= w || y >= h) return
       const i = (y * w + x) * 4
       if (!c) { px[i + 3] = 0; return }
@@ -147,19 +177,20 @@ const same = (a: RGB | null, b: RGB) => !!a && a[0] === b[0] && a[1] === b[1] &&
 type Palette = Record<string, RGB | null>
 
 /**
- * Paints a symbol grid. Logical grids are doubled with EPX at 2x (rounded like the heads); `hi` grids are already
- * in physical pixels and win at 2x. '.' is left alone, '_' clears; `onlyOver` limits a symbol to pixels of given colours.
+ * Paints a symbol grid of art pixels at the layer's resolution k: upscaled like the generator's figures (EPX at 2,
+ * Scale3x at 3), unless `fine` gives the grid already drawn in physical pixels for this k. '.' is left alone, '_'
+ * clears; `onlyOver` limits a symbol to pixels of given colours.
  */
-function paintGrid(pt: Painter, rows: readonly string[], ox: number, oy: number, pal: Palette, k: number, hi?: readonly string[], onlyOver?: Record<string, RGB[]>) {
+function paintGrid(pt: Painter, rows: readonly string[], ox: number, oy: number, pal: Palette, k: number, fine?: readonly string[], onlyOver?: Record<string, RGB[]>) {
   const at = (x: number, y: number, symbol: string) => {
     if (symbol === '.' || !(symbol in pal || symbol === '_')) return
     const allowed = onlyOver?.[symbol]
     if (allowed && !allowed.some((c) => same(pt.get(x, y), c))) return
     pt.put(x, y, symbol === '_' ? null : pal[symbol])
   }
-  if (k === 2) {
-    const grid = hi ?? epx([...rows])
-    grid.forEach((row, dy) => [...row].forEach((symbol, dx) => at(ox * 2 + dx, oy * 2 + dy, symbol)))
+  if (k === 2 || k === 3) {
+    const grid = fine ?? upscaleGrid(rows, k)
+    grid.forEach((row, dy) => [...row].forEach((symbol, dx) => at(ox * k + dx, oy * k + dy, symbol)))
     return
   }
   rows.forEach((row, dy) => [...row].forEach((symbol, dx) => {
@@ -223,6 +254,17 @@ const BEARDS: Record<number, { lo: string[]; hi: string[] }> = {
   },
 }
 
+/**
+ * A beard drawn for a fine head: the hand-drawn 2x grid, or at 3x the 1x grid upscaled, where stubble keeps every
+ * other pixel like the 2x stubble does (a solid 3x3 block per art pixel reads as a beard, not a shadow).
+ */
+function fineBeard(beard: { lo: string[]; hi: string[] }, k: number): string[] | undefined {
+  if (k === 2) return beard.hi
+  if (k !== 3) return undefined
+  const grid = upscaleGrid(beard.lo, 3)
+  return beard === BEARDS[3] ? grid.map((row, y) => [...row].map((c, x) => (c === 'x' && (x + y) % 2 === 0 ? 'x' : c === 'x' ? '.' : c)).join('')) : grid
+}
+
 // A headscarf over the bare head: crown, both sides (ears hidden) and a drape under the chin over the shoulders.
 const SCARF = [
   '....oooooooo....',
@@ -272,13 +314,17 @@ function drawFace(pt: Painter, tint: Tint, k: number, stage: 'under' | 'over') {
     if (face.accessory === 2) paintGrid(pt, PENCIL, origin.x, origin.y + 2, pal, k)
     return
   }
-  // brows: thicker or thinner than the drawn ones (1x: row 5, columns 5-6 and 9-10; 2x: physical row 11)
+  // brows: thicker or thinner than the drawn ones (1x: row 5, columns 5-6 and 9-10; fine heads: faceGeometry)
   if (face.brows) {
     const ox = origin.x * k, oy = origin.y * k
-    if (k === 2) {
-      if (face.brows === 1) for (const x of [9, 10, 11, 12, 19, 20, 21, 22]) { pt.put(ox + x, oy + 10, hair); pt.put(ox + x, oy + 11, hair) }
-      if (face.brows === 2) for (const x of [10, 21]) pt.put(ox + x, oy + 11, skin)
-    } else if (k === 1) {
+    if (k > 1) {
+      const { browY, left, right } = faceGeometry(k)
+      if (face.brows === 1) {
+        for (let x = left[0] - 1; x <= left[1]; x += 1) { pt.put(ox + x, oy + browY - 1, hair); pt.put(ox + x, oy + browY, hair) }
+        for (let x = right[0]; x <= right[1] + 1; x += 1) { pt.put(ox + x, oy + browY - 1, hair); pt.put(ox + x, oy + browY, hair) }
+      }
+      if (face.brows === 2) for (const x of [left[0], right[1]]) pt.put(ox + x, oy + browY, skin)
+    } else {
       if (face.brows === 1) { pt.put(ox + 4, oy + 5, hair); pt.put(ox + 11, oy + 5, hair) }
       if (face.brows === 2) { pt.put(ox + 5, oy + 5, skin); pt.put(ox + 10, oy + 5, skin) }
     }
@@ -286,7 +332,7 @@ function drawFace(pt: Painter, tint: Tint, k: number, stage: 'under' | 'over') {
   if (face.beard) {
     const beard = BEARDS[face.beard]
     const pal: Palette = { o: INK, h: hair, H: mix(hair, WHITE, 0.22), n: shade(hair, 0.82), x: mix(skin, hair, 0.5) }
-    paintGrid(pt, beard.lo, origin.x, origin.y, pal, k, beard.hi, { x: [skin, skinShadow, blush], h: [skin, skinShadow, blush, INK], n: [skin, skinShadow, blush, INK, hex('#c97a55')] })
+    paintGrid(pt, beard.lo, origin.x, origin.y, pal, k, fineBeard(beard, k), { x: [skin, skinShadow, blush], h: [skin, skinShadow, blush, INK], n: [skin, skinShadow, blush, INK, hex('#c97a55')] })
   }
   if (face.scarf) {
     const base = hex(SCARF_COLORS[face.scarf - 1])
@@ -436,9 +482,12 @@ function paintImage(src: string, edit: (data: ImageData, width: number) => void)
 }
 
 function render(src: string, tint: Tint): Promise<string> {
+  // the layer's resolution and where its crop sits on the canvas: every look part is drawn at canvas positions
+  const art = artOfUrl(src)
+  const k = art?.res ?? 1
+  const ox = (art?.rect.x ?? 0) * k, oy = (art?.rect.y ?? 0) * k
   return paintImage(src, (data, width) => {
-    const pt = painter(data)
-    const k = artScale(width)
+    const pt = painter(data, ox, oy)
     if (tint.top) drawTop(pt, tint.top, k)
     const map = pairs(tint)
     const px = data.data
@@ -451,8 +500,8 @@ function render(src: string, tint: Tint): Promise<string> {
         if (px[i] === from[0] && px[i + 1] === from[1] && px[i + 2] === from[2]) {
           let color = to
           if (from === SOURCE_OUTFIT[0] && patternIndex >= 0 && tint.patternOrigin) {
-            const x = (i / 4) % width - (tint.patternOrigin.x - 30) * k
-            const y = Math.floor(i / 4 / width) - tint.patternOrigin.y * k
+            const x = (i / 4) % width + ox - (tint.patternOrigin.x - 30) * k
+            const y = Math.floor(i / 4 / width) + oy - tint.patternOrigin.y * k
             const amount = outfitPattern(patternIndex, x, y, k)
             if (amount) color = mix(to, fabric, amount)
           }
@@ -506,10 +555,10 @@ export function useTinted(src: string, tint: Tint): string | null {
   return ready ?? last.current
 }
 
-/** A full-canvas sprite layer with the character's colours applied. */
-export function TintedLayer({ src, tint, className = '' }: { src: string; tint: Tint; className?: string }) {
+/** A sprite layer with the character's colours applied (placed by the caller's style). */
+export function TintedLayer({ src, tint, className = '', style, art }: { src: string; tint: Tint; className?: string; style?: React.CSSProperties; art?: string }) {
   const url = useTinted(src, tint)
-  return url ? <img className={`office-scene__layer ${className}`.trim()} src={url} alt="" draggable={false} /> : null
+  return url ? <img className={`office-scene__layer ${className}`.trim()} src={url} alt="" draggable={false} style={style} data-art={art} /> : null
 }
 
 /** A plain <img> variant for avatars (positioned by the caller). */
@@ -522,16 +571,25 @@ export function TintedImg({ src, tint, style, className }: { src: string; tint: 
 }
 
 // ---------------------------------------------------------------- palette themes: room, furniture and decor layers
-// Only the current theme's canvases are kept: when the theme changes, the others are dropped. The default theme never
-// comes here (its layers are the art files themselves), so it costs no canvas and no memory.
+// Only the current theme's canvases of the current art resolution are kept: when the theme changes, or the scene moves
+// to another art set (zoom, another screen), the other copies are dropped. The default theme never comes here (its
+// layers are the art files themselves), so it costs no canvas and no memory.
 const sceneCache = new Map<string, string>()
 const scenePending = new Map<string, Promise<string>>()
 const remappers = new Map<ThemeId, ReturnType<typeof sceneRemap>>()
 const sceneKey = (themeId: ThemeId, src: string) => `${themeId}|${src}`
+let sceneRes = 0
 subscribeTheme(() => {
   const keep = `${currentThemeId()}|`
   for (const key of [...sceneCache.keys()]) if (!key.startsWith(keep)) sceneCache.delete(key)
 })
+/** A themed copy of a layer of another resolution is no longer shown once a new set is being painted. */
+function keepSceneRes(src: string) {
+  const res = artOfUrl(src)?.res ?? 1
+  if (res === sceneRes) return
+  sceneRes = res
+  for (const key of [...sceneCache.keys()]) if ((artOfUrl(key.slice(key.indexOf('|') + 1))?.res ?? 1) !== res) sceneCache.delete(key)
+}
 
 /** The layer's exact colours mapped through the theme's palette: colour in, colour out, alpha and every pixel position untouched. */
 function renderScene(src: string, themeId: ThemeId): Promise<string> {
@@ -556,9 +614,10 @@ function prepareScene(src: string, themeId: ThemeId): Promise<string> {
   if (ready) return Promise.resolve(ready)
   let job = scenePending.get(key)
   if (!job) {
+    keepSceneRes(src)
     job = renderScene(src, themeId).then((url) => {
       scenePending.delete(key)
-      if (url !== src && themeId === currentThemeId()) sceneCache.set(key, url)
+      if (url !== src && themeId === currentThemeId() && (artOfUrl(src)?.res ?? 1) === sceneRes) sceneCache.set(key, url)
       return url
     })
     scenePending.set(key, job)
@@ -592,7 +651,7 @@ function useSceneSrc(src: string): string {
   return ready ?? last.current ?? src
 }
 
-/** A full-canvas room, furniture or decor layer in the current palette theme. */
-export function SceneImg({ src, className = '', style }: { src: string; className?: string; style?: React.CSSProperties }) {
-  return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} />
+/** A room, furniture or decor layer (a cropped art file) in the current palette theme. */
+export function SceneImg({ src, className = '', style, art }: { src: string; className?: string; style?: React.CSSProperties; art?: string }) {
+  return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} data-art={art} />
 }

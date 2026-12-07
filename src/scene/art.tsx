@@ -3,26 +3,18 @@
  * names and the pixel arithmetic that keeps every position on the canvas pixel grid.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { SceneImg } from '../recolor'
+import { PersonLayer, ThemedLayer } from '../art/ArtLayer'
 import { pixelOffset, type Pos } from '../layout'
 import type { ArtLevel } from '../sceneFit'
 
-const assets = `${import.meta.env.BASE_URL}assets/`
-
-export const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
-
-/** A room, furniture or decor layer: recoloured by the palette theme. */
-export const img = (name: string, className = '') => (
-  <SceneImg className={`office-scene__layer ${className}`.trim()} src={layerSrc(name)} />
-)
+/** A room, furniture or decor layer: recoloured by the palette theme (the scene's art set, placed by its rect). */
+export const img = (name: string, className = '') => <ThemedLayer stem={name} className={className} />
 
 /** A person's frame: people keep their own colours in every theme. */
-export const personImg = (name: string, className = '') => (
-  <img className={`office-scene__layer ${className}`.trim()} src={layerSrc(name)} alt="" draggable={false} />
-)
+export const personImg = (name: string, className = '') => <PersonLayer stem={name} className={className} />
 
 /**
- * The two frames (`_a`, `_b`) of a named character, shown one after the other: each frame is a full-canvas layer, and the
+ * The two frames (`_a`, `_b`) of a named character, shown one after the other: each frame is a layer placed by its rect, and the
  * flip is one `steps()` jump per frame (no in-between), so the sprite never lands between canvas pixels.
  */
 export const Frames = ({ name, period }: { name: string; period?: string }) => (

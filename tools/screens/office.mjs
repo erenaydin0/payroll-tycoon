@@ -5,9 +5,12 @@
 // EXTRA_CSS=".home-stage__box{padding-top:50.5px}" injects a stylesheet (to prove the stage snaps back onto the device grid).
 // WIDTHS=360,390 (with SCREENS_DPR, default 2, and SCREENS_HEIGHT, default 740) is the older way to ask for plain widths.
 // Besides the picture, each shot checks that the stage and the room image sit on whole device pixels (getBoundingClientRect x dpr),
-// that name tags stay inside the stage and that the stage clears the month strip and the bottom nav. Problems are printed as ALIGN/TAG/OVERLAP lines and the exit code is 1.
+// that name tags stay inside the stage and that the stage clears the month strip and the bottom nav. It also checks the art set:
+// every scene layer's file is its rect (public/assets/manifest.json, art px) x the set the scene chose (data-art-res), and that set
+// divides the scene's device px per art px, so one stored pixel covers a whole number of device pixels (RES lines).
+// Problems are printed as ALIGN/TAG/OVERLAP/RES lines and the exit code is 1.
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5198)
@@ -20,6 +23,7 @@ const DEVICES = (process.env.WIDTHS
   }))
 // Alignment tolerance (in the page): layout keeps lengths in 1/64 CSS px; an edge is a sum of up to four such lengths (offset, nudge, size, container): 4/64 x dpr
 let failed = false
+const RECTS = Object.fromEntries(Object.entries(JSON.parse(readFileSync('public/assets/manifest.json', 'utf8')).layers).map(([file, r]) => [file.replace(/^PT_PIX_|_v001\.png$/g, ''), r]))
 const THEME = process.env.THEME
 // Months played by the screenshot bot to reach each floor (tools/screens/scenario.ts).
 // floor3 and floor5 are drawn from the floor 4 save (the debug page's &level=N; the rules still see floor 4).
@@ -82,7 +86,7 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
       await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })
       await settleOffice(page, THEME)
     }
-    const fit = await page.evaluate(() => {
+    const fit = await page.evaluate((rects) => {
       const stage = document.querySelector('.home-stage .office-scene__stage')
       if (!stage) return null
       const dpr = window.devicePixelRatio
@@ -111,9 +115,26 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
         const b = el.getBoundingClientRect()
         if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) problems.push(`OVERLAP stage and ${sel}`)
       }
+      // The art set: each file is rect x res stored pixels, drawn at deviceScale / res device px each (a whole number).
+      const deviceScale = Number(stage.dataset.deviceScale)
+      const res = Number(stage.querySelector('[data-art-res]')?.dataset.artRes)
+      if (![1, 2, 3].includes(res) || deviceScale % res !== 0) problems.push(`RES set ${res} does not divide ${deviceScale} device px per art px`)
+      for (const [res2, set] of [[3, 'x3/'], [2, 'x2/']]) if (res !== res2 && [...stage.querySelectorAll('img')].some((img) => img.src.includes(`/assets/${set}`))) problems.push(`RES a ${set} file in a ${res}x scene`)
+      let checked = 0
+      for (const img of stage.querySelectorAll('img[data-art]')) {
+        const rect = rects[img.dataset.art]
+        if (!rect) { problems.push(`RES ${img.dataset.art} has no rect in the manifest`); continue }
+        if (!img.naturalWidth) { problems.push(`RES ${img.dataset.art} not loaded`); continue }
+        checked += 1
+        if (img.naturalWidth !== rect.w * res || img.naturalHeight !== rect.h * res) problems.push(`RES ${img.dataset.art} is ${img.naturalWidth}x${img.naturalHeight}, wanted ${rect.w * res}x${rect.h * res}`)
+        const b = img.getBoundingClientRect()
+        const per = (b.width * dpr) / img.naturalWidth
+        if (Math.abs(per - deviceScale / res) > 0.01 || Math.abs((b.height * dpr) / img.naturalHeight - per) > 0.01) problems.push(`RES ${img.dataset.art} drawn at ${per.toFixed(3)} device px per stored px, wanted ${deviceScale / res}`)
+      }
+      if (checked < 5) problems.push(`RES only ${checked} art layers found`)
       const scene = stage.closest('.office-scene')?.getBoundingClientRect()
-      return { dpr, deviceScale: Number(stage.dataset.deviceScale), cssWidth: r.width, share: scene ? r.width / scene.width : null, screenShare: r.width / window.innerWidth, left: r.left, top: r.top, problems }
-    })
+      return { dpr, deviceScale, res, layers: checked, devicePxPerStored: deviceScale / res, cssWidth: r.width, share: scene ? r.width / scene.width : null, screenShare: r.width / window.innerWidth, left: r.left, top: r.top, problems }
+    }, RECTS)
     console.log(`${floor.name}@${tag}: ${JSON.stringify({ ...fit, problems: undefined })}`)
     if (process.env.DUMP) console.log((await page.evaluate(() => [...document.querySelectorAll('.office-scene__stage img.office-scene__layer')].map((img) => { const b = img.getBoundingClientRect(); const d = window.devicePixelRatio; return `${(img.src.split('PT_PIX_')[1] ?? 'blob').slice(0, 24).padEnd(24)} x ${(b.left * d).toFixed(3)} y ${(b.top * d).toFixed(3)} w ${(b.width * d).toFixed(3)} h ${(b.height * d).toFixed(3)}` }))).join('\n'))
     for (const problem of fit?.problems ?? []) { console.log(`  ${problem}`); failed = true }

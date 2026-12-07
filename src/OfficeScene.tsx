@@ -1,7 +1,7 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { DEFAULT_LOOK, employeeLook, lookFor, type Look } from './look'
 import type { OfficeLevel } from './portfolio'
@@ -13,6 +13,8 @@ import { tagVars } from './NameTag'
 import { useElementSize } from './useElementSize'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
 import { At, FLOOR_PREFIX, HEAD_ORIGIN, img, px } from './scene/art'
+import { ArtResContext } from './art/ArtLayer'
+import { noteSceneBox } from './preloadOffice'
 import { FloorFigure, Intern } from './scene/Figures'
 import { AtDesk, CastAtDesk, CastSeated, DeskCoffee, PersonGear, Seated, Tags } from './scene/People'
 import { DEFAULT_GEAR, type FounderLook, type Group, type SceneGear } from './scene/types'
@@ -86,6 +88,8 @@ export default function OfficeScene({
   const [box, size] = useElementSize<HTMLElement>()
   const dpr = useDevicePixelRatio()
   const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight, dpr)
+  // the next floor is preloaded in the art set it will be drawn with in this same box
+  useEffect(() => noteSceneBox(size?.width, maxHeight, dpr), [size?.width, maxHeight, dpr])
   const { scale } = fit
   // Whatever sits above or beside the scene (centring, text heights) may leave the stage between device pixels; a relative
   // nudge of less than one device pixel puts its corner back on the grid (measured after layout, every render).
@@ -145,7 +149,8 @@ export default function OfficeScene({
     >
       <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
         <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, ...tagVars(fit.w * scale, dpr), width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
-        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
+        <ArtResContext.Provider value={fit.res}>
+        <div className={`office-scene__canvas level-${level}`} data-art-res={fit.res} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
@@ -193,6 +198,7 @@ export default function OfficeScene({
           {walkers.map((member) => <FloorFigure key={member.id} member={member} level={level} p={p} fit={fit} onActivate={onPersonActivate} />)}
           {!teamView && intern && level >= 3 && <Intern level={level as InternLevel} p={p} fit={fit} onActivate={onPersonActivate} />}
         </div>
+        </ArtResContext.Provider>
         </div>
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: px((p.x / 100) * fit.w), top: px((p.y / 100) * fit.h) }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}

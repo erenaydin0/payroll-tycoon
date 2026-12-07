@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANVAS, STORED, VIEW, sceneFit, spriteScale, type ArtLevel } from './sceneFit'
+import { CANVAS, VIEW, pickResolution, sceneFit, spriteFit, type ArtLevel } from './sceneFit'
 
 const LEVELS: ArtLevel[] = [1, 2, 3, 4, 5]
 
@@ -46,21 +46,40 @@ describe('sceneFit', () => {
     }
   })
 
-  it('keeps double-resolution art on whole device pixels: floor 2 only takes even scales when it can', () => {
-    expect(STORED[2]).toBe(2)
-    for (const dpr of DPRS) {
-      for (let width = 320; width <= 430; width += 1) {
-        const fit = sceneFit(2, width, 700, dpr)
-        if (Math.ceil(dpr) >= 2) expect(fit.deviceScale % 2).toBe(0)
-        for (const level of [1, 3, 4, 5] as ArtLevel[]) expect(STORED[level]).toBe(1)
+  it('shows every stored pixel on a whole number of device pixels, with the finest set that allows it', () => {
+    for (const level of LEVELS) {
+      for (const dpr of DPRS) {
+        for (let width = 300; width <= 1400; width += 3) {
+          const fit = sceneFit(level, width, 700, dpr)
+          expect(fit.deviceScale % fit.res).toBe(0)
+          for (const finer of [2, 3].filter((r) => r > fit.res)) expect(fit.deviceScale % finer).not.toBe(0)
+        }
       }
     }
-    expect(sceneFit(2, 390, 700, 2).deviceScale).toBe(2) // 3 would fit but is odd
-    expect(sceneFit(2, 390, 700, 1).deviceScale).toBe(1) // the only case left: a 1x screen
   })
 
-  // Floor 2 only needs 60%: its stored 2x art only takes even scales, which at some widths (DPR 2, 3.5)
-  // leaves a gap the next even scale would crop into the essential slice to close.
+  // The phones of docs/dev/MOBIL.md and a laptop, with the screen width as the box (the home screen is a little
+  // narrower) and room for the scene above the fold. No floor is smaller than under the old even-scale rule for 2x art.
+  it('picks the scale for size alone and the art set from it on the reference devices', () => {
+    const table = [
+      ['360x780@3', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
+      ['390x844@3', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
+      ['430x932@3', [[7, 1], [5, 1], [4, 2], [3, 3], [3, 3]]],
+      ['412x915@2.625', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
+      ['390x844@2', [[4, 2], [3, 3], [2, 2], [2, 2], [2, 2]]],
+      ['1280x800@1', [[2, 2], [2, 2], [1, 1], [1, 1], [1, 1]]],
+    ] as const
+    for (const [device, perLevel] of table) {
+      const [, width, height, dpr] = /^(\d+)x(\d+)@([\d.]+)$/.exec(device)!.map(Number)
+      LEVELS.forEach((level, i) => {
+        const fit = sceneFit(level, width, height * 0.55, dpr)
+        expect([fit.deviceScale, fit.res], `${device} floor ${level}`).toEqual(perLevel[i])
+      })
+    }
+    // floor 2 on a DPR 2 phone gets its full size back: 3 fits, and the 3x set makes it crisp
+    expect(sceneFit(2, 390, 700, 2).deviceScale).toBe(3)
+  })
+
   it('fills the box on phones (320 to 430 px wide) whenever a larger device scale would need a crop below the essential slice', () => {
     const rows: string[] = []
     for (const level of LEVELS) {
@@ -68,12 +87,11 @@ describe('sceneFit', () => {
         for (let width = 320; width <= 430; width += 1) {
           const fit = sceneFit(level, width, 700, dpr)
           const share = (fit.w * fit.scale) / width
-          const step = STORED[level] > 1 && fit.deviceScale >= 2 ? STORED[level] : 1
-          const larger = fit.deviceScale + step
+          const larger = fit.deviceScale + 1
           // a larger scale is only refused when it no longer shows the essential slice
           const largerFits = Math.floor(width * dpr + 1e-6) / larger >= VIEW[level].minW
           if (largerFits) rows.push(`floor ${level} @${width}/${dpr}: ${larger} fits but ${fit.deviceScale} chosen`)
-          if (!largerFits && dpr >= 2 && width >= 360) expect(share, `floor ${level} @${width}/${dpr}`).toBeGreaterThanOrEqual(level === 2 ? 0.6 : 0.75)
+          if (!largerFits && dpr >= 2 && width >= 360) expect(share, `floor ${level} @${width}/${dpr}`).toBeGreaterThanOrEqual(level === 2 ? 0.7 : 0.75) // floor 2's slice (252 of 272) is nearly all of it: DPR 2 under 378 px stays at 2
         }
       }
     }
@@ -121,19 +139,26 @@ describe('sceneFit', () => {
     expect(sceneFit(4, 800, 600).w).toBe(VIEW[4].w)
   })
 
-  it('snaps portrait sprites to whole device pixels', () => {
+  it('snaps portrait sprites to whole device pixels and draws them with a set that divides them', () => {
     for (const dpr of DPRS) {
       for (const requested of [0.9, 1, 1.25, 2, 4]) {
-        for (const stored of [1, 2]) {
-          const device = spriteScale(requested, dpr, stored) * dpr
-          expect(near(device, Math.round(device))).toBe(true)
-          if (stored === 2) expect(Math.round(device) % 2).toBe(0)
-          expect(Math.abs(device - requested * dpr)).toBeLessThanOrEqual(stored)
-        }
+        const { scale, res } = spriteFit(requested, dpr)
+        const device = scale * dpr
+        expect(near(device, Math.round(device))).toBe(true)
+        expect(Math.round(device) % res).toBe(0)
+        expect(Math.abs(device - requested * dpr)).toBeLessThanOrEqual(0.5)
       }
     }
-    expect(spriteScale(2, 3)).toBe(2)
-    expect(spriteScale(2, 2.625)).toBeCloseTo(5 / 2.625, 12)
-    expect(spriteScale(1.25, 3)).toBeCloseTo(4 / 3, 12)
+    expect(spriteFit(2, 3)).toEqual({ scale: 2, res: 3 })
+    expect(spriteFit(2, 2.625).scale).toBeCloseTo(5 / 2.625, 12)
+    expect(spriteFit(2, 2.625).res).toBe(1)
+    expect(spriteFit(1.25, 3).scale).toBeCloseTo(4 / 3, 12)
+    expect(spriteFit(4, 2)).toEqual({ scale: 4, res: 2 })
+  })
+})
+
+describe('pickResolution', () => {
+  it('takes the largest art set that divides the device scale', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(pickResolution)).toEqual([1, 2, 3, 2, 1, 3, 1, 2, 3, 2, 3])
   })
 })

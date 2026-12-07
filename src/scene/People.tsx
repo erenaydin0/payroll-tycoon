@@ -1,12 +1,13 @@
 /** The seated people of the office scene and what sits on their desks. */
-import { SceneImg, TintedLayer, type Tint } from '../recolor'
+import { SceneImg, type Tint } from '../recolor'
+import { LookLayer, useArtUrl } from '../art/ArtLayer'
 import { lookTints } from '../lookTint'
 import { depthOf, pixelOffset, type Pos } from '../layout'
 import type { SeatedCast } from '../cast'
 import type { ArtLevel } from '../sceneFit'
 import { firstName } from '../sceneTags'
 import { NameTag } from '../NameTag'
-import { At, HEAD_ORIGIN, Frames, img, layerSrc, personImg, px } from './art'
+import { At, HEAD_ORIGIN, Frames, img, personImg, px } from './art'
 import type { Person, SceneGear, ScenePieceId } from './types'
 
 const COFFEE_CUP = { width: 11, height: 13 }
@@ -33,9 +34,9 @@ export function Seated(person: Person) {
   const tints = lookTints(look, HEAD_ORIGIN[level])
   return (
     <div className="office-scene__layer office-scene__breath">
-      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={tints.torso} />
-      <TintedLayer src={layerSrc(`${p}Head_${tints.headStyle}1`)} tint={tints.head} />
-      <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={tints.blink} className="office-scene__blink" />
+      <LookLayer stem={`${p}Torso_${look.style}`} tint={tints.torso} />
+      <LookLayer stem={`${p}Head_${tints.headStyle}1`} tint={tints.head} />
+      <LookLayer stem={`${p}Blink_1`} tint={tints.blink} className="office-scene__blink" />
       <Tags {...person} />
     </div>
   )
@@ -52,8 +53,8 @@ export function AtDesk({ p, look, papers }: Person) {
   const body = look.style === 'f' ? 'f' : '' // a woman's sleeves start at her narrower shoulders
   return (
     <div className="office-scene__layer">
-      <TintedLayer src={layerSrc(`${p}Hands_${body}1a`)} tint={tint} className="office-scene__hands-a" />
-      <TintedLayer src={layerSrc(`${p}Hands_${body}1b`)} tint={tint} className="office-scene__hands-b" />
+      <LookLayer stem={`${p}Hands_${body}1a`} tint={tint} className="office-scene__hands-a" />
+      <LookLayer stem={`${p}Hands_${body}1b`} tint={tint} className="office-scene__hands-b" />
       {img(`${p}PaperStack_${papers}`)}
     </div>
   )
@@ -95,9 +96,10 @@ export function DeskCoffee({ level, count, wide }: { level: ArtLevel; count: num
   const spots = CUP_SPOTS.slice(0, count)
     .map((spot, index) => ({ ...spot, du: spot.du + (wide && index % 2 === 1 ? 1.7 : 0) }))
     .sort((a, b) => depthOf(a) - depthOf(b))
+  const cup = useArtUrl('OvertimeCup')
   return spots.map((spot) => {
     const { x, y } = pixelOffset(spot)
-    return <SceneImg key={spot.du} className="office-scene__layer office-coffee-cup" src={layerSrc('OvertimeCup')} style={{
+    return <SceneImg key={spot.du} className="office-scene__layer office-coffee-cup" src={cup} style={{
       left: px(deskX + x - 5), top: px(deskY + y - 11),
       width: px(COFFEE_CUP.width), height: px(COFFEE_CUP.height),
     }} />

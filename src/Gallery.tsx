@@ -11,7 +11,7 @@ import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFA
 import { CANDIDATE_NAMES, OFFICE_NAMES, type OfficeLevel } from './portfolio'
 import { DECOR_IDS } from './shop'
 import { CAST } from './cast'
-import { spriteScale } from './sceneFit'
+import { spriteFit } from './sceneFit'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
 
 type Fill = 'empty' | 'half' | 'full'
@@ -53,8 +53,8 @@ const GEAR_CHOICES: Record<string, SceneGear | undefined> = {
 /** One desk cut out of the second floor's scene, at 1x or 2x, so every piece can be checked up close. */
 function GearDesk({ gear, zoom: requested }: { gear: SceneGear; zoom: number }) {
   const canvas = { w: 290, x: 112 - 56, y: 70 - 14 }
-  // Whole device pixels per art pixel (the floor is stored at 2x, so an even count), like Avatar: every length below is then whole too.
-  const zoom = spriteScale(requested, useDevicePixelRatio(), 2)
+  // Whole device pixels per art pixel, like Avatar: every length below is then whole too.
+  const zoom = spriteFit(requested, useDevicePixelRatio()).scale
   return (
     <div className="gallery__gear-desk" style={{ width: 100 * zoom, height: 90 * zoom }}>
       <div style={{ width: canvas.w * zoom, marginLeft: -canvas.x * zoom, marginTop: -canvas.y * zoom }}>
@@ -154,7 +154,7 @@ export default function Gallery() {
       <h2>Karakterler</h2>
       {([false, true] as const).map((hires) => (
         <section key={String(hires)}>
-          <h3>{hires ? 'Yüksek çözünürlük (2. ofis, oluşturucu önizlemesi)' : 'Garaj çözünürlüğü'}</h3>
+          <h3>{hires ? 'Büyük (oluşturucu önizlemesi)' : 'Küçük (kartlar)'}</h3>
           <Row title="Saç modeli">{(['f', 'm'] as const).flatMap((style) => HAIRSTYLES_BY_STYLE[style].map((hairstyle) => <Portrait hires={hires} key={`${hairstyle}${style}`} look={{ ...DEFAULT_LOOK, style, hairstyle, top: style === 'f' ? 1 : 0 }} label={`${hairstyleLabel(style, hairstyle)} ${style === 'f' ? 'K' : 'E'}`} />))}</Row>
           <Row title="Sakal ve kaş">{BEARD_LABELS.flatMap((label, beard) => BROW_LABELS.slice(0, beard === 0 ? 3 : 1).map((brow, brows) => <Portrait hires={hires} key={`${label}${brow}`} look={{ ...DEFAULT_LOOK, style: 'm', top: 0, hair: 2, beard, brows }} label={beard === 0 ? `Kaş: ${brow}` : label} />))}</Row>
           <Row title="Başörtüsü">{SCARF_LABELS.map((label, i) => <Portrait hires={hires} key={label} look={{ ...DEFAULT_LOOK, scarf: i + 1, outfit: (i + 2) % 9 }} label={label} />)}</Row>
@@ -192,7 +192,7 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
 }
 
 function Portrait({ look, label, hires = false }: { look: Look; label: string; hires?: boolean }) {
-  return <figure className="gallery__portrait"><Avatar look={look} scale={hires ? 4 : 2} hires={hires} label={label} /><figcaption>{label}</figcaption></figure>
+  return <figure className="gallery__portrait"><Avatar look={look} scale={hires ? 4 : 2} label={label} /><figcaption>{label}</figcaption></figure>
 }
 
 function groupSectors(): Record<string, string[]> {
