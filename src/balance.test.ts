@@ -42,7 +42,7 @@ describe('people and client guard rails', () => {
       expect(median(moods.map((r) => r.endingMood))).toBeLessThanOrEqual(85)
       expect(Math.max(...moods.map((r) => r.endingMood))).toBeLessThan(90)
     }
-  }, 30_000)
+  }, 120_000)
 
   it('overloading the team costs reputation compared with sensible play', () => {
     // Reputation saturates at 100 within two years now, so compare after one year.

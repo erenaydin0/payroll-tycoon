@@ -189,7 +189,7 @@ Sektör çarpanları bugünkü karmaşıklık değerinden gelir: hastane ve otel
 | Ada Finans | 66 | 14.000 |
 | Koş Holding, Sabancal Holding | 58 / 56 | 25.000 / 22.000 (grup şirketlerinin bordrosu) |
 
-Müşteri sayısı yönetilebilir kalır (aynı anda ~10–25 müşteri). Büyüyen ofis daha çok değil, daha büyük müşteri alır. Çalışan sayısı her ay işe giriş ve çıkışlarla bugünkü gibi oynar.
+Müşteri sayısı bir hedef değil: her katta her büyüklükte müşteri gelebilir ve oyuncu değerlendirir; büyümeyi ekip kapasitesi sınırlar. Çalışan sayısı her ay işe giriş ve çıkışlarla bugünkü gibi oynar.
 
 ### 4.4 Maaşlar: asgari ücretten başlar, seviyeyle artar
 Maaşlar brüt asgari ücretin katlarıdır. Asgari ücret her Ocak artınca bütün maaşlar onunla birlikte artar. İşverene maliyet brüt + %21,75 SGK işveren payıdır.

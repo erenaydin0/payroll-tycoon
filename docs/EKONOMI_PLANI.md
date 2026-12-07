@@ -47,7 +47,7 @@ Ekonominin tamamı tek seferde yapılmaz. Bu plan yalnızca **E1**'i anlatır:
 
 - **Katalog:** Dokümandaki tablodaki firmalar oradaki yeni büyüklükleri alır. Tabloda olmayanlar aynı katın bandına yerleştirilir. Bir firmanın `minLevel` değeri bandından gelir.
 - Çalışan sayısının oynaması, sözleşme yenileme ve yıl sonu zammı bugünkü kurallarla, yüzde olarak sürer.
-- Hedef: aynı anda yaklaşık 10–25 müşteri. Büyüyen ofis daha çok değil, daha büyük müşteri alır.
+- Müşteri sayısı bir hedef değil. Her katta her büyüklükte müşteri teklif gelebilir; hangisini alacağını oyuncu değerlendirir. Büyümeyi ekibin kapasitesi sınırlar. Üst katların bandında, o katın dolu ofisini dolduracak kadar müşteri bulunur. (7 Aralık 2026 kararı, önceki hedef "aynı anda 10–25 müşteri" idi.)
 
 ### 3. Kapasite ve maaş: seviyeye bağlı
 Bugünkü seviye ve unvanlar aynen kullanılır (`LEVEL_TITLES`: Asistan, Uzman, Kıdemli, Takım lideri, Usta).
@@ -262,7 +262,7 @@ Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı
 | Temkinli / yatırımcı | 200 → 200 | 2–4 → 0 |
 | Aşırı yükleyen (kapasitenin %140'ı) | 129 → 0, garajda kalır | 129 → 0 |
 
-**Müşteri sayısı: katalog büyüdü.** Bir katın bütün müşterileri, o katın dolu ofisini doldurmaya yetmiyordu: 2. kat 1.698 sb'ye karşı ~1.900, 3. kat 6.946'ya karşı ~9.200, 5. kat 202.428'e karşı ~216.000. Açık alt katların küçük müşterileriyle kapanıyor, müşteri sayısı 25'i geçiyordu. 2. kat müşterileri 90–175, 3. kat müşterileri 520–710 çalışana çıktı. Bu aralıklar, aylık %70–140 oynamada müşteriyi kendi bandında tutar. 5. kat müşterileri 10.500–27.000 çalışana çıktı. 2. kata 7, 3. kata 10 yeni yerel firma eklendi.
+**Katalog büyüdü.** Bir katın bütün müşterileri, o katın dolu ofisini doldurmaya yetmiyordu: 2. kat 1.698 sb'ye karşı ~1.900, 3. kat 6.946'ya karşı ~9.200, 5. kat 202.428'e karşı ~216.000. Açık alt katların küçük müşterileriyle kapanıyor, müşteri sayısı 25'i geçiyordu. 2. kat müşterileri 90–175, 3. kat müşterileri 520–710 çalışana çıktı. Bu aralıklar, aylık %70–140 oynamada müşteriyi kendi bandında tutar. 5. kat müşterileri 10.500–27.000 çalışana çıktı. 2. kata 7, 3. kata 10 yeni yerel firma eklendi.
 
 | Kat | Müşteri | Bant toplamı | Tipik müşteri | 25'ten fazla müşteriyle geçen ay |
 |---|---|---|---|---|
@@ -272,9 +272,20 @@ Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı
 
 Ölçüm kapısı değişmedi: Varış ayları 17 / 57 / 104 / 192 (önce 17 / 57 / 102 / 196), 5. kata varan 31/40 (önce 32/40), akıllı botta iflas yok. 5. kat canlı işletme marjı medyanı %34,53'ten %40,97'ye çıktı, çünkü ofis büyük müşterilerle daha dolu çalışıyor.
 
-**Kalan açık:** 2. ve 3. katta oyuncunun elindeki müşteri hâlâ küçük. 2. katta 15–17 garaj müşterisi 25 yerin çoğunu tutuyor, ama yükün yalnızca ~%12'si (~200 sb). 3. katta 10–14 adet 2. kat müşterisi kalıyor. Oyunda küçük müşteriyi bırakmak için bir neden yok. Üstelik müşteri bırakmak itibarı 5 puan düşürüyor.
+**Müşteri sayısı hedef değil.** "26–27 müşteri" ölçümü oyunun değil, dengeleme botunun kendi 25 müşteri sınırının sonucuydu. Bot bu sınıra gelince kapasite ve kasa el verse bile yeni müşteri ve çalışan almıyordu. Sınır kaldırıldı. Bot artık ekibin teslim edebileceği her teklifi alıyor ve kasa elverdiğinde bunun için işe alım yapıyor. Medyan müşteri sayısı 2. katta 32, 3. katta 50.
 
-**Testler:** `balance.test.ts` dosyasına 100 tohumluk üç koruma eklendi. Olaylarda hep ilk ya da hep ikinci seçeneği seçen oyuncu 60 ayda batmaz. Hep ilk seçenekte oyunların en az %90'ı 2. kata çıkar, aşırı yükleyen batmaz. Üçü de 35 itibar şartı kaldırılınca kırılıyor. Özenli ve yatırımcı botun kasa karşılaştırması 40 yerine 100 tohumla ölçülüyor. 40 tohumda 24. ay oranı 0,95 sınırının iki yanında oynuyordu (100 tohumda 1,04–1,08). `play` ve `playOnce` olay seçim tarzını parametre olarak alıyor (`EventAnswer`).
+**İtibar, ücret payına göre.** Sınır kalkınca 4. kata varan oyun 40'tan 33'e, 5. kata varan 32'den 27'ye düştü. Neden: hatalı her müşteri −2, geciken her müşteri −3 itibardı. 23 kişilik, hiç gecikmeyen bir ofis 55 küçük müşteride her ay 5–10 ufak hata yapıyor, itibarı 0'a iniyor ve 4. katın 70 itibar şartını tutamıyordu. Kural değişti (`reputationDelta`, `src/shop.ts`): Geciken ya da hatalı müşterilerin cezası, bu müşterilerin sayısı ile ayın ücretlerindeki paylarının 10 katından küçük olanıyla hesaplanır. Ceza en az 1 puandır. 10 eşit müşterili ofiste sonuç eskisiyle aynıdır. Kalabalık ofiste küçük müşterilerin hataları az, büyük bir müşterinin hatası tam ceza getirir.
+
+| Ölçüm (40 tohum) | E1 sonu | Bot sınırı kalkınca | + ücret payına göre itibar |
+|---|---|---|---|
+| 4. kata varan | 40/40 | 33/40 | 40/40 (91 / 100 / 108. ay) |
+| 5. kata varan | 32/40 | 27/40 | 39/40 (173 / 197 / 231. ay) |
+| Kendi programını bitiren | 32/40 | 27/40 | 39/40 |
+| Canlı marj, 2 / 3 / 4 / 5. kat (medyan) | %26,8 / 24,9 / 15,6 / 34,5 | %27,6 / 26,2 / 16,5 / 40,8 | %27,8 / 25,9 / 16,0 / 40,3 |
+
+2. ve 3. kata varış 17. ve 56. ay. Akıllı botta iflas yok. 120. ayda ekip morali medyanı 75,3. 35 itibar şartı yeni kuralla da gerekli: Şart olmadan hep ilk seçeneği seçen oyuncu 200 oyunun 41'inde batıyor, şartla hiç batmıyor.
+
+**Testler:** `balance.test.ts` dosyasına 100 tohumluk üç koruma eklendi. Olaylarda hep ilk ya da hep ikinci seçeneği seçen oyuncu 60 ayda batmaz. Hep ilk seçenekte oyunların en az %90'ı 2. kata çıkar, aşırı yükleyen batmaz. Üçü de 35 itibar şartı kaldırılınca kırılıyor. `shop.test.ts` ücret payına göre itibar kuralını sınar. Moral testinin süre sınırı 120 saniye oldu; 120 aylık oyunlar sınırsız botla ~30 saniye sürüyor. Özenli ve yatırımcı botun kasa karşılaştırması 40 yerine 100 tohumla ölçülüyor. 40 tohumda 24. ay oranı 0,95 sınırının iki yanında oynuyordu (100 tohumda 1,04–1,08). `play` ve `playOnce` olay seçim tarzını parametre olarak alıyor (`EventAnswer`).
 
 ### Tutar değişiklikleri
 

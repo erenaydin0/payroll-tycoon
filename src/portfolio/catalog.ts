@@ -34,7 +34,7 @@ const CLIENTS: readonly CatalogClient[] = [
   { id: 'demir-celik', name: 'Demir Çelik Sanayi', sector: 'Fabrika', payrolls: 700, complexity: 10, deadline: 4 },
   { id: 'anadolu-holding', name: 'Anadolu Holding', sector: 'Holding', payrolls: 2_440, complexity: 11, deadline: 3 },
   { id: 'marmara-hastane', name: 'Marmara Hastanesi', sector: 'Hastane', payrolls: 710, complexity: 10, deadline: 4 },
-  // Floor 2 and floor 3 firms added so a full office there can be filled with about 10–25 clients of its own size.
+  // Floor 2 and floor 3 firms added so the band of each floor can fill a full office there.
   { id: 'yesil-vadi-sut', name: 'Yeşil Vadi Süt', sector: 'Süt ürünleri', payrolls: 150, complexity: 11, deadline: 3 },
   { id: 'kule-oto', name: 'Kule Oto Servis', sector: 'Otomotiv', payrolls: 140, complexity: 12, deadline: 4 },
   { id: 'liman-kebap', name: 'Liman Kebap Salonu', sector: 'Kebap', payrolls: 125, complexity: 11, deadline: 2 },

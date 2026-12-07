@@ -215,15 +215,10 @@ function growthPolicy(style: Style): Policy {
       }
     }
     for (const client of offers) {
-      const pf = office()
-      const smallest = pf.clients.filter((c) => catalogEntry(c.id)!.deadline <= catalogEntry(client.id)!.deadline)
-        .sort((a, b) => clientFee(a) - clientFee(b))[0]
-      const replace = level >= 2 && pf.clients.length >= 25 && smallest && clientFee(client) > clientFee(smallest) * 2 ? smallest : undefined
-      if (pf.clients.length >= 25 && !replace) continue
-      const roster = [...pf.clients.filter((c) => c !== replace), client]
+      // No client-count limit: like a player, take any offer the team can deliver, hiring for it when cash allows.
+      const roster = [...office().clients, client]
       if (level >= 2 && !fits(roster)) hire(client, roster)
       if (!fits(roster)) continue
-      if (replace) act({ type: 'DROP_CLIENT', clientId: replace.id })
       act({ type: 'ACCEPT_OFFER', offerId: client.id })
     }
 

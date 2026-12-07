@@ -109,6 +109,18 @@ describe('reputation', () => {
     expect(reputationDelta([{ late: true, penalty: 0 }], 1)).toBeLessThan(0)
   })
 
+  it('weighs late and wrong clients by their share of the fees, so many small clients cost no more than a few large ones', () => {
+    // Ten equal clients: the per-client rule (−3 per late, −2 per wrong payroll).
+    const ten = Array.from({ length: 10 }, (_, i) => ({ late: i < 2, penalty: i === 9 ? 1 : 0, fee: 100 }))
+    expect(reputationDelta(ten, 0)).toBe(-6 - 2)
+    // Fifty small clients and five large ones: five small errors are a sliver of the fees and cost the minimum point.
+    const mixed = [...Array.from({ length: 50 }, (_, i) => ({ late: false, penalty: i < 5 ? 1 : 0, fee: 10 })), ...Array.from({ length: 5 }, () => ({ late: false, penalty: 0, fee: 1_000 }))]
+    expect(reputationDelta(mixed, 0)).toBe(5 - 1)
+    // The same office with one large client wrong: a tenth of the work, a full per-client penalty.
+    const bigError = mixed.map((line, i) => ({ ...line, penalty: i === 50 ? 1 : 0 }))
+    expect(reputationDelta(bigError, 0)).toBe(5 - 2)
+  })
+
   it('an empty month earns nothing; only departures still cost', () => {
     expect(reputationDelta([], 0)).toBe(0)
     expect(reputationDelta([], 2)).toBe(-10)

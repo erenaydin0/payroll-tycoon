@@ -209,12 +209,28 @@ export function minReputationFor(payrolls: number): number {
   return CLIENT_REPUTATION_TIERS.reduce<number>((minimum, tier) => payrolls >= tier.payrolls ? tier.reputation : minimum, 0)
 }
 
-/** Monthly reputation change from this month's report lines (pure, so reports need no extra field). */
-export function reputationDelta(lines: readonly { late: boolean; penalty: number }[], departedCount: number): number {
+/** Reputation points per late / wrong client, and the office size (in clients) the per-client rule is calibrated for. */
+export const REPUTATION_LATE = 3
+export const REPUTATION_ERROR = 2
+export const REPUTATION_SCALE_CLIENTS = 10
+
+/**
+ * Monthly reputation change from this month's report lines (pure, so reports need no extra field).
+ * A late or wrong client costs points, but never more than that client's share of the month's fees
+ * would cost in a ten-client office: many small clients weigh no more than a few large ones.
+ */
+export function reputationDelta(lines: readonly { late: boolean; penalty: number; fee?: number }[], departedCount: number): number {
   if (lines.length === 0) return departedCount > 0 ? -5 * departedCount : 0 // no clients, no deliveries: nothing to be proud of
-  const late = lines.filter((line) => line.late).length
-  const errors = lines.filter((line) => line.penalty > 0).length
-  return (late === 0 ? 5 : -3 * late) + (errors === 0 ? 3 : -2 * errors) - 5 * departedCount
+  const weight = (line: (typeof lines)[number]) => Math.max(1, line.fee ?? 1)
+  const total = lines.reduce((sum, line) => sum + weight(line), 0)
+  const cost = (hit: (line: (typeof lines)[number]) => boolean, points: number) => {
+    const hits = lines.filter(hit)
+    const share = hits.reduce((sum, line) => sum + weight(line), 0) / total
+    return Math.max(1, Math.round(points * Math.min(hits.length, share * REPUTATION_SCALE_CLIENTS)))
+  }
+  const late = lines.some((line) => line.late) ? -cost((line) => line.late, REPUTATION_LATE) : 5
+  const errors = lines.some((line) => line.penalty > 0) ? -cost((line) => line.penalty > 0, REPUTATION_ERROR) : 3
+  return late + errors - 5 * departedCount
 }
 
 export function clampReputation(value: number): number {
