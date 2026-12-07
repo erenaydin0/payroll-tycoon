@@ -28,6 +28,18 @@ Tasarım `MOBIL_GECIS.md` 4.12. Kurallar ve sabitler tek yerde: `src/portfolio/i
 - **Sigortasız deneme kartı** (`informal`, 2. kattan yılda bir, 3. hafta): kabul edilirse son işe alınanın 3 aylık primi (brüt × %21,75 × 3) o ay kasaya girer ve çalışan 3 ay kayıt dışı kalır. Bu sürede her kapanışta %15 denetim (`INFORMAL`, tohumlu); yakalanırsa 12 ay bütün teşvikler durur, son 12 ayın teşvik kazancı geri ödenir (`clawback`) ve itibar −10.
 - **Rapor**: teşvikler `monthCosts` içine karışmaz. Rapordaki `incentives` satırlarının neti (`incentiveNet`) vergi öncesi sonuca eklenir; doğrulayıcı aritmetiği buna göre kurar.
 
+## Kaşe (D1)
+Kaşe hesaba bağlı ikinci para birimidir; oyun kaydında değil cüzdanda durur (`docs/dev/MIMARI.md`, "Hesap katmanı").
+
+- **Kaşe ile TL alınmaz.** Kaşe ile kasaya para giren, gelir ya da itibar veren hiçbir ürün eklenmez; yalnızca zaman (ayı bitirme, tatil), kolaylık hizmetleri ve kozmetik açılımlar. Kaşe ödemesi oyun ekonomisine dokunmaz, ölçüm kapısı Kaşe'den bağımsızdır.
+- **Fiyatlar tek yerde**: `src/account/prices.ts` (`KASE_ITEMS`, temalar `THEME_KASE`); ayı bitirme ve tatil tutarı `src/game/clock.ts` (`FINISH_KASE_PER_WEEK` = 1, `VACATION_KASE` = 60). Henüz yapılmamış ürünler tabloda `available: false` ve `needs` notuyla durur, satılmaz.
+- **Kazanma**:
+  - başarım kademesi başına 3 ya da 5 (her kademe bir kez);
+  - Yılın Bordrocusu sırasına göre 15 / 12 / 10 / 8 / 6 / 5 (`CEREMONY_KASE`), oyun yılı numarası başına bir kez;
+  - Kaşe veren ödüllü reklam başına 1 (`src/account/placements.ts`: hafta atlama, çay molası, banka avansı), yerel gün başına en çok 6 (`KASE_ADS_PER_DAY`). Dönüş özetindeki 2× yalnızca TL verir.
+- **Garajda reklam yok** (yer başına `minLevel` 2).
+- Ödeme ile oyun değişikliği aynı adımdadır (`accountReducer`): bakiye yetmezse ya da oyun reddederse hiçbir şey değişmez.
+
 ## Ölçüm kapısı (`npm run balance`)
 40 tohum, 260 ay, `policies.managed`. Bir ekonomi görevi ancak şunlar sağlanınca biter:
 | Ölçüt | Hedef |
