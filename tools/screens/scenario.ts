@@ -16,7 +16,7 @@ function policy(s: GameState): GameAction[] {
     const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
     if (best) {
       if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks && pf.desks < SEATS[pf.level] && s.cash > deskCost(pf.desks) + 1_000_000) out.push({ type: 'BUY_DESK' })
-      out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id })
+      out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer: 'new' })
     }
   }
   if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
