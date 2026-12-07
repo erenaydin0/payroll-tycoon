@@ -49,7 +49,7 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
   - Capacitor 9'un komut satırı aracı Node 24 istiyor; Node 22 ile 8.6 kullanılıyor (`docs/UYGULAMA_PLANI.md`, K10).
   - İlk `xcodebuild`, Capacitor'ın ikili çerçevelerini (xcframework) GitHub'dan indirir. Araç kum havuzunda (sandbox) bu indirme sessizce takılabiliyor; `swift package resolve` (`ios/App/CapApp-SPM` içinde) önce çalıştırılırsa önbellek dolar.
   - Soğuk açılan simülatörde ilk boyama yarım dakikayı bulabiliyor; boş krem ekran hata değil, bekle.
-- Reklam, uygulama içi satın alma ve bildirimler `src/platform/` içindeki arayüzlerin arkasındadır. Varsayılan uygulama sahte (stub) sağlayıcıdır; gerçek sağlayıcı kimlikleri ortam ayarından gelir ve depoya yazılmaz.
+- Bildirim, reklam ve uygulama içi satın alma `src/platform/` içindeki arayüzlerin arkasındadır (`notifications`, `ads`, `purchases`). Bildirim gerçek (`@capacitor/local-notifications`); reklam ve satın alma üretimde `none` sağlayıcısıdır, test sağlayıcıları yalnızca `npm run dev` ve `VITE_STORE_MODE=test` derlemesinde vardır. Gerçek sağlayıcı kimlikleri ortam ayarından gelir ve depoya yazılmaz. Ayrıntı: `docs/MAGAZA_HAZIRLIK.md`.
 
 ## Kontrol listesi (her ekran işi)
 - [ ] 360, 390 ve 430 px ekran görüntüsüne bakıldı; taşma ve kesilen metin yok.
