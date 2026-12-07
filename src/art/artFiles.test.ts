@@ -10,7 +10,9 @@ describe('art files', () => {
     expect(artUrl('S4_Desk_Basic', 1)).toMatch(/\/assets\/PT_PIX_S4_Desk_Basic_v001\.png$/)
     expect(artUrl('S4_Desk_Basic', 2)).toMatch(/\/assets\/x2\/PT_PIX_S4_Desk_Basic_v001\.png$/)
     expect(artUrl('S4_Desk_Basic', 3)).toMatch(/\/assets\/x3\/PT_PIX_S4_Desk_Basic_v001\.png$/)
-    for (const res of [1, 2, 3] as const) expect(artOfUrl(artUrl('Head_m1', res))).toEqual({ stem: 'Head_m1', res, rect: artRect('Head_m1') })
+    expect(artUrl('Head_m1', 5)).toMatch(/\/assets\/x5\/PT_PIX_Head_m1_v001\.png$/)
+    expect(artUrl('Head_m1', 7)).toMatch(/\/assets\/x7\/PT_PIX_Head_m1_v001\.png$/)
+    for (const res of [1, 2, 3, 5, 7] as const) expect(artOfUrl(artUrl('Head_m1', res))).toEqual({ stem: 'Head_m1', res, rect: artRect('Head_m1') })
     expect(artOfUrl('data:image/png;base64,AAAA')).toBeNull()
     expect(artOfUrl(artUrl('No_Such_Layer', 3))).toBeNull()
   })
@@ -46,12 +48,55 @@ describe('upscaleGrid', () => {
     expect(upscaleGrid(['ab', 'cd'], 1)).toEqual(['ab', 'cd'])
   })
 
+  it('fills a triangle of each EPX corner at 5x and 7x, cell for cell like pixlib.py', () => {
+    // printed by tools/pixel/pixlib.py Canvas.upscale(k) for the same grids
+    expect(upscaleGrid(['.o', 'o.'], 5)).toEqual([
+      '.....ooooo', '.....ooooo', '.....ooooo', '....o.oooo', '...oo..ooo', 'ooo..oo...', 'oooo.o....', 'ooooo.....',
+      'ooooo.....', 'ooooo.....',
+    ])
+    expect(upscaleGrid(grid, 5)).toEqual([
+      '....................', '....................', '....................', '....................',
+      '....................', '.......oooooo.......', '......oooooooo......', '.....oooooooooo.....',
+      '.....ooooooooooo....', '.....oooooooooooo...', '.....oooooxxxxxooooo', '.....oooooxxxxxooooo',
+      '.....oooooxxxxxooooo', '......ooooxxxxxooooo', '.......oooxxxxxooooo', '........ooooooooo...',
+      '.........ooooooo....', '..........ooooo.....', '..........ooooo.....', '..........ooooo.....',
+    ])
+    expect(upscaleGrid(['.o', 'o.'], 7)).toEqual([
+      '.......ooooooo', '.......ooooooo', '.......ooooooo', '.......ooooooo', '......o.oooooo', '.....oo..ooooo',
+      '....ooo...oooo', 'oooo...ooo....', 'ooooo..oo.....', 'oooooo.o......', 'ooooooo.......', 'ooooooo.......',
+      'ooooooo.......', 'ooooooo.......',
+    ])
+    expect(upscaleGrid(grid, 7)).toEqual([
+      '............................', '............................', '............................',
+      '............................', '............................', '............................',
+      '............................', '..........oooooooo..........', '.........oooooooooo.........',
+      '........oooooooooooo........', '.......oooooooooooooo.......', '.......ooooooooooooooo......',
+      '.......oooooooooooooooo.....', '.......ooooooooooooooooo....', '.......oooooooxxxxxxxooooooo',
+      '.......oooooooxxxxxxxooooooo', '.......oooooooxxxxxxxooooooo', '.......oooooooxxxxxxxooooooo',
+      '........ooooooxxxxxxxooooooo', '.........oooooxxxxxxxooooooo', '..........ooooxxxxxxxooooooo',
+      '...........ooooooooooooo....', '............ooooooooooo.....', '.............ooooooooo......',
+      '..............ooooooo.......', '..............ooooooo.......', '..............ooooooo.......',
+      '..............ooooooo.......',
+    ])
+    for (const k of [5, 7]) expect(new Set(upscaleGrid(grid, k).join(''))).toEqual(new Set(grid.join('')))
+  })
+
   it('keeps a flat area flat', () => {
     expect(upscaleGrid(['ss', 'ss'], 3)).toEqual(Array(6).fill('ssssss'))
+    expect(upscaleGrid(['ss', 'ss'], 7)).toEqual(Array(14).fill('s'.repeat(14)))
   })
 })
 
 describe('faceGeometry', () => {
+  it('keeps the same brows and mirror at 5x and 7x', () => {
+    for (const k of [5, 7]) {
+      const g = faceGeometry(k)
+      expect(g.left[1] - g.left[0]).toBe(k)
+      expect(g.right[1] - g.right[0]).toBe(k)
+      expect(g.left[0] + g.right[1]).toBe(16 * k - 1) // mirrored about the face centre
+    }
+  })
+
   it('is the original 2x face at 2x and scales the same rule to 3x', () => {
     expect(faceGeometry(2)).toEqual({ browY: 11, left: [10, 12], right: [19, 21] })
     const g = faceGeometry(3)

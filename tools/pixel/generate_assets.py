@@ -27,7 +27,7 @@ GROW = WALL - WALL_OLD   # canvas rows added on top; BY grows by the same amount
 TK = 1 + GROW / 45        # skyline towers grow with the taller windows
 WT = WALL - 9            # top of the glass in a window (its frame adds 2, the cornice starts above that)
 THICK = 4                # floor slab thickness
-RES = 1                  # physical pixels per logical pixel of the set being drawn (1, 2 or 3; see RESOLUTIONS)
+RES = 1                  # physical pixels per logical pixel of the set being drawn (see SETS)
 LEVEL = 1                # 1: single-person office (240x160), 2: small payroll office (280x190)
 SLOT = 1.7               # tiles between two neighbouring work slots along u (34 px, 17 px); a desk is one slot long
 # Work positions as (du, dv) tile offsets from the origin desk, founder first (src/layout.ts mirrors this).
@@ -39,8 +39,11 @@ POS = {
     4: [(7.0, 3.0), (0, 3.0), (0, 0), (1.7, 0), (3.4, 0), (5.1, 0), (3.0, 3.0), (4.7, 3.0)],
 }
 POS[5] = POS[4]           # level 5 (the headquarters) keeps the top floor's seating, so wiring it only changes the cap
-RESOLUTIONS = (1, 2, 3)  # every set is drawn at each of these; the game picks the largest that divides its device scale
-FOLDER = {1: '', 2: 'x2', 3: 'x3'}
+# The sets each floor is drawn at; the game shows the finest one that divides its device scale (src/sceneFit.ts). Floors 1
+# and 2 also have 5x and floor 1 7x: phones that fit those floors at 5 or 7 device px per art px would otherwise show 1x.
+SETS = {1: (1, 2, 3, 5, 7), 2: (1, 2, 3, 5), 3: (1, 2, 3), 4: (1, 2, 3), 5: (1, 2, 3)}
+RESOLUTIONS = tuple(sorted({r for sets in SETS.values() for r in sets}))
+FOLDER = {1: '', 2: 'x2', 3: 'x3', 5: 'x5', 7: 'x7'}
 DESK_U0 = 1.275          # desk start; centred under the seated person
 
 
@@ -434,6 +437,36 @@ def wall_band(cv, wl, wl_dd, wr, wr_dd):
         cv.line(pt(0, WALL - 5), pt(end, WALL - 5), chi)
 
 
+def right_end_cap(cv, t):
+    """The right wall's end face (u = U, v from -t to 0). Its bottom edge rises to the right, and the pixel-centre fill and
+    the outline's line did not meet there: transparent holes and loose outline pixels hung under the face like a pillar
+    reaching past the floor. Here the bottom edge is one ink line, the face ends on it and its holes are filled."""
+    pts = [(U, -t, 0), (U, 0, 0), (U, 0, WALL), (U, -t, WALL)]
+    fill, ink = C['slate_d'], C['ink']
+    quad(cv, pts, fill)
+    before = {(x, y) for y in range(cv.h) for x in range(cv.w) if cv.px[y][x] == ink}
+    cv.line(P(U, 0, 0), P(U, -t, 0), ink)
+    bottom = {}
+    for y in range(cv.h):
+        for x in range(cv.w):
+            if cv.px[y][x] == ink and (x, y) not in before:
+                bottom[x] = max(bottom.get(x, -1), y)
+    for x, y in bottom.items():
+        # under the edge: no face; above it: close the holes up to the face (transparent pixels only)
+        yy = y + 1
+        while yy < cv.h and cv.px[yy][x] == fill:
+            cv.px[yy][x] = (0, 0, 0, 0)
+            yy += 1
+        top = y - 1  # only a gap that ends at the face is closed, never open sky above a column the face misses
+        while top >= 0 and cv.px[top][x][3] == 0:
+            top -= 1
+        if top >= 0 and cv.px[top][x] == fill:
+            for yy in range(top + 1, y):
+                cv.px[yy][x] = fill
+    for a, b in ((pts[1], pts[2]), (pts[2], pts[3]), (pts[3], pts[0])):
+        cv.line(P(*a), P(*b), ink)
+
+
 def room():
     cv = Canvas(W, H, RES)
     rnd = random.Random(LEVEL * 101)
@@ -648,7 +681,7 @@ def room():
     # wall rims and ends (drawn last so they sit on top)
     t = 0.28
     quad(cv, [(-t, V, 0), (0, V, 0), (0, V, WALL), (-t, V, WALL)], C['slate'], C['ink'])
-    quad(cv, [(U, -t, 0), (U, 0, 0), (U, 0, WALL), (U, -t, WALL)], C['slate_d'], C['ink'])
+    right_end_cap(cv, t)
     rim_top = C['brass_l'] if LEVEL == 5 else C['slate_l']
     quad(cv, [(0, 0, WALL), (0, V, WALL), (-t, V, WALL), (-t, -t, WALL)], rim_top, C['ink'])
     quad(cv, [(0, 0, WALL), (U, 0, WALL), (U, -t, WALL), (-t, -t, WALL)], rim_top, C['ink'])
@@ -1616,6 +1649,7 @@ def write_manifest(out, rects, strip_plan):
                      '(S1_ first floor, S2_..S4_ floors, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48',
         },
         'resolutions': list(RESOLUTIONS),
+        'sets': {(prefix or 'S1_'): list(SETS[level]) for level, prefix in FLOORS} | {'S5_': list(SETS[4]), 'S6_': list(SETS[4])},
         'folders': {str(r): (FOLDER[r] + '/' if FOLDER[r] else '') for r in RESOLUTIONS},
         'canvases': {(k or 'S1_'): {'width': v[0], 'height': v[1]} for k, v in CANVAS_OF.items()},
         'characters': META,
@@ -1661,11 +1695,11 @@ def main():
     previews = {}
     rects, strip_plan = {}, {}
     for level, prefix in FLOORS:
-        sets = {r: draw_floor(level, prefix, r) for r in RESOLUTIONS}
-        boxes = {name: union([sets[r][name][1] for r in RESOLUTIONS]) for name in sets[1]}
+        sets = {r: draw_floor(level, prefix, r) for r in SETS[level]}
+        boxes = {name: union([sets[r][name][1] for r in SETS[level]]) for name in sets[1]}
         for name in sets[1]:
             if '_Room_' in name:
-                for r in RESOLUTIONS[1:]:
+                for r in SETS[level][1:]:
                     keep_palette(sets[r][name][0], sets[1][name][0])
         for r, layers in sets.items():
             assert set(layers) == set(boxes), f'level {level} at {r}x draws other layers than at 1x'
@@ -1678,13 +1712,14 @@ def main():
                 for r, cv in images.items():
                     save(name, r, cv)
             strip_plan.update(plan)
-        if os.environ.get('PREVIEW'):
+        if os.environ.get('PREVIEW') and preview_res in sets:
             previews[level] = ({name: (pad_to(layer, boxes[name], preview_res), boxes[name]) for name, layer in sets[preview_res].items()}, prefix)
-    # sprites on a canvas of their own (busts, the coffee cup): drawn at 1x and upscaled, never cropped
+    # sprites on a canvas of their own (busts, the coffee cup): drawn at 1x and upscaled, never cropped. They go with the
+    # first floor's sets, like the portrait layers (Torso_*, Head_*) the cards draw beside them.
     own = {f'PT_PIX_Bust_{n}_v001.png': characters.bust(n) for n in BUST_NAMES}
     own['PT_PIX_OvertimeCup_v001.png'] = overtime_cup()
     for name, cv in own.items():
-        for r in RESOLUTIONS:
+        for r in SETS[1]:
             save(name, r, cv.upscale(r))
         rects[name] = (0, 0, cv.w, cv.h)
     write_manifest(out, rects, strip_plan)
@@ -1769,11 +1804,16 @@ def write_previews(path, previews, r):
 
     base = path.replace('.png', '')
     crew45 = [(0, 'f', 2, 'Exec'), (2, 'm', 2, 'Wide'), (3, 'f', 1, None), (4, 'm', 1, 'Wide'), (5, 'f', 3, None), (6, 'm', 2, 'Wide'), (7, 'f', 1, None)]
-    compose(1, [(0, 'm', 1, 'Basic')], out=path, tekir=False)
-    compose(2, [(0, 'f', 2, 'Basic'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None)], named=('Nermin',), out=f'{base}_s2.png')
-    compose(3, [(0, 'f', 2, 'Exec'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None), (3, 'm', 2, 'Wide'), (4, 'f', 3, None)], named=('Nermin', 'Cem', 'Elif'), intern=True, out=f'{base}_s3.png')
-    compose(4, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s4.png')
-    compose(5, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s7.png')
+    if 1 in previews:
+        compose(1, [(0, 'm', 1, 'Basic')], out=path, tekir=False)
+    if 2 in previews:
+        compose(2, [(0, 'f', 2, 'Basic'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None)], named=('Nermin',), out=f'{base}_s2.png')
+    if 3 in previews:
+        compose(3, [(0, 'f', 2, 'Exec'), (1, 'm', 3, 'Wide'), (2, 'f', 1, None), (3, 'm', 2, 'Wide'), (4, 'f', 3, None)], named=('Nermin', 'Cem', 'Elif'), intern=True, out=f'{base}_s3.png')
+    if 4 in previews:
+        compose(4, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s4.png')
+    if 5 in previews:
+        compose(5, crew45, named=('Nermin', 'Cem', 'Elif', 'Derya'), koksal=True, intern=True, decor=('plant', 'trophy'), out=f'{base}_s7.png')
 
 
 if __name__ == '__main__':

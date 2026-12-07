@@ -8,6 +8,12 @@ def hexc(value, alpha=255):
     return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), alpha)
 
 
+def corner_cell(i, j, k):
+    """Whether cell (i, j), counted from a block's corner, lies in that corner's triangle at k cells per pixel: the cells
+    whose centres sit inside the corner cut by the line through the middles of the two sides (EPX's one cell at k = 2)."""
+    return 2 * (i + j) + 2 <= k
+
+
 class Canvas:
     """A pixel canvas in logical coordinates. res > 1 stores res x res physical pixels per logical pixel:
     polygon edges and lines are drawn at the physical resolution (finer), while set, rect and sprite keep
@@ -123,10 +129,11 @@ class Canvas:
         return x0, ys[0], x1, ys[-1] + 1
 
     def upscale(self, k):
-        """This canvas (res 1) at k physical pixels per pixel: EPX/Scale2x at 2, AdvMAME3x/Scale3x at 3. Diagonal steps
-        are rounded, flat areas stay flat and no new colours appear, so recolouring by exact colour still works. Only
-        the opaque area (plus a one-pixel ring) is computed: a pixel whose neighbours are all empty stays empty."""
-        assert self.res == 1 and k in (1, 2, 3)
+        """This canvas (res 1) at k physical pixels per pixel: EPX/Scale2x at 2, AdvMAME3x/Scale3x at 3, and at any other
+        k the EPX corner rule over a triangle (`corner_cell`). Diagonal steps are rounded, flat areas stay flat and no
+        new colours appear, so recolouring by exact colour still works. Only the opaque area (plus a one-pixel ring) is
+        computed: a pixel whose neighbours are all empty stays empty. src/recolor.tsx `upscaleGrid` mirrors this."""
+        assert self.res == 1 and k >= 1
         out = Canvas(self.w, self.h, k)
         box = self.bounds()
         if box is None:
@@ -142,6 +149,23 @@ class Canvas:
                 hh = down[x] if down else e
                 if k == 1:
                     out.px[y][x] = e
+                    continue
+                if k not in (2, 3):
+                    # EPX's four corner tests; a corner that passes takes its neighbour's colour over a triangle of cells
+                    corners = (b if (d == b and d != hh and b != f) else None, f if (b == f and b != d and f != hh) else None,
+                               d if (hh == d and hh != f and d != b) else None, hh if (f == hh and f != b and hh != d) else None)
+                    for j in range(k):
+                        line = out.px[k * y + j]
+                        for i in range(k):
+                            line[k * x + i] = e
+                        for (cx, cy), c in zip(((0, 0), (1, 0), (0, 1), (1, 1)), corners):
+                            if c is None:
+                                continue
+                            dj = j if cy == 0 else k - 1 - j
+                            for i in range(k):
+                                di = i if cx == 0 else k - 1 - i
+                                if corner_cell(di, dj, k):
+                                    line[k * x + i] = c
                     continue
                 if k == 2:
                     # EPX names: a above, b right, c left, d below
