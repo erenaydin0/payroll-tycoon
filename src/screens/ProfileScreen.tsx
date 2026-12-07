@@ -12,8 +12,11 @@ import { setSoundOn, soundOn } from '../sound'
 import { musicOn, setMusicOn } from '../music'
 import { lookOf, type Look } from '../look'
 import ThemeSection from '../theme/ThemeSection'
-import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, SlidersIcon, UploadIcon } from '../icons'
+import { BellIcon, ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, SlidersIcon, UploadIcon } from '../icons'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
+import { isNative } from '../platform'
+import { Lazy, NotificationsSheet } from '../app/lazy'
+import { useNotificationSnapshot } from '../app/notificationStore'
 
 export type RestoreOption = { index: number; month: number; cash: number; level: number }
 
@@ -38,6 +41,8 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
   const [appearance, setAppearance] = useState<Look | null>(null)
   const [sound, setSound] = useState(soundOn)
   const [music, setMusic] = useState(musicOn)
+  const [notifying, setNotifying] = useState(false)
+  const alerts = useNotificationSnapshot()
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
   const got = state.portfolio?.achievements ?? []
@@ -90,6 +95,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       <h3 className="section-label">OYUN</h3>
       <div className="stack">
         {state.portfolio && <button type="button" className="row-button row-icon" onClick={onOrders}><SlidersIcon /><span>Talimatlar<small>{OFFICE_LIMIT_TEXT(!!state.vip)}; kararları sen yokken bunlar verir</small></span></button>}
+        {(isNative() || alerts.permission !== 'denied') && <button type="button" className="row-button row-icon" onClick={() => setNotifying(true)}><BellIcon /><span>Bildirimler<small>{alerts.settings.prefs.master ? 'Açık' : 'Kapalı'} · ofis kapanınca ve önemli anlarda haber verir</small></span></button>}
         <button type="button" className="row-button row-icon" role="switch" aria-checked={sound} onClick={() => { setSoundOn(!sound); setSound(!sound) }}>
           <SoundIcon on={sound} /><span>Ses ve titreşim<small>{sound ? 'Açık' : 'Kapalı'} · titreşim yalnızca Android'de</small></span>
         </button>
@@ -106,6 +112,8 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
         )}
       </div>
       <p className="sheet-foot">Payroll Tycoon · Oyun verisi yalnızca bu cihazda saklanır.</p>
+
+      {notifying && <Lazy><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
 
       {sheet === 'achievements' && state.portfolio && (
         <Sheet full title={`Başarımlar ${got.length}/${ACHIEVEMENTS.length}`} onClose={() => setSheet(null)}>

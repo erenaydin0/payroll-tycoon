@@ -50,7 +50,7 @@ const WAITING_TEXT: Record<Waiting['kind'], (count: number) => string> = {
  * What waits for an answer, with the time left before the default applies. A badge on the scene; time never opens
  * the card, the player does by tapping.
  */
-export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, onMore, upcoming, onUpcoming }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void; onMore: () => void; upcoming?: { title: string; percent: number } | null; onUpcoming?: () => void }) {
+export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, onMore, upcoming, onUpcoming, onAsk }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void; onMore: () => void; upcoming?: { title: string; percent: number } | null; onUpcoming?: () => void; onAsk?: (() => void) | null }) {
   const at = useNow(now, active)
   const waiting = waitingDecisions(state, at, speed)
   const chips = [
@@ -58,6 +58,8 @@ export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, 
     ...(tips > 0 ? [{ key: 'tips', tip: true, title: tips === 1 ? 'Yeni bir ipucu var' : `${tips} yeni ipucu var`, small: '', cta: 'Oku ›', run: onTips }] : []),
     // The next calendar month's burden is the quietest note: it only shows when nothing else asks for the picture.
     ...(upcoming ? [{ key: 'upcoming', tip: true, title: `Gelecek ay · ${upcoming.title}`, small: `−%${upcoming.percent} kapasite`, cta: 'Bilgi ›', run: onUpcoming ?? onMore }] : []),
+    // The permission question is the quietest of all: one chip, only where the system can still be asked.
+    ...(onAsk ? [{ key: 'notify', tip: true, title: 'Ofis kapanmadan haber vereyim mi?', small: '', cta: 'Bak ›', run: onAsk }] : []),
   ]
   if (chips.length === 0) return null
   // At most two chips are on the picture; the rest fold into one "+N" chip that opens the feed.
