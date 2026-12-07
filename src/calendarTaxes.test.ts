@@ -11,7 +11,7 @@ import { atPrices } from './testing/atPrices'
 
 const seed = 42
 const person = (over: Partial<Employee> = {}): Employee => ({
-  id: 'e1', name: 'Ayşe Koç', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2,
+  id: 'e1', name: 'Ayşe Koç', archetype: 'steady', born: -300, capacity: 180, salary: grossSalary(2), tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2,
   gear: { computer: 'new', pieces: {} }, ...over,
 })
 const office = (month: number, employees: Employee[] = [person()]): Portfolio =>

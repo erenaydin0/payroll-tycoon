@@ -23,7 +23,7 @@ const MONTH = 51 // March of year 5
 const RICH = 1_000_000_000_000
 
 const person = (id: string, name: string): Employee => ({
-  id, name, archetype: 'steady', capacity: 180, salary: grossSalary(3), tenure: 20, trainings: 0, trait: 'steady', morale: 70, level: 3,
+  id, name, archetype: 'steady', born: -300, capacity: 180, salary: grossSalary(3), tenure: 20, trainings: 0, trait: 'steady', morale: 70, level: 3,
   gear: { computer: 'none', pieces: {} },
 })
 

@@ -7,6 +7,7 @@ import { START_LEVEL } from './crew'
 import { priceIndex } from './inflation'
 import { LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
+import { WOMEN, YOUTH, disabledQuota, genderOf, incentiveStatus, isYoung, type Candidate } from './portfolio'
 import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
 import { BRANCH_MIN_REPUTATION, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
@@ -146,9 +147,15 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
       let rooms = hireSlots(office())
       while (!fits(roster) && rooms > 0) {
         const pf = office()
-        if (level === 2) {
-          const candidate = [...pf.candidates].filter((c) => c.archetype !== 'tired')
-            .sort((a, b) => b.capacity - a.capacity)[0]
+        const helper = raises ? incentiveHire(pf, s.month) : undefined
+        if (helper && level >= 3) {
+          // A disabled job seeker or the İŞKUR graduate: the state pays their employer premium.
+          if (s.cash < computerPrice(pf, s.month, laptop) + employerCost(helper.salary) + reserve * 0.65) break
+          act({ type: 'HIRE_EMPLOYEE', candidateId: helper.id, computer: laptop })
+          rooms -= 1
+        } else if (level === 2) {
+          const candidate = raises ? preferQualifying(pf, s.month, [...pf.candidates].filter((c) => c.archetype !== 'tired'))
+            : [...pf.candidates].filter((c) => c.archetype !== 'tired').sort((a, b) => b.capacity - a.capacity)[0]
           // Keep three places for seniors: otherwise the 1,200 sb move gate can be out of reach.
           if (!candidate || (START_LEVEL[candidate.archetype] < 3 && pf.employees.some((e) => e.level < 3))) break
           if (s.cash < computerPrice(pf, s.month, laptop) + employerCost(candidate.salary) + reserve * 0.35) break
@@ -208,6 +215,13 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
       }
     }
 
+    // The disabled quota (50+ people): fill it from the İŞKUR list even without a capacity need, the fine costs more.
+    const quotaHire = raises ? office().candidates.find((c) => c.disabled) : undefined
+    if (quotaHire && hireSlots(office()) > 0 && office().employees.filter((e) => e.disabled).length < disabledQuota(office().employees.length + 1) &&
+        s.cash > reserve + computerPrice(office(), s.month, laptop) + employerCost(quotaHire.salary)) {
+      act({ type: 'HIRE_EMPLOYEE', candidateId: quotaHire.id, computer: laptop })
+    }
+
     if (style !== 'careful' && level >= 3 && s.cash > perkPrice(office(), s.month, 'sales') + payrollReserve(s) * 3 && !office().perks.includes('sales')) {
       act({ type: 'BUY_PERK', perkId: 'sales' })
     }
@@ -224,6 +238,27 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
     }
     return actions
   }
+}
+
+/**
+ * How a sensible player reads the incentive panel when hiring on the second floor: among the candidates whose
+ * capacity is within 5% of the best, the one that moves a short incentive condition (a woman while the women's
+ * incentive is short, someone young while the youth incentive is short).
+ */
+function preferQualifying(pf: Portfolio, month: number, pool: Candidate[]): Candidate | undefined {
+  const best = Math.max(0, ...pool.map((c) => c.capacity))
+  const team = pf.employees
+  const women = team.filter((e) => genderOf(e) === 'f').length
+  const young = team.filter((e) => isYoung(e, month)).length
+  const helps = (c: Candidate) =>
+    Number(genderOf(c) === 'f' && (women < WOMEN.min || women * 100 < WOMEN.sharePercent * (team.length + 1))) +
+    Number(isYoung(c, month) && young < YOUTH.min)
+  return pool.filter((c) => c.capacity * 100 >= best * 95).sort((a, b) => helps(b) - helps(a) || b.capacity - a.capacity)[0]
+}
+
+/** From the third floor: a pool candidate the state pays the premium for (disabled, or the İŞKUR graduate). */
+function incentiveHire(pf: Portfolio, month: number): Candidate | undefined {
+  return incentiveStatus(pf, month).prerequisites ? pf.candidates.find((c) => c.disabled || c.iskur) : undefined
 }
 
 export const policies: Record<'idle' | Style, Policy> = {

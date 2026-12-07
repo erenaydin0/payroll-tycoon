@@ -1,6 +1,7 @@
 import { countText, sbText, tl as money } from './format'
-import { LEVEL_CAPACITY, grossSalary, interimSalary, minimumWage, salaryBand, severancePay } from './economy'
-import { interimRaiseDue, interimRaisePercent, priceIndex, priced } from './inflation'
+import { LEVEL_CAPACITY, SGK_EMPLOYER_PERCENT, grossSalary, interimSalary, minimumWage, salaryBand, severancePay } from './economy'
+import { interimRaiseDue, interimRaisePercent, priceIndex, priced, yearOf } from './inflation'
+import { INCENTIVE_FLOOR, INFORMAL } from './portfolio/incentives'
 import { TRAITS } from './crew'
 import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
@@ -121,6 +122,17 @@ function internSeason(month: number): string {
   return m >= 5 && m <= 7 ? 'Yaz boyunca' : m <= 4 ? 'Bu dönem okulla birlikte yarı zamanlı olarak' : 'Güz döneminde, derslerin yanında'
 }
 
+/**
+ * The "uninsured trial period" temptation (E3, 4.12, fourth condition of the premium discount): once a year from the
+ * second floor, about the latest hire, while no uninsured worker is on the books and no ban runs.
+ */
+function informalCard(pf: Portfolio, month: number, week: number): PendingEvent | null {
+  const hire = pf.employees[pf.employees.length - 1]
+  if (week !== 3 || pf.level < INCENTIVE_FLOOR.discount || !hire || pf.informal !== undefined || pf.incentiveBan !== undefined) return null
+  if ((month - 1) % 12 !== (pf.seed * 5 + yearOf(month) * 3 + 4) % 12) return null
+  return { id: 'informal', clientId: null, employeeId: hire.id, amount: Math.round(hire.salary * SGK_EMPLOYER_PERCENT / 100) * INFORMAL.months }
+}
+
 /** Maybe draw a card for `week` (1..4; week 1 is the month-start agenda). Returns null when none is due. */
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.event !== null) return null
@@ -151,6 +163,8 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (week === 2 && pf.level >= INTERN_MIN_LEVEL && pf.intern === 0 && (month - 1) % 12 === internMonthIndex(pf.seed, month)) {
     return { id: 'intern', clientId: null, employeeId: null, amount: internPay(wageOf(pf)) }
   }
+  const informal = informalCard(pf, month, week)
+  if (informal) return informal
   if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
     const client = pf.clients[Math.floor(rand() * pf.clients.length)]
     return { id: 'visit', clientId: client.id, employeeId: null, amount: visitHostingCost(pf, client) }
@@ -414,6 +428,16 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         ],
       }
     }
+    case 'informal':
+      return {
+        id: ev.id,
+        title: 'Sigortasız deneme süresi',
+        body: `${person?.name ?? 'Yeni gelen çalışan'} için bir öneri var: “Deneme süresinde sigortasız başlasın, ${INFORMAL.months} ay ucuza gelir.” SGK denetimi her ay gelebilir.`,
+        choices: [
+          { id: 'a', label: 'Sigortasız başlasın', effects: [effect('cash', 'gain', `+${money(ev.amount)} prim ödenmez`), effect('risk', 'caution', `${INFORMAL.months} ay boyunca her ay %${INFORMAL.inspectionPercent} denetim riski`), effect('status', 'loss', `Yakalanırsa ${INFORMAL.banMonths} ay teşvik yok, son 12 ayın teşvikleri geri ödenir, itibar −${INFORMAL.reputation}`)] },
+          { id: 'b', label: 'İlk günden sigortalı', effects: [effect('status', 'neutral', 'Teşvikler güvende')] },
+        ],
+      }
     case 'tea':
       return {
         id: ev.id,
@@ -619,6 +643,10 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return choice === 'a'
         ? finish({ interim: ev.amount, employees: pf.employees.map((e) => ({ ...e, salary: interimSalary(e.salary, salaryBand(e.level, TRAITS[e.trait].salaryPercent, wageOf(pf)), ev.amount), morale: clampMorale(e.morale + moraleShift(e.trait, INTERIM_MORALE)) })) }, 0, `Maaşlara %${ev.amount} ara zam yapıldı. Ekip rahatladı.`, 'success')
         : finish({ employees: pf.employees.map((e) => ({ ...e, morale: clampMorale(e.morale + moraleShift(e.trait, -INTERIM_WAIT_MORALE)) })) }, 0, "Ara zam Ocak'a kaldı. Ekipte homurdanma var.", 'warning')
+    case 'informal':
+      return choice === 'a'
+        ? finish({ informal: month + INFORMAL.months - 1 }, ev.amount, `${person?.name ?? 'Çalışan'} sigortasız başladı: ${INFORMAL.months} ay prim ödenmeyecek (+${money(ev.amount)}). SGK denetimi gelebilir.`, 'warning')
+        : finish({}, 0, `${person?.name ?? 'Çalışan'} ilk günden sigortalı başladı.`, 'info')
     case 'tea':
       return choice === 'a'
         ? finish({ employees: pf.employees.map((e) => ({ ...e, morale: clampMorale(e.morale + 2) })) }, 0, 'Tekir Abi çay dağıttı. Ekip morali +2.', 'success')

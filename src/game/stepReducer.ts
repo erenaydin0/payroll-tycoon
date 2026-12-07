@@ -6,6 +6,7 @@ import { FOUNDER_ARCHETYPE_IDS } from '../management'
 import { portfolioReducer } from './portfolioActions'
 import { COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameState, type StepAction } from './state'
 import { fitLook, isLook, lookOf, withoutLocks } from '../look'
+import { genderOf } from '../portfolio/people'
 import { createPortfolio } from '../portfolio/month'
 import { seedFromText } from '../portfolio/random'
 import { nextMonth } from './steps'
@@ -48,6 +49,8 @@ export function stepReducer(state: GameState, action: StepAction): GameState {
       const employee = portfolio?.employees.find((person) => person.id === action.employeeId)
       if (!portfolio || !employee) return rejected(state, 'NO_EMPLOYEE', 'Bu çalışan artık ekipte değil.')
       if (action.look !== null && !isLook(action.look)) return rejected(state, 'BAD_LOOK', 'Görünüm geçersiz.')
+      // The body is the person's gender, which the incentive rules read: a new look keeps it.
+      if (action.look !== null && action.look.style !== genderOf(employee)) return rejected(state, 'BODY_FIXED', 'Çalışanın beden tipi değiştirilemez; yalnızca görünüşü değişir.')
       const { look: _old, ...rest } = employee
       void _old
       const updated = action.look === null ? rest : { ...rest, look: withoutLocks(fitLook(action.look), portfolio.level) }

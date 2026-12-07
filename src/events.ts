@@ -7,7 +7,7 @@ import { hasKeys, isInt, isPlainObject } from './guards'
 import type { OfficeLevel } from './portfolio/model'
 import { isRivalId, type RivalId } from './rivals'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt', 'interim'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt', 'interim', 'informal'] as const
 export type EventChoice = 'a' | 'b' | 'c'
 export type EventId = (typeof EVENT_IDS)[number]
 

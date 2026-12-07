@@ -2,6 +2,9 @@
  * Payroll Tycoon - portfolio rules. The implementation lives in ./portfolio/*; this file is the public entry point.
  */
 export * from './portfolio/model'
+export * from './portfolio/candidates'
+export * from './portfolio/people'
+export * from './portfolio/incentives'
 export * from './portfolio/catalog'
 export * from './portfolio/capacity'
 export * from './portfolio/week'
