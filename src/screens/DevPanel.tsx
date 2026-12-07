@@ -1,3 +1,4 @@
+import { MODULE_CAPACITY_PERCENT, OWN_PROGRAM_MULTIPLIER } from '../economy'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import Avatar from '../Avatar'
@@ -10,7 +11,6 @@ import {
   MODULE_IDS,
   DEV_MAX_LEVEL,
   DEV_PROMOTION_MONTHS,
-  PROGRAM_CAPACITY,
   PROGRAM_COST,
   PROGRAM_LICENCE,
   PROGRAM_ERROR,
@@ -50,8 +50,8 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
         )}
         <small className="muted">
           {done
-            ? `Basit Bordro Programı'nın yerini aldı: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR}. Başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} kazanırsın; lisans ve sunucu gideri ayda ${tl(PROGRAM_MAINTENANCE)}. Artık yazılımcıları isteğine göre azaltabilirsin.`
-            : `Bittiğinde bordro işini hızlandırır: kapasite +${PROGRAM_CAPACITY}, hata payı −${PROGRAM_ERROR} ve başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} gelir (aylık bakım ${tl(PROGRAM_MAINTENANCE)}). Toplam ${PROGRAM_POINTS} iş puanı gerekir; yazılımcılar her ay seviyelerine göre puan ekler. Bitene kadar maaşlar ödenir ama gelir getirmez.`}
+            ? `Basit Bordro Programı'nın yerini aldı: kapasite ×${OWN_PROGRAM_MULTIPLIER}, hata payı −${PROGRAM_ERROR}. Başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} kazanırsın; lisans ve sunucu gideri ayda ${tl(PROGRAM_MAINTENANCE)}. Artık yazılımcıları isteğine göre azaltabilirsin.`
+            : `Bittiğinde bordro işini hızlandırır: kapasite ×${OWN_PROGRAM_MULTIPLIER}, hata payı −${PROGRAM_ERROR} ve başka ofislere lisanslayarak ayda ${tl(PROGRAM_LICENCE)} gelir (aylık bakım ${tl(PROGRAM_MAINTENANCE)}). Toplam ${PROGRAM_POINTS} iş puanı gerekir; yazılımcılar her ay seviyelerine göre puan ekler. Bitene kadar maaşlar ödenir ama gelir getirmez.`}
         </small>
         {!dev.started && (
           <div className="client-actions">
@@ -68,7 +68,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
             const spec = MODULES[id]
             const ready = dev.modules.includes(id)
             const running = dev.module?.id === id
-            const effects = [spec.capacity > 0 ? `kapasite +${spec.capacity}` : '', spec.error > 0 ? `hata payı −${spec.error}` : '', spec.licence > 0 ? `lisans +${tl(spec.licence)}/ay` : '', spec.loyalty > 0 ? `memnuniyet +${spec.loyalty}/ay` : ''].filter(Boolean).join(', ')
+            const effects = [`kapasite +%${MODULE_CAPACITY_PERCENT}`, spec.error > 0 ? `hata payı −${spec.error}` : '', spec.licence > 0 ? `lisans +${tl(spec.licence)}/ay` : '', spec.loyalty > 0 ? `memnuniyet +${spec.loyalty}/ay` : ''].filter(Boolean).join(', ')
             return (
               <div key={id} className="client-card">
                 <div className="client-top"><div><strong>{spec.label}</strong><small>{ready ? 'Hazır' : running ? 'Geliştiriliyor' : `${spec.points} puan`}</small></div><span className={`tag${ready ? ' tag-ok' : ''}`}>{ready ? 'Hazır' : running ? `%${Math.round((dev.module!.points / spec.points) * 100)}` : tl(spec.cost)}</span></div>

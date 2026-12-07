@@ -11,6 +11,7 @@ export interface Trait {
   label: string
   blurb: string
   capacity: number // flat capacity points
+  salaryPercent: number
   error: number // error-rate points (negative is better)
 }
 
@@ -24,11 +25,11 @@ export const CHEERFUL_LIFT = 1
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
 
 export const TRAITS: Record<TraitId, Trait> = {
-  meticulous: { id: 'meticulous', label: 'Titiz', blurb: `Her satırı iki kez kontrol eder. Hata payı ${signed(-2)}, kapasite ${signed(-2)}.`, capacity: -2, error: -2 },
-  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: `Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite ${signed(3)}, hata payı ${signed(2)}.`, capacity: 3, error: 2 },
-  steady: { id: 'steady', label: 'Sakin', blurb: 'Kötü günler onu pek yıpratmaz: moral kayıpları yarıya iner.', capacity: 0, error: 0 },
-  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: `Kurs sever (moral +${2 * MORALE_TRAINING_GAIN}) ama gelişmezse sıkılır (aylık −${AMBITIOUS_DRIFT}). Kapasite ${signed(1)}.`, capacity: 1, error: 0 },
-  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: `Moralli olduğu sürece ekibe her ay +${CHEERFUL_LIFT} moral taşır.`, capacity: 0, error: 0 },
+  meticulous: { id: 'meticulous', label: 'Titiz', blurb: `Her satırı iki kez kontrol eder. Hata payı ${signed(-2)}, kapasite ${signed(-2)}.`, capacity: -2, salaryPercent: 0, error: -2 },
+  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: `Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite ${signed(3)}, hata payı ${signed(2)}.`, capacity: 3, salaryPercent: -10, error: 2 },
+  steady: { id: 'steady', label: 'Sakin', blurb: 'Kötü günler onu pek yıpratmaz: moral kayıpları yarıya iner.', capacity: 0, salaryPercent: 0, error: 0 },
+  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: `Kurs sever (moral +${2 * MORALE_TRAINING_GAIN}) ama gelişmezse sıkılır (aylık −${AMBITIOUS_DRIFT}). Kapasite ${signed(1)}.`, capacity: 1, salaryPercent: 10, error: 0 },
+  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: `Moralli olduğu sürece ekibe her ay +${CHEERFUL_LIFT} moral taşır.`, capacity: 0, salaryPercent: 0, error: 0 },
 }
 
 export function isTraitId(value: unknown): value is TraitId {
@@ -112,8 +113,6 @@ export function titleOf(level: number): string {
 export const START_LEVEL: Record<string, number> = { junior: 1, steady: 2, expert: 3, tired: 2 }
 export const PROMOTION_MONTHS = 12
 export const PROMOTION_ERROR_BASELINE = 4
-export const PROMOTION_RAISE_PERCENT = 12
-export const PROMOTION_CAPACITY = 3
 export const PROMOTION_ERROR = 1
 export const PROMOTION_MORALE = 10
 
@@ -125,8 +124,7 @@ type PromotionProgress = { level: number; archetype: string; tenure: number; pro
 
 /** An error rate above the baseline lengthens the wait by one month per percentage point. */
 export function monthsToPromotion(employee: PromotionProgress, errorRate: number): number {
-  // Old saves recorded rank and total tenure; approximate earlier steps using their six-month rule.
-  const previous = employee.promotedAtTenure ?? Math.min(employee.tenure, promotionsOf(employee) * 6)
+  const previous = employee.promotedAtTenure ?? 0
   const required = PROMOTION_MONTHS + Math.max(0, Math.ceil(errorRate - PROMOTION_ERROR_BASELINE))
   return Math.max(0, required - (employee.tenure - previous))
 }
@@ -178,7 +176,6 @@ export function mentorships(employees: readonly { id: string; level: number }[])
 export const TALENTS = {
   client: { name: 'Müşteri Dostu', level: 2, detail: 'Ay sonunda sorumlu olduğu müşterilere +1 memnuniyet.' },
   crisis: { name: 'Kriz Çözen', level: 3, detail: 'Acil bordro ve arızalarda kendi kapasite payını korur.' },
-  leader: { name: 'Takım Lideri', level: 4, detail: 'Masa arkadaşın Asistan ise onun hata payını yarıya indirir.' },
 } as const
 
 export type Talent = keyof typeof TALENTS

@@ -128,8 +128,7 @@ describe('loyalty and raises', () => {
 describe('employee stories', () => {
   it('the three new cards describe and resolve', () => {
     const s = atMonth(5)
-    const withDesk = run(s, { type: 'BUY_DESK' })
-    const hired = run(withDesk, { type: 'HIRE_EMPLOYEE', candidateId: withDesk.portfolio!.candidates[0].id })
+    const hired = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
     const pf = hired.portfolio!
     const who = pf.employees[0].id
     for (const id of ['wedding', 'birthday', 'idea'] as const) {

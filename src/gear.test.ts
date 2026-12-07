@@ -1,3 +1,5 @@
+import { grossSalary, LEVEL_CAPACITY } from './economy'
+import { migrateGear } from './portfolio/migrateGear'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { FOUNDER_CAPACITY, brokenLaptops, capacityOf, closeMonth, createPortfolio, employeeCapacity, laptopBroken, nextEmployees, teamErrorRate, validatePortfolio, type Employee, type Portfolio, type PortfolioReport } from './portfolio'
@@ -11,14 +13,14 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a
 
 const NEW: PersonGear = { computer: 'new', pieces: {} }
 const person = (id: string, gear: PersonGear = NEW, over: Partial<Employee> = {}): Employee => ({
-  id, name: `Kişi ${id}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear, ...over,
+  id, name: `Kişi ${id}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear, ...over,
 })
 const FULL: PersonGear = { computer: 'new', computerMonth: 2, pieces: { keyboard: 2, monitor: 2, headset: 2, chair: 2, standing: 2 } }
 
-/** A level-2 game in month 2 with the given cash, a desk and the given employees. */
-function office(cash: number, employees: Employee[] = [person('e1')], desks = 1): GameState {
+/** A level-2 game in month 2 with the given cash, and the given employees. */
+function office(cash: number, employees: Employee[] = [person('e1')]): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
-  const portfolio: Portfolio = { ...createPortfolio(7, s.month, s.cash), level: 2, desks, employees }
+  const portfolio: Portfolio = { ...createPortfolio(7, s.month, s.cash), level: 2, employees }
   return { ...s, cash, monthStartingCash: cash, portfolio }
 }
 
@@ -56,21 +58,21 @@ describe('piece rules', () => {
     expect(missingGear(FULL, 2 + GEAR_WEAR_MONTHS).map((i) => i.item)).toEqual(['computer', ...PIECE_IDS]) // worn counts as missing
   })
 
-  it('pays itself back in the planned months for a balanced specialist (34 points)', () => {
-    expect(paybackMonths('keyboard', 34)).toBeCloseTo(3.7, 1)
-    expect(paybackMonths('monitor', 34)).toBeCloseTo(4.0, 1)
-    expect(paybackMonths('headset', 34)).toBeCloseTo(4.9, 1)
-    expect(paybackMonths('chair', 34)).toBeCloseTo(6.9, 1)
-    expect(usedComputerPayback(34)!).toBeLessThan(1) // the laptop is the must-have piece: back within the first month
-    expect(paybackMonths('computer', 34)! / usedComputerPayback(34)!).toBeCloseTo(2, 5) // a new laptop costs twice the used one
-    expect(paybackMonths('standing', 34)).toBeNull()
+  it('pays itself back in the planned months for a level 2 specialist (180 sb)', () => {
+    expect(paybackMonths('keyboard', 180)).toBeCloseTo(3.89, 2)
+    expect(paybackMonths('monitor', 180)).toBeCloseTo(4.17, 2)
+    expect(paybackMonths('headset', 180)).toBeCloseTo(5, 2)
+    expect(paybackMonths('chair', 180)).toBeCloseTo(6.67, 2)
+    expect(usedComputerPayback(180)!).toBeLessThan(1)
+    expect(paybackMonths('computer', 180)! / usedComputerPayback(180)!).toBeCloseTo(2, 5)
+    expect(paybackMonths('standing', 180)).toBeNull()
     expect(paybackMonths('monitor', 0)).toBeNull()
   })
 
   it('recommends the affordable piece that pays back fastest, and a computer first', () => {
     expect(recommendedItem(NO_PERSON_GEAR, 34, 50_000, 3)).toBeNull() // cannot afford even a used laptop
     expect(recommendedItem(NO_PERSON_GEAR, 34, 20_000_000, 3)).toBe('computer')
-    expect(recommendedItem(NEW, 34, 100_000, 3)).toBe('keyboard') // 1% for 200 TL beats the others in months (the monitor costs 800 TL)
+    expect(recommendedItem(NEW, 180, 500_000, 3)).toBe('keyboard')
     expect(recommendedItem(NEW, 34, 10_000, 3)).toBeNull()
     expect(recommendedItem({ computer: 'new', pieces: { keyboard: 2, monitor: 2 } }, 34, 20_000_000, 3)).toBe('headset')
     expect(recommendedItem(FULL, 34, 20_000_000, 3)).toBeNull()
@@ -79,38 +81,38 @@ describe('piece rules', () => {
 
 describe('what the equipment does', () => {
   it('no computer leaves 30% of the capacity; a worn one too', () => {
-    const none = inMonth({ ...createPortfolio(7, 2, 0), level: 2, desks: 1, employees: [person('e1', NO_PERSON_GEAR)] }, 3)
-    expect(employeeCapacity(none, none.employees[0])).toBe(Math.floor(34 * 0.3))
-    expect(capacityOf(none)).toBe(FOUNDER_CAPACITY + 10)
+    const none = inMonth({ ...createPortfolio(7, 2, 0), level: 2, employees: [person('e1', NO_PERSON_GEAR)] }, 3)
+    expect(employeeCapacity(none, none.employees[0])).toBe(54)
+    expect(capacityOf(none)).toBe(FOUNDER_CAPACITY + 54)
     const worn = inMonth({ ...none, employees: [person('e1', { computer: 'new', computerMonth: 2, pieces: {} })] }, 2 + GEAR_WEAR_MONTHS)
-    expect(employeeCapacity(worn, worn.employees[0])).toBe(10)
+    expect(employeeCapacity(worn, worn.employees[0])).toBe(54)
   })
 
   it('piece percents scale the employee before the morale factor, without losing the small ones to rounding', () => {
-    const base = { ...createPortfolio(7, 2, 0), level: 2 as const, desks: 1 }
+    const base = { ...createPortfolio(7, 2, 0), level: 2 as const }
     const cap = (gear: PersonGear, morale = 60) => capacityOf({ ...base, employees: [person('e1', gear, { morale })] })
-    expect(cap(NEW)).toBe(FOUNDER_CAPACITY + 34)
-    expect(cap({ ...NEW, pieces: { monitor: 2 } })).toBe(FOUNDER_CAPACITY + 35) // 34 × 1.04 = 35.36
-    expect(cap(FULL)).toBe(FOUNDER_CAPACITY + 38) // 34 × 1.13 = 38.42
-    expect(cap(FULL, 80)).toBe(FOUNDER_CAPACITY + 40) // morale 75+ delivers 105%: 38.42 × 1.05 = 40.34
-    const team = { ...base, desks: 3, employees: [person('a', { ...NEW, pieces: { keyboard: 2 } }), person('b', { ...NEW, pieces: { keyboard: 2 } }), person('c', { ...NEW, pieces: { keyboard: 2 } })] }
-    // Three keyboards at +0.34 points each add one whole point together, though no single one does.
-    expect(capacityOf(team)).toBeGreaterThan(capacityOf({ ...team, employees: team.employees.map((e) => ({ ...e, gear: NEW })) }))
+    expect(cap(NEW)).toBe(FOUNDER_CAPACITY + 180)
+    expect(cap({ ...NEW, pieces: { monitor: 2 } })).toBe(FOUNDER_CAPACITY + 187)
+    expect(cap(FULL)).toBe(FOUNDER_CAPACITY + 203)
+    expect(cap(FULL, 80)).toBe(FOUNDER_CAPACITY + 213)
+    const team = { ...base, employees: [person('a', { ...NEW, pieces: { keyboard: 2 } }), person('b', { ...NEW, pieces: { keyboard: 2 } }), person('c', { ...NEW, pieces: { keyboard: 2 } })] }
+    // Three keyboards at +1.8 sb each add five whole sb together.
+    expect(capacityOf(team)).toBe(capacityOf({ ...team, employees: team.employees.map((e) => ({ ...e, gear: NEW })) }) + 5)
   })
 
   it('the headset lowers the error rate by one point', () => {
-    const base = { ...createPortfolio(7, 2, 0), level: 2 as const, desks: 1, employees: [person('e1', NEW, { archetype: 'expert' })] }
+    const base = { ...createPortfolio(7, 2, 0), level: 2 as const, employees: [person('e1', NEW, { archetype: 'expert' })] }
     const without = teamErrorRate({ ...base, clients: [] })
     const withSet = teamErrorRate({ ...base, clients: [], employees: [person('e1', { ...NEW, pieces: { headset: 2 } }, { archetype: 'expert' })] })
     expect(withSet).toBeLessThanOrEqual(without)
-    const many = { ...base, clients: [], employees: [person('a', NEW), person('b', NEW), person('c', NEW)], desks: 2 }
+    const many = { ...base, clients: [], employees: [person('a', NEW), person('b', NEW), person('c', NEW)] }
     const set: PersonGear = { ...NEW, pieces: { headset: 2 } }
     const all = { ...many, founderGear: set, employees: many.employees.map((e) => ({ ...e, gear: set })) }
     expect(teamErrorRate(many) - teamErrorRate(all)).toBe(1)
   })
 
   it('standing desk and a full set each add a little morale at month end', () => {
-    const pf = { ...createPortfolio(7, 2, 0), level: 2 as const, desks: 1 }
+    const pf = { ...createPortfolio(7, 2, 0), level: 2 as const }
     const moraleOf = (gear: PersonGear) => nextEmployees({ ...pf, employees: [person('e1', gear)] }, false, 60)[0].morale
     const plain = moraleOf(NEW)
     expect(moraleOf({ ...NEW, pieces: { standing: 2 } })).toBe(plain + PIECES.standing.morale)
@@ -119,9 +121,9 @@ describe('what the equipment does', () => {
   })
 
   it('worn pieces stop counting 36 months after purchase', () => {
-    const base = { ...createPortfolio(7, 2, 0), level: 2 as const, desks: 1, employees: [person('e1', { computer: 'new', pieces: { monitor: 2 } })] }
-    expect(capacityOf(inMonth(base, 2 + GEAR_WEAR_MONTHS - 1))).toBe(FOUNDER_CAPACITY + 35)
-    expect(capacityOf(inMonth(base, 2 + GEAR_WEAR_MONTHS))).toBe(FOUNDER_CAPACITY + 34)
+    const base = { ...createPortfolio(7, 2, 0), level: 2 as const, employees: [person('e1', { computer: 'new', pieces: { monitor: 2 } })] }
+    expect(capacityOf(inMonth(base, 2 + GEAR_WEAR_MONTHS - 1))).toBe(FOUNDER_CAPACITY + 187)
+    expect(capacityOf(inMonth(base, 2 + GEAR_WEAR_MONTHS))).toBe(FOUNDER_CAPACITY + 180)
   })
 
   it('the founder has pieces too: percents apply to the founder capacity and the computer counts as new', () => {
@@ -150,11 +152,11 @@ describe('used laptop breakdowns', () => {
     const e = person('e1', used)
     let month = 3
     while (!laptopBroken(7, month, e)) month += 1
-    const pf = inMonth({ ...createPortfolio(7, 2, 0), level: 2, desks: 1, employees: [e] }, month)
+    const pf = inMonth({ ...createPortfolio(7, 2, 0), level: 2, employees: [e] }, month)
     expect(brokenLaptops(pf).map((b) => b.id)).toEqual(['e1'])
     const fine = inMonth({ ...pf, employees: [person('e1', NEW)] }, month)
-    expect(employeeCapacity(pf, e)).toBe(Math.floor((34 * 7) / 8))
-    expect(employeeCapacity(fine, fine.employees[0])).toBe(34)
+    expect(employeeCapacity(pf, e)).toBe(Math.floor((180 * 7) / 8))
+    expect(employeeCapacity(fine, fine.employees[0])).toBe(180)
     const closed = closeMonth(pf, month, 10_000_000).report
     const clean = closeMonth(fine, month, 10_000_000).report
     expect(closed.repair).toBe(COMPUTERS.used.repairCost)
@@ -171,8 +173,8 @@ describe('used laptop breakdowns', () => {
 
 describe('buying equipment', () => {
   it('messages name the person, and the founder is "Kurucu"', () => {
-    const s = office(5_000_000)
-    expect(run(s, { type: 'BUY_PIECE', person: 'founder', piece: 'chair' }).feedback?.message).toBe('Kurucu: Ergonomik koltuk alındı (850 TL).')
+    const s = office(20_000_000)
+    expect(run(s, { type: 'BUY_PIECE', person: 'founder', piece: 'chair' }).feedback?.message).toBe('Kurucu: Ergonomik koltuk alındı (18.000 TL).')
     expect(run(s, { type: 'BUY_PIECE', person: 'ghost', piece: 'chair' }).feedback?.code).toBe('UNKNOWN_EMPLOYEE')
     expect(run(s, { type: 'BUY_COMPUTER', person: 'founder', computer: 'new' }).feedback?.message).toMatch(/^Kurucunun bilgisayarı/)
     expect(run(s, { type: 'COMPLETE_GEAR', person: 'founder' }).feedback?.message).toMatch(/^Kurucu: eksik ekipman tamamlandı/)
@@ -185,8 +187,8 @@ describe('buying equipment', () => {
     expect(bought.cash).toBe(s.cash - PIECES.monitor.cost)
     expect(bought.portfolio!.oneOff).toBe(PIECES.monitor.cost)
     expect(bought.portfolio!.employees[0].gear.pieces).toEqual({ monitor: 2 })
-    expect(bought.feedback?.message).toBe('Kişi e1: İkinci monitör alındı (650 TL).')
-    expect(capacityOf(bought.portfolio!)).toBe(capacityOf(s.portfolio!) + 1)
+    expect(bought.feedback?.message).toBe('Kişi e1: İkinci monitör alındı (15.000 TL).')
+    expect(capacityOf(bought.portfolio!)).toBe(capacityOf(s.portfolio!) + 7)
     expect(validateGameState(bought).ok).toBe(true)
     const closed = run(bought, ...(Array(4).fill({ type: 'WORK_WEEK' }) as GameAction[]))
     expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(PIECES.monitor.cost)
@@ -220,7 +222,7 @@ describe('buying equipment', () => {
     const used = run(s, { type: 'BUY_COMPUTER', person: 'e1', computer: 'used' })
     expect(used.cash).toBe(s.cash - COMPUTERS.used.cost)
     expect(used.portfolio!.employees[0].gear).toEqual({ computer: 'used', computerMonth: 2, pieces: {} })
-    expect(capacityOf(used.portfolio!)).toBe(FOUNDER_CAPACITY + 34)
+    expect(capacityOf(used.portfolio!)).toBe(FOUNDER_CAPACITY + 180)
     expect(run(used, { type: 'BUY_COMPUTER', person: 'e1', computer: 'used' }).feedback?.code).toBe('GEAR_OWNED')
     const upgraded = run(used, { type: 'BUY_COMPUTER', person: 'e1', computer: 'new' })
     expect(upgraded.portfolio!.employees[0].gear.computer).toBe('new')
@@ -231,7 +233,7 @@ describe('buying equipment', () => {
   })
 
   it('COMPLETE_GEAR buys everything missing with a 10% discount, for one person or the whole office, atomically', () => {
-    const s = office(50_000_000, [person('e1', NO_PERSON_GEAR), person('e2', { ...NEW, pieces: { chair: 2 } })], 1)
+    const s = office(50_000_000, [person('e1', NO_PERSON_GEAR), person('e2', { ...NEW, pieces: { chair: 2 } })])
     const mine = missingGear(NO_PERSON_GEAR, 2)
     const one = run(s, { type: 'COMPLETE_GEAR', person: 'e1' })
     expect(one.cash).toBe(s.cash - completeCost(mine))
@@ -306,35 +308,28 @@ describe('hiring with a computer', () => {
 describe('saves', () => {
   /** A game saved before per-person equipment: desk levels in `gear`, employees without `gear`. */
   function legacy(): Record<string, unknown> {
-    const s = office(5_000_000, [person('a'), person('b'), person('c')], 2)
+    const s = office(5_000_000, [person('a'), person('b'), person('c')])
     const clone = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> & { employees: Record<string, unknown>[] } }
     delete clone.portfolio.founderGear
+    clone.portfolio.desks = 2
     for (const e of clone.portfolio.employees) delete e.gear
     clone.portfolio.gear = { founder: 1, d1: 2, d2: 1, d3: 0, d4: 0, d5: 0, d6: 0 }
     return clone as unknown as Record<string, unknown>
   }
 
-  it('converts desk gear: shared desk people both get it, singles get theirs, the founder desk goes to the founder', () => {
-    const result = validateGameState(legacy())
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const pf = result.state.portfolio!
-    // 3 people on 2 desks: a and b share desk 1 (chair and monitor), c sits alone at desk 2 (chair).
+  it('rejects the legacy gear shape while preserving the existing gear conversion helper', () => {
+    const raw = legacy() as { portfolio: Record<string, unknown> }
+    expect(validateGameState(raw).ok).toBe(false)
+    const pf = migrateGear(raw.portfolio) as unknown as Portfolio
     expect(pf.employees.map((e) => e.gear)).toEqual([
       { computer: 'new', computerMonth: 2, pieces: { chair: 2, monitor: 2 } },
       { computer: 'new', computerMonth: 2, pieces: { chair: 2, monitor: 2 } },
       { computer: 'new', computerMonth: 2, pieces: { chair: 2 } },
     ])
     expect(pf.founderGear).toEqual({ computer: 'new', pieces: { chair: 2 } })
-    expect('gear' in pf).toBe(false)
-    expect(validateGameState(result.state).ok).toBe(true) // the migrated state is a valid new-shape save
   })
 
-  it('migrates at the save month: bought months follow the history, and new-shape saves pass through unchanged', () => {
-    const raw = legacy() as { portfolio: Record<string, unknown> }
-    raw.portfolio.history = []
-    const migrated = validatePortfolio(raw.portfolio)
-    expect(migrated.ok).toBe(true)
+  it('validates the new per-person gear shape unchanged', () => {
     const plain = JSON.parse(JSON.stringify(office(0, [person('a', { ...NEW, computerMonth: 2, pieces: { keyboard: 2 } })]).portfolio)) as unknown
     const again = validatePortfolio(plain)
     expect(again.ok && again.portfolio.employees[0].gear).toEqual({ computer: 'new', computerMonth: 2, pieces: { keyboard: 2 } })
@@ -345,7 +340,7 @@ describe('saves', () => {
     raw.portfolio.gear = { founder: 3, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
     expect(validateGameState(raw).ok).toBe(false)
     raw.portfolio.gear = { founder: 0, d1: 1, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
-    expect(validateGameState({ ...raw, portfolio: { ...raw.portfolio, desks: 0, employees: [] } }).ok).toBe(false)
+    expect(validateGameState({ ...raw, portfolio: { ...raw.portfolio, employees: [] } }).ok).toBe(false)
   })
 
   it('rejects bad per-person gear', () => {
@@ -361,8 +356,8 @@ describe('saves', () => {
     expect(bad((p) => { p.employees[0].gear.extra = true })).toBe(false)
     expect(bad((p) => { delete p.employees[0].gear.pieces })).toBe(false)
     expect(bad((p) => { p.founderGear = 'none' })).toBe(false)
-    expect(bad((p) => { delete p.founderGear })).toBe(true) // only legacy-looking saves lacking it are migrated
-    expect(bad((p) => { p.founderGear = { computer: 'new', pieces: { chair: 2 } }; p.level = 1; p.employees = []; p.desks = 0 })).toBe(false) // no equipment in the garage
+    expect(bad((p) => { delete p.founderGear })).toBe(false)
+    expect(bad((p) => { p.founderGear = { computer: 'new', pieces: { chair: 2 } }; p.level = 1; p.employees = [] })).toBe(false) // no equipment in the garage
     expect(isValidPersonGear({ computer: 'new', pieces: {} }, 5)).toBe(true)
     expect(isValidPersonGear(null, 5)).toBe(false)
     expect(isValidPersonGear([], 5)).toBe(false)
@@ -372,7 +367,7 @@ describe('saves', () => {
     const e = person('e1', { computer: 'used', computerMonth: 2, pieces: {} })
     let month = 3
     while (!laptopBroken(7, month, e)) month += 1
-    const pf = inMonth({ ...createPortfolio(7, 2, 0), level: 2, desks: 1, employees: [e] }, month)
+    const pf = inMonth({ ...createPortfolio(7, 2, 0), level: 2, employees: [e] }, month)
     const report = closeMonth(pf, month, 10_000_000).report
     expect(validatePortfolio({ ...pf, history: [report] }).ok).toBe(true)
     expect(validatePortfolio({ ...pf, history: [{ ...report, repair: report.repair! + 100 }] }).ok).toBe(false)
@@ -380,7 +375,7 @@ describe('saves', () => {
   })
 
   it('a game played for a year with equipment bought along the way keeps validating', () => {
-    let s = office(60_000_000, [], 2)
+    let s = office(60_000_000, [])
     s = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id, computer: 'used' }, { type: 'COMPLETE_GEAR', person: 'founder' })
     for (let m = 0; m < 14; m += 1) {
       s = run(s, ...(Array(4).fill({ type: 'WORK_WEEK' }) as GameAction[]))

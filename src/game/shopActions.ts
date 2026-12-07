@@ -1,16 +1,18 @@
-/** Office purchases: moving, perks, desks, gear, decor and late-game spending. */
+import { OFFICES, PROGRAM_LEVEL } from '../economy'
+import { programDone } from '../dev'
+/** Office purchases: moving, perks, gear, decor and late-game spending. */
 import { monthName } from '../calendar'
 import { charge, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
-import { OFFICE_NAMES_TO, SEATS, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { OFFICE_NAMES_TO, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
 import { FOUNDER_ID } from '../portfolio/board'
 import { founderGearView } from '../portfolio/capacity'
-import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEAR_LEVEL, PERKS, PIECES, PIECE_IDS, clampReputation, completeCost, computerState, deskCost, missingGear, pieceState, type PersonGear } from '../shop'
+import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEAR_LEVEL, PERKS, PIECES, PIECE_IDS, clampReputation, completeCost, computerState, missingGear, pieceState, type PersonGear } from '../shop'
 
-export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_PIECE' | 'BUY_COMPUTER' | 'COMPLETE_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
+export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'SET_PROGRAM' | 'BUY_PIECE' | 'BUY_COMPUTER' | 'COMPLETE_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
 
 /** The person an equipment action is about: 'founder' or an employee id. */
 function personOf(pf: Portfolio, id: string): { name: string; gear: PersonGear } | null {
@@ -29,23 +31,24 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (pf.level >= 5) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
       const status = upgradeStatus(pf, state.cash)
       const spec = status.spec!
+      const { terms } = spec
       if (!status.ready) {
-        return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${spec.clients} müşteri, ${tl(spec.cash)} kasa${spec.reputation > 0 ? `, ${spec.reputation} itibar` : ''} ve gecikmesiz bir ay gerekir.`)
+        return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${terms.sb} sb iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''} gerekir.`)
       }
-      const cash = safeSubtract(state.cash, spec.cost)
+      const cash = safeSubtract(state.cash, spec.moveCost)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const level = status.target!
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.cost } },
+        { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.moveCost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.cost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Cam duvarlı yeni ofiste ${SEATS[3]} çalışan masasına yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
+        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.moveCost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
       )
     }
 
     case 'BUY_PERK': {
       const perk = PERKS[action.perkId]
-      if (!perk) return rejected(state, 'UNKNOWN_PERK', 'Böyle bir yatırım yok.')
+      if (!Object.hasOwn(PERKS, action.perkId)) return rejected(state, 'UNKNOWN_PERK', 'Böyle bir yatırım yok.')
       if (pf.perks.includes(perk.id)) return rejected(state, 'PERK_OWNED', `${perk.label} zaten alındı.`)
       if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için ${perk.level}. seviye ofis gerekir.`)
       if (perk.requires && !pf.perks.includes(perk.requires)) return rejected(state, 'PERK_ORDER', `Önce ${PERKS[perk.requires].label} almalısın.`)
@@ -59,18 +62,12 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       )
     }
 
-    case 'BUY_DESK': {
-      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan masası için 2. seviye ofis gerekir.')
-      if (pf.desks >= SEATS[pf.level]) return rejected(state, 'DESKS_FULL', `Bu ofiste en fazla ${SEATS[pf.level]} çalışan masası olur; her masaya iki kişi oturabilir.`)
-      const cost = deskCost(pf.desks)
-      const spent = charge(state, cost)
-      if (typeof spent !== 'number') return spent
-      return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, desks: pf.desks + 1, oneOff: pf.oneOff + cost } },
-        'success',
-        'DESK_BOUGHT',
-        `Yeni masa alındı (${tl(cost)}). Bir masaya en fazla iki kişi oturur.`,
-      )
+    case 'SET_PROGRAM': {
+      if (pf.level < PROGRAM_LEVEL) return rejected(state, 'LEVEL_REQUIRED', 'Basit Bordro Programı 2. seviye ofiste açılır.')
+      if (typeof action.on !== 'boolean') return rejected(state, 'BAD_PROGRAM', 'Geçersiz abonelik seçimi.')
+      if (action.on && programDone(pf.dev)) return rejected(state, 'PROGRAM_OWNED', 'Kendi bordro programın çalışıyor.')
+      return withFeedback({ ...state, portfolio: { ...pf, program: action.on } }, 'info', 'PROGRAM_CHANGED',
+        action.on ? 'Basit Bordro Programı aboneliği açıldı.' : 'Basit Bordro Programı aboneliği kapatıldı.')
     }
 
     case 'BUY_PIECE': {

@@ -88,7 +88,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, licence, branch, premium, fixed, net: forecastNet, cashChange } = forecast(state)
+  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, net: forecastNet, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const hasMore = ranked.length > 4
   const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
@@ -134,7 +134,10 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {report.penalty !== 0 && <FinanceAmount label="Hata telafileri" value={-report.penalty} />}
               <FinanceAmount label="Kira" value={-report.rent} />
               <FinanceAmount label="Kurucu gideri" value={-report.founder} />
-              {report.salary > 0 && <FinanceAmount label="Çalışan maaşları" value={-report.salary} />}
+              <FinanceAmount label="Maaşlar (brüt)" value={-report.salary} />
+              <FinanceAmount label="SGK işveren payı" value={-report.sgk} />
+              <FinanceAmount label="Yazılım lisansları" value={-report.licences} />
+              {!!report.devMaintenance && <FinanceAmount label="Program bakımı" value={-report.devMaintenance} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
@@ -152,7 +155,11 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {branch !== 0 && <FinanceAmount label="Şube net sonucu" value={branch} />}
               <FinanceAmount label="Kira" value={-rent} />
               <FinanceAmount label="Kurucu gideri" value={-living} />
-              {salaries > 0 && <FinanceAmount label="Çalışan maaşları" value={-salaries} />}
+              <FinanceAmount label="Maaşlar (brüt)" value={-salaries} />
+              <FinanceAmount label="SGK işveren payı" value={-sgk} />
+              <FinanceAmount label="Yazılım lisansları" value={-licences} />
+              {maintenance > 0 && <FinanceAmount label="Program bakımı" value={-maintenance} />}
+              {repair > 0 && <FinanceAmount label="Dizüstü tamiri" value={-repair} />}
               {premium > 0 && <FinanceAmount label="Poliçe primi" value={-premium} />}
               {pf.oneOff > 0 && <FinanceAmount label="Tek seferlik gider" value={-pf.oneOff} />}
               {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
@@ -178,12 +185,12 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
       </section>}
       {ranked.length > 0 && <section aria-label="Müşteri kârlılığı">
         <h3 className="section-label">MÜŞTERİ KÂRLILIĞI</h3>
-        <small>Gelir / iş puanı. Müşteriler puan başına getiriye göre sıralanır.</small>
+        <small>Gelir / sb. Müşteriler sb başına getiriye göre sıralanır.</small>
         <ol id="profitability-list" className="management-list profitability-list">
           {visible.map(({ id, fee, workload, rank }) => <li key={id} value={rank}>
             <span className="profitability-rank" aria-hidden="true">{rank}</span>
-            <div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} puan</small></div>
-            <b>{tl(Math.round(fee / workload))} / puan</b>
+            <div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} sb</small></div>
+            <b>{tl(Math.round(fee / workload))} / sb</b>
           </li>)}
         </ol>
         {hasMore && <button type="button" className="chip profitability-toggle" aria-controls="profitability-list" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>

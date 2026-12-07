@@ -1,10 +1,12 @@
+import { FOUNDER_CAPACITY, SB_FEE } from './economy'
+
 /**
  * Payroll Tycoon - P2 investments: reputation, permanent office upgrades,
  * training and the monthly Happy Hour. Pure data and helpers; money is
  * integer kuruş (100 = 1 TL).
  */
 
-export const PERK_IDS = ['software', 'sales'] as const
+export const PERK_IDS = ['sales'] as const
 export type PerkId = (typeof PERK_IDS)[number]
 
 export interface Perk {
@@ -19,14 +21,12 @@ export interface Perk {
 
 /** Error-rate points the bought program removes for the whole team (the own program, when finished, replaces it). */
 export const SOFTWARE_ERROR = 1
-export const SOFTWARE_CAPACITY = 8
 
 export const PERKS: Record<PerkId, Perk> = {
-  software: { id: 'software', label: 'Basit Bordro Programı', cost: 4_500_000, level: 3, requires: null, capacity: SOFTWARE_CAPACITY, blurb: `Tablo yerine hazır bir program: kapasite +${SOFTWARE_CAPACITY} ve tüm ekipte hata payı −${SOFTWARE_ERROR}.` },
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 
-// ---------------------------------------------------------------- desks
+// ---------------------------------------------------------------- legacy desk gear
 export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const
 export type DeskId = (typeof DESK_IDS)[number]
 
@@ -39,17 +39,8 @@ export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6
 
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
 
-export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası', d3: '3. çalışan masası', d4: '4. çalışan masası', d5: '5. çalışan masası', d6: '6. çalışan masası' }
 
-/** Price of the next employee desk, given how many are already bought. Two people may share one desk. */
-export const DESK_COSTS = [800_000, 1_000_000, 1_200_000, 1_400_000, 1_600_000, 1_800_000] as const
-export const PEOPLE_PER_DESK = 2
-
-export function deskCost(owned: number): number {
-  return DESK_COSTS[Math.min(owned, DESK_COSTS.length - 1)]
-}
-
-/** The desks that exist: the founder's plus the employee desks bought so far. */
+/** Desk IDs present in an old save. */
 export function desksOf(owned: number): DeskId[] {
   return DESK_IDS.slice(0, 1 + Math.max(0, Math.min(owned, DESK_IDS.length - 1)))
 }
@@ -80,36 +71,18 @@ export interface PersonGear {
 
 export const NO_PERSON_GEAR: PersonGear = { computer: 'none', pieces: {} }
 
-/**
- * Price derivation. One capacity point is worth about REVENUE_PER_POINT kuruş a month. The catalog charges
- * payrolls × complexity × 250 TL and a client costs about 1 + payrolls × complexity × 0.14 points of work
- * (big clients land at 170-175 TL a point), but the balance bots turn extra capacity into fees at only ~120 TL
- * a point (measured: each piece bought for everybody, 12 months against the same game without it, 1.100+ games
- * from months 18-48): the load is lumpy, so the last points of a team are never fully filled. A "Dengeli uzman"
- * (34 points) turns a +p% piece into 0.34 × p points, and without a computer loses 70% of his 34.
- * Prices below are `payback months × monthly gain`, rounded to tidy numbers:
- *   keyboard  1% = 0.34 pt =   41 TL/mo × ~4 mo ≈    163 TL ->    150 TL
- *   monitor   4% = 1.36 pt =  163 TL/mo × ~4 mo ≈    653 TL ->    650 TL
- *   headset   2% = 0.68 pt =   82 TL/mo × ~5 mo ≈    408 TL ->    400 TL
- *   chair     3% = 1.02 pt =  122 TL/mo × ~7 mo ≈    857 TL ->    850 TL
- * Laptops follow the plan's price ratios instead (MOBIL_GECIS 4.7): 900 TL, 1.800 TL and a 150 TL repair.
- * The computer is the one piece every hire needs, so it pays itself back within the first month by design.
- * (The headset's error -1 and the 4% breakdown risk are left out of the derivation.)
- */
-export const REVENUE_PER_POINT = 12_000
-
 export const COMPUTERS: Record<ComputerId, { label: string; cost: number; capacityPercent: number; breakdownPercent: number; repairCost: number }> = {
   none: { label: 'Bilgisayar yok', cost: 0, capacityPercent: 30, breakdownPercent: 0, repairCost: 0 },
-  used: { label: 'İkinci el dizüstü', cost: 90_000, capacityPercent: 100, breakdownPercent: 4, repairCost: 15_000 },
-  new: { label: 'Yeni dizüstü', cost: 180_000, capacityPercent: 100, breakdownPercent: 0, repairCost: 0 },
+  used: { label: 'İkinci el dizüstü', cost: 1_500_000, capacityPercent: 100, breakdownPercent: 4, repairCost: 300_000 },
+  new: { label: 'Yeni dizüstü', cost: 3_000_000, capacityPercent: 100, breakdownPercent: 0, repairCost: 0 },
 }
 
 export const PIECES: Record<PieceId, { label: string; short: string; icon: string; cost: number; capacityPercent: number; error: number; morale: number; blurb: string }> = {
-  keyboard: { label: 'Klavye ve mouse seti', short: 'Klavye', icon: '⌨️', cost: 15_000, capacityPercent: 1, error: 0, morale: 0, blurb: 'Rahat tuşlar, daha az yorgunluk: kapasite +%1.' },
-  monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 65_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
-  headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 40_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
-  chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 85_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
-  standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 150_000, capacityPercent: 0, error: 0, morale: 1, blurb: 'Her ay sonunda moral +1. Doğrudan dönüşü yok.' },
+  keyboard: { label: 'Klavye ve mouse seti', short: 'Klavye', icon: '⌨️', cost: 350_000, capacityPercent: 1, error: 0, morale: 0, blurb: 'Rahat tuşlar, daha az yorgunluk: kapasite +%1.' },
+  monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 1_500_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
+  headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 900_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
+  chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 1_800_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
+  standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 2_500_000, capacityPercent: 0, error: 0, morale: 1, blurb: 'Her ay sonunda moral +1. Doğrudan dönüşü yok.' },
 }
 
 export const FULL_SET = { capacityPercent: 3, morale: 1 } // morale adds up month by month (like the tea plans), so gear keeps it small
@@ -185,13 +158,13 @@ export function paybackMonths(item: PieceId | 'computer', capacity: number): num
     : (capacity * PIECES[item].capacityPercent) / 100
   if (points <= 0) return null
   const cost = item === 'computer' ? COMPUTERS.new.cost : PIECES[item].cost
-  return cost / (points * REVENUE_PER_POINT)
+  return cost / (points * SB_FEE)
 }
 
 /** Payback of a used laptop (the cheaper way to get the same output). */
 export function usedComputerPayback(capacity: number): number | null {
   if (capacity <= 0) return null
-  return COMPUTERS.used.cost / (((capacity * (COMPUTERS.used.capacityPercent - COMPUTERS.none.capacityPercent)) / 100) * REVENUE_PER_POINT)
+  return COMPUTERS.used.cost / (((capacity * (COMPUTERS.used.capacityPercent - COMPUTERS.none.capacityPercent)) / 100) * SB_FEE)
 }
 
 /**
@@ -232,13 +205,18 @@ export const MAX_TRAININGS = 3
 export const TRAINING_ERROR_STEP = 2 // error-rate points removed per course
 export const TRAINING_CAPACITY = 2 // permanent capacity points gained per course
 export const FOUNDER_COURSE_COST = 100_000 // × (courses taken + 1)
-export const FOUNDER_COURSE_WEEK_LOSS = 12 // the founder is away for a week: all of their weekly capacity
+export const FOUNDER_COURSE_WEEK_LOSS = FOUNDER_CAPACITY / 4 // the founder is away for a week: all of their weekly capacity
 
 export const REPUTATION_START = 12
 export const REPUTATION_MAX = 100
 export const MAX_OFFERS = 10
 /** Catalog payroll count from which contracts use the annual renewal model. */
-export const BIG_CLIENT_PAYROLLS = 14
+export const BIG_CLIENT_PAYROLLS = 45
+export const CLIENT_REPUTATION_TIERS = [
+  { payrolls: 12, reputation: 12 },
+  { payrolls: 25, reputation: 25 },
+  { payrolls: BIG_CLIENT_PAYROLLS, reputation: 40 },
+] as const
 
 export function offerLimitFor(level: number): number {
   return level >= 5 ? MAX_OFFERS : level === 4 ? MAX_OFFERS - 1 : 6
@@ -255,7 +233,7 @@ export function offerCountFor(reputation: number, perks: readonly PerkId[], leve
 
 /** Reputation a client demands before they will even send a proposal. */
 export function minReputationFor(payrolls: number): number {
-  return payrolls >= BIG_CLIENT_PAYROLLS ? 40 : payrolls >= 10 ? 25 : payrolls >= 7 ? 12 : 0
+  return CLIENT_REPUTATION_TIERS.reduce<number>((minimum, tier) => payrolls >= tier.payrolls ? tier.reputation : minimum, 0)
 }
 
 /** Monthly reputation change from this month's report lines (pure, so reports need no extra field). */

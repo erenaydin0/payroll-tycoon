@@ -1,16 +1,17 @@
+import { FOUNDER_DRAW, OFFICES, employerCost, roundSb } from '../economy'
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
-import { NO_DEV, advanceDev, devLicence, moduleTotals } from '../dev'
+import { NO_DEV, advanceDev, devLicence, devMaintenance, moduleTotals, programDone } from '../dev'
 import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
 import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
-import { brokenLaptops, capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
+import { brokenLaptops, capacityOf, errorPenalty, errorRisk, errorRoll, licenceTotal, salaryTotal, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, FOUNDER_LIVING, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, RENT, coolingOff, currentDepartures, UPGRADES, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
@@ -41,7 +42,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     level: 1,
     week: 1,
     clients,
-    offerIds: offersFor(seed, month, clients.map((client) => client.id), reputation),
+    offerIds: offersFor(seed, month, clients.map((client) => client.id), reputation, [], 1),
     employees: [],
     candidates: candidatesFor(seed, month, []),
     seed,
@@ -57,7 +58,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     ...(founderArchetype && { founderArchetype }),
     perks: [],
     founderGear: { computer: 'new', pieces: {} }, // the founder's computer is always new and never wears
-    desks: 0,
+    program: false,
     capBonus: 0,
     founderTrainings: 0,
     monthMod: calendarMod(month),
@@ -93,7 +94,6 @@ export function closeMonth(
   month: number,
   startingCash: number,
 ): CloseResult {
-  let founderExpense: number
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
   const prepayments = portfolio.prepayments && { ...portfolio.prepayments }
@@ -107,7 +107,7 @@ export function closeMonth(
     const term = activePrepayment(portfolio, client.id)
     const fee = serviceFee(portfolio, client)
     const workload = workloadFor(entry, client.payrolls)
-    const done = workload - client.remaining
+    const done = roundSb(workload - client.remaining)
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk, teams)) ? errorPenalty(fee) : 0
@@ -132,9 +132,12 @@ export function closeMonth(
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
-  const rent = indexed(RENT[portfolio.level], month)
-  founderExpense = indexed(FOUNDER_LIVING, month)
+  const rent = indexed(OFFICES[portfolio.level].rent, month)
+  const founderExpense = indexed(FOUNDER_DRAW[portfolio.level], month)
   const salary = salaryTotal(portfolio)
+  const sgk = employerCost(salary) - salary
+  const licences = licenceTotal(portfolio)
+  const maintenance = devMaintenance(portfolio.dev)
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
     ? Math.min(1_500_000, Math.max(250_000, penalty * 3)) : 0
@@ -142,7 +145,7 @@ export function closeMonth(
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
   const broken = brokenLaptops(portfolio, month)
   const repair = broken.length * COMPUTERS.used.repairCost
-  const expenses = rent + founderExpense + salary + moveCost + premium + repair
+  const expenses = rent + founderExpense + salary + sgk + licences + maintenance + moveCost + premium + repair
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
@@ -175,6 +178,9 @@ export function closeMonth(
       rent,
       founder: founderExpense,
       salary,
+      sgk,
+      licences,
+      ...(maintenance > 0 && { devMaintenance: maintenance }),
       moveCost,
       expenses,
       eventNet: extra,
@@ -190,17 +196,13 @@ export function closeMonth(
   }
 }
 
-/** Month-end morale: lateness, load, tea breaks, crowded desks, cheerful colleagues and the standing desk move everyone a little. */
+/** Month-end morale: lateness, load, tea breaks, cheerful colleagues and the standing desk move everyone a little. */
 export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number, month = portfolioMonth(portfolio)): Employee[] {
   const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE).length * CHEERFUL_LIFT
-  const shared = sharedPeople(portfolio.employees.length, portfolio.desks)
   const mentees = mentorships(portfolio.employees)
-  return portfolio.employees.map((e, index) => {
-    const crowded = index < shared
-    const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
-    const mate = deskMate(portfolio, e.id)
-    const pairedMorale = mate?.trait === 'cheerful' && e.trait === 'cheerful' ? 2 : mate?.trait === 'steady' && load >= 85 ? 1 : 0
-    const good = pairedMorale + TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
+  return portfolio.employees.map((e) => {
+    const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
+    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })
 }
@@ -265,7 +267,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     if (rand() < 0.25) {
       const step = rand() < 0.5 ? -1 : 1
       const ceiling = payrolls > max ? clientPayrollMax(entry) : max
-      payrolls = Math.min(ceiling, Math.max(min, payrolls + step))
+      payrolls = Math.min(ceiling, Math.max(min, payrolls + step * Math.max(1, Math.round(payrolls * 0.05))))
     }
     let since = client.since
     if (since === undefined) {
@@ -296,6 +298,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     return { ...person, tenure, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
       ...(planned !== undefined && planned >= month && { leave: { month: planned, active: planned === month } }) }
   })
+  const dev = advanceDev(portfolio.dev)
   return {
     changes,
     portfolio: {
@@ -312,7 +315,8 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       tea: 0,
       overtime: 0,
       intern: Math.max(0, portfolio.intern - 1),
-      dev: advanceDev(portfolio.dev),
+      dev,
+      program: portfolio.program && !programDone(dev),
       late: { last: portfolio.late.last, firms: nextRivalFirms(firms, portfolio.seed, month, portfolio.level) },
       branch: portfolio.branch ? advanceBranch(portfolio.branch, portfolio.seed, month) : null,
       monthMod: calendarMod(month),
@@ -332,9 +336,10 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
 // ---------------------------------------------------------------- level up
 export interface UpgradeStatus {
   target: 2 | 3 | 4 | 5 | null // the office this one can grow into
-  spec: UpgradeSpec | null
+  spec: (typeof OFFICES)[2] | null
   advance: number // prepaid fees not yet earned: left out of the cash check
   clientsOk: boolean
+  workloadOk: boolean
   cashOk: boolean
   onTimeOk: boolean
   reputationOk: boolean
@@ -343,14 +348,15 @@ export interface UpgradeStatus {
 
 export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
   const target = portfolio.level >= 5 ? null : ((portfolio.level + 1) as 2 | 3 | 4 | 5)
-  const spec = target ? UPGRADES[target] : null
+  const spec = target ? OFFICES[target] : null
   const last = portfolio.history[portfolio.history.length - 1]
-  const clientsOk = spec !== null && portfolio.clients.length >= spec.clients
+  const clientsOk = spec !== null && portfolio.clients.length >= (spec.terms.clients ?? 0)
+  const workloadOk = spec !== null && workloadOf(portfolio.clients) >= (spec.terms.sb ?? 0)
   const advance = unearnedPrepayments(portfolio)
-  const cashOk = spec !== null && cash - advance >= spec.cash
-  const onTimeOk = last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late)
-  const reputationOk = spec !== null && portfolio.reputation >= spec.reputation
-  return { target, spec, advance, clientsOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && cashOk && onTimeOk && reputationOk }
+  const cashOk = spec !== null && cash - advance >= spec.terms.cash
+  const onTimeOk = target !== 2 || (last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late))
+  const reputationOk = spec !== null && portfolio.reputation >= spec.terms.reputation
+  return { target, spec, advance, clientsOk, workloadOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && workloadOk && cashOk && onTimeOk && reputationOk }
 }
 
 

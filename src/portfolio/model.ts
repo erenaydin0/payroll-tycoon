@@ -1,8 +1,9 @@
+import { LEVEL_CAPACITY, grossSalary } from '../economy'
 import type { Prepayment, PrepaymentCash } from './prepayment'
 import type { Courses, FounderArchetype } from '../management'
 /** Portfolio data model: types, office constants, archetypes and the candidate pool. */
 import type { Branch } from '../branch'
-import { TRAIT_IDS, type TraitId } from '../crew'
+import { START_LEVEL, TRAITS, TRAIT_IDS, type TraitId } from '../crew'
 import type { DevOffice } from '../dev'
 import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../events'
 import type { LateState } from '../lateGame'
@@ -13,16 +14,9 @@ import type { DecorId, PerkId, PersonGear } from '../shop'
 
 export type OfficeLevel = 1 | 2 | 3 | 4 | 5
 
-
-export const FOUNDER_CAPACITY = 48 // points per month (12 a week)
-export const MAX_EMPLOYEES = 2 // one shared desk: the second hire hot-desks (x0.95 each)
-export const SEATS: Record<OfficeLevel, number> = { 1: 0, 2: 2, 3: 4, 4: 6, 5: 6 } // employee desks each office holds
-/** Most employees an office holds: two per desk (PEOPLE_PER_DESK in shop.ts), sharing costs capacity and morale. */
-export const TEAM_CAP: Record<OfficeLevel, number> = { 1: 0, 2: 4, 3: 8, 4: 12, 5: 12 }
 export const OFFICE_NAMES: Record<OfficeLevel, string> = { 1: 'Garaj ofis', 2: 'Küçük bordro ofisi', 3: 'Modern ofis', 4: 'Yönetim katı', 5: 'Genel merkez' }
 /** The same names in the dative, for "... taşındınız". */
 export const OFFICE_NAMES_TO: Record<OfficeLevel, string> = { 1: 'Garaj ofise', 2: 'Küçük bordro ofisine', 3: 'Modern ofise', 4: 'Yönetim katına', 5: 'Genel merkeze' }
-export const HOT_DESK_PERCENT = 95
 /** Load (percent of capacity) from which the team counts as full: work slows, error risk and fatigue rise. */
 export const BUSY_LOAD_PERCENT = 85
 export const FATIGUE_LOAD_PERCENT = BUSY_LOAD_PERCENT
@@ -32,36 +26,14 @@ export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
 export const MAX_HISTORY = 12
 
-export const RENT: Record<OfficeLevel, number> = { 1: 35_000, 2: 100_000, 3: 300_000, 4: 600_000, 5: 1_000_000 }
-
-export interface UpgradeSpec {
-  clients: number // minimum client count
-  cash: number // minimum cash
-  cost: number // one-off moving cost
-  reputation: number // minimum reputation
-}
-/** What it takes to move into office level N. */
-export const UPGRADES: Record<2 | 3 | 4 | 5, UpgradeSpec> = {
-  2: { clients: 5, cash: 2_500_000, cost: 600_000, reputation: 0 },
-  3: { clients: 8, cash: 8_000_000, cost: 2_500_000, reputation: 50 },
-  4: { clients: 11, cash: 15_000_000, cost: 6_000_000, reputation: 70 },
-  5: { clients: 13, cash: 25_000_000, cost: 10_000_000, reputation: 85 },
-}
-
-/** Goksel Bey joins the top floor: a fixed monthly salary, in return he simplifies the payroll files. */
-export const GOKSEL_SALARY = 400_000
 export const GOKSEL_CAPACITY = 8 // capacity points his simpler files are worth
 export const GOKSEL_HOLDING_ERROR = 6
 export const GOKSEL_ERROR = 2 // error-rate points removed
-export const UPGRADE_MIN_CASH = UPGRADES[2].cash
-export const MOVE_COST = UPGRADES[2].cost
 export const ERROR_PENALTY_PERCENT = 25
-export const TEKIN_SALARY = 80_000 // Tekir Abi's monthly wage
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
 export const LOYALTY_START = 50
 export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
 export const RAISE_ASKS = [5, 10, 15] as const
-export const FOUNDER_LIVING = 110_000 // kuruş per month
 /** Client satisfaction at month end: on time adds, late or wrong takes away, and every month drifts a little down. */
 export const LOYALTY_ON_TIME = 4
 export const LOYALTY_LATE = 12
@@ -88,16 +60,14 @@ export type ArchetypeId = 'junior' | 'steady' | 'expert' | 'tired'
 export interface Archetype {
   id: ArchetypeId
   label: string
-  capacity: number // points per month
-  salary: number // kuruş per month
   blurb: string
 }
 
 export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
-  junior: { id: 'junior', label: 'Yeni mezun', capacity: 26, salary: 80_000, blurb: `Ucuz. ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${JUNIOR_GROWTH} kapasite kazanır.` },
-  steady: { id: 'steady', label: 'Dengeli uzman', capacity: 34, salary: 120_000, blurb: 'Güvenilir, sürprizsiz.' },
-  expert: { id: 'expert', label: 'Deneyimli', capacity: 42, salary: 175_000, blurb: 'Yüksek kapasite, yüksek maaş.' },
-  tired: { id: 'tired', label: 'Hızlı ama yorulur', capacity: 40, salary: 135_000, blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },
+  junior: { id: 'junior', label: 'Yeni mezun', blurb: `Ucuz. ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${JUNIOR_GROWTH} kapasite kazanır.` },
+  steady: { id: 'steady', label: 'Dengeli uzman', blurb: 'Güvenilir, sürprizsiz.' },
+  expert: { id: 'expert', label: 'Deneyimli', blurb: 'Yüksek kapasite, yüksek maaş.' },
+  tired: { id: 'tired', label: 'Hızlı ama yorulur', blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },
 }
 
 export const CANDIDATE_NAMES = [
@@ -110,7 +80,7 @@ export interface Candidate {
   name: string
   archetype: ArchetypeId
   capacity: number
-  salary: number
+  salary: number // gross, in kuruş per month
   trait: TraitId
   specialty?: SpecialtyId // sector group this person knows best (saves without it fall back to fallbackSpecialty)
 }
@@ -124,13 +94,13 @@ export interface Employee extends Candidate {
   morale: number // 0..100: slow-moving mood that scales output
   level: number // 1..5: grows with promotions
   look?: Look // picked in the creator; absent means the stable look from the name (lookFor)
-  gear: PersonGear // computer and desk pieces this person owns
+  gear: PersonGear // computer and pieces this person owns
 }
 
 export interface PortfolioClient {
   id: string
-  payrolls: number // current payroll count (drifts over time)
-  remaining: number // workload points still to do this month
+  payrolls: number // current client headcount (drifts over time)
+  remaining: number // sb still to do this month
   lateStreak: number // consecutive late months (a second one ends the contract)
   late: boolean // missed this month's pay-day deadline
   settled: boolean // invoice collected this month
@@ -148,7 +118,7 @@ export interface ReportLine {
   clientId: string
   payrolls: number
   fee: number
-  done: number // workload points completed
+  done: number // sb completed
   paid: number
   late: boolean
   penalty: number // error compensation for this client (0 = no error)
@@ -180,9 +150,12 @@ export interface PortfolioReport {
   income: number
   rent: number
   founder: number
-  salary: number
+  salary: number // gross wages
+  sgk: number // employer social security contributions
+  licences: number // payroll team software licences
+  devMaintenance?: number // upkeep of the own program and its modules
   moveCost: number
-  expenses: number // rent + founder + salary + moveCost + premium + repair
+  expenses: number // rent + founder + salary + sgk + licences + devMaintenance + moveCost + premium + repair
   eventNet: number // money from event cards (signed)
   goalBonus: number
   goals: GoalResult[]
@@ -226,7 +199,7 @@ export interface Portfolio {
   reputation: number // 0..100: unlocks bigger clients
   perks: PerkId[] // permanent office upgrades, in purchase order
   founderGear: PersonGear // the founder's own pieces (their computer always counts as new and never wears)
-  desks: number // employee desks bought (two people may share one)
+  program: boolean // basic payroll program subscription
   capBonus: number // Happy Hour capacity points this month
   founderTrainings: number // courses the founder took (0..3)
   monthMod: number // capacity points the calendar takes this month (0 or negative)
@@ -253,32 +226,58 @@ export interface Portfolio {
 }
 
 
-function roundTo(value: number, step: number): number {
-  return Math.round(value / step) * step
+export function capacityRange(level: number): { min: number; max: number } {
+  const base = LEVEL_CAPACITY[level - 1]
+  return { min: Math.ceil(base * 90 / 100), max: Math.floor(base * 110 / 100) }
 }
 
-/** Deterministic candidate pool for a month; names already on the team are skipped. */
+function makeCandidate(seed: number, month: number, slot: number, id: string, name: string, archetype: ArchetypeId, level: number, roll: number): Candidate {
+  const { min, max } = capacityRange(level)
+  const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + slot * 7) >>> 0)() * TRAIT_IDS.length)]
+  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary: grossSalary(level, TRAITS[trait].salaryPercent), trait, specialty: specialtyFor(seed, month, slot) }
+}
+
+function candidateNames(taken: Set<string>, rand: () => number): string {
+  const first = Math.floor(rand() * CANDIDATE_NAMES.length)
+  for (let i = 0; i < CANDIDATE_NAMES.length ** 2; i += 1) {
+    const index = (first + i) % CANDIDATE_NAMES.length
+    const swap = Math.floor(i / CANDIDATE_NAMES.length)
+    const name = CANDIDATE_NAMES[index].split(' ')[0] + ' ' + CANDIDATE_NAMES[(index + swap) % CANDIDATE_NAMES.length].split(' ')[1]
+    if (!taken.has(name)) {
+      taken.add(name)
+      return name
+    }
+  }
+  // The largest office can already have hired every combination after turnover.
+  let suffix = 2
+  while (taken.has(`${CANDIDATE_NAMES[first]} ${suffix}`)) suffix += 1
+  const name = `${CANDIDATE_NAMES[first]} ${suffix}`
+  taken.add(name)
+  return name
+}
+
 export function candidatesFor(seed: number, month: number, takenNames: readonly string[]): Candidate[] {
   const rand = mulberry32((seed * 104_729 + month * 15_485_863) >>> 0)
-  const names = CANDIDATE_NAMES.filter((name) => !takenNames.includes(name))
+  const taken = new Set(takenNames)
   const ids = Object.keys(ARCHETYPES) as ArchetypeId[]
-  const out: Candidate[] = []
-  for (let i = 0; i < CANDIDATES_PER_MONTH; i += 1) {
-    const archetype = ARCHETYPES[ids[Math.floor(rand() * ids.length)]]
-    const name = names.splice(Math.floor(rand() * names.length), 1)[0]
-    const spread = archetype.id === 'junior' ? 1 : 2
-    const capacity = archetype.capacity + Math.floor(rand() * (spread * 2 + 1)) - spread
-    const salary = roundTo(archetype.salary * (0.95 + rand() * 0.1), 5_000)
-    const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + i * 7) >>> 0)() * TRAIT_IDS.length)]
-    out.push({ id: `c${month}-${i}`, name, archetype: archetype.id, capacity, salary, trait, specialty: specialtyFor(seed, month, i) })
-  }
-  return out
+  return Array.from({ length: CANDIDATES_PER_MONTH }, (_, i) => {
+    const archetype = ids[Math.floor(rand() * ids.length)]
+    const name = candidateNames(taken, rand)
+    return makeCandidate(seed, month, i, `c${month}-${i}`, name, archetype, START_LEVEL[archetype], rand())
+  })
 }
 
-export function candidateRange(archetype: ArchetypeId): { capMin: number; capMax: number; salMin: number; salMax: number } {
-  const a = ARCHETYPES[archetype]
-  const spread = archetype === 'junior' ? 1 : 2
-  return { capMin: a.capacity - spread, capMax: a.capacity + spread, salMin: Math.floor(a.salary * 0.9), salMax: Math.ceil(a.salary * 1.1) }
+export function bulkCandidates(pf: Pick<Portfolio, 'seed' | 'employees' | 'candidates'>, month: number, level: number, count: number): Candidate[] {
+  const ids = new Set(pf.employees.map(({ id }) => id))
+  const names = new Set([...pf.employees, ...pf.candidates].map(({ name }) => name))
+  let slot = 0
+  return Array.from({ length: count }, () => {
+    while (ids.has(`b${month}-${slot}`)) slot += 1
+    const i = slot++
+    const rand = mulberry32((pf.seed * 104_729 + month * 15_485_863 + (i + 1) * 8191) >>> 0)
+    const archetype = level === 1 ? 'junior' : level === 2 && rand() < 0.5 ? 'tired' : level >= 3 ? 'expert' : 'steady'
+    return makeCandidate(pf.seed, month, i + CANDIDATES_PER_MONTH, `b${month}-${i}`, candidateNames(names, rand), archetype, level, rand())
+  })
 }
 
 /** The month the portfolio is in: the one after the last closed month (the first played month is 2). Wear and breakdowns count from it. */

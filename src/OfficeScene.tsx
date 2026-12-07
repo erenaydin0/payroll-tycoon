@@ -5,8 +5,7 @@ import { Fragment } from 'react'
 import { TintedLayer, type Tint } from './recolor'
 import { lookTints } from './lookTint'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookFor, type Look } from './look'
-import { deskPieces, type OfficeLevel } from './portfolio'
-import { DESK_IDS, type DeskId } from './shop'
+import type { OfficeLevel } from './portfolio'
 import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
@@ -34,7 +33,6 @@ type OfficeSceneProps = {
   employees?: string[] // names of the people on the team (levels 2 and 3)
   employeeIds?: string[] // stable save IDs aligned with employees
   employeeLooks?: (Look | undefined)[] // looks picked in the creator, aligned with employees (absent: the look from the name)
-  desks?: number // employee desks bought
   founderGear?: SceneGear // the founder's own equipment (drawn from the second floor up)
   employeeGear?: (SceneGear | undefined)[] // aligned with employees
   decor?: string[] // bought decorations (levels 2 and 3)
@@ -60,7 +58,6 @@ const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160
 /** Where Tekir Abi's feet touch the floor (y), per level. */
 const TEKIN_FEET: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120 }
 /** How far (in tiles) two people squeezed at one small desk sit from its centre. */
-const CRAMPED_SHIFT = 0.42
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 const COFFEE_CUP = { width: 11, height: 13 }
 // Place each successive cup along the front edge, clear of hands and monitors.
@@ -169,7 +166,7 @@ function labelOffsets(level: ArtLevel, items: { id: string; pos: Pos; name: stri
   return out
 }
 
-type Group = { pos: Pos; desk: string; deskId: DeskId; people: { pos: Pos; person: Person; gear: SceneGear }[] }
+type Group = { pos: Pos; desk: string; people: { pos: Pos; person: Person; gear: SceneGear }[] }
 
 export default function OfficeScene({
   progress,
@@ -187,7 +184,6 @@ export default function OfficeScene({
   employees = [],
   employeeIds = [],
   employeeLooks = [],
-  desks = 0,
   founderGear,
   employeeGear = [],
   decor = [],
@@ -212,37 +208,21 @@ export default function OfficeScene({
   const employeePapers = Math.max(1, Math.min(5, paperCount - 1))
   const layout = LAYOUT[level]
 
-  // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
-  const groups: Group[] = teamView ? [] : [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName }, gear: founderGear ?? DEFAULT_GEAR }] }]
+  // The founder has a desk of their own; employees take the seats in order.
+  const groups: Group[] = teamView ? [] : [{ pos: layout.founder, desk: layout.founderDesk, people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName }, gear: founderGear ?? DEFAULT_GEAR }] }]
   if (teamView) {
     (devView ? devs : branchStaff).slice(0, layout.seats.length).forEach((dev, i) => {
-      groups.push({ pos: layout.seats[i], desk: 'Basic', deskId: 'founder', people: [{ pos: layout.seats[i], person: { p, level, look: employeeLook(dev.name), papers: employeePapers, id: dev.id, name: dev.name }, gear: DEFAULT_GEAR }] })
+      groups.push({ pos: layout.seats[i], desk: 'Basic', people: [{ pos: layout.seats[i], person: { p, level, look: employeeLook(dev.name), papers: employeePapers, id: dev.id, name: dev.name }, gear: DEFAULT_GEAR }] })
     })
   } else if (level >= 2) {
-    let seat = 0
-    let pieceIndex = 0
-    const pieces = deskPieces(employees.length, desks)
-    // A shared desk normally gets a wide desk over two seats; when the room runs out of seats, the pair squeezes in at one desk.
-    let missing = pieces.reduce((sum, piece) => sum + piece.span, 0) - layout.seats.length
-    for (const piece of pieces) {
-      if (seat >= layout.seats.length) break
-      const cramped = piece.span === 2 && missing > 0
-      if (cramped) missing -= 1
-      const at = layout.seats[seat]
-      const group: Group = { pos: at, desk: piece.span === 2 && !cramped ? 'Wide' : 'Basic', deskId: DESK_IDS[Math.min(pieceIndex + 1, DESK_IDS.length - 1)], people: [] }
-      pieceIndex += 1
-      piece.people.forEach((index, k) => {
-        const name = employees[index]
-        const pos = cramped ? { du: at.du + (k === 0 ? -CRAMPED_SHIFT : CRAMPED_SHIFT), dv: at.dv } : layout.seats[seat + k]
-        group.people.push({ pos, person: { p, level, look: lookFor({ name, look: employeeLooks[index] }), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] }, gear: employeeGear[index] ?? DEFAULT_GEAR })
-      })
-      groups.push(group)
-      seat += cramped ? 1 : piece.span
-    }
+    employees.slice(0, layout.seats.length).forEach((name, index) => {
+      const pos = layout.seats[index]
+      groups.push({ pos, desk: 'Basic', people: [{ pos, person: { p, level, look: lookFor({ name, look: employeeLooks[index] }), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] }, gear: employeeGear[index] ?? DEFAULT_GEAR }] })
+    })
   }
   const gokselPos = LAYOUT[level].goksel
   if (!teamView && goksel && gokselPos) {
-    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Köksal Bey' }, gear: DEFAULT_GEAR }] })
+    groups.push({ pos: gokselPos, desk: 'Analyst', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Köksal Bey' }, gear: DEFAULT_GEAR }] })
   }
   // Equipment art starts on the second floor (the garage desk has its own old screen); Köksal Bey's analyst desk brings its own screens.
   const showGear = (group: Group) => level >= 2 && group.desk !== 'Analyst'
@@ -326,6 +306,7 @@ export default function OfficeScene({
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>
+      {!teamView && employees.length > layout.seats.length && <p className="office-scene__caption">+{employees.length - layout.seats.length} kişi</p>}
       {caption && <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>}
     </section>
   )

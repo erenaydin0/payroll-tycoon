@@ -159,6 +159,8 @@ export type GameAction =
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'OFFER_PREPAYMENT'; clientId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
+  | { type: 'SET_PROGRAM'; on: boolean }
+  | { type: 'HIRE_BULK'; level: number; count: number; computer?: ComputerId }
   | { type: 'HIRE_EMPLOYEE'; candidateId: string; computer?: ComputerId } // computer omitted: 'none'
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
@@ -166,7 +168,6 @@ export type GameAction =
   | { type: 'BUY_PIECE'; person: string; piece: PieceId } // person: 'founder' or an employee id
   | { type: 'BUY_COMPUTER'; person: string; computer: 'used' | 'new' }
   | { type: 'COMPLETE_GEAR'; person?: string } // omitted: the whole team and the founder
-  | { type: 'BUY_DESK' }
   | { type: 'TRAIN'; target: string; course?: Course } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
@@ -191,7 +192,6 @@ export type GameAction =
   | { type: 'RENEW_CONTRACT'; clientId: string; choice: RenewalChoice }
   | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
   | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
-  | { type: 'SWAP_SEATS'; personId: string; otherId: string }
   | { type: 'AUTO_ASSIGN' }
   | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }

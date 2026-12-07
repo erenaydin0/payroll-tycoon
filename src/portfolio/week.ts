@@ -1,3 +1,4 @@
+import { roundSb } from '../economy'
 import { serviceFee } from './prepayment'
 import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
 import { TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
@@ -57,17 +58,17 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
       let left = share
       for (const { client } of mine) {
         const { work, cost } = personWork(left, open.get(client.id)!, isMatch(person, client.id))
-        left -= cost
-        open.set(client.id, open.get(client.id)! - work)
-        taken.set(client.id, (taken.get(client.id) ?? 0) + work)
+        left = roundSb(left - cost)
+        open.set(client.id, roundSb(open.get(client.id)! - work))
+        taken.set(client.id, roundSb((taken.get(client.id) ?? 0) + work))
       }
-      budget -= share - left
+      budget = roundSb(budget - share + left)
     }
   }
   for (const { client } of order) {
     const points = Math.max(0, Math.min(open.get(client.id)!, budget))
-    taken.set(client.id, (taken.get(client.id) ?? 0) + points)
-    budget -= points
+    taken.set(client.id, roundSb((taken.get(client.id) ?? 0) + points))
+    budget = roundSb(budget - points)
   }
   return taken
 }
@@ -86,7 +87,7 @@ export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
     const budget = weekCapacityBudget(sim)
     const due = sim.clients
       .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
-      .reduce((sum, client) => sum + client.remaining, 0)
+      .reduce((sum, client) => roundSb(sum + client.remaining), 0)
     const result = applyWeek(sim)
     const completed = new Set(result.collectedNow.map((item) => item.id))
     const late = new Set(result.newlyLate)
@@ -119,7 +120,7 @@ export function latePay(fee: number): number {
 /** Fee actually earned: full when delivered on time, otherwise the discounted share of the finished work. */
 export function payFor(fee: number, workload: number, done: number, late: boolean): number {
   if (!late) return fee
-  return done >= workload ? latePay(fee) : Math.floor((latePay(fee) * done) / workload)
+  return done >= workload ? latePay(fee) : Math.floor(latePay(fee) * Math.round(done * 100) / Math.round(workload * 100))
 }
 
 /**
@@ -134,7 +135,7 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
   const newlyLate: string[] = []
   let collected = portfolio.collected
   const clients = portfolio.clients.map((client) => {
-    const next = { ...client, remaining: client.remaining - (taken.get(client.id) ?? 0) }
+    const next = { ...client, remaining: roundSb(client.remaining - (taken.get(client.id) ?? 0)) }
     if (next.settled) return next
     const deadline = catalogEntry(next.id)!.deadline
     if (next.remaining === 0) {
@@ -164,6 +165,6 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
 export function capacityOutlook(portfolio: Portfolio, plan: WeekPlanRow[] = weekPlan(portfolio)): { capacityLeft: number; workLeft: number } {
   return {
     capacityLeft: plan.reduce((sum, row) => sum + row.budget, 0),
-    workLeft: portfolio.clients.filter((c) => !c.settled).reduce((sum, c) => sum + c.remaining, 0),
+    workLeft: portfolio.clients.filter((c) => !c.settled).reduce((sum, c) => roundSb(sum + c.remaining), 0),
   }
 }

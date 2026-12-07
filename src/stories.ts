@@ -1,3 +1,4 @@
+import { roundSb } from './economy'
 import { effect, type DecisionEffect } from './decisionImpact'
 import { refundablePrepayment } from './portfolio/prepayment'
 /**
@@ -526,12 +527,12 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
       if (client.id !== target) return client
       const entry = catalogEntry(client.id)!
       const payrolls = fx.payrollTarget ? Math.max(client.payrolls, Math.min(clientPayrollMax(entry), fx.payrollTarget))
-        : fx.payrolls ? Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls) : client.payrolls
+        : fx.payrolls ? Math.max(client.payrolls, Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls)) : client.payrolls
       const extraWork = workloadFor(entry, payrolls) - workloadFor(entry, client.payrolls)
       return {
         ...client,
         payrolls,
-        remaining: client.settled ? client.remaining : client.remaining + extraWork,
+        remaining: client.settled ? client.remaining : Math.max(0, roundSb(client.remaining + extraWork)),
         raise: Math.min(MAX_RAISE, client.raise + (fx.raise ?? 0)),
         loyalty: Math.max(0, Math.min(100, client.loyalty + (fx.loyalty ?? 0))),
       }

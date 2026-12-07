@@ -46,7 +46,7 @@ function base(): Portfolio {
     employees: [emp()],
     history: [
       {
-        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, moveCost: 0, expenses: 145_000,
+        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 145_000,
         eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
       },
     ],

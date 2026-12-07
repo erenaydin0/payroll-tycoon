@@ -1,3 +1,4 @@
+import { grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import {
@@ -31,7 +32,7 @@ import {
 } from './portfolio'
 
 const person = (id: string, specialty: Employee['specialty']): Employee => ({
-  id, name: `Kişi ${id}`, archetype: 'steady', capacity: 34, salary: 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} }, specialty,
+  id, name: `Kişi ${id}`, archetype: 'junior', capacity: 100, salary: grossSalary(1), trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} }, specialty,
 })
 
 /** Level 2 office: the founder (food, from Mavi Fırın) plus a retail and a service specialist. */
@@ -40,7 +41,6 @@ function office(): Portfolio {
   return {
     ...pf,
     level: 2,
-    desks: 2,
     employees: [person('e1', 'retail'), person('e2', 'service')],
     offerIds: [],
     clients: ['mavi-firin', 'ege-kirtasiye', 'yildiz-kuafor', 'mert-nalbur'].map((id) => newClient(catalogEntry(id)!)),
@@ -86,10 +86,11 @@ describe('work allocation with the board', () => {
   })
 
   it('a matched specialist finishes 15% more on their client; a mismatch is neutral', () => {
-    const pf = { ...office(), clients: [newClient(catalogEntry('mert-nalbur')!), newClient(catalogEntry('kuzey-market')!)] }
+    const base = office()
+    const pf = { ...base, employees: [{ ...base.employees[0], specialty: 'industry' as const }, base.employees[1]], clients: [newClient(catalogEntry('mavi-firin')!), newClient(catalogEntry('demir-celik')!)] }
     const pool = total(pf)
-    const matched = total({ ...pf, assign: { 'kuzey-market': 'e1' } }) // retail specialist on a market
-    const mismatched = total({ ...pf, assign: { 'kuzey-market': 'e2' } }) // service specialist on a market
+    const matched = total({ ...pf, assign: { 'demir-celik': 'e1' } }) // retail specialist on a market
+    const mismatched = total({ ...pf, assign: { 'demir-celik': 'e2' } }) // service specialist on a market
     expect(mismatched).toBe(pool)
     expect(matched).toBeGreaterThan(pool)
     // Exactly the speed bonus on e1's weekly slice: the week is full either way, e1's points just go further.
@@ -237,7 +238,7 @@ describe('board actions', () => {
     const employees = pf.employees.map(({ specialty: _drop, ...rest }) => rest)
     expect(validateGameState({ ...s, portfolio: { ...pf, employees } }).ok).toBe(true)
     expect(validateGameState({ ...s, portfolio: { ...s.portfolio!, assign: { 'ege-kirtasiye': 'nobody' } } }).ok).toBe(false)
-    expect(validateGameState({ ...s, portfolio: { ...s.portfolio!, assign: { 'kuzey-market': 'e1' } } }).ok).toBe(false)
+    expect(validateGameState({ ...s, portfolio: { ...s.portfolio!, assign: { 'demir-celik': 'e1' } } }).ok).toBe(false)
     expect(validateGameState({ ...s, portfolio: { ...s.portfolio!, founderSpecialty: 'space' } }).ok).toBe(false)
   })
 })

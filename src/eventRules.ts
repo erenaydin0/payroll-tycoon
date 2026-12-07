@@ -1,3 +1,5 @@
+import { LEVEL_CAPACITY, grossSalary } from './economy'
+import { TRAITS } from './crew'
 import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
 import { effect, type DecisionEffect } from './decisionImpact'
@@ -12,12 +14,10 @@ import { pruneBoard } from './portfolio/board'
  * deterministic from the save's seed.
  */
 import {
-  ARCHETYPES,
   CLIENT_CATALOG,
   catalogEntry,
   clientFee,
   clientSpecialty,
-  candidateRange,
   capacityOf,
   weekCapacityBudget,
   workloadFor,
@@ -35,7 +35,7 @@ import {
 import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
 import { isContractAnniversary } from './portfolio/renewal'
 import { PIECE_IDS, minReputationFor, pieceState } from './shop'
-import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_ERROR, PROMOTION_MORALE, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
 import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
 
@@ -137,7 +137,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     const transfer = mulberry32((pf.seed * 113 + month * 12007) >>> 0)
     if (transfer() * 100 < TRANSFER_CHANCE) {
       const eligible = pf.employees.filter((employee) => employee.tenure >= TRANSFER_MIN_TENURE && employee.level >= 2 &&
-        Math.round(employee.salary * 1.2) <= candidateRange(employee.archetype).salMax * 2)
+        Math.round(employee.salary * 1.2) <= grossSalary(employee.level, TRAITS[employee.trait].salaryPercent) * 2)
       const person = eligible[Math.floor(transfer() * eligible.length)]
       if (person) {
         const rivalId = transfer() < 0.5 ? 'kartal' as const : undefined
@@ -186,10 +186,10 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     if (ready.length > 0) {
       options.push(() => {
         const e = pick(ready)
-        return { id: 'promotion', clientId: null, employeeId: e.id, amount: Math.round((e.salary * (100 + PROMOTION_RAISE_PERCENT)) / 100 / 5_000) * 5_000 }
+        return { id: 'promotion', clientId: null, employeeId: e.id, amount: grossSalary(e.level + 1, TRAITS[e.trait].salaryPercent) }
       })
     }
-    const raisable = pf.employees.filter((e) => e.salary <= ARCHETYPES[e.archetype].salary * 1.3)
+    const raisable = pf.employees.filter((e) => e.salary <= grossSalary(e.level, TRAITS[e.trait].salaryPercent) * 1.3)
     if (raisable.length > 0) {
       options.push(() => {
         const e = pick(raisable)
@@ -615,7 +615,8 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (!eligibleForPromotion(person, employeeErrorRate(person, false, mentorships(pf.employees).has(person.id)))) return finish({}, 0, 'Terfi koşulları henüz tamamlanmadı.', 'info')
       if (choice === 'a') {
-        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(ev.amount)}.`, 'success')
+        const salary = grossSalary(person.level + 1, TRAITS[person.trait].salaryPercent)
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary, capacity: e.capacity + LEVEL_CAPACITY[e.level] - LEVEL_CAPACITY[e.level - 1], morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(salary)}.`, 'success')
       }
       return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')
     }

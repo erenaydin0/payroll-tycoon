@@ -1,3 +1,4 @@
+import { roundSb } from '../economy'
 /**
  * The work assignment board: who looks after which client.
  *
@@ -36,7 +37,7 @@ export function founderSpecialty(pf: Pick<Portfolio, 'founderSpecialty' | 'clien
   return pf.founderSpecialty ?? (pf.clients[0] ? clientSpecialty(pf.clients[0].id) : 'food')
 }
 
-type BoardView = Pick<Portfolio, 'founderGear' | 'seed' | 'history' | 'employees' | 'desks' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
+type BoardView = Pick<Portfolio, 'founderGear' | 'seed' | 'history' | 'employees' | 'program' | 'dev' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
 
 export function boardPeople(pf: BoardView): BoardPerson[] {
   return [
@@ -147,7 +148,8 @@ export function assignedCost(person: Pick<BoardPerson, 'specialty'>, client: Pic
 
 export function assignedPoints(owners: readonly string[], personId: string, points: number): number {
   if (owners.length === 1) return points
-  return owners[0] === personId ? Math.ceil(points / 2) : Math.floor(points / 2)
+  const primary = Math.ceil(Math.round(points * 100) / 2) / 100
+  return owners[0] === personId ? primary : roundSb(points - primary)
 }
 
 export type CapacityView = Parameters<typeof effectiveCapacity>[0] & BoardView
