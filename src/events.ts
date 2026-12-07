@@ -2,11 +2,12 @@
  * Payroll Tycoon - data for random event cards and monthly goals.
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
+import { INDEX_BASE } from './inflation'
 import { hasKeys, isInt, isPlainObject } from './guards'
 import type { OfficeLevel } from './portfolio/model'
 import { isRivalId, type RivalId } from './rivals'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt', 'interim'] as const
 export type EventChoice = 'a' | 'b' | 'c'
 export type EventId = (typeof EVENT_IDS)[number]
 
@@ -84,17 +85,22 @@ const TYPICAL_REVENUE: Record<OfficeLevel, number> = {
   1: 6_000_000, 2: 61_500_000, 3: 276_000_000, 4: 891_000_000, 5: 3_960_000_000,
 }
 
-export function revenueShare(level: OfficeLevel, basisPoints: number): number {
-  return Math.round(TYPICAL_REVENUE[level] * basisPoints / 1_000_000) * 100
+/** A share of a typical office's turnover, in basis points, at a price level; rounded to whole liras. */
+export function revenueShare(level: OfficeLevel, basisPoints: number, index = INDEX_BASE): number {
+  return Math.round(TYPICAL_REVENUE[level] * (index / INDEX_BASE) * basisPoints / 1_000_000) * 100
 }
 
 const GOAL_REWARD_POINTS: Record<GoalId, number> = { ontime: 100, load: 75, cash: 100, clients: 150, noerror: 75 }
-export const goalRewardFor = (level: OfficeLevel, id: GoalId): number => revenueShare(level, GOAL_REWARD_POINTS[id])
+export const goalRewardFor = (level: OfficeLevel, id: GoalId, index = INDEX_BASE): number => revenueShare(level, GOAL_REWARD_POINTS[id], index)
 export const GOAL_REWARD = Object.fromEntries(GOAL_IDS.map((id) => [id, goalRewardFor(1, id)])) as Record<GoalId, number>
 export const goalReward = (goal: PortfolioGoal): number => goal.reward ?? GOAL_REWARD[goal.id]
-export const goalCashStep = (level: OfficeLevel): number => revenueShare(level, 500)
-export function goalCashTarget(level: OfficeLevel, cash: number): number {
-  const target = Math.max(0, cash) + goalCashStep(level)
+/** Every reward a goal issued at one of these price levels can carry. */
+export function goalRewardsAt(id: GoalId, indices: readonly number[]): Set<number> {
+  return new Set(indices.flatMap((index) => ([1, 2, 3, 4, 5] as const).map((level) => goalRewardFor(level, id, index))))
+}
+export const goalCashStep = (level: OfficeLevel, index = INDEX_BASE): number => revenueShare(level, 500, index)
+export function goalCashTarget(level: OfficeLevel, cash: number, index = INDEX_BASE): number {
+  const target = Math.max(0, cash) + goalCashStep(level, index)
   const unit = 10 ** (Math.floor(Math.log10(target)) - 2)
   return Math.ceil(target / unit) * unit
 }
@@ -126,7 +132,7 @@ export function isPortfolioGoal(value: unknown): value is PortfolioGoal {
     (GOAL_IDS as readonly string[]).includes(value.id) &&
     isInt(value.target) &&
     value.target >= 0 &&
-    (value.reward === undefined || ([2, 3, 4, 5] as const).some((level) => value.reward === goalRewardFor(level, value.id as GoalId)))
+    (value.reward === undefined || (isInt(value.reward) && value.reward > 0)) // the exact amount is checked against the price path in validatePortfolio
   )
 }
 

@@ -1,12 +1,13 @@
-import { OFFICES, roundSb } from '../economy'
+import { corporateTax, officeAt, type OfficeSpec, januarySalary, minimumWage, roundSb, salaryBand } from '../economy'
+import { INDEX_BASE, goodsIndex, isJanuary, priceIndex } from '../inflation'
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
-import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
+import { TRAITS, AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals, programDone } from '../dev'
 import { GOALS_PER_MONTH, goalCashTarget, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
-import { FINE_CHANCE, INSURANCE_COVERAGE, regulatoryFine, summerStart, type FounderArchetype } from '../management'
+import { FINE_CHANCE, INSURANCE_COVERAGE, earnsLeave, regulatoryFine, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, workloadOf } from './capacity'
@@ -20,10 +21,11 @@ import { REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
 export function goalsFor(seed: number, month: number, clientCount: number, cash: number, level: OfficeLevel = 1): PortfolioGoal[] {
+  const index = priceIndex(seed, month)
   const pool: PortfolioGoal[] = [
     { id: 'ontime', target: 0 },
     { id: 'load', target: 0 },
-    { id: 'cash', target: goalCashTarget(level, cash) },
+    { id: 'cash', target: goalCashTarget(level, cash, index) },
     { id: 'noerror', target: 0 },
   ]
   pool.push({ id: 'clients', target: clientCount + 1 })
@@ -32,11 +34,12 @@ export function goalsFor(seed: number, month: number, clientCount: number, cash:
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, GOALS_PER_MONTH).map((goal) => level === 1 ? goal : { ...goal, reward: goalRewardFor(level, goal.id) })
+  // Rewards are fixed when the goal is issued, at this year's prices; first-year garage goals keep the plain amounts.
+  return pool.slice(0, GOALS_PER_MONTH).map((goal) => level === 1 && index === INDEX_BASE ? goal : { ...goal, reward: goalRewardFor(level, goal.id, index) })
 }
 
 export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin', founderArchetype?: FounderArchetype): Portfolio {
-  const first = newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!, month)
+  const first = newClient(catalogEntry(firstClientId) ?? catalogEntry('mavi-firin')!, month, false, priceIndex(seed, month))
   const reputation = REPUTATION_START + (founderArchetype === 'sales' ? 4 : 0)
   const clients = [founderArchetype === 'sales' ? { ...first, loyalty: first.loyalty + 5 } : first]
   return {
@@ -112,7 +115,7 @@ export function closeMonth(
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk, teams)) ? errorPenalty(fee) : 0
-    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }) })
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, feeIndex: term ? term.feeIndex : client.feeIndex, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }) })
     const streak = late ? client.lateStreak + 1 : 0
     const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -LOYALTY_LATE : LOYALTY_ON_TIME) + (penalty > 0 ? -LOYALTY_ERROR : 0) - LOYALTY_DRIFT + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
     const leaves = streak >= 2 || loyalty <= LOYALTY_LEAVE
@@ -133,16 +136,17 @@ export function closeMonth(
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
+  const index = priceIndex(portfolio.seed, month)
   const costs = monthCosts(portfolio, month, lines.length)
   const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair } = costs
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
-    ? regulatoryFine(penalty) : 0
+    ? regulatoryFine(penalty, index) : 0
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
   const expenses = costs.total + moveCost
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
-  const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
+  const extra = portfolio.eventNet + devLicence(portfolio.dev, index) + (portfolio.branch ? branchResult(portfolio.branch, month, index).net : 0) // event money plus the program's licence income
   const advanceCashNet = prepayment.received - prepayment.applied - prepayment.refunded
   const beforeBonus = startingCash + income + extra - penalty - expenses - fine + covered + advanceCashNet
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
@@ -155,7 +159,9 @@ export function closeMonth(
       lines.length > 0 && penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
-  const net = income + extra + goalBonus - penalty - expenses - fine + covered
+  const profit = income + extra + goalBonus - penalty - expenses - fine + covered
+  const tax = corporateTax(portfolio.level, profit)
+  const net = profit - tax
   return {
     survivors,
     prepayments,
@@ -181,6 +187,7 @@ export function closeMonth(
       goalBonus,
       goals,
       penalty,
+      tax,
       net,
       startingCash,
       endingCash: startingCash + net + advanceCashNet,
@@ -286,13 +293,19 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       asked: false,
     }
   })
+  const january = isJanuary(month)
+  const oldIndex = priceIndex(portfolio.seed, month - 1)
+  const newIndex = priceIndex(portfolio.seed, month)
+  const wage = minimumWage(newIndex)
   const employees = portfolio.employees.map((employee) => {
     const tenure = employee.tenure + 1
     const grows = employee.archetype === 'junior' && JUNIOR_GROWTH_MONTHS.includes(tenure)
     const summer = summerStart(month)
-    const planned = month === summer && tenure >= 6 ? summer + 2 : employee.leave?.month
+    const planned = month === summer && earnsLeave(tenure) ? summer + 2 : employee.leave?.month
     const { leave: _oldLeave, ...person } = employee
-    return { ...person, tenure, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
+    // January: every salary follows the year's inflation (the minimum wage rises with it).
+    const salary = january ? januarySalary(employee.salary, salaryBand(employee.level, TRAITS[employee.trait].salaryPercent, wage), oldIndex, newIndex, portfolio.interim ?? 0) : employee.salary
+    return { ...person, tenure, salary, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
       ...(planned !== undefined && planned >= month && { leave: { month: planned, active: planned === month } }) }
   })
   const dev = advanceDev(portfolio.dev)
@@ -325,6 +338,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       eventsThisMonth: 0,
       rivalDepartures: [],
       otherDepartures: undefined,
+      interim: january ? undefined : portfolio.interim,
       goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
     },
   }
@@ -333,7 +347,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
 // ---------------------------------------------------------------- level up
 export interface UpgradeStatus {
   target: 2 | 3 | 4 | 5 | null // the office this one can grow into
-  spec: (typeof OFFICES)[2] | null
+  spec: OfficeSpec | null // at this year's prices
   advance: number // prepaid fees not yet earned: left out of the cash check
   clientsOk: boolean
   workloadOk: boolean
@@ -345,7 +359,8 @@ export interface UpgradeStatus {
 
 export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus {
   const target = portfolio.level >= 5 ? null : ((portfolio.level + 1) as 2 | 3 | 4 | 5)
-  const spec = target ? OFFICES[target] : null
+  const month = portfolioMonth(portfolio)
+  const spec = target ? officeAt(target, priceIndex(portfolio.seed, month), goodsIndex(portfolio.seed, month)) : null
   const last = portfolio.history[portfolio.history.length - 1]
   const clientsOk = spec !== null && portfolio.clients.length >= (spec.terms.clients ?? 0)
   const workloadOk = spec !== null && workloadOf(portfolio.clients) >= (spec.terms.sb ?? 0)

@@ -29,7 +29,7 @@ describe('departed clients cool off', () => {
       clients: state.portfolio.clients.map((client) => ({ ...client, loyalty: 30 })),
     } }, { type: 'NEXT_MONTH' })
     expect(validateGameState(january).ok).toBe(true)
-    const departed = gameReducer(january, { type: 'NEGOTIATE', clientId: id, ask: 15 })
+    const departed = gameReducer(january, { type: 'NEGOTIATE', clientId: id, ask: 10 })
     expect(departed.feedback?.code).toBe('RAISE_CLIENT_LEFT')
     const next = gameReducer(departed, { type: 'WORK_WEEK' })
     expect(next.portfolio?.event).not.toMatchObject({ id: 'referral', clientId: id })

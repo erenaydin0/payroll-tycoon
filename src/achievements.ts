@@ -2,6 +2,7 @@
  * Payroll Tycoon - achievements. Checked when a month closes; each one is
  * earned once, kept in the save and pays +2 reputation.
  */
+import { priceIndex, real } from './inflation'
 import { tl } from './format'
 import { clientFee } from './portfolio/catalog'
 import type { Portfolio, PortfolioReport } from './portfolio/model'
@@ -49,13 +50,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean3', title: 'Dakik çeyrek', text: 'Üç ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 3) },
   { id: 'clean6', title: 'Saat gibi', text: 'Altı ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 6) },
   { id: 'flawless', title: 'Hatasız çeyrek', text: 'Üç ay üst üste hata telafisi yok.', earned: (c) => c.history.length >= 3 && c.history.slice(-3).every((r) => r.penalty === 0 && r.lines.length > 0) },
-  { id: 'cash50', title: 'Kasa kabarıyor', text: `Kasada ${tl(ACH_CASH)}.`, earned: (c) => c.cash >= ACH_CASH },
+  { id: 'cash50', title: 'Kasa kabarıyor', text: `Kasada ${tl(ACH_CASH)} (ilk yılın fiyatlarıyla).`, earned: (c) => real(c.cash, priceIndex(c.portfolio.seed, c.report.month)) >= ACH_CASH },
   { id: 'team', title: 'Takım kuruldu', text: 'Ekipte iki çalışan.', earned: (c) => c.portfolio.employees.length >= 2 },
   { id: 'moved', title: 'Garajdan çıktık', text: '2. seviye ofis.', earned: (c) => c.portfolio.level >= 2 },
   { id: 'modern', title: 'Cam duvarlı ofis', text: '3. seviye modern ofis.', earned: (c) => c.portfolio.level >= 3 },
   { id: 'top', title: 'Yönetim katı', text: '4. seviye ofis ve Köksal Bey.', earned: (c) => c.portfolio.level >= 4 },
   { id: 'trusted', title: 'Güvenilir ad', text: `${ACH_REPUTATION} itibar.`, earned: (c) => c.reputation >= ACH_REPUTATION },
-  { id: 'bigfish', title: 'Büyük balık', text: `Aylık ${tl(ACH_BIG_FEE)} ödeyen bir müşteri.`, earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= ACH_BIG_FEE) },
+  { id: 'bigfish', title: 'Büyük balık', text: `Aylık ${tl(ACH_BIG_FEE)} (ilk yılın fiyatlarıyla) ödeyen bir müşteri.`, earned: (c) => c.portfolio.clients.some((client) => real(clientFee(client), priceIndex(c.portfolio.seed, c.report.month)) >= ACH_BIG_FEE) },
   { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month - FIRST_PLAYED_MONTH + 1 >= 12 },
   { id: 'tepsigo2', title: 'Tepsigo ile iki yıl', text: 'Tepsigo ile 24 ay kesintisiz çalış.', earned: (c) => c.portfolio.clients.some((client) => client.id === TEPSIGO_ID && client.since !== undefined && c.report.month - client.since + 1 >= 24) },
   { id: 'fullset1', title: 'Tam donanım', text: 'Bir kişide tam set: yeni bilgisayar ve beş parça.', earned: (c) => fullSetPeople(c).equipped >= 1 },

@@ -1,9 +1,10 @@
-import { OFFICES, headcountLimit } from './economy'
+import { headcountLimit } from './economy'
 import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { countText, sbText, tl, tlShort } from './format'
-import { GOKSEL_SALARY, OFFICE_NAMES, indexed, upgradeStatus, workloadOf } from './portfolio'
+import { GOKSEL_SALARY, OFFICE_NAMES, officeCosts, upgradeStatus, workloadOf } from './portfolio'
+import { priceIndex } from './inflation'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
   2: 'Ekip, ekipman, dekor, Basit Bordro Programı ve Tekir Abi açılır.',
@@ -20,12 +21,13 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
   const { target, spec } = status
   if (!target || !spec) return null
   const { terms } = spec
-  const rentIncrease = indexed(spec.rent, state.month) - indexed(OFFICES[pf.level].rent, state.month)
+  // The status already prices the next office at this year's level; the current rent follows the same index.
+  const rentIncrease = spec.rent - officeCosts(pf.level, priceIndex(pf.seed, state.month)).rent
   return (
     <div className="upgrade-card">
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
       <small>{countText(spec.area)} m² · {countText(spec.people)} kişi{headcountLimit(target) > spec.people ? ` · paylaşımlı ${countText(headcountLimit(target))} kişi` : ''}</small>
-      <small>Kira {tlShort(indexed(spec.rent, state.month))}/ay · Taşınma {tlShort(spec.moveCost)}</small>
+      <small>Kira {tlShort(spec.rent)}/ay · Taşınma {tlShort(spec.moveCost)}</small>
       <ul className="checklist">
         {terms.clients !== undefined && <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{terms.clients} müşteri</li>}
         {terms.sb !== undefined && <li className={status.workloadOk ? 'is-ok' : ''}>{countText(workloadOf(pf.clients))}/{sbText(terms.sb)}</li>}

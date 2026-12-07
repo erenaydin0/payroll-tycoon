@@ -1,3 +1,4 @@
+import { severancePay } from '../economy'
 import { HOT_DESK, LEVEL_CAPACITY, OFFICES, employerCost, grossSalary, headcountLimit } from '../economy'
 import { ImpactLabel } from '../ImpactLabels'
 import { monthName } from '../calendar'
@@ -332,7 +333,7 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onRestyle }: { st
 
       {(onRestyle || onFire) && <div className="employee-actions">
         {onRestyle && <button type="button" className="chip" onClick={onRestyle}>👔 Görünümü değiştir</button>}
-        {onFire && <ConfirmChip label={`İşten çıkar · ${tl(employee.salary)} tazminat`} onConfirm={onFire} />}
+        {onFire && <ConfirmChip label={severancePay(employee.salary, employee.tenure) > 0 ? `İşten çıkar · ${tl(severancePay(employee.salary, employee.tenure))} tazminat` : 'İşten çıkar · tazminat yok'} onConfirm={onFire} />}
       </div>}
     </StaffCard>
   )

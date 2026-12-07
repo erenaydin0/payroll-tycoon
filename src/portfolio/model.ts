@@ -1,5 +1,6 @@
 import { sbText } from '../format'
-import { LEVEL_CAPACITY, grossSalary } from '../economy'
+import { LEVEL_CAPACITY, grossSalary, minimumWage } from '../economy'
+import { priceIndex } from '../inflation'
 import type { Prepayment, PrepaymentCash } from './prepayment'
 import type { Courses, FounderArchetype } from '../management'
 /** Portfolio data model: types, office constants, archetypes and the candidate pool. */
@@ -34,7 +35,8 @@ export const ERROR_PENALTY_PERCENT = 25
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
 export const LOYALTY_START = 50
 export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
-export const RAISE_ASKS = [5, 10, 15] as const
+/** January asks: real percent on top of catching the fee up to the year's price level. */
+export const RAISE_ASKS = [0, 5, 10] as const
 /** Client satisfaction at month end: on time adds, late or wrong takes away, and every month drifts a little down. */
 export const LOYALTY_ON_TIME = 4
 export const LOYALTY_LATE = 12
@@ -43,19 +45,6 @@ export const LOYALTY_DRIFT = 2
 /** A new graduate gains capacity in their second and fourth month. */
 export const JUNIOR_GROWTH = 15
 export const JUNIOR_GROWTH_MONTHS: readonly number[] = [2, 4]
-/** Rent and the founder's costs climb PRICE_STEP_PERCENT every PRICE_STEP_MONTHS months. */
-export const PRICE_STEP_PERCENT = 5
-export const PRICE_STEP_MONTHS = 3
-
-/** Cost-of-living index (percent): rent and the founder's costs climb PRICE_STEP_PERCENT every PRICE_STEP_MONTHS months. */
-export function priceIndexPercent(month: number): number {
-  return 100 + PRICE_STEP_PERCENT * Math.floor(Math.max(0, month - 2) / PRICE_STEP_MONTHS)
-}
-
-export function indexed(base: number, month: number): number {
-  return Math.round((base * priceIndexPercent(month)) / 100 / 5_000) * 5_000
-}
-
 export type ArchetypeId = 'junior' | 'steady' | 'expert' | 'tired'
 
 export interface Archetype {
@@ -106,7 +95,8 @@ export interface PortfolioClient {
   late: boolean // missed this month's pay-day deadline
   settled: boolean // invoice collected this month
   paid: number // kuruş collected this month
-  raise: number // percent added to the catalog fee by year-end negotiations (0..MAX_RAISE)
+  raise: number // real percent added to the list fee by negotiations (0..MAX_RAISE)
+  feeIndex: number // price level the fee is set at: the index of the year it was signed or last caught up (see inflation.ts)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
   track?: { paid: number; late: number }
@@ -118,6 +108,7 @@ export interface ReportLine {
   prepaidBaseFee?: number
   clientId: string
   payrolls: number
+  feeIndex: number // the client's price level this month
   fee: number
   done: number // sb completed
   paid: number
@@ -161,7 +152,8 @@ export interface PortfolioReport {
   goalBonus: number
   goals: GoalResult[]
   penalty: number // total error compensation
-  net: number // income + eventNet + goalBonus - penalty - expenses
+  tax: number // corporate tax on the month's profit (from the second floor on)
+  net: number // after tax: income + eventNet + goalBonus - penalty - expenses - fine + covered - tax
   startingCash: number
   endingCash: number
   capacity: number
@@ -222,6 +214,7 @@ export interface Portfolio {
   rivalOfferMonth?: number
   rivalDepartures?: string[]
   otherDepartures?: string[] // voluntary cancellations and story exits this month
+  interim?: number // percent of the July interim raise given this year; the January raise takes it back into account
   journey?: JourneyStats
   founderSpecialty?: SpecialtyId
 }
@@ -235,7 +228,8 @@ export function capacityRange(level: number): { min: number; max: number } {
 function makeCandidate(seed: number, month: number, slot: number, id: string, name: string, archetype: ArchetypeId, level: number, roll: number): Candidate {
   const { min, max } = capacityRange(level)
   const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + slot * 7) >>> 0)() * TRAIT_IDS.length)]
-  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary: grossSalary(level, TRAITS[trait].salaryPercent), trait, specialty: specialtyFor(seed, month, slot) }
+  const salary = grossSalary(level, TRAITS[trait].salaryPercent, minimumWage(priceIndex(seed, month)))
+  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary, trait, specialty: specialtyFor(seed, month, slot) }
 }
 
 function candidateNames(taken: Set<string>, rand: () => number): string {

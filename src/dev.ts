@@ -4,11 +4,13 @@
  */
 
 import { MINIMUM_WAGE } from './economy'
+import { INDEX_BASE, priced } from './inflation'
 
 export const DEV_MAX = 6
 export const DEV_MAX_LEVEL = 5
 export const DEV_TITLES = ['', 'Stajyer yazılımcı', 'Yazılımcı', 'Kıdemli yazılımcı', 'Teknik lider', 'Mimar'] as const
-export const DEV_SALARY = [0, 1, 2, 3, 4, 5].map((multiple) => multiple * MINIMUM_WAGE) // per month, by level
+/** Programmer pay by level, in multiples of the minimum wage. */
+export const DEV_PAY = [0, 1, 2, 3, 4, 5] as const
 export const DEV_POINTS = [0, 2, 4, 6, 9, 12] as const // project points a programmer adds each month, by level
 export const DEV_PROMOTION_MONTHS = 12 // tenure that earns the next level
 
@@ -62,7 +64,7 @@ export interface DevCandidate { id: string; name: string; level: number }
 
 const DEV_NAMES = ['Kerem Arslan', 'Selin Tuna', 'Onur Bilgin', 'Defne Kaya', 'Barış Özkan', 'Zeynep Aksoy', 'Arda Yurt', 'Ece Sönmez', 'Tolga Erdem', 'Melis Doğan', 'Cem Karaca', 'İrem Bulut'] as const
 
-export const devSalary = (dev: Pick<Dev, 'level'>): number => DEV_SALARY[dev.level]
+export const devSalary = (dev: Pick<Dev, 'level'>, wage = MINIMUM_WAGE): number => DEV_PAY[dev.level] * wage
 export const devPoints = (dev: Pick<Dev, 'level'>): number => DEV_POINTS[dev.level]
 export const devTitle = (level: number): string => DEV_TITLES[Math.max(1, Math.min(DEV_MAX_LEVEL, level))]
 
@@ -71,10 +73,10 @@ export function moduleTotals(dev: Pick<DevOffice, 'modules'>) {
   const sum = (key: 'error' | 'licence' | 'loyalty' | 'maintenance') => dev.modules.reduce((n, id) => n + MODULES[id][key], 0)
   return { error: sum('error'), licence: sum('licence'), loyalty: sum('loyalty'), maintenance: sum('maintenance') }
 }
-export const devSalaryTotal = (dev: DevOffice): number => dev.team.reduce((sum, d) => sum + devSalary(d), 0)
-/** Monthly licence income of the program and its modules. */
-export const devLicence = (dev: DevOffice): number => (programDone(dev) ? PROGRAM_LICENCE : 0) + moduleTotals(dev).licence
-export const devMaintenance = (dev: DevOffice): number => (programDone(dev) ? PROGRAM_MAINTENANCE : 0) + moduleTotals(dev).maintenance
+export const devSalaryTotal = (dev: DevOffice, wage = MINIMUM_WAGE): number => dev.team.reduce((sum, d) => sum + devSalary(d, wage), 0)
+/** Monthly licence income of the program and its modules, at a price level. */
+export const devLicence = (dev: DevOffice, index = INDEX_BASE): number => priced((programDone(dev) ? PROGRAM_LICENCE : 0) + moduleTotals(dev).licence, index)
+export const devMaintenance = (dev: DevOffice, index = INDEX_BASE): number => priced((programDone(dev) ? PROGRAM_MAINTENANCE : 0) + moduleTotals(dev).maintenance, index)
 export const teamPoints = (dev: DevOffice): number => dev.team.reduce((sum, d) => sum + devPoints(d), 0)
 
 /** Months the project still needs at today's team strength; null when nobody works on it. */

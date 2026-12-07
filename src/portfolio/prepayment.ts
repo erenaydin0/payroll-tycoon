@@ -1,4 +1,5 @@
 import { SB_FEE, SIZE_BANDS } from '../economy'
+import { INDEX_BASE } from '../inflation'
 import { catalogEntry, clientFee, clientPayrollMax, feeFor, payrollRange } from './catalog'
 import { MAX_RAISE, type Portfolio, type PortfolioClient } from './model'
 
@@ -10,6 +11,7 @@ export const PREPAY_INTERVAL = 12
 export interface Prepayment {
   started: number
   baseFee: number
+  feeIndex: number // the client's price level when the advance was agreed
   remaining: number
 }
 
@@ -52,7 +54,7 @@ export function prepaymentUnavailable(pf: Portfolio, client: PortfolioClient, mo
   return ''
 }
 
-export function validPrepaymentFee(id: string, baseFee: number): boolean {
+export function validPrepaymentFee(id: string, baseFee: number, feeIndex: number): boolean {
   const entry = catalogEntry(id)
   if (!entry) return false
   const { min } = payrollRange(entry)
@@ -62,9 +64,9 @@ export function validPrepaymentFee(id: string, baseFee: number): boolean {
     const high = Math.min(max, band.max)
     if (low > high) continue
     for (let raise = 0; raise <= MAX_RAISE; raise += 1) {
-      const perHead = entry.complexity * band.sb * SB_FEE * (100 + raise) / 1000
+      const perHead = entry.complexity * band.sb * SB_FEE * (100 + raise) / 1000 * feeIndex / INDEX_BASE
       const count = Math.round(baseFee / perHead)
-      if (count >= low && count <= high && feeFor(entry, count, raise) === baseFee) return true
+      if (count >= low && count <= high && feeFor(entry, count, raise, feeIndex) === baseFee) return true
     }
   }
   return false

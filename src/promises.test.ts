@@ -6,12 +6,13 @@ import { FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, PROGRAM_MULTIPLIER, gro
  */
 import { describe, expect, it } from 'vitest'
 import { goalReward, goalRewardFor } from './events'
+import { inflationPercent, priceIndex, priced, risePercent } from './inflation'
 import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
 import {
   BUSY_LOAD_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY,
-  JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT,
+  JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME,
   TEKIN_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
-  employeeErrorRate, indexed, licenceTotal, loadBand, nextEmployees, priceIndexPercent, salaryTotal, startMonth, teamErrorRate,
+  employeeErrorRate, licenceTotal, loadBand, nextEmployees, officeCosts, salaryTotal, startMonth, teamErrorRate,
   upgradeStatus, type Employee, type OfficeLevel, type Portfolio,
 } from './portfolio'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, MORALE_TRAINING_GAIN, TRAITS, TRAIT_IDS, moraleShift } from './crew'
@@ -89,13 +90,12 @@ describe('team', () => {
 })
 
 describe('money and moving', () => {
-  it(`"kurucu gideri ${FOUNDER_DRAW[1] / 100} TL’den başlar, ${PRICE_STEP_MONTHS} ayda bir %${PRICE_STEP_PERCENT} artar"`, () => {
-    expect(indexed(FOUNDER_DRAW[1], 1)).toBe(FOUNDER_DRAW[1])
-    expect(indexed(FOUNDER_DRAW[1], 2)).toBe(FOUNDER_DRAW[1])
-    const first = 2 + PRICE_STEP_MONTHS
-    expect(priceIndexPercent(first - 1)).toBe(100)
-    expect(priceIndexPercent(first)).toBe(100 + PRICE_STEP_PERCENT)
-    expect(priceIndexPercent(first + PRICE_STEP_MONTHS)).toBe(100 + 2 * PRICE_STEP_PERCENT)
+  it(`"kurucu gideri ${FOUNDER_DRAW[1] / 100} TL’den başlar; fiyatlar her Ocak yıllık enflasyon kadar artar"`, () => {
+    const seed = 11
+    expect(officeCosts(1, priceIndex(seed, 2)).founder).toBe(FOUNDER_DRAW[1])
+    expect(officeCosts(1, priceIndex(seed, 12)).founder).toBe(FOUNDER_DRAW[1])
+    expect(officeCosts(1, priceIndex(seed, 13)).founder).toBe(priced(FOUNDER_DRAW[1], priceIndex(seed, 13)))
+    expect(risePercent(FOUNDER_DRAW[1], officeCosts(1, priceIndex(seed, 13)).founder)).toBe(inflationPercent(seed, 1))
   })
 
   it('monthly goals keep the reward quoted when they are set on a higher floor', () => {

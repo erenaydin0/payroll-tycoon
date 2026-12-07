@@ -7,11 +7,12 @@ import { devMaintenance } from '../dev'
 import { insurancePremium } from '../management'
 import { COMPUTERS } from '../shop'
 import { brokenLaptops, licenceTotal, salaryTotal } from './capacity'
-import { indexed, type OfficeLevel, type Portfolio } from './model'
+import { type OfficeLevel, type Portfolio } from './model'
+import { goodsIndex, priceIndex, priced } from '../inflation'
 
-/** Rent and the founder's draw for an office level in a given month. */
-export function officeCosts(level: OfficeLevel, month: number): { rent: number; founder: number } {
-  return { rent: indexed(OFFICES[level].rent, month), founder: indexed(FOUNDER_DRAW[level], month) }
+/** Rent and the founder's draw for an office level at a price level (both step up once a year, in January). */
+export function officeCosts(level: OfficeLevel, index: number): { rent: number; founder: number } {
+  return { rent: priced(OFFICES[level].rent, index), founder: priced(FOUNDER_DRAW[level], index) }
 }
 
 export interface MonthCosts {
@@ -31,14 +32,15 @@ type CostPortfolio = Pick<Portfolio, 'level' | 'employees' | 'seed' | 'history' 
 
 /** Recurring costs of a month (one-off spending is booked separately in `oneOff`). `clientCount` is the number of insured contracts. */
 export function monthCosts(pf: CostPortfolio, month: number, clientCount = pf.clients.length): MonthCosts {
-  const { rent, founder } = officeCosts(pf.level, month)
-  const salary = salaryTotal(pf)
+  const index = priceIndex(pf.seed, month)
+  const { rent, founder } = officeCosts(pf.level, index)
+  const salary = salaryTotal(pf, index)
   const sgk = employerCost(salary) - salary
-  const licences = licenceTotal(pf)
-  const maintenance = devMaintenance(pf.dev)
-  const premium = pf.insured ? insurancePremium(clientCount) : 0
+  const licences = licenceTotal(pf, index)
+  const maintenance = devMaintenance(pf.dev, index)
+  const premium = pf.insured ? insurancePremium(clientCount, index) : 0
   const broken = brokenLaptops(pf, month)
-  const repair = broken.length * COMPUTERS.used.repairCost
+  const repair = broken.length * priced(COMPUTERS.used.repairCost, goodsIndex(pf.seed, month))
   return { rent, founder, salary, sgk, licences, maintenance, premium, repair, repairs: broken.map((e) => e.name),
     total: rent + founder + salary + sgk + licences + maintenance + premium + repair }
 }

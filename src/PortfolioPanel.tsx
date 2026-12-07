@@ -16,6 +16,8 @@ import { BUSY_LOAD_PERCENT } from './portfolio'
 import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
+import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
+import { isJanuary, priceIndex, risePercent } from './inflation'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -159,8 +161,11 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Lisanslar', note: '', value: -report.licences },
     report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
+    report.tax > 0 ? { label: 'Kurumlar vergisi', note: `kârın %${CORPORATE_TAX_PERCENT}'si`, value: -report.tax } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   const diff = prev ? operating(report) - operating(prev) : 0
+  // January: wages, rents and prices stepped up with last year's inflation.
+  const wageRise = isJanuary(report.month) ? { from: minimumWage(priceIndex(pf.seed, report.month - 1)), to: minimumWage(priceIndex(pf.seed, report.month)) } : null
   return (
     <>
       <h3 className="section-label">GİDER VE DİĞERLERİ</h3>
@@ -194,8 +199,11 @@ function MonthCosts({ state }: { state: GameState }) {
       <p className="mc-foot">
         İtibar {repChange >= 0 ? '+' : '−'}{Math.abs(repChange)} → <b>{pf.reputation}</b>
         {report.lines.some((l) => l.late) && ` · geç teslimler %${LATE_DISCOUNT_PERCENT} indirimle ödendi`}
-        {pf.branch && ` · ${CITIES[pf.branch.city].label} şubesi ${signedTl(branchResult(pf.branch, report.month).net)} (dahil)`}
+        {pf.branch && ` · ${CITIES[pf.branch.city].label} şubesi ${signedTl(branchResult(pf.branch, report.month, priceIndex(pf.seed, report.month)).net)} (dahil)`}
       </p>
+      {wageRise && <p className="mc-foot">
+        Ocak zammı: asgari ücret {tl(wageRise.from)} → <b>{tl(wageRise.to)}</b> (%{risePercent(wageRise.from, wageRise.to)}). Maaşlar, kira ve fiyatlar geçen yılın enflasyonuyla yükseldi.
+      </p>}
       {headline && <article className="anniversary-card">
         <p>Bordro Gazetesi · {report.month / 12}. yıl</p>
         <h3>{headline}</h3>

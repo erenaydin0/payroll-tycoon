@@ -4,7 +4,8 @@
  * Money is integer kuruş.
  */
 
-import { MINIMUM_WAGE, employerCost, grossSalary } from './economy'
+import { MINIMUM_WAGE, employerCost, grossSalary, minimumWage } from './economy'
+import { INDEX_BASE, priced } from './inflation'
 
 export const CITY_IDS = ['izmir', 'ankara', 'bursa', 'antalya', 'gaziantep'] as const
 export type CityId = (typeof CITY_IDS)[number]
@@ -28,11 +29,14 @@ export const CITIES: Record<CityId, City> = {
 
 export const BRANCH_COST = 1_800_000_000 // opening the office
 export const BRANCH_MIN_REPUTATION = 80
-export const BRANCH_STAFF_COST = employerCost(grossSalary(2)) // monthly staff cost per client served
+/** Monthly staff cost per client served: one specialist with employer contributions. */
+export const branchStaffCost = (wage = MINIMUM_WAGE): number => employerCost(grossSalary(2, 0, wage))
+export const BRANCH_STAFF_COST = branchStaffCost()
 export const BRANCH_START_CLIENTS = 2
 export const MANAGER_MAX_LEVEL = 5
 export const MANAGER_TITLES = ['', 'Şube sorumlusu', 'Şube uzmanı', 'Şube müdürü', 'Bölge müdürü', 'Genel müdür yardımcısı'] as const
-export const MANAGER_SALARY = [0, 2, 2.8, 3.6, 4.4, 5.5].map((multiple) => Math.round(multiple * MINIMUM_WAGE))
+/** Manager pay by level, in multiples of the minimum wage. */
+export const MANAGER_PAY = [0, 2, 2.8, 3.6, 4.4, 5.5] as const
 
 export type ProblemId = 'staff' | 'complaint' | 'audit'
 export const PROBLEMS: Record<ProblemId, { label: string; blurb: string; cost: number }> = {
@@ -65,7 +69,7 @@ const mix = (seed: number, month: number, n: number): number => {
   return (x ^ (x >>> 16)) >>> 0
 }
 
-export const managerSalary = (m: Pick<Manager, 'level'>): number => MANAGER_SALARY[m.level]
+export const managerSalary = (m: Pick<Manager, 'level'>, wage = MINIMUM_WAGE): number => Math.round(MANAGER_PAY[m.level] * wage)
 export const managerTitle = (level: number): string => MANAGER_TITLES[Math.max(1, Math.min(MANAGER_MAX_LEVEL, level))]
 
 /** Three applicants a month for the manager's seat, picked from the seed. */
@@ -78,11 +82,13 @@ export function managerCandidatesFor(seed: number, month: number): ManagerCandid
 
 const SEASON = [0.7, 0.7, 0.85, 1, 1.1, 1.3, 1.3, 1.3, 1.2, 1, 0.85, 0.7] as const
 
-export function branchResult(branch: Branch, month: number): { income: number; cost: number; net: number } {
+/** The branch's month at a price level: city fees, rent and wages all follow it. */
+export function branchResult(branch: Branch, month: number, index = INDEX_BASE): { income: number; cost: number; net: number } {
   const city = CITIES[branch.city]
+  const wage = minimumWage(index)
   const season = city.seasonal ? SEASON[(month - 1) % 12] : 1
-  const income = Math.round((branch.clients * city.fee * season * (70 + 0.3 * branch.health)) / 100)
-  const cost = city.rent + branch.clients * BRANCH_STAFF_COST + employerCost(managerSalary(branch.manager))
+  const income = Math.round((branch.clients * priced(city.fee, index) * season * (70 + 0.3 * branch.health)) / 100)
+  const cost = priced(city.rent, index) + branch.clients * branchStaffCost(wage) + employerCost(managerSalary(branch.manager, wage))
   return { income, cost, net: income - cost }
 }
 

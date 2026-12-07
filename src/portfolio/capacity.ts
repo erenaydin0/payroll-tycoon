@@ -1,7 +1,9 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
-import { FOUNDER_CAPACITY, GOKSEL_SALARY, HOT_DESK, LICENCE, OFFICES, TEKIN_SALARY, headcountLimit, programMultiplier, roundSb } from '../economy'
+import { LEAVE_WORK_SHARE } from '../management'
+import { FOUNDER_CAPACITY, HOT_DESK, LICENCE, OFFICES, gokselSalary, headcountLimit, minimumWage, programMultiplier, roundSb, tekinSalary } from '../economy'
+import { INDEX_BASE, priced } from '../inflation'
 import { SYSTEMS_CAPACITY, lawCourses } from '../management'
-import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
+import { INTERN_CAPACITY, MENTEE_CAPACITY, internPay, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
 import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
@@ -27,9 +29,13 @@ function softwareMultiplier(portfolio: Pick<Portfolio, 'dev' | 'program'>): numb
   return programMultiplier(portfolio.program, programDone(portfolio.dev), portfolio.dev.modules.length)
 }
 
-export function licenceTotal(portfolio: Pick<Portfolio, 'employees' | 'dev' | 'program'>): number {
-  const perPerson = programDone(portfolio.dev) ? LICENCE.excel / 2 : LICENCE.excel + (portfolio.program ? LICENCE.program : 0)
-  return payrollHeadcount(portfolio) * perPerson
+/** Software licences per seat at a price level: Excel, plus the subscription, or half of Excel once the own program runs. */
+export function licencePerSeat(program: boolean, ownProgram: boolean, index = INDEX_BASE): number {
+  return priced(ownProgram ? LICENCE.excel / 2 : LICENCE.excel + (program ? LICENCE.program : 0), index)
+}
+
+export function licenceTotal(portfolio: Pick<Portfolio, 'employees' | 'dev' | 'program'>, index = INDEX_BASE): number {
+  return payrollHeadcount(portfolio) * licencePerSeat(portfolio.program, programDone(portfolio.dev), index)
 }
 
 /** Whether this person's used laptop is broken this month: a seeded roll, so a seed always breaks the same laptops in the same months. */
@@ -55,7 +61,7 @@ function employeeExact(portfolio: StaffCapacity, employee: Employee, pairs = men
   const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
   const morale = moraleFactorPercent(employee.morale) / 100
   const repair = laptopBroken(portfolio.seed, month, employee) ? 7 / 8 : 1
-  const leave = employee.leave?.active ? (WEEKS_PER_MONTH - 1) / WEEKS_PER_MONTH : 1
+  const leave = employee.leave?.active ? LEAVE_WORK_SHARE : 1
   return base * computer * gear * morale * repair * leave * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
 }
 
@@ -98,8 +104,10 @@ export function capacityOf(portfolio: OfficeCapacity): number {
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }): number {
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.tekin ? TEKIN_SALARY : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev) : 0) + (portfolio.goksel ? GOKSEL_SALARY : 0) + ((portfolio.intern ?? 0) > 0 ? INTERN_PAY : 0)
+/** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }, index = INDEX_BASE): number {
+  const wage = minimumWage(index)
+  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {

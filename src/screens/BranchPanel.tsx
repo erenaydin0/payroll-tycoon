@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
+import { priceIndex } from '../inflation'
 import { BRANCH_LOSS_HEALTH, PROBLEM_HEALTH_LOSS } from '../branch'
 import Avatar from '../Avatar'
 import HelpButton from '../HelpButton'
@@ -70,7 +71,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
   }
 
   const c = CITIES[branch.city]
-  const result = branchResult(branch, state.month)
+  const result = branchResult(branch, state.month, priceIndex(pf.seed, state.month))
   const problem = branch.problem ? PROBLEMS[branch.problem] : null
   return (
     <section className="branch-panel" aria-label="Şube ofisi">
@@ -96,7 +97,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
       {firstWeek && (
         <>
           <h3 className="section-label">MÜDÜRÜ DEĞİŞTİR</h3>
-          <small className="muted">Değişirsen eski müdüre bir aylık maaş tazminat ödenir.</small>
+          <small className="muted">Değişirsen eski müdüre çalıştığı her yıl için bir aylık maaş kıdem tazminatı ödenir (ilk yıl dolmadan tazminat yok).</small>
           {candidates.filter((m) => m.id !== branch.manager.id).map((m) => managerCard(m, { type: 'SET_MANAGER', candidateId: m.id }, 'Müdür yap', false))}
         </>
       )}

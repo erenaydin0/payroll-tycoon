@@ -114,7 +114,7 @@ describe('loyalty and raises', () => {
     s = { ...s, portfolio: { ...s.portfolio!, clients: s.portfolio!.clients.map((c) => ({ ...c, loyalty: 100, raise: 10 })) } }
     for (let w = 0; w < 4; w += 1) s = week(s)
     const line = s.portfolio!.history.at(-1)!.lines[0]
-    expect(line.fee).toBe(feeFor(catalogEntry('mavi-firin')!, line.payrolls, 10))
+    expect(line.fee).toBe(feeFor(catalogEntry('mavi-firin')!, line.payrolls, 10, line.feeIndex))
     expect(validateGameState(s).ok).toBe(true)
   })
 

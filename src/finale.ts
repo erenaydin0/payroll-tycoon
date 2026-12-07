@@ -1,3 +1,5 @@
+import { priceIndex, real } from './inflation'
+import { portfolioMonth } from './portfolio/model'
 import { countText } from './format'
 /**
  * The ten-year goal: when the 120th month closes, the game sums up the company and gives it a title.
@@ -33,7 +35,9 @@ export const FINALE_TITLES: readonly FinaleTitle[] = [
 
 /** Score out of roughly 150: office level, reputation, cash, achievements, the program and the branch. */
 export function finaleScore(pf: Portfolio, cash: number): number {
-  const cashPoints = cash >= 4_000_000_000 ? 15 : cash >= 1_000_000_000 ? 10 : cash >= 200_000_000 ? 5 : 0
+  // Cash counts in first-year prices, so inflation alone does not lift the score.
+  const realCash = real(cash, priceIndex(pf.seed, portfolioMonth(pf)))
+  const cashPoints = realCash >= 4_000_000_000 ? 15 : realCash >= 1_000_000_000 ? 10 : realCash >= 200_000_000 ? 5 : 0
   return pf.level * 15
     + Math.min(25, Math.floor(pf.reputation / 4))
     + cashPoints

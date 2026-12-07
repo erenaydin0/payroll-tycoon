@@ -40,7 +40,6 @@ import {
   trainingCost,
   type Perk,
 } from '../shop'
-import { PRICE_STEP_MONTHS, PRICE_STEP_PERCENT } from '../portfolio'
 
 type Tab = 'team' | 'office' | 'events'
 const TABS: { id: Tab; label: string }[] = [{ id: 'team', label: 'Ekip' }, { id: 'office', label: 'Ofis' }, { id: 'events', label: 'Etkinlik' }]
@@ -64,7 +63,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
   return (
     <div className="screen">
-      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Fiyatlar zamanla artmaz ama kira ve yaşam giderin her {PRICE_STEP_MONTHS} ayda %{PRICE_STEP_PERCENT} artar; erken yatırım daha kolay geri döner.</p></HelpButton></header>
+      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Ekipman ve dekor fiyatları her üç ayda enflasyonun bir kısmı kadar artar; kira ve maaşlar Ocak'ta yükselir. Erken yatırım daha ucuza gelir.</p></HelpButton></header>
       {!open && <p className="screen-note">Yatırımlar ay başında yapılır.</p>}
       <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 

@@ -107,10 +107,11 @@ function growthPolicy(style: Style): Policy {
     if (upgradeStatus(office(), s.cash).ready) act({ type: 'UPGRADE_OFFICE' })
     const level = office().level
 
-    if (raises && s.month % 12 === 1) {
+    if (s.month % 12 === 1) {
       for (const client of office().clients) {
-        const ask = client.loyalty >= 60 && client.raise + 10 <= MAX_RAISE ? 10 : client.loyalty >= 45 ? 5 : 0
-        if (ask && client.raise + ask <= MAX_RAISE) act({ type: 'NEGOTIATE', clientId: client.id, ask })
+        // Every working player catches fees up to this year's prices; the managed style asks happy clients for a little more.
+        const ask = raises && client.loyalty >= 75 && client.raise + 5 <= MAX_RAISE ? 5 : 0
+        act({ type: 'NEGOTIATE', clientId: client.id, ask })
       }
     }
 

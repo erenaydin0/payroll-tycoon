@@ -69,12 +69,14 @@ describe('branch office', () => {
     expect(fixed.portfolio!.branch!.problem).toBeNull()
   })
 
-  it('changing the manager costs a month of the old salary', () => {
+  it('changing the manager pays severance only after a full year: one salary per year worked', () => {
     const s = hq()
     const [a, b] = managerCandidatesFor(s.portfolio!.seed, s.month)
     const opened = run(s, { type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: a.id })
-    const changed = run(opened, { type: 'SET_MANAGER', candidateId: b.id })
-    expect(changed.cash).toBe(opened.cash - managerSalary(a))
+    expect(run(opened, { type: 'SET_MANAGER', candidateId: b.id }).cash).toBe(opened.cash)
+    const veteran = { ...opened, portfolio: { ...opened.portfolio!, branch: { ...opened.portfolio!.branch!, manager: { ...opened.portfolio!.branch!.manager, tenure: 18 } } } }
+    const changed = run(veteran, { type: 'SET_MANAGER', candidateId: b.id })
+    expect(changed.cash).toBe(opened.cash - Math.round(managerSalary(a) * 18 / 12))
     expect(changed.portfolio!.branch!.manager.name).toBe(b.name)
     expect(run(opened, { type: 'SET_MANAGER', candidateId: a.id }).feedback?.code).toBe('SAME_MANAGER')
   })

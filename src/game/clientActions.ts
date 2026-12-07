@@ -2,7 +2,8 @@
 import { NO_PREPAYMENT_CASH, PREPAY_MONTHS, prepayInstallment, prepaymentUnavailable } from '../portfolio/prepayment'
 import { nameOf, portfolioUpdater, tl } from './shared'
 import { rejected, safeAdd, withFeedback, type GameAction, type GameState } from './state'
-import { catalogEntry, clientFee, newClient, raiseAccepted, raisePreview } from '../portfolio/catalog'
+import { catalogEntry, clientFee, newClient, raiseAccepted, raisePreview, raisedClient } from '../portfolio/catalog'
+import { priceIndex, risePercent } from '../inflation'
 import { MAX_RAISE, RAISE_ASKS, coolingOff, type Portfolio } from '../portfolio/model'
 import { pendingRenewals, renewalOffer, RENEWAL_RAISE } from '../portfolio/renewal'
 import { restoreRivalFirms } from '../rivals'
@@ -18,7 +19,7 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       return update(
         {
           ...pf,
-          clients: [...pf.clients, newClient(entry, state.month, pf.founderArchetype === 'sales')],
+          clients: [...pf.clients, newClient(entry, state.month, pf.founderArchetype === 'sales', priceIndex(pf.seed, state.month))],
           offerIds: pf.offerIds.filter((id) => id !== entry.id),
         },
         'success',
@@ -40,7 +41,7 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       if (cash === null || received === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Peşin ödeme güvenli tutar sınırını aşıyor.')
       return withFeedback({
         ...state, cash, portfolio: { ...pf,
-          prepayments: { ...pf.prepayments, [client.id]: { started: state.month, baseFee, remaining: PREPAY_MONTHS } },
+          prepayments: { ...pf.prepayments, [client.id]: { started: state.month, baseFee, feeIndex: client.feeIndex, remaining: PREPAY_MONTHS } },
           prepaymentCash: { ...movement, received },
         },
       }, 'success', 'PREPAYMENT_ACCEPTED', `${nameOf(client.id)} üç ay için ${tl(amount)} peşin ödedi.`)
@@ -68,21 +69,23 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       if (!(RAISE_ASKS as readonly number[]).includes(action.ask)) return rejected(state, 'BAD_ASK', 'Geçersiz zam oranı.')
       if (pendingRenewals(pf, state.month).some(({ id }) => id === client.id)) return rejected(state, 'RENEWAL_PENDING', 'Önce bu müşterinin sözleşme yenileme kararını ver.')
       if (client.asked || client.renewedAt === state.month) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
-      if (client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için daha fazla zam istenemez.`)
+      if (action.ask > 0 && client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için enflasyon farkından fazlası istenemez.`)
       const ok = raiseAccepted(pf.seed, state.month, client.id, client.loyalty, action.ask, pf.founderArchetype === 'sales')
       const preview = raisePreview(client, action.ask)
       const loss = ok ? preview.acceptedLoss : preview.refusedLoss
       if (!ok && preview.leaves) return update({ ...pf, clients: pf.clients.filter((item) => item.id !== client.id),
         rivalDepartures: [...(pf.rivalDepartures ?? []), client.id] }, 'warning', 'RAISE_CLIENT_LEFT', `${nameOf(client.id)} yüksek zam talebini reddedip sözleşmeyi bitirdi.`)
+      const index = priceIndex(pf.seed, state.month)
+      const raised = raisedClient(client, action.ask, index)
       const next = pf.clients.map((item) =>
         item.id !== client.id ? item : ok
-          ? { ...item, asked: true, raise: item.raise + action.ask, loyalty: Math.max(0, item.loyalty - loss) }
+          ? { ...raised, asked: true, loyalty: Math.max(0, item.loyalty - loss) }
           : { ...item, asked: true, loyalty: Math.max(0, item.loyalty - loss) })
       return update(
         { ...pf, clients: next },
         ok ? 'success' : 'warning',
         ok ? 'RAISE_WON' : 'RAISE_REFUSED',
-        ok ? `${nameOf(client.id)} %${action.ask} zammı kabul etti.` : `${nameOf(client.id)} zammı reddetti ve biraz küstü.`,
+        ok ? `${nameOf(client.id)} %${risePercent(clientFee(client), clientFee(raised))} zammı kabul etti.` : `${nameOf(client.id)} zammı reddetti, ücreti geçen yılın fiyatında kaldı.`,
       )
     }
 
@@ -105,11 +108,11 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       const matched = action.choice === 'match' ? rival : null
       const eventNet = safeAdd(pf.eventNet, -(matched?.amount ?? 0))
       if (eventNet === null) return rejected(state, 'AMOUNT_OVERFLOW', 'İndirim güvenli tutar sınırını aşıyor.')
-      const nextClient = { ...client, renewedAt: state.month, asked: true,
-        ...(action.choice === 'raise' ? { raise: client.raise + RENEWAL_RAISE } : {}),
+      // Renewing a contract brings its fee up to this year's prices; a raise adds real percent on top.
+      const nextClient = { ...raisedClient(client, action.choice === 'raise' ? RENEWAL_RAISE : 0, priceIndex(pf.seed, state.month)), renewedAt: state.month, asked: true,
         ...(matched ? { loyalty: Math.min(100, client.loyalty + 5) } : {}),
       }
-      const text = matched ? `${matched.name} teklifini karşılayıp yeniledin.` : action.choice === 'raise' ? `%${RENEWAL_RAISE} zamla yeniledin.` : 'Aynı koşullarla yeniledin.'
+      const text = matched ? `${matched.name} teklifini karşılayıp yeniledin.` : action.choice === 'raise' ? `bu yılın fiyatına ek %${RENEWAL_RAISE} zamla yeniledin.` : 'bu yılın fiyatlarıyla yeniledin.'
       return update({ ...pf, eventNet, clients: pf.clients.map((item) => item.id === client.id ? nextClient : item) }, 'success', 'CONTRACT_RENEWED', `${nameOf(client.id)} ${text}`)
     }
   }

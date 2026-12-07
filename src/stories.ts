@@ -1,3 +1,5 @@
+import { INDEX_BASE, priceIndex, priced } from './inflation'
+import { portfolioMonth } from './portfolio/model'
 import { countText, tl } from './format'
 import { roundSb } from './economy'
 import { effect, type DecisionEffect } from './decisionImpact'
@@ -24,8 +26,9 @@ import { clampReputation, minReputationFor, offerLimitFor } from './shop'
 import { STORY_CHAPTERS, STORY_IDS, revenueShare, WEEK_MOD_MAX, WEEK_MOD_MIN, type PendingEvent, type StoryId } from './events'
 
 const money = (minor: number): string => tl(Math.abs(minor))
-const storyMoney = (level: Portfolio['level'], amount: number) =>
-  Math.sign(amount) * Math.max(Math.abs(amount), revenueShare(level, 5))
+/** Story amounts are written in first-year prices; they follow the price level of the month they happen in. */
+const storyMoney = (level: Portfolio['level'], amount: number, index = INDEX_BASE) =>
+  Math.sign(amount) * Math.max(priced(Math.abs(amount), index), revenueShare(level, 5, index))
 
 /** Share (percent) of drawn event cards that become a story chapter when one is due. */
 export const STORY_SHARE_PERCENT = 40
@@ -453,9 +456,9 @@ function chapterOf(ev: PendingEvent, pf: Portfolio): StoryChapter | null {
 }
 
 /** Effect lines shown under a choice, in the same style as the other cards. */
-export function storyEffectLines(fx: StoryFx, refund = 0, level: Portfolio['level'] = 1): DecisionEffect[] {
+export function storyEffectLines(fx: StoryFx, refund = 0, level: Portfolio['level'] = 1, index = INDEX_BASE): DecisionEffect[] {
   const lines: DecisionEffect[] = []
-  if (fx.money) lines.push(effect('cash', fx.money > 0 ? 'gain' : 'loss', `${fx.money > 0 ? '+' : '−'}${money(storyMoney(level, fx.money))} (ay sonunda)`))
+  if (fx.money) lines.push(effect('cash', fx.money > 0 ? 'gain' : 'loss', `${fx.money > 0 ? '+' : '−'}${money(storyMoney(level, fx.money, index))} (ay sonunda)`))
   if (fx.loyalty) lines.push(effect('morale', fx.loyalty > 0 ? 'gain' : 'loss', `Müşteri memnuniyeti ${fx.loyalty > 0 ? '+' : '−'}${Math.abs(fx.loyalty)}`))
   if (fx.raise) lines.push(effect('cash', 'gain', `Aylık ücret +%${fx.raise}`))
   if (fx.payrollTarget) lines.push(effect('payroll', 'caution', `Bordro sayısı ${countText(fx.payrollTarget)} kişiye çıkar`))
@@ -488,8 +491,8 @@ export function describeStory(ev: PendingEvent, pf: Portfolio): StoryView | null
     tag: `Hikâye · ${ev.story.chapter}/${STORY_CHAPTERS[ev.story.id]}`,
     clientName: catalogEntry(STORIES[ev.story.id].clientId)?.name ?? '',
     choices: [
-      { id: 'a', label: a.label, effects: storyEffectLines(a.fx, refund, pf.level) },
-      { id: 'b', label: b.label, effects: storyEffectLines(b.fx, refund, pf.level) },
+      { id: 'a', label: a.label, effects: storyEffectLines(a.fx, refund, pf.level, priceIndex(pf.seed, portfolioMonth(pf))) },
+      { id: 'b', label: b.label, effects: storyEffectLines(b.fx, refund, pf.level, priceIndex(pf.seed, portfolioMonth(pf))) },
     ],
   }
 }
@@ -565,7 +568,7 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
       weekMod: present && fx.weekMod ? Math.max(WEEK_MOD_MIN, Math.min(WEEK_MOD_MAX, pf.weekMod + fx.weekMod)) : pf.weekMod,
       stories: { ...pf.stories, [story.id]: progress },
     },
-    money: present && fx.money ? storyMoney(pf.level, fx.money) : 0,
+    money: present && fx.money ? storyMoney(pf.level, fx.money, priceIndex(pf.seed, portfolioMonth(pf))) : 0,
     message,
     kind: fx.leave ? 'warning' : good ? 'success' : 'info',
   }

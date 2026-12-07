@@ -100,3 +100,14 @@ export function real(amount: number, index: number): number {
 export function risePercent(from: number, to: number): number {
   return Math.round((to / from - 1) * 100)
 }
+
+export const INTERIM_RAISE_MONTH = 7 // July
+/** Whether a game month is the July that brings the interim raise card (a high-inflation year). */
+export function interimRaiseDue(seed: number, month: number): boolean {
+  return (month - 1) % MONTHS_PER_YEAR === INTERIM_RAISE_MONTH - 1 && inflationPercent(seed, yearOf(month)) >= INTERIM_RAISE_INFLATION
+}
+
+/** The interim raise offered in July: half the year's inflation, in whole percent. */
+export function interimRaisePercent(seed: number, month: number): number {
+  return Math.round(inflationPercent(seed, yearOf(month)) / 2)
+}

@@ -1,3 +1,4 @@
+import { INDEX_BASE, priced } from './inflation'
 import { sbText } from './format'
 import { TRAINING_CAPACITY } from './shop'
 import { hasKeys, isInt, isPlainObject } from './guards'
@@ -38,17 +39,26 @@ export const FINE_CHANCE = 3
 export const FINE_MIN = 1_000_000
 export const FINE_MAX = 30_000_000
 
-export function regulatoryFine(errorPenalties: number): number {
-  return Math.min(FINE_MAX, Math.max(FINE_MIN, errorPenalties * 3))
+export function regulatoryFine(errorPenalties: number, index = INDEX_BASE): number {
+  return Math.min(priced(FINE_MAX, index), Math.max(priced(FINE_MIN, index), errorPenalties * 3))
 }
 
-export function insurancePremium(clientCount: number): number {
-  return clientCount * INSURANCE_PREMIUM_PER_CLIENT
+export function insurancePremium(clientCount: number, index = INDEX_BASE): number {
+  return clientCount * priced(INSURANCE_PREMIUM_PER_CLIENT, index)
 }
 
 export const TRANSFER_CHANCE = 4
 export const TRANSFER_COOLDOWN = 18
 export const TRANSFER_MIN_TENURE = 12
+
+/** Annual leave: 14 days a year, owed after a full year of service (Turkish law), taken in one summer month. */
+export const ANNUAL_LEAVE_DAYS = 14
+export const LEAVE_MIN_TENURE = 12
+export const DAYS_PER_MONTH = 28 // four game weeks of seven days
+/** Share of a month someone on leave still works: 14 of 28 days are off. */
+export const LEAVE_WORK_SHARE = 1 - ANNUAL_LEAVE_DAYS / DAYS_PER_MONTH
+/** Whether an employee with this tenure (months, counted at the June start of summer) has earned leave. */
+export const earnsLeave = (tenure: number): boolean => tenure >= LEAVE_MIN_TENURE
 
 export function summerStart(month: number): number {
   return month - ((month - 1) % 12) + 5
