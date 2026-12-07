@@ -13,7 +13,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 çekirdeği incelendi, düzeltme turunda) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
-| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler birleşti; küçük düzeltme turunda) |
+| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler birleşti; reklam yerleri, paketler, VIP ve Kaşe dükkânı D1'den sonra) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
 Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
@@ -266,4 +266,5 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Açık (H1): bot ilk yıldan itibaren her tören birinci oluyor; rakip değeri dengelenecek. `away.report.ts` içindeki 100 ms sınırı makine yükünde aşılabiliyor (ölçüm tekrar sayısı artırılacak).
   - Açık (kullanıcı ya da orkestratör): ana depoda `.git/refs/heads/mobil-v1 2` adlı kopya ref `git fetch` sırasında "bad object" yazdırıyor; zararsız, silinmedi.
 - 8 Aralık 2026: **U1** (Sonnet, `mv1/u1-ui-polish`) başladı: açık listedeki küçük arayüz kusurları, diğer ajanların dosyalarına dokunmadan. "Normal tempo" 360 px'te tek satır; ay raporunda "Teşvikler" vergi satırının üstüne; `help-button` 44 px dokunma alanı; ölü `.clock-*` kuralları; varsayılan temada 4,5 altı kalan karşıtlık çiftleri; 2. kat 430@3'te oda uçlarının kırpılması.
+- 8 Aralık 2026: **G1a düzeltmesi birleşti** (`d5a172e`, 1 commit): Aralık kapanışı bildirim değil; `milestone` yalnızca taşınma şartları yoklukta sağlanınca gider. Sorunsuz 12 saatlik yokluk artık tam iki bildirim planlar (kapanmak üzere, kapandı). Doğrulama: `tsc` temiz, 588 test, derleme (ana paket 591,7 kB).
 
