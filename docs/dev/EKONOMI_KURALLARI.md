@@ -11,6 +11,23 @@ Tasarımın kaynağı `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md` bölüm 4
 - Geri dönüş süreleri: ekipman ve yan hak 3–6 ay; eğitim ve pazarlama 6–12; program, belge ve itibar yatırımı 12–24; taşınma 18–30; bina, şube ve rakip alımı 48–72 ay.
 - Reklam ve Kaşe, TL ekonomisinin yerine geçmez: Kaşe ile TL satın alınmaz, yalnızca zaman, kolaylık ve kozmetik alınır (ayrıntı `UYGULAMA_PLANI.md`, "Para kazanma").
 
+## SGK ve devlet teşvikleri (E3)
+Tasarım `MOBIL_GECIS.md` 4.12. Kurallar ve sabitler tek yerde: `src/portfolio/incentives.ts` (`incentiveStatus`). Ay kapanışı, tahmin, bot ve arayüz bu işlevi çağırır; kural kopyalanmaz. Bütün teşvikler otomatiktir, başvuru eylemi yoktur. Saat kipinde (`TICK`) ay kapanışı bunları kendisi işler.
+
+- **Ekip**: kişi sayısına bağlı kurallar bordro ekibini (`employees`) sayar. Kurucu ortaktır, sayılmaz. Tekir Abi, Köksal Bey, yazılımcılar ve stajyer yalnızca kendi bordromuzda ve 2 puanlık indirimde (maaşları) sayılır.
+- **Ön şartlar** (her teşvik): kat ≥ 2; vadesi geçmiş SGK borcu asgari ücretin onda birini (`SGK_DEBT_TOLERANCE_SHARE`) geçmez (borç = son kapanışın eksi kasası; yeniden yapılandırılan borç vadesi geçmiş sayılmaz); teşvik yasağı yok.
+- **2 puanlık prim indirimi** (2. kat): ön şartlar + kendi bordromuz ay içinde bitti (`OWN_PAYROLL_SB` = sigortalı kişi başına 1 sb, müşteri işinden artan kapasiteyle) + prim zamanında (kapanışta teşvik öncesi kasa ≥ 0). Kazanç tüm brüt maaşların %2'si (`SGK_DISCOUNT_POINTS`). Prim geç kalırsa o ay indirim yok ve ayın işveren priminin %2'si (`LATE_PREMIUM_PERCENT`) gecikme bedeli.
+- **Kadın istihdamı** (2. kat): en az 2 kadın (`WOMEN.min`) ve ekibin en az %40'ı (`WOMEN.sharePercent`); kadınların maaşında 2 puan daha.
+- **Genç istihdamı** (2. kat): 18–29 yaş arası en az 3 kişi (`YOUTH`); ilk 12 ayındaki her genç için asgari ücret tabanlı işveren primi devletten.
+- **Asgari ücret desteği** (3. kat): her Asistan (seviye 1) için ayda 1.000 TL (`MIN_WAGE_SUPPORT`, yılın fiyatıyla, Ocak'ta adım atar).
+- **Engelli istihdamı** (3. kat): her engelli çalışanın kalan işveren primi devletten. 50 kişiden itibaren kota %3 (`DISABLED_QUOTA`, yarım yukarı: 50 kişi 2, 84 kişi 3); eksik kişi başına ayda 37.750 TL (`QUOTA_FINE`, yılın fiyatıyla). Ceza yükümlülüktür, teşvik yasağında da kesilir.
+- **İŞKUR** (3. kat): stajyerin programı süresince ücreti ve primi devletten; programı biten stajyer 4. aday olarak (`iskur`) gelir, işe alınırsa 12 ay (`ISKUR_HIRE_MONTHS`) asgari ücret tabanlı prim desteği.
+- **İlave istihdam** (3. kat): son 12 kapanışın ortalama ekibinin üstündeki işe alım `extra` işaretlenir; 12 ay, kadın ya da işe girerken genç ise 18 ay (`EXTRA`) asgari ücret tabanlı prim desteği.
+- **Kişi başı destekler üst üste binmez**: engelli, ilave, genç ve İŞKUR'dan en büyüğü seçilir ve indirimlerden sonra kalan primle sınırlanır.
+- **KOSGEB** (3. kat): yalnızca satır (`kind: 'loan'`, `available: false`); kredi aşaması bağlar.
+- **Sigortasız deneme kartı** (`informal`, 2. kattan yılda bir, 3. hafta): kabul edilirse son işe alınanın 3 aylık primi (brüt × %21,75 × 3) o ay kasaya girer ve çalışan 3 ay kayıt dışı kalır. Bu sürede her kapanışta %15 denetim (`INFORMAL`, tohumlu); yakalanırsa 12 ay bütün teşvikler durur, son 12 ayın teşvik kazancı geri ödenir (`clawback`) ve itibar −10.
+- **Rapor**: teşvikler `monthCosts` içine karışmaz. Rapordaki `incentives` satırlarının neti (`incentiveNet`) vergi öncesi sonuca eklenir; doğrulayıcı aritmetiği buna göre kurar.
+
 ## Ölçüm kapısı (`npm run balance`)
 40 tohum, 260 ay, `policies.managed`. Bir ekonomi görevi ancak şunlar sağlanınca biter:
 | Ölçüt | Hedef |

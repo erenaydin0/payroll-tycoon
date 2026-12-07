@@ -15,6 +15,8 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 ## Durum
 - `GameState` (`src/game/state.ts`): `profile`, `portfolio`, `month` (oyun 2. ayda başlar), `phase` (`offer` → `week` → `monthReport`), `cash`, `monthStartingCash`.
 - `Portfolio` (`src/portfolio/model.ts`): kat, hafta (1–4), müşteriler, teklifler, çalışanlar, adaylar, tohum, ay içi para (`collected`, `oneOff`, `eventNet`), bekleyen olay kartı, itibar, yatırımlar, özel personel, yazılım ofisi, şube, hikâyeler, `history` (son 12 rapor).
+- Çalışan ve aday kişi bilgileri (E3): `born` (doğduğu oyun ayı, zorunlu; yaş `ageAt` ile oyun yıllarıyla büyür, 18–80 arası), isteğe bağlı `disabled` (engelli, 3. kattan), `iskur` (İŞKUR programından gelen), çalışanda `extra` (ilave istihdam sayılan işe alım). Cinsiyet saklanmaz; ilk addan gelir (`genderOf` = `bodyOfName`, `src/portfolio/people.ts`) ve beden tipi bu yüzden değiştirilemez (`SET_EMPLOYEE_LOOK` başka bedeni `BODY_FIXED` ile reddeder). Kurucu ortaktır, kişi bilgisi yoktur.
+- Teşvik alanları (E3): `Portfolio.ownPayroll` (ayın kalan kendi bordro işi, sb), `informal` (sigortasız çalışanın kayıtta olmadığı son ay), `incentiveBan` (teşviklerin durduğu son ay). Rapor `staff` (kapanıştaki bordro ekibi) ve `incentives` (kapanışın teşvik satırları) taşır.
 - **Doğrulayıcılar çok sıkıdır** (`src/game/validate.ts`, `src/portfolio/validate.ts`, `src/guards.ts`): bilinmeyen alan reddedilir, türetilmiş değerler yeniden hesaplanır (maaş aralığı, rapor aritmetiği, ay içi kasa değişmezi `cash === monthStartingCash − oneOff + avans`). Her yeni alan ve ay içinde kasayı değiştiren her yeni yol doğrulayıcıya eklenir.
 
 ## Arayüz düzeni
@@ -33,6 +35,12 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 - Ay içi kararlar: her karar ayın her anında verilebilir, etkisi sonraki haftadan başlar. Ay ortası işe alım `joinedWeek` ile kalan haftaların maaşını alır; çıkarma çalışılan haftaların maaşını işveren payıyla `oneOff` olarak öder; taşınma haftası (`moveWeek`) %50 kapasiteyle çalışır; mesai ve program kullanımı ay sonunda ayın en yoğun planına göre faturalanır (`monthUse`). Teslim edilmiş müşteri bırakılamaz ve zam pazarlığına girmez; ödeme günü geçmiş teklif imzalanamaz.
 - Arayüz `TICK`i yalnızca bir hafta sınırı geldiğinde, görünürken saniyede bir bakarak gönderir (`src/app/useClock.ts`); arka planda hiçbir şey çalışmaz. Kayıt yalnızca anlamlı değişiklikte yazılır (`meaningfulKey`, `src/app/boot.ts`).
 - Oyunun sonu yok: üç kırmızı kapanış iflas değil, yeniden yapılandırmadır (`src/portfolio/restructuring.ts`: borç 24 taksit, itibar −15, en az kazandıran müşteri ve son işe alınan ayrılır). Şirket değeri saf seçicidir (`companyValue`).
+
+## Teşvikler (E3)
+- Tek kaynak `incentiveStatus(portfolio, ay, seçenekler)` (`src/portfolio/incentives.ts`). Her teşvik için açık mı, koşullar (şu anki değer ve hedef), bu ay aktif mi, tutar (kuruş), ceza, kapsadığı kişi ve bitiş ayı döner. Ay kapanışı (`closeMonth`, `inspect: true`) satırları rapora yazar; tahmin (`forecast.ts`) aynı işlevi denetim zarı olmadan çağırır. Arayüz ilerleme çubuklarını aynı satırlardan çizer.
+- Teşvikler maliyet formülüne (`monthCosts`) karışmaz: rapor brüt maaş ve SGK'yı tam gösterir, teşvik kazancı ve cezalar ayrı satırdır; `profit = işletme sonucu + incentiveNet(satırlar)`.
+- Aday havuzu `src/portfolio/candidates.ts` içindedir (`candidatesFor`): eski çekiliş aynen korunur, sonra tuzlu ayrı çekilişlerle kadın aday, 3. kattan bir engelli aday ve stajyerin programı biterken bir İŞKUR mezunu eklenir.
+- Testte bütün teşvik parasını kapatan anahtar `incentiveSwitch.on` yalnızca ölçüm içindir.
 
 ## Rastgelelik
 Yalnızca `mulberry32(seed)` ve `seedFromText` (`src/portfolio/random.ts`). RNG durumu saklanmaz; her kullanımda `(seed, ay, hafta, tuz)` ile yeniden kurulur. Kurallarda `Math.random` ve `Date.now` yasak.
