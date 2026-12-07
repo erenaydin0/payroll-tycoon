@@ -72,7 +72,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     founderTrainings: 0,
     monthMod: calendarMod(month),
     decor: [],
-    achievements: [],
+    milestones: [],
     tekin: false,
     goksel: false,
     intern: 0,

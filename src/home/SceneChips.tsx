@@ -50,26 +50,31 @@ const WAITING_TEXT: Record<Waiting['kind'], (count: number) => string> = {
  * What waits for an answer, with the time left before the default applies. A badge on the scene; time never opens
  * the card, the player does by tapping.
  */
-export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void }) {
+export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, onMore, upcoming, onUpcoming, onAsk }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void; onMore: () => void; upcoming?: { title: string; percent: number } | null; onUpcoming?: () => void; onAsk?: (() => void) | null }) {
   const at = useNow(now, active)
   const waiting = waitingDecisions(state, at, speed)
-  if (waiting.length === 0 && tips === 0) return null
+  const chips = [
+    ...waiting.map((item) => ({ key: item.kind, tip: false, title: WAITING_TEXT[item.kind](item.count), small: defaultAfterText(item.leftMs), cta: 'Aç ›', run: () => onOpen(item.kind) })),
+    ...(tips > 0 ? [{ key: 'tips', tip: true, title: tips === 1 ? 'Yeni bir ipucu var' : `${tips} yeni ipucu var`, small: '', cta: 'Oku ›', run: onTips }] : []),
+    // The next calendar month's burden is the quietest note: it only shows when nothing else asks for the picture.
+    ...(upcoming ? [{ key: 'upcoming', tip: true, title: `Gelecek ay · ${upcoming.title}`, small: `−%${upcoming.percent} kapasite`, cta: 'Bilgi ›', run: onUpcoming ?? onMore }] : []),
+    // The permission question is the quietest of all: one chip, only where the system can still be asked.
+    ...(onAsk ? [{ key: 'notify', tip: true, title: 'Ofis kapanmadan haber vereyim mi?', small: '', cta: 'Bak ›', run: onAsk }] : []),
+  ]
+  if (chips.length === 0) return null
+  // At most two chips are on the picture; the rest fold into one "+N" chip that opens the feed.
+  const shown = chips.length > 2 ? chips.slice(0, 1) : chips
+  const more = chips.length - shown.length
   return (
     <div className="scene-attention" role="group" aria-label="Bekleyen kararlar">
-      {waiting.map((item) => (
-        <button key={item.kind} type="button" className="attention-chip" onClick={() => onOpen(item.kind)}>
-          <i aria-hidden="true">!</i>
-          <span><strong>{WAITING_TEXT[item.kind](item.count)}</strong><small>{defaultAfterText(item.leftMs)}</small></span>
-          <b aria-hidden="true">Aç ›</b>
+      {shown.map((chip) => (
+        <button key={chip.key} type="button" className={`attention-chip${chip.tip ? ' is-tip' : ''}`} onClick={chip.run}>
+          <i aria-hidden="true">{chip.tip ? '?' : '!'}</i>
+          <span><strong>{chip.title}</strong>{chip.small && <small>{chip.small}</small>}</span>
+          <b aria-hidden="true">{chip.cta}</b>
         </button>
       ))}
-      {tips > 0 && (
-        <button type="button" className="attention-chip is-tip" onClick={onTips}>
-          <i aria-hidden="true">?</i>
-          <span><strong>{tips === 1 ? 'Yeni bir ipucu var' : `${tips} yeni ipucu var`}</strong></span>
-          <b aria-hidden="true">Oku ›</b>
-        </button>
-      )}
+      {more > 0 && <button type="button" className="attention-chip is-more" onClick={onMore} aria-label={`${more} bekleyen daha, Gelişmeler`}><i aria-hidden="true">+{more}</i><span><strong>{more} bekleyen daha</strong></span><b aria-hidden="true">Aç ›</b></button>}
     </div>
   )
 }

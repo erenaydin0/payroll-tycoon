@@ -12,6 +12,7 @@ import type { RenewalChoice } from '../portfolio/renewal'
 import type { ComputerId, DecorId, PerkId, PieceId } from '../shop'
 import type { RestructureNotice } from '../portfolio/restructuring'
 import type { BenefitId, CertId, DocId } from '../portfolio/spendingRules'
+import type { Career } from '../goals/career'
 import type { Clock } from './clock'
 import { DEFAULT_ORDERS, type Orders } from './orders'
 import type { AwaySummary } from './summary'
@@ -153,24 +154,36 @@ export interface GameState {
   away?: AwaySummary
   /** Ad-free VIP (a later wallet task sets it): shorter months and a longer offline limit. */
   vip?: true
+  /** Records the goals read (best runs and peaks, the yearly ceremonies); absent until the first month closes. */
+  career?: Career
 }
 
 /** Time actions: `now` is the device time in epoch ms; `utcOffset` the device's minutes east of UTC (for the real day). */
 export type ClockAction =
-  | { type: 'TICK'; now: number }
+  | { type: 'TICK'; now: number; utcOffset?: number } // utcOffset: read by the account layer (the hour a month closed)
   | { type: 'APP_PAUSE'; now: number }
-  | { type: 'APP_RESUME'; now: number }
+  | { type: 'APP_RESUME'; now: number; utcOffset?: number } // utcOffset: read by the account layer (the week a ceremony pays in)
   | { type: 'COFFEE_BREAK'; now: number }
   | { type: 'AD_SKIP'; now: number; utcOffset?: number }
-  | { type: 'FINISH_MONTH'; now: number; paid: boolean } // paid: the caller has taken the premium currency (finishCost)
-  | { type: 'START_VACATION'; now: number; days: number; paid: boolean }
   | { type: 'END_VACATION'; now: number }
   | { type: 'CLAIM_AWAY_BONUS'; now: number; utcOffset?: number }
   | { type: 'ACK_AWAY_SUMMARY' }
   | { type: 'SET_ORDERS'; orders: Partial<Orders> }
   | { type: 'SET_VIP'; on: boolean }
 
+/**
+ * Time actions paid with Kaşe. Only the account reducer (src/account/accountReducer.ts) sends them, after taking the
+ * payment from the wallet in the same step; `kase` is the amount it took and the game checks it against the price.
+ * Screens cannot send them: they are not part of `GameAction`.
+ */
+export type PaidClockAction =
+  | { type: 'FINISH_MONTH'; now: number; kase: number } // kase: finishCost at that moment
+  | { type: 'START_VACATION'; now: number; days: number; kase: number } // kase: VACATION_KASE
+
+/** What screens, bots and tests may send. */
 export type GameAction = StepAction | ClockAction
+/** Everything the game reducer accepts. */
+export type CoreAction = GameAction | PaidClockAction
 
 export type StepAction =
   | {
@@ -238,6 +251,7 @@ export type StepAction =
   | { type: 'NEXT_MONTH' }
   | { type: 'ACK_PAYROLL_NOTICE' }
   | { type: 'ACK_RESTRUCTURE' }
+  | { type: 'ACK_CEREMONY' } // the latest "Yılın Bordrocusu" result has been shown
 
 export type GameStateValidation =
   | { ok: true; state: GameState }

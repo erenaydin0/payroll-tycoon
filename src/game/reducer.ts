@@ -7,21 +7,21 @@
  *   by itself (`PASSIVE_ACTIONS`).
  */
 import { arrive, clockReducer, startClock } from './clockActions'
-import { rejected, type ClockAction, type GameAction, type GameState } from './state'
+import { rejected, type ClockAction, type CoreAction, type GameState, type PaidClockAction } from './state'
 import { stepReducer } from './stepReducer'
 
-const CLOCK_ACTIONS: ReadonlySet<GameAction['type']> = new Set<ClockAction['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
+const CLOCK_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<(ClockAction | PaidClockAction)['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
 
-const isClockAction = (action: GameAction): action is ClockAction => CLOCK_ACTIONS.has(action.type)
+const isClockAction = (action: CoreAction): action is ClockAction | PaidClockAction => CLOCK_ACTIONS.has(action.type)
 
 /**
  * Actions the app sends by itself, without a tap: they never count as the player being present, so they cannot
  * reopen a closed office or keep it open. `ACK_PAYROLL_NOTICE` is cleared automatically as soon as the notice shows
- * (App.tsx). `ACK_RESTRUCTURE` stays a presence action: it is only sent by the "Devam et" button the player taps.
+ * (App.tsx), `ACK_CEREMONY` once the ceremony has been shown. `ACK_RESTRUCTURE` stays a presence action: it is only sent by the "Devam et" button the player taps.
  */
-export const PASSIVE_ACTIONS: ReadonlySet<GameAction['type']> = new Set<GameAction['type']>(['ACK_PAYROLL_NOTICE'])
+export const PASSIVE_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<CoreAction['type']>(['ACK_PAYROLL_NOTICE', 'ACK_CEREMONY'])
 
-export function gameReducer(state: GameState, action: GameAction): GameState {
+export function gameReducer(state: GameState, action: CoreAction): GameState {
   if (isClockAction(action)) return clockReducer(state, action)
   if (state.clock && (action.type === 'WORK_WEEK' || action.type === 'NEXT_MONTH')) {
     return rejected(state, 'CLOCK_RUNNING', 'Haftalar saatle kendiliğinden geçiyor.')

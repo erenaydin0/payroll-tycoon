@@ -354,7 +354,7 @@ export function play(policy: Policy, seed: number, months: number, answer: Event
   const endingMood = employees.length ? employees.reduce((sum, e) => sum + e.morale, 0) / employees.length : -1
   return {
     restructured: s.portfolio!.restructuring?.count ?? 0, cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
-    endingMood, mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
+    endingMood, mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.milestones.length,
     raise: clients.length ? clients.reduce((n, c) => n + c.raise, 0) / clients.length : 0, loyalty: averageLoyalty(clients),
   }
 }

@@ -51,12 +51,16 @@ function outfitPattern(index: number, x: number, y: number, k = 1): number {
   }
 }
 
+/** Whether cell (i, j) of a k x k block, counted from a corner, lies in that corner's triangle (pixlib.py `corner_cell`). */
+const cornerCell = (i: number, j: number, k: number) => 2 * (i + j) + 2 <= k
+
 /**
  * A grid of symbols at k cells per cell with the generator's rules (tools/pixel/pixlib.py `upscale`): EPX/Scale2x at 2,
- * AdvMAME3x/Scale3x at 3. Diagonals are rounded, no new symbols appear; outside the grid counts as the cell itself.
+ * AdvMAME3x/Scale3x at 3, and at any other k (5, 7) EPX's corner test filling a triangle of each corner. Diagonals are
+ * rounded, no new symbols appear; outside the grid counts as the cell itself.
  */
 export function upscaleGrid(rows: readonly string[], k: number): string[] {
-  if (k !== 2 && k !== 3) return [...rows]
+  if (k <= 1) return [...rows]
   const h = rows.length
   const w = rows[0]?.length ?? 0
   const out: string[][] = Array.from({ length: h * k }, () => Array<string>(w * k).fill('.'))
@@ -71,6 +75,20 @@ export function upscaleGrid(rows: readonly string[], k: number): string[] {
         set(1, 0, b === f && b !== d && f !== hh ? f : e)
         set(0, 1, hh === d && hh !== f && d !== b ? d : e)
         set(1, 1, f === hh && f !== b && hh !== d ? hh : e)
+        continue
+      }
+      if (k !== 3) {
+        const corners = [d === b && d !== hh && b !== f ? b : null, b === f && b !== d && f !== hh ? f : null,
+          hh === d && hh !== f && d !== b ? d : null, f === hh && f !== b && hh !== d ? hh : null]
+        for (let j = 0; j < k; j += 1) {
+          for (let i = 0; i < k; i += 1) {
+            let v = e
+            corners.forEach((c, n) => {
+              if (c !== null && cornerCell(n % 2 === 0 ? i : k - 1 - i, n < 2 ? j : k - 1 - j, k)) v = c
+            })
+            set(i, j, v)
+          }
+        }
         continue
       }
       const db = d === b && b !== f && d !== hh, bf = b === f && b !== d && f !== hh
@@ -178,7 +196,7 @@ type Palette = Record<string, RGB | null>
 
 /**
  * Paints a symbol grid of art pixels at the layer's resolution k: upscaled like the generator's figures (EPX at 2,
- * Scale3x at 3), unless `fine` gives the grid already drawn in physical pixels for this k. '.' is left alone, '_'
+ * Scale3x at 3, EPX corners at 5 and 7), unless `fine` gives the grid already drawn in physical pixels for this k. '.' is left alone, '_'
  * clears; `onlyOver` limits a symbol to pixels of given colours.
  */
 function paintGrid(pt: Painter, rows: readonly string[], ox: number, oy: number, pal: Palette, k: number, fine?: readonly string[], onlyOver?: Record<string, RGB[]>) {
@@ -188,7 +206,7 @@ function paintGrid(pt: Painter, rows: readonly string[], ox: number, oy: number,
     if (allowed && !allowed.some((c) => same(pt.get(x, y), c))) return
     pt.put(x, y, symbol === '_' ? null : pal[symbol])
   }
-  if (k === 2 || k === 3) {
+  if (k > 1) {
     const grid = fine ?? upscaleGrid(rows, k)
     grid.forEach((row, dy) => [...row].forEach((symbol, dx) => at(ox * k + dx, oy * k + dy, symbol)))
     return
@@ -255,13 +273,13 @@ const BEARDS: Record<number, { lo: string[]; hi: string[] }> = {
 }
 
 /**
- * A beard drawn for a fine head: the hand-drawn 2x grid, or at 3x the 1x grid upscaled, where stubble keeps every
- * other pixel like the 2x stubble does (a solid 3x3 block per art pixel reads as a beard, not a shadow).
+ * A beard drawn for a fine head: the hand-drawn 2x grid, or at 3x and finer the 1x grid upscaled, where stubble keeps
+ * every other pixel like the 2x stubble does (a solid k x k block per art pixel reads as a beard, not a shadow).
  */
 function fineBeard(beard: { lo: string[]; hi: string[] }, k: number): string[] | undefined {
   if (k === 2) return beard.hi
-  if (k !== 3) return undefined
-  const grid = upscaleGrid(beard.lo, 3)
+  if (k < 3) return undefined
+  const grid = upscaleGrid(beard.lo, k)
   return beard === BEARDS[3] ? grid.map((row, y) => [...row].map((c, x) => (c === 'x' && (x + y) % 2 === 0 ? 'x' : c === 'x' ? '.' : c)).join('')) : grid
 }
 
@@ -460,25 +478,42 @@ function drawTorsoAccessory(pt: Painter, top: NonNullable<Tint['top']>, k: numbe
   }
 }
 
-/** Loads a sprite into a canvas, lets `edit` rewrite its pixels, and returns the result as a PNG data URL (the file itself if anything fails). */
+/**
+ * Loads a sprite into a canvas, lets `edit` rewrite its pixels, and returns the result as a PNG data URL, decoded so it
+ * can replace the file in one frame. Anything that fails gives the file itself: no canvas (or no DOM), a load error, a
+ * throw while painting, or WebKit's empty "data:," when it is out of canvas memory (that one would draw nothing).
+ */
 function paintImage(src: string, edit: (data: ImageData, width: number) => void): Promise<string> {
-  return new Promise((resolve) => {
+  return new Promise<string>((resolve) => {
+    if (typeof Image === 'undefined' || typeof document === 'undefined') { resolve(src); return }
     const image = new Image()
     image.onload = () => {
-      const canvas = document.createElement('canvas')
-      canvas.width = image.naturalWidth
-      canvas.height = image.naturalHeight
-      const ctx = canvas.getContext('2d')
-      if (!ctx) { resolve(src); return }
-      ctx.drawImage(image, 0, 0)
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      edit(data, canvas.width)
-      ctx.putImageData(data, 0, 0)
-      resolve(canvas.toDataURL('image/png'))
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const ctx = canvas.getContext('2d')
+        if (!ctx) { resolve(src); return }
+        ctx.drawImage(image, 0, 0)
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
+        edit(data, canvas.width)
+        ctx.putImageData(data, 0, 0)
+        const url = canvas.toDataURL('image/png')
+        resolve(url.startsWith('data:image/png') ? url : src)
+      } catch {
+        resolve(src)
+      }
     }
     image.onerror = () => resolve(src)
     image.src = src
-  })
+  }).then((url) => (url === src ? url : decoded(url)))
+}
+
+/** Waits until the browser has decoded an image URL, so swapping an <img> to it never shows an empty frame. */
+function decoded(url: string): Promise<string> {
+  const image = new Image()
+  image.src = url
+  return image.decode().then(() => url, () => url)
 }
 
 function render(src: string, tint: Tint): Promise<string> {
@@ -528,13 +563,26 @@ export function prepareTinted(src: string, tint: Tint): Promise<string> {
       if (url !== src) remember(key, url)
       pending.delete(key)
       return url
+    }, () => {
+      pending.delete(key)
+      return src
     })
     pending.set(key, job)
   }
   return job
 }
 
-/** The recoloured data URL of a sprite layer: the previous tinted one while the new one renders, null before any is ready (never the default colours). */
+/**
+ * What a tinted layer shows right now (pure, so it can be tested without a DOM): the tinted copy when it is ready, else
+ * the previous tinted copy while a new one renders, else the art file itself at its set and rect (same size, so no
+ * layout shift). A tint that never finishes or fails leaves the file in place for good: a head in default colours is
+ * better than a seated body without one. Null only when there is no source at all.
+ */
+export function tintedSource(src: string, ready: string | undefined, previous: string | null): string | null {
+  return ready ?? previous ?? (src || null)
+}
+
+/** The recoloured data URL of a sprite layer, falling back as `tintedSource` says while it renders or if it fails. */
 export function useTinted(src: string, tint: Tint): string | null {
   const key = `${src}|${JSON.stringify(tint)}`
   const [, setTick] = useState(0)
@@ -542,17 +590,17 @@ export function useTinted(src: string, tint: Tint): string | null {
   useEffect(() => {
     if (!src || cache.has(key)) return
     let alive = true
-    void prepareTinted(src, tint).then((url) => {
-      if (!alive || url === src) return // a failed render returns the untinted sprite: keep showing nothing rather than default colours
+    prepareTinted(src, tint).then((url) => {
+      if (!alive || url === src) return // a failed render: the art file stays
       last.current = url
       setTick((n) => n + 1)
-    })
+    }, () => undefined)
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   const ready = cache.get(key)
   if (ready) last.current = ready
-  return ready ?? last.current
+  return tintedSource(src, ready, last.current)
 }
 
 /** A sprite layer with the character's colours applied (placed by the caller's style). */

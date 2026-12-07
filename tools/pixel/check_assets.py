@@ -3,7 +3,9 @@
 
 Run:  python3 tools/pixel/check_assets.py [assets folder] [--no-regen]   (exit code 1 when anything fails)
 
-The art exists at every resolution manifest.json promises (1x in the folder, 2x in x2/, 3x in x3/, same file names).
+The art exists at every resolution manifest.json promises (1x in the folder, 2x in x2/, 3x in x3/, same file names), and
+the 5x (x5/) and 7x (x7/) sets for the floors manifest.json -> sets gives them to (floors 1 and 2; busts and the cup go
+with floor 1).
 Per file and resolution: the file exists, its size is its logical rect (manifest.json -> layers) times the resolution,
 the rect lies on its floor's canvas, alpha is only 0 or 255 and the number of opaque colours stays within the palette
 limit. Per floor and resolution: the union of colours stays within the floor limit (upscaling adds no colours, so every
@@ -27,9 +29,10 @@ LEGACY_ALPHA = {'PT_PIX_OvertimeCup_v001.png', 'PT_PIX_S2_Decor_HappyHour_v001.p
 MAX_COLORS_ROOM = 80          # a room layer (walls, floor, window, rugs)
 MAX_COLORS_LAYER = 40         # any other layer (furniture, a person, a bust)
 MAX_COLORS_FLOOR = 180        # all opaque colours of one floor together: recolour sources, three skin tones and the named cast (about 40)
-# Bytes per resolution (measured Dec 2026: 1x 160 KB, 2x 325 KB, 3x 515 KB, layers cropped to their opaque bounds) and for
-# the whole folder; the 2 MB folder limit predates the 2x and 3x sets and still holds with room to spare.
-MAX_BYTES = {1: 512 * 1024, 2: 768 * 1024, 3: 1024 * 1024}
+# Bytes per resolution (measured Dec 2026: 1x 161 KB, 2x 331 KB, 3x 530 KB for every floor; 5x 158 KB for floors 1 and 2,
+# 7x 125 KB for floor 1; layers cropped to their opaque bounds) and for the whole folder; the 2 MB folder limit predates the
+# fine sets and still holds.
+MAX_BYTES = {1: 512 * 1024, 2: 768 * 1024, 3: 1024 * 1024, 5: 256 * 1024, 7: 256 * 1024}
 MAX_TOTAL_BYTES = 2 * 1024 * 1024
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
@@ -78,6 +81,7 @@ def check(folder):
     errors, notes = [], []
     manifest = json.load(open(os.path.join(folder, 'manifest.json')))
     resolutions = manifest.get('resolutions', [1])
+    sets = manifest.get('sets', {})  # floor prefix -> its resolutions (a floor not listed has every one)
     folders = {int(k): v for k, v in manifest.get('folders', {'1': ''}).items()}
     canvases = {k: (v['width'], v['height']) for k, v in manifest['canvases'].items()}
     rects = manifest.get('layers', {})
@@ -90,10 +94,11 @@ def check(folder):
     for r in resolutions:
         where = os.path.join(folder, folders[r])
         files = pngs(where)
-        for f in sorted(expected - set(files)):
+        here = {f for f in expected if r in sets.get(floor_of(f), resolutions)}
+        for f in sorted(here - set(files)):
             errors.append(f'{r}x {f}: missing')
-        for f in sorted(set(files) - expected):
-            errors.append(f'{r}x {f}: not in manifest.json')
+        for f in sorted(set(files) - here):
+            errors.append(f'{r}x {f}: not in manifest.json' if f not in expected else f'{r}x {f}: its floor has no {r}x set')
         floor_colors, size = {}, 0
         for f in files:
             if f not in expected:

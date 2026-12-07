@@ -168,14 +168,14 @@ describe('founder profile', () => {
   })
 })
 
-describe('Tepsigo achievement', () => {
+describe('Tepsigo milestone', () => {
   it('needs 24 months in a row with Tepsigo', async () => {
-    const { newlyEarned } = await import('./achievements')
+    const { newMilestones } = await import('./goals/milestones')
     const { createPortfolio, newClient, catalogEntry } = await import('./portfolio')
     const pf = createPortfolio(7, 10, 0)
     const withTepsigo = (since: number) => ({ ...pf, clients: [...pf.clients, newClient(catalogEntry('tepsigo')!, since)] })
     const ctx = (since: number, month: number) => ({ portfolio: withTepsigo(since), report: { month } as never, history: [], cash: 0, reputation: 0 })
-    expect(newlyEarned([], ctx(10, 32)).map((a) => a.id)).not.toContain('tepsigo2')
-    expect(newlyEarned([], ctx(10, 33)).map((a) => a.id)).toContain('tepsigo2')
+    expect(newMilestones([], ctx(10, 32)).map((a) => a.id)).not.toContain('tepsigo2')
+    expect(newMilestones([], ctx(10, 33)).map((a) => a.id)).toContain('tepsigo2')
   })
 })

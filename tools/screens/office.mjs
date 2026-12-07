@@ -10,6 +10,7 @@
 // divides the scene's device px per art px, so one stored pixel covers a whole number of device pixels (RES lines).
 // Problems are printed as ALIGN/TAG/OVERLAP/RES lines and the exit code is 1.
 import { spawn } from 'node:child_process'
+import { expectTheme, useTheme } from './theme.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -77,10 +78,11 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     const page = await context.newPage()
     page.on('console', (m) => { if (m.text().startsWith('nudge')) console.log(m.text()) })
     page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
-    if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
+    await useTheme(page, THEME)
     if (process.env.EXTRA_CSS) await page.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => { const el = document.createElement('style'); el.textContent = css; document.head.append(el) }), process.env.EXTRA_CSS)
     await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off${floor.level ? `&level=${floor.level}` : ''}`)
     await settleOffice(page, THEME)
+    await expectTheme(page, THEME)
     // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture; the hiring toast is waited out again.
     if (floor.tekir) {
       await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })
@@ -118,8 +120,9 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
       // The art set: each file is rect x res stored pixels, drawn at deviceScale / res device px each (a whole number).
       const deviceScale = Number(stage.dataset.deviceScale)
       const res = Number(stage.querySelector('[data-art-res]')?.dataset.artRes)
-      if (![1, 2, 3].includes(res) || deviceScale % res !== 0) problems.push(`RES set ${res} does not divide ${deviceScale} device px per art px`)
-      for (const [res2, set] of [[3, 'x3/'], [2, 'x2/']]) if (res !== res2 && [...stage.querySelectorAll('img')].some((img) => img.src.includes(`/assets/${set}`))) problems.push(`RES a ${set} file in a ${res}x scene`)
+      if (![1, 2, 3, 5, 7].includes(res) || deviceScale % res !== 0) problems.push(`RES set ${res} does not divide ${deviceScale} device px per art px`)
+      if (res === 1 && deviceScale > 1) problems.push(`RES the 1x set at ${deviceScale} device px per art px`)
+      for (const [res2, set] of [[7, 'x7/'], [5, 'x5/'], [3, 'x3/'], [2, 'x2/']]) if (res !== res2 && [...stage.querySelectorAll('img')].some((img) => img.src.includes(`/assets/${set}`))) problems.push(`RES a ${set} file in a ${res}x scene`)
       let checked = 0
       for (const img of stage.querySelectorAll('img[data-art]')) {
         const rect = rects[img.dataset.art]

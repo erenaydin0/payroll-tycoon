@@ -19,6 +19,7 @@ import { CITIES, branchResult } from './branch'
 import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
 import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
 import { policyRate } from './bank'
+import IncentiveLines from './screens/IncentiveLines'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -162,8 +163,9 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Lisanslar', note: '', value: -report.licences },
     report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
-    report.tax > 0 ? { label: 'Kurumlar vergisi', note: `kârın %${CORPORATE_TAX_PERCENT}'si`, value: -report.tax } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
+  // The tax is taken from the profit, so it closes the list; incentives are income-side support and sit above it.
+  const taxRow = report.tax > 0 ? { label: 'Kurumlar vergisi', note: `kârın %${CORPORATE_TAX_PERCENT}'si`, value: -report.tax } : null
   const diff = prev ? operating(report) - operating(prev) : 0
   // January: wages, rents and prices stepped up with last year's inflation.
   const wageRise = isJanuary(report.month) ? { from: minimumWage(priceIndex(pf.seed, report.month - 1)), to: minimumWage(priceIndex(pf.seed, report.month)) } : null
@@ -177,6 +179,11 @@ function MonthCosts({ state }: { state: GameState }) {
             <b className={row.value < 0 ? 'is-neg' : ''}>{signedTl(row.value)}</b>
           </li>
         ))}
+        <IncentiveLines lines={report.incentives} variant="month" />
+        {taxRow && <li className="mc-row">
+          <span>{taxRow.label}<small> · {taxRow.note}</small></span>
+          <b className="is-neg">{signedTl(taxRow.value)}</b>
+        </li>}
         <li className="mc-row mc-total">
           <span>İşletme sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
           <b className={operating(report) < 0 ? 'is-neg' : ''}>{signedTl(operating(report))}</b>

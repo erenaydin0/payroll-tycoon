@@ -3,11 +3,12 @@
  * See docs/dev/TEST_STRATEJISI.md ("Sahte saatle test").
  */
 import { describe, expect, it } from 'vitest'
-import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
+import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
 import { startClock } from './game/clockActions'
+import { PASSIVE_ACTIONS } from './game/reducer'
 import {
   AD_SKIPS_PER_DAY, COFFEE_PERIOD_MS, DAY_MS, HOUR_MS, MINUTE_MS, MONTH_MS, OFFLINE_LIMIT_MS, OPENING_MONTHS_MS, VIP_OFFLINE_LIMIT_MS,
-  clockView, finishCost, monthLengthMs, weekLengthMs,
+  VACATION_KASE, clockView, finishCost, monthLengthMs, weekLengthMs,
 } from './game/clock'
 import { MOVE_CAPACITY_PERCENT, createPortfolio, weekCapacityBudget } from './portfolio'
 import { MODULE_IDS, NO_DEV, PROGRAM_POINTS } from './dev'
@@ -170,6 +171,16 @@ describe('clock: presence and closing', () => {
     expect(clockView(decided.clock!, decided.portfolio!, at).closed).toBe(false)
   })
 
+  it('marking the ceremony as shown is passive too: the closed office stays closed', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const closed = tick(gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING }), T0 + OPENING + 20 * HOUR_MS)
+    const at = T0 + OPENING + 20 * HOUR_MS
+    expect(PASSIVE_ACTIONS.has('ACK_CEREMONY')).toBe(true)
+    const acked = gameReducer(closed, { type: 'ACK_CEREMONY' })
+    expect(acked.clock).toEqual(closed.clock)
+    expect(clockView(acked.clock!, acked.portfolio!, at).closed).toBe(true)
+  })
+
   it('the return summary says when the office closed during the absence', () => {
     const start = tick(begin(5), T0 + OPENING)
     const paused = gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING })
@@ -225,12 +236,12 @@ describe('clock: speed-ups', () => {
     expect(nextDay.feedback?.code).toBe('AD_SKIP')
   })
 
-  it('finishing the month costs one unit per remaining week and needs the payment flag', () => {
+  it('finishing the month costs one Kaşe per remaining week and needs that payment', () => {
     const s = tick(begin(9), T0 + OPENING + 20 * MINUTE_MS)
     expect(s.portfolio!.week).toBe(2)
     expect(finishCost(s.portfolio!)).toBe(3)
-    expect(gameReducer(s, { type: 'FINISH_MONTH', paid: false, now: T0 + OPENING + 20 * MINUTE_MS } as GameAction).feedback?.code).toBe('NOT_PAID')
-    const done = gameReducer(s, { type: 'FINISH_MONTH', paid: true, now: T0 + OPENING + 20 * MINUTE_MS })
+    expect(gameReducer(s, { type: 'FINISH_MONTH', kase: 2, now: T0 + OPENING + 20 * MINUTE_MS }).feedback?.code).toBe('NOT_PAID')
+    const done = gameReducer(s, { type: 'FINISH_MONTH', kase: 3, now: T0 + OPENING + 20 * MINUTE_MS })
     expect([done.month, done.portfolio!.week]).toEqual([s.month + 1, 1])
     valid(done)
   })
@@ -238,8 +249,8 @@ describe('clock: speed-ups', () => {
   it('vacation freezes the clock for up to 7 days; ending it early starts the clock again', () => {
     const s = tick(begin(10), T0 + OPENING + 20 * MINUTE_MS)
     const now = T0 + OPENING + 20 * MINUTE_MS
-    expect(gameReducer(s, { type: 'START_VACATION', days: 8, paid: true, now }).feedback?.code).toBe('BAD_VACATION')
-    const off = gameReducer(s, { type: 'START_VACATION', days: 3, paid: true, now })
+    expect(gameReducer(s, { type: 'START_VACATION', days: 8, kase: VACATION_KASE, now }).feedback?.code).toBe('BAD_VACATION')
+    const off = gameReducer(s, { type: 'START_VACATION', days: 3, kase: VACATION_KASE, now })
     const during = tick(off, now + 2 * DAY_MS)
     expect([during.month, during.portfolio!.week]).toEqual([s.month, s.portfolio!.week])
     expect(clockView(during.clock!, during.portfolio!, now + 2 * DAY_MS).vacation).toBe(true)

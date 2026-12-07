@@ -2,8 +2,7 @@ import type { CSSProperties } from 'react'
 import { ImpactLabel } from '../ImpactLabels'
 import { effect } from '../decisionImpact'
 import { deliveryStatus } from '../deliveryStatus'
-import { CalendarIcon } from '../icons'
-import { calendarNote, FILING_WEEK, monthName } from '../calendar'
+import { FILING_WEEK, monthName } from '../calendar'
 import { catalogEntry, weekPlan } from '../portfolio'
 import SectorIcon from '../SectorIcon'
 import type { GameState } from '../game'
@@ -21,7 +20,6 @@ export default function MonthStrip({ state, closing, onOpen, now, speed, active 
   const time = timeStatus(state, useNow(now, active && !!state.clock), speed)
   const plan = weekPlan(pf)
   const report = state.phase === 'monthReport'
-  const upcoming = calendarNote(state.month + 1)
   const late = new Set(plan.flatMap((row) => row.deliveries.filter((d) => d.late).map((d) => d.clientId)))
   const january = state.phase === 'week' && state.month % 12 === 1 ? ' · zam pazarlığı' : ''
   const where = report ? 'Ay kapandı' : time?.closed ? 'Ofis kapalı' : time ? `${pf.week}. hafta · Ay sonuna ${leftText(time.monthLeftMs)}${january}` : `${pf.week}. hafta${january}`
@@ -59,7 +57,6 @@ export default function MonthStrip({ state, closing, onOpen, now, speed, active 
           })}
         </ol>
       </button>
-      {upcoming && <p className="month-upcoming"><CalendarIcon /><span><b>Gelecek ay</b> · {upcoming.title}</span><strong>−%{Math.abs(upcoming.capacityPercent)} kapasite</strong></p>}
     </div>
   )
 }

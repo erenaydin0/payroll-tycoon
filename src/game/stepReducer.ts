@@ -27,6 +27,12 @@ export function stepReducer(state: GameState, action: StepAction): GameState {
       return next
     }
 
+    case 'ACK_CEREMONY': {
+      const latest = state.career?.ceremonies.at(-1)
+      if (!state.career || !latest || latest.year <= state.career.seen) return state
+      return { ...state, career: { ...state.career, seen: latest.year } }
+    }
+
     case 'SET_PROFILE': {
       const companyName = sanitizeName(action.companyName, COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME)
       const founderName = sanitizeName(action.founderName, FOUNDER_NAME_MAX, DEFAULT_FOUNDER_NAME)

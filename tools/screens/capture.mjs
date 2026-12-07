@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { scanContrast } from './contrast.mjs'
+import { expectTheme, useTheme } from './theme.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
 const now = new Date()
@@ -48,6 +49,15 @@ rmSync(OUT, { recursive: true, force: true })
 const problems = []
 const targets = []
 const contrastFindings = new Map() // finding -> screens it shows on
+
+/**
+ * Frames, not milliseconds: waiting for the page to lay out and paint what was just changed. Under Playwright's fake
+ * clock requestAnimationFrame is faked too, so there the clock itself is advanced by whole frames (16 ms each).
+ */
+const framesOf = async (page, count) => {
+  if (page.__fakeClock) { await page.clock.runFor(16 * count); await page.evaluate(() => 0); return }
+  await page.evaluate((n) => new Promise((done) => { const step = (left) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1))); step(n) }), count)
+}
 
 // Overflow and touch-target checks on whatever is on screen; shared by the scenario walk and the time screens.
 async function audit(page, tag, name) {
@@ -111,7 +121,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
-    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+    await useTheme(context, THEME)
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
       const { scenario } = await import('/tools/screens/scenario.ts')
@@ -133,6 +143,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     }, { ...sc, theme: THEME })
     await page.reload()
     await page.waitForTimeout(400)
+    await expectTheme(page, THEME)
 
     const shot = async (name) => {
       // Coach cards would cover every screen; close them first.
@@ -227,6 +238,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
 const TIME_SCENARIOS = [
   { name: 'time-garage', url: `${BASE}/?scenario=8&stop=midMonth&speed=1&tips=off` },
   { name: 'time-floor2', url: `${BASE}/?scenario=30&stop=midMonth&speed=1&tips=off` },
+  { name: 'time-loss', url: `${BASE}/?scenario=8&stop=midMonth&speed=1&tips=off`, loss: true }, // no clients: the month closes in the red
 ]
 for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter) || filter === 'time')) {
   for (const width of WIDTHS) {
@@ -236,41 +248,48 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
     page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
-    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+    await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+    page.__fakeClock = true
     await page.goto(sc.url)
-    await page.waitForTimeout(1200)
+    await framesOf(page, 10)
+    await expectTheme(page, THEME)
     await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
-    const shot = async (name) => { await page.waitForTimeout(250); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
+    const shot = async (name) => { await framesOf(page, 10); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
     const visible = async (on) => {
       await page.evaluate((v) => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') })
         Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v })
         document.dispatchEvent(new Event('visibilitychange'))
       }, on)
-      await page.waitForTimeout(150)
+      await framesOf(page, 5)
     }
-    const nudge = async () => { await page.clock.runFor(500); await page.waitForTimeout(250) }
+    const nudge = async () => { await page.clock.runFor(500); await framesOf(page, 10) }
 
     await shot('t01-office-clock')
+    if (sc.loss) await page.evaluate(() => { const s = window.GAME.state; window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...s, portfolio: { ...s.portfolio, clients: [] } } }) })
+    // the speed-up sheet
+    await page.getByRole('button', { name: /Hızlandır/ }).click(); await nudge()
+    await shot('t01b-speedups')
+    await page.keyboard.press('Escape'); await framesOf(page, 5)
     // the feed
     await page.getByRole('button', { name: /Gelişmeler/ }).click(); await nudge()
     await shot('t02-feed')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+    await page.keyboard.press('Escape'); await framesOf(page, 5)
     // the standing orders, from the profile
     await page.locator('.top-profile').click(); await nudge()
     await shot('t03-profile')
     await page.getByRole('button', { name: /Talimatlar/ }).first().click(); await nudge()
     await shot('t04-orders')
-    await page.locator('.sheet-head .sheet-close').click().catch(() => {}); await page.waitForTimeout(200)
-    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-    await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await page.waitForTimeout(200)
+    await page.locator('.sheet-head .sheet-close').click().catch(() => {}); await framesOf(page, 5)
+    await page.keyboard.press('Escape'); await framesOf(page, 5)
+    await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await framesOf(page, 5)
     // a month closing in front of the player: the card
     const month0 = await page.evaluate(() => window.GAME.state.month)
     for (let i = 0; i < 800; i += 1) {
       const { month, left } = await page.evaluate(() => { const s = window.GAME.state; return { month: s.month, left: s.clock.weekStartedAt + s.clock.weekMs - Date.now() } })
       if (month !== month0) break
-      await page.clock.runFor(left > 12000 ? Math.min(left - 8000, 10 * 60 * 1000) : 1000); await page.waitForTimeout(30)
+      await page.clock.runFor(left > 12000 ? Math.min(left - 8000, 10 * 60 * 1000) : 1000); await framesOf(page, 2)
     }
     if (await page.locator('.close-banner').count()) await shot('t05-close-card')
     else problems.push(`${tag}: the close card never appeared`)
@@ -284,11 +303,11 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
       problems.push(...(sc.name === 'time-garage' && (await ad.count()) ? [`${tag}: a 2× offer in the garage`] : []))
       await page.locator('.away-summary .sheet-body, .away-summary').first().evaluate((el) => el.scrollTo?.(0, el.scrollHeight)).catch(() => {})
       await shot('t06b-return-summary-bottom')
-      await page.getByRole('button', { name: 'Ofise dön' }).click(); await page.waitForTimeout(200)
+      await page.getByRole('button', { name: 'Ofise dön' }).click(); await framesOf(page, 5)
     } else problems.push(`${tag}: no return summary after 5 hours away`)
     // the office left open for 13 hours
-    await page.clock.fastForward(13 * 3600 * 1000); await page.clock.runFor(2000); await page.waitForTimeout(300)
-    if (await page.locator('.office-closed').count()) { await shot('t07-office-closed'); await page.getByRole('button', { name: 'Ofisi aç' }).click(); await page.waitForTimeout(300) }
+    await page.clock.fastForward(13 * 3600 * 1000); await page.clock.runFor(2000); await framesOf(page, 10)
+    if (await page.locator('.office-closed').count()) { await shot('t07-office-closed'); await page.getByRole('button', { name: 'Ofisi aç' }).click(); await framesOf(page, 10) }
     else problems.push(`${tag}: the closed-office sign did not appear`)
     // the restructuring notice (a setback, not game over)
     await page.evaluate(() => {

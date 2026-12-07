@@ -1,17 +1,19 @@
 /**
- * Payroll Tycoon - achievements. Checked when a month closes; each one is
- * earned once, kept in the save and pays +2 reputation.
+ * Company milestones: checked when a month closes, each reached once per company, kept in the game save and worth
+ * +2 reputation. They were the game's first achievements; the Kaşe-paying achievements now live on the account
+ * (src/account/achievements.ts) and start from the same facts. The reputation reward stays here, in the game, so the
+ * TL economy measured by the balance gate does not change (removing it moved floors 3 and 5 by one and two months).
  */
-import { priceIndex, real } from './inflation'
-import { tl } from './format'
-import { clientFee } from './portfolio/catalog'
-import type { Portfolio, PortfolioReport } from './portfolio/model'
-import { hasFullSet } from './shop'
+import { priceIndex, real } from '../inflation'
+import { tl } from '../format'
+import { clientFee } from '../portfolio/catalog'
+import type { Portfolio, PortfolioReport } from '../portfolio/model'
+import { hasFullSet } from '../shop'
 
-export const ACHIEVEMENT_REPUTATION = 2
+export const MILESTONE_REPUTATION = 2
 export const TEPSIGO_ID = 'tepsigo'
 
-export interface AchievementContext {
+export interface MilestoneContext {
   portfolio: Portfolio // after the month closed (survivors, new level and reputation not yet applied)
   report: PortfolioReport
   history: readonly PortfolioReport[] // includes `report`
@@ -19,11 +21,11 @@ export interface AchievementContext {
   reputation: number // after the month closed
 }
 
-export interface Achievement {
+export interface Milestone {
   id: string
   title: string
   text: string
-  earned: (ctx: AchievementContext) => boolean
+  earned: (ctx: MilestoneContext) => boolean
 }
 
 const cleanRun = (history: readonly PortfolioReport[], months: number) =>
@@ -40,12 +42,12 @@ export const ACH_FULL_SETS_FEW = 5
 export const ACH_FULL_SETS_ALL_MIN = 3 // "everyone" counts only from a team this big
 
 /** People (the founder included) wearing a full, unworn set in the month that just closed. */
-function fullSetPeople(c: AchievementContext): { equipped: number; total: number } {
+function fullSetPeople(c: MilestoneContext): { equipped: number; total: number } {
   const gears = [c.portfolio.founderGear, ...c.portfolio.employees.map((e) => e.gear)]
   return { equipped: gears.filter((g) => hasFullSet(g, c.report.month)).length, total: gears.length }
 }
 
-export const ACHIEVEMENTS: readonly Achievement[] = [
+export const MILESTONES: readonly Milestone[] = [
   { id: 'family', title: 'Beş kişilik aile', text: `Aynı anda ${ACH_CLIENTS} müşteri.`, earned: (c) => c.portfolio.clients.length >= ACH_CLIENTS },
   { id: 'clean3', title: 'Dakik çeyrek', text: 'Üç ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 3) },
   { id: 'clean6', title: 'Saat gibi', text: 'Altı ay üst üste gecikmesiz.', earned: (c) => cleanRun(c.history, 6) },
@@ -64,22 +66,18 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'fullsetall', title: 'Eksiksiz ofis', text: `Ekibin herkesi tam sette (en az ${ACH_FULL_SETS_ALL_MIN} kişi).`, earned: (c) => { const n = fullSetPeople(c); return n.total >= ACH_FULL_SETS_ALL_MIN && n.equipped === n.total } },
 ]
 
-export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id)
+export const MILESTONE_IDS = MILESTONES.map((a) => a.id)
 
-export function achievementById(id: string): Achievement | undefined {
-  return ACHIEVEMENTS.find((a) => a.id === id)
+/** Milestones newly reached this month, in catalog order. */
+export function newMilestones(owned: readonly string[], ctx: MilestoneContext): Milestone[] {
+  return MILESTONES.filter((a) => !owned.includes(a.id) && a.earned(ctx))
 }
 
-/** Achievements newly earned this month, in catalog order. */
-export function newlyEarned(owned: readonly string[], ctx: AchievementContext): Achievement[] {
-  return ACHIEVEMENTS.filter((a) => !owned.includes(a.id) && a.earned(ctx))
-}
-
-export function isValidAchievementList(value: unknown): value is string[] {
-  if (!Array.isArray(value) || value.length > ACHIEVEMENTS.length) return false
+export function isValidMilestoneList(value: unknown): value is string[] {
+  if (!Array.isArray(value) || value.length > MILESTONES.length) return false
   const seen = new Set<string>()
   for (const id of value) {
-    if (typeof id !== 'string' || !ACHIEVEMENT_IDS.includes(id) || seen.has(id)) return false
+    if (typeof id !== 'string' || !MILESTONE_IDS.includes(id) || seen.has(id)) return false
     seen.add(id)
   }
   return true

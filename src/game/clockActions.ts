@@ -9,11 +9,11 @@ import { pendingRenewals } from '../portfolio/renewal'
 import { catalogEntry } from '../portfolio/catalog'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
 import { weekPlan } from '../portfolio/week'
-import { AD_SKIPS_PER_DAY, AD_SKIP_LEVEL, DAY_MS, VACATION_MAX_DAYS, adsToday, coffeeAt, localDay, newClock, offlineLimitMs, weekLengthMs, type Clock } from './clock'
+import { AD_SKIPS_PER_DAY, AD_SKIP_LEVEL, DAY_MS, VACATION_KASE, VACATION_MAX_DAYS, adsToday, coffeeAt, finishCost, localDay, newClock, offlineLimitMs, weekLengthMs, type Clock } from './clock'
 import { mergeOrders } from './orders'
 import { applyOrders } from './orderRules'
 import { tl } from './shared'
-import { rejected, withFeedback, type ClockAction, type GameState } from './state'
+import { rejected, withFeedback, type ClockAction, type GameState, type PaidClockAction } from './state'
 import { stepReducer } from './stepReducer'
 import { awayBonus, emptySummary, withClosing, withDecisions, withWeek, type AutoDecision } from './summary'
 
@@ -142,7 +142,7 @@ function present(state: GameState, now: number): GameState {
 
 const running = (state: GameState) => !!state.clock && !!state.portfolio && state.phase === 'week'
 
-export function clockReducer(state: GameState, action: ClockAction): GameState {
+export function clockReducer(state: GameState, action: ClockAction | PaidClockAction): GameState {
   switch (action.type) {
     case 'TICK':
       return tick(state, action.now)
@@ -183,9 +183,9 @@ export function clockReducer(state: GameState, action: ClockAction): GameState {
 
     case 'FINISH_MONTH': {
       if (!running(state)) return rejected(state, 'INVALID_PHASE', 'Saat henüz çalışmıyor.')
-      if (action.paid !== true) return rejected(state, 'NOT_PAID', 'Ayı bitirmek için ödeme gerekir.')
       let s = present(state, action.now)
       if (s.clock!.vacationUntil !== undefined) return rejected(s, 'ON_VACATION', 'Tatildeyken saat ileri sarılmaz.')
+      if (action.kase !== finishCost(s.portfolio!)) return rejected(state, 'NOT_PAID', 'Ayı bitirmek için ödeme gerekir.')
       const month = s.month
       const now = s.clock!.lastTickAt
       // Up to the end of each remaining week in turn: a week's length is only fixed when the week begins.
@@ -195,7 +195,7 @@ export function clockReducer(state: GameState, action: ClockAction): GameState {
 
     case 'START_VACATION': {
       if (!running(state)) return rejected(state, 'INVALID_PHASE', 'Saat henüz çalışmıyor.')
-      if (action.paid !== true) return rejected(state, 'NOT_PAID', 'Tatil modu için ödeme gerekir.')
+      if (action.kase !== VACATION_KASE) return rejected(state, 'NOT_PAID', 'Tatil modu için ödeme gerekir.')
       if (!Number.isInteger(action.days) || action.days < 1 || action.days > VACATION_MAX_DAYS) return rejected(state, 'BAD_VACATION', `Tatil 1 ile ${VACATION_MAX_DAYS} gün arasında olur.`)
       const s = present(state, action.now)
       const clock = s.clock!

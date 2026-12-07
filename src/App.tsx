@@ -10,7 +10,8 @@ import { OFFICE_NAMES } from './portfolio'
 import type { GameState } from './game'
 import type { DebugBoot } from './debug'
 import { pendingRenewals } from './portfolio/renewal'
-import { bootGame, progressFor } from './app/boot'
+import { bootGame, bootWallet, progressFor } from './app/boot'
+import type { WalletLoad } from './account/walletStore'
 import { initShell, shellReducer } from './app/shell'
 import { useSaveSync } from './app/useSaveSync'
 import { useSaveFlows } from './app/useSaveFlows'
@@ -23,12 +24,13 @@ import { useDevHooks } from './app/useDevHooks'
 import { usePreloadPeople } from './app/usePreloadPeople'
 import { useMusic } from './app/useMusic'
 import { usePauseWhenHidden } from './app/usePauseWhenHidden'
+import { useNotifications } from './app/useNotifications'
 import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import CloseBanner from './home/CloseBanner'
 import {
   AwaySummaryDialog, ClientsScreen, EventModal, FinanceScreen, ImportDialog, InvestScreen, Lazy, MoveInDialog, OrdersSheet, PixelLoader, ProfileScreen,
-  RecoveryCallout, RenewalSheet, RestructureDialog, SetupWizard, StaleTabDialog, StarterPick, TeamScreen, preloadWhenIdle,
+  NotificationAskSheet, RecoveryCallout, RenewalSheet, RestructureDialog, SetupWizard, StaleTabDialog, StarterPick, TeamScreen, preloadWhenIdle,
 } from './app/lazy'
 import type { RestoreOption } from './screens/ProfileScreen'
 import { signableOffers } from './screens/signable'
@@ -36,9 +38,11 @@ import { signableOffers } from './screens/signable'
 const PHASE_TEXT: Record<GameState['phase'], string> = { offer: 'Hazırlık', week: 'Hafta', monthReport: 'Ay raporu' }
 const emptyDraft = (): SetupDraft => ({ company: '', founder: '', ...DEFAULT_LOOK })
 
-export default function App({ debug = null }: { debug?: DebugBoot | null }) {
+/** `wallet`: the Kaşe wallet main.tsx read before applying the saved theme (read here when absent). */
+export default function App({ debug = null, wallet = null }: { debug?: DebugBoot | null; wallet?: WalletLoad | null }) {
   const [boot] = useState(() => bootGame(debug))
-  const [shell, dispatch] = useReducer(shellReducer, undefined, () => initShell(boot.state, !debug))
+  const [walletBoot] = useState(() => wallet ?? bootWallet(debug))
+  const [shell, dispatch] = useReducer(shellReducer, undefined, () => initShell(boot.state, walletBoot.wallet, !debug))
   const { game: state, feed } = shell
   const [tab, setTab] = useState<TabId>(debug?.tab ?? 'office')
   const [offersFirst, setOffersFirst] = useState(false)
@@ -46,9 +50,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const [ordersOpen, setOrdersOpen] = useState(false)
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft)
   const pf = state.portfolio
-  const save = useSaveSync(boot, state)
+  const save = useSaveSync(boot, state, walletBoot, shell.wallet)
   const { movedIn, setMovedIn, resetLevel } = useMoveIn(pf?.level ?? 1)
-  const [toast, setToast] = useToast(state, feed.announce)
+  const [toast, setToast] = useToast(state, feed.announce, shell.notice)
   // A debug scenario without `&speed` stays in step mode (stable screenshots); everything else runs on the clock.
   const speed = debug?.speed ?? 1
   const now = useMemo(() => clockSource(debug?.speed ?? null), [debug])
@@ -59,6 +63,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   usePreloadNextOffice(pf?.level)
   usePreloadPeople(state)
   usePauseWhenHidden()
+  const notify = useNotifications(state, now)
   useEffect(() => preloadWhenIdle(), [])
 
   // All tab changes go through here so a stale "open the offers page" request never lingers.
@@ -171,9 +176,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       {!onboarding && (
         <HomeScreen
           active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)}
-          now={now} speed={speed} progress={progressFor(state)} blocked={picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || !!away || !!restructured}
+          now={now} speed={speed} progress={progressFor(state)} blocked={picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || notify.askOpen || !!away || !!restructured}
           notice={tab === 'office' ? notice : null} navigation={navigation}
-          feed={feed} onFeedRead={readFeed} onWaiting={time.setCard} request={time.request}
+          feed={feed} onFeedRead={readFeed} onWaiting={time.setCard} request={time.request} onAsk={notify.ask ? notify.openAsk : null}
         />
       )}
 
@@ -181,6 +186,8 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
       {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
+
+      {notify.askOpen && <Lazy><NotificationAskSheet onClose={notify.closeAsk} /></Lazy>}
 
       {restructured && <Lazy><RestructureDialog notice={restructured} dispatch={dispatch} /></Lazy>}
 
