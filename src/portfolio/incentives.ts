@@ -255,9 +255,10 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
     const ends = (months: number) => month + months - e.tenure - 1
     const supports: { id: keyof typeof covered; amount: number; ends: number | null }[] = []
     if (e.disabled && unlocked('disabled')) supports.push({ id: 'disabled', amount: remaining, ends: null })
-    if (third && e.extra && e.tenure < f.extraFor) supports.push({ id: 'extra', amount: base, ends: ends(f.extraFor) })
+    // Equal amounts go to the targeted programmes first (the sort keeps this order), additional employment last.
     if (youthOn && f.young && e.tenure < YOUTH.months) supports.push({ id: 'youth', amount: base, ends: ends(YOUTH.months) })
     if (third && e.iskur && e.tenure < ISKUR_HIRE_MONTHS) supports.push({ id: 'iskur', amount: base, ends: ends(ISKUR_HIRE_MONTHS) })
+    if (third && e.extra && e.tenure < f.extraFor) supports.push({ id: 'extra', amount: base, ends: ends(f.extraFor) })
     const best = supports.sort((a, b) => b.amount - a.amount)[0]
     if (!best || remaining <= 0) continue
     const line = covered[best.id]
@@ -285,7 +286,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
     row('women', [count('share', 'Kadın çalışan oranı', womenShare, WOMEN.sharePercent, 'percent'), count('count', 'Kadın çalışan', facts.women, WOMEN.min), ...prerequisite],
       womenSaved, { people: womenOn ? facts.women : 0 }),
     row('youth', [count('count', `Genç çalışan (${YOUTH.minAge}–${YOUTH.maxAge} yaş)`, facts.young, YOUTH.min), ...prerequisite],
-      covered.youth.amount, { people: covered.youth.people, endsMonth: covered.youth.ends }),
+      covered.youth.amount, { people: covered.youth.people, endsMonth: covered.youth.ends, active: youthOn }),
     row('minWage', [count('count', 'Asgari ücretli çalışan (Asistan)', facts.assistants, 1), ...prerequisite], minWage, { kind: 'grant', people: third ? facts.assistants : 0 }),
     row('disabled', [count('count', quota > 0 ? `Engelli çalışan (kota ${quota})` : 'Engelli çalışan (50 kişiye kadar gönüllü)', facts.disabled, Math.max(1, quota)), ...prerequisite],
       covered.disabled.amount, { people: covered.disabled.people, fine: quotaFine }),

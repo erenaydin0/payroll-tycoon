@@ -179,6 +179,14 @@ describe('incentives: third floor', () => {
     expect(row(office(3, [{ ...woman, tenure: EXTRA.longMonths }]), 'extra').people).toBe(0)
   })
 
+  it('supports do not stack: a young additional hire is booked once, under youth', () => {
+    const team = [person('a', 'Mehmet Demir', 22, { extra: true, tenure: 2 }), person('b', 'Can Yıldız', 23), person('c', 'Burak Çelik', 24)]
+    const status = incentiveStatus(office(3, team), MONTH)
+    expect(status.rows.find((r) => r.id === 'youth')!.people).toBe(1)
+    expect(status.rows.find((r) => r.id === 'extra')!.people).toBe(0)
+    expect(status.lines.youth).toBe(premium(Math.min(team[0].salary, minimumWage(priceIndex(7, MONTH))), SGK_EMPLOYER_PERCENT))
+  })
+
   it('a hire above the last 12 closes’ average team is marked as additional, a replacement is not', () => {
     const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
     const team = [person('a', 'Mehmet Demir', 40), person('b', 'Burak Çelik', 40)]
