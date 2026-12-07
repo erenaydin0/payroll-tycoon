@@ -3,8 +3,10 @@
  * month. The `WORK_WEEK` and `NEXT_MONTH` actions call them for the bots, tests and screenshot scenarios (step
  * mode); `TICK` calls the very same functions when the clock reaches a week boundary (clock mode).
  */
-import { ACHIEVEMENT_REPUTATION, newlyEarned } from '../achievements'
 import { calendarNote, monthName } from '../calendar'
+import { CEREMONY_TITLES } from '../goals/ceremony'
+import { updateCareer } from '../goals/career'
+import { MILESTONE_REPUTATION, newMilestones } from '../goals/milestones'
 import { TEA_BREAK_MORALE, TEA_BREAK_WEEK } from '../crew'
 import { rollEvent } from '../eventRules'
 import { MAX_HISTORY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
@@ -48,7 +50,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
   }
   const departed = closed.report.departed
   const history = [...workedPortfolio.history, closed.report].slice(-MAX_HISTORY)
-  const won = newlyEarned(pf.achievements, {
+  const won = newMilestones(pf.milestones, {
     portfolio: { ...workedPortfolio, clients: closed.survivors },
     report: closed.report,
     history,
@@ -57,32 +59,31 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
   })
   // Purchases (gear, a move) are investments: the toast leads with what running the office earned.
   const operatingNet = closed.report.net + closed.report.moveCost
-  const wonText = won.length > 0 ? ` · Başarım: ${won.map((item) => item.title).join(', ')}` : ''
+  const wonText = won.length > 0 ? ` · Kilometre taşı: ${won.map((item) => item.title).join(', ')} (itibar +${MILESTONE_REPUTATION * won.length})` : ''
+  const portfolio: Portfolio = {
+    ...result.portfolio,
+    clients: closed.survivors,
+    prepayments: closed.prepayments,
+    reputation: clampReputation(closed.reputation + MILESTONE_REPUTATION * won.length),
+    employees: closed.employees,
+    milestones: [...pf.milestones, ...won.map((item) => item.id)],
+    collected: closed.report.income,
+    history,
+    journey: updateJourney(journeyStats(workedPortfolio), closed.report, workedPortfolio.clients),
+    restructuring: afterDebtPayment(workedPortfolio.restructuring, closed.report.debtPayment ?? 0),
+    // Caught by the SGK inspection: the worker is registered from now on and the incentives stop.
+    ...(closed.incentiveBan !== undefined && { incentiveBan: closed.incentiveBan, informal: undefined }),
+  }
+  const career = updateCareer(state.career, portfolio, closed.report, closed.report.endingCash)
+  const ceremony = career.ceremonies.at(-1)
+  const ceremonyText = ceremony && ceremony.month === closed.report.month ? ` · Yılın Bordrocusu: ${ceremony.rank}. sıra, ${CEREMONY_TITLES[ceremony.title].title}` : ''
   return withFeedback(
-    {
-      ...state,
-      phase: 'monthReport',
-      cash: closed.report.endingCash,
-      portfolio: {
-        ...result.portfolio,
-        clients: closed.survivors,
-        prepayments: closed.prepayments,
-        reputation: clampReputation(closed.reputation + ACHIEVEMENT_REPUTATION * won.length),
-        employees: closed.employees,
-        achievements: [...pf.achievements, ...won.map((item) => item.id)],
-        collected: closed.report.income,
-        history,
-        journey: updateJourney(journeyStats(workedPortfolio), closed.report, workedPortfolio.clients),
-        restructuring: afterDebtPayment(workedPortfolio.restructuring, closed.report.debtPayment ?? 0),
-        // Caught by the SGK inspection: the worker is registered from now on and the incentives stop.
-        ...(closed.incentiveBan !== undefined && { incentiveBan: closed.incentiveBan, informal: undefined }),
-      },
-    },
+    { ...state, phase: 'monthReport', cash: closed.report.endingCash, portfolio, career },
     departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
     'MONTH_CLOSED',
     (departed.length > 0
       ? `Ay kapandı · ${departed.map(nameOf).join(', ')} ayrıldı`
-      : `Ay kapandı · işletme ${operatingNet < 0 ? '−' : '+'}${tl(Math.abs(operatingNet))}${closed.report.moveCost > 0 ? ` · yatırım ve tek seferlik −${tl(closed.report.moveCost)} · kasaya ${closed.report.endingCash < closed.report.startingCash ? '−' : '+'}${tl(Math.abs(closed.report.endingCash - closed.report.startingCash))}` : ''}`) + wonText,
+      : `Ay kapandı · işletme ${operatingNet < 0 ? '−' : '+'}${tl(Math.abs(operatingNet))}${closed.report.moveCost > 0 ? ` · yatırım ve tek seferlik −${tl(closed.report.moveCost)} · kasaya ${closed.report.endingCash < closed.report.startingCash ? '−' : '+'}${tl(Math.abs(closed.report.endingCash - closed.report.startingCash))}` : ''}`) + wonText + ceremonyText,
   )
 }
 

@@ -7,7 +7,7 @@
 import { calendarNote, monthName } from '../calendar'
 import { describeEvent } from '../eventRules'
 import { signedTl } from '../format'
-import type { GameAction, GameState } from '../game'
+import type { CoreAction, GameAction, GameState } from '../game'
 import { officeClosed } from '../game/clock'
 import { limitHours } from '../game/timeView'
 import { catalogEntry } from '../portfolio'
@@ -61,7 +61,7 @@ function isFeedItem(value: unknown): value is FeedItem {
 }
 
 /** Actions that move time; the rest are the player's own decisions, whose results the player already sees. */
-const TIMED: readonly GameAction['type'][] = ['TICK', 'APP_PAUSE', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'END_VACATION']
+const TIMED: readonly CoreAction['type'][] = ['TICK', 'APP_PAUSE', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'END_VACATION']
 
 const names = (ids: readonly string[]) => ids.map((id) => catalogEntry(id)?.name ?? id).join(', ')
 

@@ -4,7 +4,7 @@ import { interimRaiseDue, interimRaisePercent, priceIndex, yearIndices } from '.
 import { prepayInstallment, PREPAY_MONTHS, validPrepaymentFee } from './prepayment'
 import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, validCourses } from '../management'
 /** Strict structural validation of a saved portfolio. */
-import { isValidAchievementList } from '../achievements'
+import { isValidMilestoneList } from '../goals/milestones'
 import { isValidBranch } from '../branch'
 import { MONTH_MOD_MIN } from '../calendar'
 import { isValidRestructuring } from './restructuring'
@@ -51,7 +51,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -122,7 +122,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_PERCENT)) return bad('Happy Hour değeri geçersiz.')
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
-  if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')
+  if (!isValidMilestoneList(value.milestones)) return bad('Kilometre taşı listesi geçersiz.')
   if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekir Abi durumu geçersiz.')
   if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Köksal Bey durumu geçersiz.')
   if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')

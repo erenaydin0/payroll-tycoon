@@ -1,7 +1,8 @@
-import { createInitialState, gameReducer, type GameState } from '../game'
+import { createInitialState, gameReducer, type GameAction, type GameState } from '../game'
 import { loadGame } from '../save'
 import { gameStorage } from '../storage'
 import type { DebugBoot } from '../debug'
+import { loadWallet, type WalletLoad } from '../account/walletStore'
 
 export type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
@@ -24,7 +25,13 @@ export function bootGame(debug: DebugBoot | null): BootState {
   }
 }
 
-export type AppAction = Parameters<typeof gameReducer>[1] | { type: 'LOAD_STATE'; state: GameState }
+/** What screens may send: the game actions without the Kaşe-paid ones (those go through src/account/accountReducer.ts). */
+/** Reads the Kaşe wallet (its own key, outside the save); a debug session keeps it in memory like the save. */
+export function bootWallet(): WalletLoad {
+  return loadWallet(gameStorage)
+}
+
+export type AppAction = GameAction | { type: 'LOAD_STATE'; state: GameState }
 export type AppDispatch = (action: AppAction) => void
 
 // Loading a saved/imported state replaces the whole game state in place, so no page reload is needed.
