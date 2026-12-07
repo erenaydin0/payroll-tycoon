@@ -3,6 +3,7 @@
  * web build never runs this code. The factories take the plugin objects so tests can pass fakes.
  */
 import type { AppPlugin } from '@capacitor/app'
+import { SystemBars as CapacitorSystemBars } from '@capacitor/core'
 import type { FilesystemPlugin } from '@capacitor/filesystem'
 import type { LocalNotificationsPlugin } from '@capacitor/local-notifications'
 import type { PreferencesPlugin } from '@capacitor/preferences'
@@ -13,6 +14,7 @@ import type { Haptics } from './haptics'
 import type { LifecycleHub } from './lifecycle'
 import { createLocalNotifications, type NotificationPermission, type NotificationPort, type Notifications } from './notifications'
 import type { StorageBackend } from './storage'
+import { createSystemBars, type SystemBars } from './systemBars'
 
 export function preferencesBackend(preferences: Pick<PreferencesPlugin, 'keys' | 'get' | 'set'>): StorageBackend {
   return {
@@ -72,6 +74,7 @@ export function capacitorNotificationPort(
 export interface NativePlatform {
   backend: StorageBackend
   haptics: Haptics
+  systemBars: SystemBars
   files: Files
   notifications: Notifications
   version: string
@@ -96,6 +99,7 @@ export async function loadNative(hub: LifecycleHub, dom: FileDom): Promise<Nativ
       success: () => quiet(Haptics.notification({ type: NotificationType.Success })),
       warning: () => quiet(Haptics.notification({ type: NotificationType.Warning })),
     },
+    systemBars: createSystemBars(CapacitorSystemBars),
     files: shareFiles(Filesystem, Share, dom, Directory.Cache, Encoding.UTF8),
     notifications: createLocalNotifications(capacitorNotificationPort(LocalNotifications)),
     version: info ? `${info.version} (${info.build})` : 'unknown',

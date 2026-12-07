@@ -13,12 +13,18 @@ export interface Colour { rgb: Rgb; alpha: number }
  * vivid colours (high chroma, not merely pale) keep their own hue anyway (a gold highlight stays gold in a blue theme). `sat` scales
  * saturation; `tint` gives pure greys (white, black, #888) that saturation, in the hue `to`, so a dark theme's
  * cards are navy rather than neutral black.
+ * `resistFrom` (default 0.3) is the chroma where that resistance starts (it is full 0.35 higher). `snapHue` makes the hue
+ * all or nothing instead of a blend: a colour that resists (resistance of at least one half) keeps its own hue, every
+ * other colour gets `to`. A blend between hues on opposite sides of the wheel (a warm amber and a blue 222) passes through
+ * magenta, violet or green, so an amber text turns pink; snapping keeps warm colours warm and blue-greys blue.
+ * `maxSat` caps the saturation of every colour that takes the hue `to` (HSL saturation of a pale cream is 1 although it is
+ * nearly colourless; darkened by a dark theme it would become a vivid navy next to the muted slate of the real neutrals).
  * Lightness, one of two ways. `lo`..`hi` (default 0..1): the lightness of black and of white, with the colours between
  * following `lo + (hi - lo) * lightness^gamma`. Or `luminance` (exact contrast): 'keep' gives every colour its
  * old WCAG luminance, so every contrast ratio of the default palette survives the hue change; a number inverts the
  * luminances for a dark theme (white becomes that luminance) and keeps every contrast ratio too.
  */
-export interface Tone { to: number; keep: number; sat: number; tint?: number; resist?: number; lo?: number; hi?: number; gamma?: number; luminance?: 'keep' | number }
+export interface Tone { to: number; keep: number; sat: number; tint?: number; resist?: number; resistFrom?: number; snapHue?: boolean; maxSat?: number; lo?: number; hi?: number; gamma?: number; luminance?: 'keep' | number }
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))
 const wrap180 = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 180
@@ -71,11 +77,13 @@ function fromHsl(h: number, s: number, l: number): Rgb {
 export function tone(rgb: Rgb, spec: Tone): Rgb {
   const [h, s, l] = toHsl(rgb)
   const chroma = (Math.max(...rgb) - Math.min(...rgb)) / 255
-  const vivid = spec.resist ? spec.resist * smooth((chroma - 0.3) / 0.35) : 0
+  const vivid = spec.resist ? spec.resist * smooth((chroma - (spec.resistFrom ?? 0.3)) / 0.35) : 0
   const keep = spec.keep + (1 - spec.keep) * vivid
   const grey = chroma < 0.02 && spec.tint !== undefined
-  const hue = grey ? spec.to : (((spec.to + keep * wrap180(h - spec.to)) % 360) + 360) % 360
-  const sat = grey ? spec.tint! : clamp(s * spec.sat)
+  const blended = (((spec.to + keep * wrap180(h - spec.to)) % 360) + 360) % 360
+  const hue = grey ? spec.to : spec.snapHue ? (keep >= 0.5 ? h : spec.to) : blended
+  const retoned = keep < 0.5
+  const sat = grey ? spec.tint! : clamp(retoned && spec.maxSat !== undefined ? Math.min(s * spec.sat, spec.maxSat) : s * spec.sat)
   if (spec.luminance === undefined) return fromHsl(hue, sat, clamp((spec.lo ?? 0) + ((spec.hi ?? 1) - (spec.lo ?? 0)) * Math.pow(l, spec.gamma ?? 1)))
   const y = luminance(rgb)
   // Inversion keeps (Y + 0.05) ratios: (Y' + 0.05) * (Y + 0.05) is constant, scaled so white lands on the floor.
@@ -87,6 +95,32 @@ export function tone(rgb: Rgb, spec: Tone): Rgb {
     else high = mid
   }
   return fromHsl(hue, sat, (low + high) / 2)
+}
+
+/**
+ * Moves a colour along its lightness (hue and saturation kept) until its contrast with every colour in `against` is at
+ * least `min` (plus a small margin so rounding to 8 bits cannot undo it). A colour that already passes is returned as it
+ * is. It darkens against light backgrounds and lightens against dark ones; if that direction cannot get there, it tries
+ * the other, and gives up (returning the best it found) only when neither can.
+ */
+export function ensureContrast(rgb: Rgb, against: readonly Rgb[], min: number): Rgb {
+  const worst = (colour: Rgb) => Math.min(...against.map((background) => contrast(colour, background)))
+  if (worst(rgb) >= min) return rgb
+  const goal = min + 0.02
+  const [h, s, l] = toHsl(rgb)
+  const light = against.reduce((sum, background) => sum + luminance(background), 0) / against.length > 0.4
+  let best = rgb
+  for (const target of light ? [0, 1] : [1, 0]) {
+    let [near, far] = [l, target] // `near` fails, `far` is the end of the range
+    if (worst(fromHsl(h, s, far)) < goal) { if (worst(fromHsl(h, s, far)) > worst(best)) best = fromHsl(h, s, far); continue }
+    for (let step = 0; step < 20; step += 1) {
+      const mid = (near + far) / 2
+      if (worst(fromHsl(h, s, mid)) >= goal) far = mid
+      else near = mid
+    }
+    return fromHsl(h, s, far)
+  }
+  return best
 }
 
 const smooth = (t: number) => { const x = clamp(t); return x * x * (3 - 2 * x) }

@@ -27,7 +27,11 @@ const config: CapacitorConfig = {
       iconColor: NOTIFICATION_ACCENT,
     },
     SystemBars: {
-      // Dark icons on the cream frame; edge-to-edge with real env(safe-area-inset-*) values on Android.
+      // Status bar icons before the page has loaded. Capacitor names the style after the BACKGROUND: 'LIGHT' is a
+      // light bar with dark icons (the default theme's cream), 'DARK' a dark bar with light icons. The page switches
+      // it with the theme (src/theme/theme.ts, src/platform/systemBars.ts); 'DEFAULT' would follow the phone's
+      // appearance instead of the game's, so it is never used.
+      // Edge-to-edge with real env(safe-area-inset-*) values on Android.
       style: 'LIGHT',
       insetsHandling: 'native',
       initialViewportFitValueHint: 'cover',

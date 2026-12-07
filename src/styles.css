@@ -25,6 +25,7 @@
   /* Every other colour of the game, named by hue family and lightness (-aNN: alpha %). A theme overrides these
      under :root[data-theme="..."]; components never use a hex literal. --on-accent is text on a coloured fill. */
   --on-accent: #fff;
+  --badge-text: #fff; /* the count on the coral badges: white in the default theme, darkened by the other themes until it reads on coral */
   --paper-a88: rgb(255 250 238 / 88%);
   --tag-bg: #2c3d52;
   --tag-text: #fff;
@@ -352,7 +353,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 0 10px; padding: 3px; border-radius: 10px; background: var(--frost); }
 .tab { min-height: 44px; padding: 4px 6px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--navy); font-size: 14px; font-weight: 700; }
 .tab[aria-selected='true'] { background: var(--surface); box-shadow: 0 1px 4px var(--blue-22-2-a15); }
-.tab-badge { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: var(--coral); color: var(--surface); font-size: 12px; line-height: 18px; }
+.tab-badge { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: var(--coral); color: var(--badge-text); font-size: 12px; line-height: 18px; }
 .week-chart { display: grid; gap: 8px; }
 .week-names { grid-area: names; display: block; color: var(--blue-40-2); font-size: 13px; line-height: 1.35; }
 .offer-forecast { display: block; flex-basis: 100%; color: var(--blue-35); font-size: 13px; }
@@ -382,7 +383,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .nav-item[aria-current='page']::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--slate); }
 .nav-icon { position: relative; display: grid; place-items: center; }
 .nav-icon svg { width: 24px; height: 24px; }
-.nav-badge { position: absolute; top: -4px; right: -10px; min-width: 16px; padding: 0 4px; border-radius: 99px; background: var(--coral); color: var(--surface); font-size: 11px; line-height: 16px; text-align: center; }
+.nav-badge { position: absolute; top: -4px; right: -10px; min-width: 16px; padding: 0 4px; border-radius: 99px; background: var(--coral); color: var(--badge-text); font-size: 11px; line-height: 16px; text-align: center; }
 
 .home-dock { --dock-text: var(--orange-18); --dock-muted: var(--orange-34); flex: 0 0 auto; border-radius: 16px 16px 0 0; background: var(--amber-97-2); }
 .home-dock .home-bottom { padding: 8px 12px 6px; }
