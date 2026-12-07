@@ -8,7 +8,7 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 | Kurallar (saf işlevler) | `src/economy.ts`, `src/portfolio/*`, `src/eventRules.ts`, `src/stories.ts`, `src/shop.ts`, `src/crew.ts`, `src/dev.ts`, `src/branch.ts`, `src/rivals.ts`, `src/management.ts`, `src/lateGame.ts` | React, DOM, saat, `Math.random` yok |
 | Durum ve eylemler | `src/game/*` (`state.ts`, `reducer.ts`, `*Actions.ts`, `validate.ts`) | Tek giriş `gameReducer(state, action)`. Reddedilen eylem `feedback` döndürür, durumu bozmaz |
 | Kayıt | `src/save.ts`, `src/storage.ts` | Yazmadan önce doğrular, bozuk kayıtta geri yükleme noktasına düşer, hiçbir şeyi silmez |
-| Platform | `src/platform/*` | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, bildirim, reklam, satın alma. Kurallar bu katmanı bilmez |
+| Platform | `src/platform/*` (`index.ts` giriş ve açılış, `storage.ts`, `lifecycle.ts`, `haptics.ts`, `files.ts`, yerel uygulamalar `native.ts`) | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, yedek dosyası; sonra bildirim, reklam, satın alma. Arayüz ve açılış kodu `./platform` üzerinden kullanır; kurallar bu katmanı bilmez |
 | Arayüz | `src/App.tsx`, `src/screens/*`, bileşenler, CSS | Kural hesaplamaz; seçicileri (selector) ve eylemleri kullanır |
 | Araçlar | `tools/pixel` (çizim üreteci), `tools/screens` (ekran görüntüsü), `src/balanceBot.ts` (denge botları) | Botlar yalnızca `gameReducer` eylemleriyle oynar |
 

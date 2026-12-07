@@ -26,10 +26,30 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - Ses: kullanıcı dokunmadan çalmaz; arka planda durur; dönüşte `AudioContext.resume`.
 
 ## Paketleme
-- Capacitor: `capacitor.config.ts`, `ios/` (Swift Package Manager) ve `android/` projeleri depoda durur. `npm run build && npx cap sync` ile güncellenir.
-- Yerel pakette servis çalışanı (service worker) kaydedilmez.
+- Capacitor 8.6 (`capacitor.config.ts`): paket kimliği `com.payrolltycoon.app`, `webDir: 'dist'`, krem arka plan, iOS'ta `contentInset: 'never'` (web görünümü çentik ve ana çubuk altına uzanır, `env(safe-area-inset-*)` doğru değer verir) ve `scrollEnabled: false` (sayfa esnemesi yok; iç listeler kayar). Android'de `SystemBars.insetsHandling: 'native'`. Yön yalnızca dikey (`Info.plist`, `AndroidManifest.xml`).
+- `ios/` (Swift Package Manager, CocoaPods yok) ve `android/` depoda durur; derleme çıktısı ve kopyalanan web dosyaları (`ios/App/App/public`, `android/app/src/main/assets/public`) depoya girmez.
+- Komutlar:
+  - `npm run cap:sync`: web paketini derler ve iki projeye kopyalar (`npm run build && npx cap sync`).
+  - `npm run ios`: eşler, sonra `npx cap run ios` ile simülatör seçtirip kurar ve açar. Xcode'da açmak için `npx cap open ios`.
+  - Komut satırından simülatör derlemesi (temiz kopyadan, `npm install` sonrası):
+    ```
+    npm run cap:sync
+    cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+      -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+      -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
+    xcrun simctl boot <udid>; xcrun simctl install <udid> build/dd/Build/Products/Debug-iphonesimulator/App.app
+    xcrun simctl launch <udid> com.payrolltycoon.app
+    xcrun simctl io <udid> screenshot ekran.png
+    ```
+  - `npm run android`: aynısı Android için; JDK ve Android SDK ister (`docs/MAGAZA_HAZIRLIK.md`). `npx cap sync android` Java olmadan çalışır.
+- Yerel pakette servis çalışanı (service worker) kaydedilmez (`main.tsx`, `isNative()`).
+- Kayıt yerelde Capacitor Preferences'ta durur (iOS: uygulamanın `Library/Preferences/com.payrolltycoon.app.plist` dosyasında `CapacitorStorage.` önekli anahtarlar). Simülatörde bakmak: `plutil -p "$(xcrun simctl get_app_container <udid> com.payrolltycoon.app data)/Library/Preferences/com.payrolltycoon.app.plist"`.
+- Kalıcılık denemesi: `VITE_NATIVE_PROBE=1 npm run build && npx cap copy ios` ile derlenen pakette `src/nativeProbe.ts` açılışta kayıt yoksa ekran botunun 3 ay oynadığı bir oyunu gerçek saklama yolundan yazar ve her açılışı `payroll-tycoon.probe-boots` anahtarında sayar. Normal derlemeye girmez.
+- Öğrenilenler:
+  - Capacitor 9'un komut satırı aracı Node 24 istiyor; Node 22 ile 8.6 kullanılıyor (`docs/UYGULAMA_PLANI.md`, K10).
+  - İlk `xcodebuild`, Capacitor'ın ikili çerçevelerini (xcframework) GitHub'dan indirir. Araç kum havuzunda (sandbox) bu indirme sessizce takılabiliyor; `swift package resolve` (`ios/App/CapApp-SPM` içinde) önce çalıştırılırsa önbellek dolar.
+  - Soğuk açılan simülatörde ilk boyama yarım dakikayı bulabiliyor; boş krem ekran hata değil, bekle.
 - Reklam, uygulama içi satın alma ve bildirimler `src/platform/` içindeki arayüzlerin arkasındadır. Varsayılan uygulama sahte (stub) sağlayıcıdır; gerçek sağlayıcı kimlikleri ortam ayarından gelir ve depoya yazılmaz.
-- Bu makinede yalnızca iOS simülatörü vardır (Xcode 27). Android derlemesi için JDK ve Android SDK gerekir; kullanıcı kurar.
 
 ## Kontrol listesi (her ekran işi)
 - [ ] 360, 390 ve 430 px ekran görüntüsüne bakıldı; taşma ve kesilen metin yok.

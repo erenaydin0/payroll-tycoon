@@ -116,6 +116,7 @@ Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönder
 | K7 | Android projesi üretilir ama bu makinede derlenmez. | JDK ve Android SDK yok; kurulum lisans onayı ister. Doğrulama iOS simülatörü ve Playwright mobil öykünmesiyle yapılır. |
 | K8 | Sunucu saati eşlemesi yapılmaz; saat güvenliği yerelde kalır (geri alınan saat yok sayılır, ileri sıçrama 12 saatle sınırlı). | Depoda sunucu yok; plan hesap ve bulutu 1.3'e bırakıyor. |
 | K9 | Ajanlar worktree'de çalışır; ana kopya yalnızca birleştirme ve doğrulama içindir. | Paralel ajanların yarım işleri birbirinin derlemesini bozmasın. |
+| K10 | Capacitor 8.6 ve resmî eklentileri: `app`, `preferences`, `haptics`, `filesystem`, `share` (A3). Capacitor 9'a geçiş Node 24 ister. | Mağaza paketi için gereken en küçük resmî takım; hepsi `src/platform/` arkasında. Capacitor 9 CLI'ı Node 24 istiyor, bu makinede Node 22 var; 8.6.3 Node 22 ile çalışıyor ve bilinen güvenlik açığını kapatıyor. |
 
 ## Plandan sapmalar
 
