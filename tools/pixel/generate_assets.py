@@ -875,29 +875,27 @@ def chair_ergo():
 
 # --------------------------------------------------------------------------- per-person gear (levels 2 and up)
 def laptop(kind):
-    """The person's own computer, drawn where the desk's built-in monitor used to stand. 'used': thick, grey, scuffed. 'new': slim, light, bright screen."""
+    """The person's own computer, in front of the seated person between the two typing hands. People sit behind the desk facing the viewer, so we see the BACK of the lid.
+    'used': thick dark-grey lid with a coral sticker and scuffs. 'new': slim light-silver lid with a small logo dot and a thin glow of the screen along the top edge."""
     cv = Canvas(W, H, RES)
     h = 16
-    u0, u1 = 1.28, 1.88
-    lv = 2.2                                   # plane of the lid; the screen faces the viewer like every other monitor
+    u0, u1 = 2.42, 2.97
     if kind == 'used':
-        lid_h, deck_h = 8, 2
-        quad(cv, [(u0, lv, h + .5), (u1, lv, h + .5), (u1, lv, h + lid_h), (u0, lv, h + lid_h)], C['conc_d'], C['ink'])
-        quad(cv, [(u0 + .07, lv, h + 2.4), (u1 - .07, lv, h + 2.4), (u1 - .07, lv, h + lid_h - .9), (u0 + .07, lv, h + lid_h - .9)], C['slate_d'])
-        cv.line(P(u0 + .14, lv, h + 3.2), P(u0 + .32, lv, h + 5.6), C['slate'])            # dull glare
-        cv.set(*P(u1 - .14, lv, h + 3.2), C['mint'])
-        box(cv, u0 - .03, u1 + .03, lv, 2.5, h, h + deck_h, C['conc_l'], C['conc'], C['conc_dd'], C['ink'])
-        quad(cv, [(u1 - .24, 2.3, h + deck_h), (u1 - .1, 2.3, h + deck_h), (u1 - .1, 2.4, h + deck_h), (u1 - .24, 2.4, h + deck_h)], C['coral_d'])   # sticker
-        cv.line(P(u0 + .05, 2.5, h + 1), P(u0 + .2, 2.5, h + 1), C['conc_dd'])           # scuffed edge
-        cv.set(*P(u0 + .45, lv, h + lid_h), C['conc_dd'])
+        top = 8
+        box(cv, u0, u1, 1.96, 2.2, h, h + top, C['conc'], C['conc_dd'], C['ink'], C['ink'])
+        quad(cv, [(u0 + .05, 2.2, h + .8), (u1 - .03, 2.2, h + .8), (u1 - .03, 2.2, h + top - .8), (u0 + .05, 2.2, h + top - .8)], C['conc_d'])
+        quad(cv, [(u0 + .2, 2.2, h + 2.2), (u0 + .38, 2.2, h + 2.2), (u0 + .38, 2.2, h + 4.2), (u0 + .2, 2.2, h + 4.2)], C['coral_d'])       # sticker
+        cv.line(P(u1 - .3, 2.2, h + 5.8), P(u1 - .12, 2.2, h + 3.6), C['conc'])                                                            # scuff marks
+        cv.line(P(u0 + .1, 2.2, h + 1.2), P(u0 + .24, 2.2, h + .8), C['conc'])
+        cv.set(*P(u0 + .03, 2.2, h + top - 1), C['conc_l'])                                                                              # worn corner
     else:
-        lid_h, deck_h = 8, 1
-        quad(cv, [(u0, lv, h + .5), (u1, lv, h + .5), (u1, lv, h + lid_h), (u0, lv, h + lid_h)], C['frost'], C['ink'])
-        quad(cv, [(u0 + .05, lv, h + 1.3), (u1 - .05, lv, h + 1.3), (u1 - .05, lv, h + lid_h - .6), (u0 + .05, lv, h + lid_h - .6)], C['mint'])
-        quad(cv, [(u0 + .05, lv, h + 4.6), (u1 - .05, lv, h + 4.6), (u1 - .05, lv, h + lid_h - .6), (u0 + .05, lv, h + lid_h - .6)], C['glass_l'])
-        for k in range(3):
-            cv.set(*P(u0 + .12 + k * .14, lv, h + 3 - (k % 2)), C['white'])
-        box(cv, u0 - .02, u1 + .02, lv, 2.48, h, h + deck_h, C['white'], C['frost'], C['frost_dd'], C['ink'])
+        top = 7.5
+        box(cv, u0, u1, 2.03, 2.15, h, h + top, C['frost_dd'], C['frost'], C['frost_dd'], C['ink'])
+        quad(cv, [(u0 + .04, 2.15, h + .8), (u1 - .03, 2.15, h + .8), (u1 - .03, 2.15, h + top - .6), (u0 + .04, 2.15, h + top - .6)], C['frost'])
+        cv.line(P(u0 + .05, 2.15, h + top - .6), P(u1 - .05, 2.15, h + top - .6), C['white'])                                              # light edge
+        cv.set(*P((u0 + u1) / 2 - .02, 2.15, h + 4), C['ink'])                                                                           # logo dot
+        cv.line(P(u0 + .06, 2.03, h + top + .4), P(u1 - .04, 2.03, h + top + .4), C['mint'])                                              # screen glow behind the lid
+        cv.line(P(u0 + .06, 2.03, h + top + .9), P(u1 - .04, 2.03, h + top + .9), C['glass_l'])
     return cv
 
 
@@ -905,25 +903,25 @@ def gear_keyboard():
     """Keyboard and mouse set in front of the laptop."""
     cv = Canvas(W, H, RES)
     h = 16
-    box(cv, 1.28, 1.88, 2.55, 2.72, h, h + 1, C['white'], C['cream_d'], C['cream_dd'], C['ink'])
-    for a in (1.38, 1.5, 1.62, 1.74):
-        cv.set(*P(a, 2.72, h + 1), C['slate_l'])
-    box(cv, 1.98, 2.1, 2.58, 2.72, h, h + 1, C['teal_l'], C['teal'], C['teal_d'], C['ink'])
+    box(cv, 2.5, 2.96, 2.3, 2.47, h, h + 1, C['white'], C['cream_d'], C['cream_dd'], C['ink'])
+    for a in (2.58, 2.69, 2.8, 2.9):
+        cv.set(*P(a, 2.47, h + 1), C['slate_l'])
+    box(cv, 2.32, 2.44, 2.34, 2.46, h, h + 1, C['teal_l'], C['teal'], C['teal_d'], C['ink'])
     return cv
 
 
 def gear_headset(exec_desk=False):
-    """Headset resting on the desk: a light band over two coral ear cups with dark rims, kept small."""
+    """Headset resting on the desk: a tall light band arching over two small coral ear cups with dark rims."""
     cv = Canvas(W, H, RES)
     h = 16
     a = 3.0 if exec_desk else 2.34
-    b = 2.56
-    for da in (0, .46):
-        box(cv, a + da, a + da + .2, b, b + .18, h, h + 3.5, C['coral'], C['coral'], C['coral_d'], C['ink'])
-    top = h + 6.5
-    for (p0, p1) in (((a + .1, h + 3.5), (a + .1, top)), ((a + .1, top), (a + .56, top)), ((a + .56, top), (a + .56, h + 3.5))):
-        cv.line(P(p0[0], b + .09, p0[1]), P(p1[0], b + .09, p1[1]), C['ink'])
-        cv.line(P(p0[0], b + .09, p0[1] - .5), P(p1[0], b + .09, p1[1] - .5), C['cream'])
+    b = 2.58
+    top = h + 9
+    for da in (0, .5):
+        box(cv, a + da, a + da + .13, b, b + .13, h, h + 3, C['coral'], C['coral'], C['coral_d'], C['ink'])
+    for (p0, p1) in (((a + .06, h + 3), (a + .06, top - 2)), ((a + .06, top - 2), (a + .18, top)), ((a + .18, top), (a + .44, top)), ((a + .44, top), (a + .56, top - 2)), ((a + .56, top - 2), (a + .56, h + 3))):
+        cv.line(P(p0[0], b + .06, p0[1]), P(p1[0], b + .06, p1[1]), C['ink'])
+        cv.line(P(p0[0], b + .06, p0[1] + .5), P(p1[0], b + .06, p1[1] + .5), C['cream'])
     return cv
 
 
@@ -1009,17 +1007,25 @@ def papers(count):
     cv = Canvas(W, H, RES)
     h = 16
 
-    def stack(u0, v0, sheets):
+    def stack(u0, v0, sheets, du=.6, dv=.5):
         hh = 1 + sheets
-        box(cv, u0, u0 + .6, v0, v0 + .5, h, h + hh, C['white'], C['cream'], C['cream_d'], C['cream_dd'])
+        box(cv, u0, u0 + du, v0, v0 + dv, h, h + hh, C['white'], C['cream'], C['cream_d'], C['cream_dd'])
         for k in range(h + 2, h + hh, 2):
-            cv.line(P(u0, v0 + .5, k), P(u0 + .6, v0 + .5, k), C['cream_dd'])
+            cv.line(P(u0, v0 + dv, k), P(u0 + du, v0 + dv, k), C['cream_dd'])
 
-    stack(2.3, 2.05, min(count, 3) + 1)
-    if count >= 3:
-        stack(2.05, 2.35, count - 1)
+    if LEVEL == 1:                       # the garage keeps its stack beside the old screen
+        stack(2.3, 2.05, min(count, 3) + 1)
+        if count >= 3:
+            stack(2.05, 2.35, count - 1)
+        if count >= 5:
+            quad(cv, [(2.6, 2.2, h), (2.8, 2.2, h), (2.8, 2.2, h + 6), (2.6, 2.2, h + 6)], C['white'], C['cream_dd'])
+        return cv
+    # upper floors: the paper stays on the front edge to the person's right (screen left), clear of laptop and hands
     if count >= 5:
-        quad(cv, [(2.6, 2.2, h), (2.8, 2.2, h), (2.8, 2.2, h + 6), (2.6, 2.2, h + 6)], C['white'], C['cream_dd'])
+        quad(cv, [(1.45, 2.42, h), (1.75, 2.42, h), (1.75, 2.42, h + 6), (1.45, 2.42, h + 6)], C['white'], C['cream_dd'])
+    stack(1.3, 2.44, min(count, 3), .5, .3)
+    if count >= 3:
+        stack(1.84, 2.46, count - 2, .45, .28)
     return cv
 
 
