@@ -2,7 +2,7 @@
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, INVOICE_AMOUNT, PAYROLL_WORKSHEET, PHASES, PORTFOLIO_PHASES, STARTER_IDS, invoiceIdForMonth, payrollIdForMonth, starterCatalogId, starterClient, type FeedbackKind, type FounderSkin, type FounderStyle, type GameState, type GameStateValidation } from './state'
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { FOUNDER_ARCHETYPE_IDS } from '../management'
-import { isLookIndex } from '../look'
+import { LOOK_V2_KEYS, isLookIndex } from '../look'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
 import { NO_PREPAYMENT_CASH, PREPAY_MONTHS } from '../portfolio/prepayment'
 import { catalogEntry, clientPayrollMax } from '../portfolio/catalog'
@@ -23,12 +23,13 @@ const GAME_STATE_KEYS = [
 
 const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
 const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
+const PROFILE_OPTIONAL_KEYS: readonly string[] = ['hairstyle', 'archetype', ...LOOK_V2_KEYS]
 
-/** The four identity keys, plus either none or all of the creator's keys. */
+/** The four identity keys, plus either none or all of the first creator's keys; the later look parts are each optional. */
 function hasProfileKeys(profile: Record<string, unknown>): boolean {
   const keys = Object.keys(profile)
   if (!PROFILE_KEYS.every((key) => keys.includes(key))) return false
-  const extra = keys.filter((key) => key !== 'hairstyle' && key !== 'archetype' && !(PROFILE_KEYS as readonly string[]).includes(key))
+  const extra = keys.filter((key) => !PROFILE_OPTIONAL_KEYS.includes(key) && !(PROFILE_KEYS as readonly string[]).includes(key))
   return extra.length === 0 || (extra.length === PROFILE_LOOK_KEYS.length && PROFILE_LOOK_KEYS.every((key) => extra.includes(key)))
 }
 const CLIENT_KEYS = ['id', 'name'] as const
@@ -102,7 +103,8 @@ export function validateGameState(value: unknown): GameStateValidation {
       (profile.hair !== undefined && !isLookIndex.hair(profile.hair)) ||
       (profile.hairstyle !== undefined && !isLookIndex.hairstyle(profile.hairstyle)) ||
       (profile.outfit !== undefined && !isLookIndex.outfit(profile.outfit)) ||
-      (profile.glasses !== undefined && typeof profile.glasses !== 'boolean')
+      (profile.glasses !== undefined && typeof profile.glasses !== 'boolean') ||
+      LOOK_V2_KEYS.some((key) => profile[key] !== undefined && !isLookIndex[key](profile[key]))
     ) {
       return invalid('Şirket veya kurucu bilgisi geçersiz.')
     }

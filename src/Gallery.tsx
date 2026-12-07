@@ -7,7 +7,7 @@ import './Gallery.css'
 import OfficeScene from './OfficeScene'
 import Avatar from './Avatar'
 import SectorIcon, { BY_SECTOR } from './SectorIcon'
-import { DEFAULT_LOOK, GOKSEL_LOOK, HAIRSTYLE_LABELS, HAIR_LABELS, OUTFIT_LABELS, SKIN_LABELS, employeeLook, type Look } from './look'
+import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFAULT_LOOK, FRAME_LABELS, GOKSEL_LOOK, HAIRSTYLES_BY_STYLE, HAIR_LABELS, OUTFIT_LABELS, PATTERN_LABELS, SCARF_LABELS, SKIN_LABELS, TOPS_BY_STYLE, employeeLook, hairstyleLabel, topLabel, type Look } from './look'
 import { CANDIDATE_NAMES, OFFICE_NAMES, SEATS, TEAM_CAP, type OfficeLevel } from './portfolio'
 import { DECOR_IDS, DESK_IDS, NO_GEAR, type Gear } from './shop'
 
@@ -110,13 +110,19 @@ export default function Gallery() {
       </section>
 
       <h2>Karakterler</h2>
-      <Row title="Saç modeli (Klasik dışındakiler kadın ve erkekte aynı başı kullanır)">
-        {HAIRSTYLE_LABELS.flatMap((label, hairstyle) => (hairstyle === 0 ? (['f', 'm'] as const) : (['f'] as const)).map((style) => <Portrait key={`${label}${style}`} look={{ ...DEFAULT_LOOK, style, hairstyle }} label={hairstyle === 0 ? `${label} ${style === 'f' ? 'kadın' : 'erkek'}` : label} />))}
-      </Row>
-      <Row title="Ten">{SKIN_LABELS.map((label, i) => <Portrait key={label} look={{ ...DEFAULT_LOOK, skin: (i + 1) as Look['skin'] }} label={label} />)}</Row>
-      <Row title="Saç rengi">{HAIR_LABELS.map((label, hair) => <Portrait key={label} look={{ ...DEFAULT_LOOK, hair }} label={label} />)}</Row>
-      <Row title="Kıyafet">{OUTFIT_LABELS.map((label, outfit) => <Portrait key={label} look={{ ...DEFAULT_LOOK, outfit }} label={label} />)}</Row>
-      <Row title="Gözlük">{(['f', 'm'] as const).map((style) => <Portrait key={style} look={{ ...DEFAULT_LOOK, style, glasses: true }} label={`Gözlüklü ${style === 'f' ? 'kadın' : 'erkek'}`} />)}</Row>
+      {([false, true] as const).map((hires) => (
+        <section key={String(hires)}>
+          <h3>{hires ? 'Yüksek çözünürlük (2. ofis, oluşturucu önizlemesi)' : 'Garaj çözünürlüğü'}</h3>
+          <Row title="Saç modeli">{(['f', 'm'] as const).flatMap((style) => HAIRSTYLES_BY_STYLE[style].map((hairstyle) => <Portrait hires={hires} key={`${hairstyle}${style}`} look={{ ...DEFAULT_LOOK, style, hairstyle, top: style === 'f' ? 1 : 0 }} label={`${hairstyleLabel(style, hairstyle)} ${style === 'f' ? 'K' : 'E'}`} />))}</Row>
+          <Row title="Sakal ve kaş">{BEARD_LABELS.flatMap((label, beard) => BROW_LABELS.slice(0, beard === 0 ? 3 : 1).map((brow, brows) => <Portrait hires={hires} key={`${label}${brow}`} look={{ ...DEFAULT_LOOK, style: 'm', top: 0, hair: 2, beard, brows }} label={beard === 0 ? `Kaş: ${brow}` : label} />))}</Row>
+          <Row title="Başörtüsü">{SCARF_LABELS.map((label, i) => <Portrait hires={hires} key={label} look={{ ...DEFAULT_LOOK, scarf: i + 1, outfit: (i + 2) % 9 }} label={label} />)}</Row>
+          <Row title="Kıyafet tipi">{(['m', 'f'] as const).flatMap((style) => TOPS_BY_STYLE[style].map((top) => <Portrait hires={hires} key={`${top}${style}`} look={{ ...DEFAULT_LOOK, style, hairstyle: 0, top, pattern: 0, outfit: 5 }} label={`${topLabel(style, top)} ${style === 'f' ? 'K' : 'E'}`} />))}</Row>
+          <Row title="Renk ve desen">{PATTERN_LABELS.map((label, pattern) => <Portrait hires={hires} key={label} look={{ ...DEFAULT_LOOK, pattern, outfit: pattern + 1 }} label={`${OUTFIT_LABELS[pattern + 1]} · ${label}`} />)}</Row>
+          <Row title="Gözlük">{FRAME_LABELS.map((label, frame) => <Portrait hires={hires} key={label} look={{ ...DEFAULT_LOOK, glasses: true, frame }} label={label} />)}</Row>
+          <Row title="Aksesuar">{(['f', 'm'] as const).flatMap((style) => ACCESSORIES_BY_STYLE[style].slice(1).map((accessory) => <Portrait hires={hires} key={`${accessory}${style}`} look={{ ...DEFAULT_LOOK, style, top: style === 'm' ? 4 : 1, accessory }} label={`${ACCESSORY_LABELS[accessory]} ${style === 'f' ? 'K' : 'E'}`} />))}</Row>
+          <Row title="Ten ve saç rengi">{SKIN_LABELS.map((label, i) => <Portrait hires={hires} key={label} look={{ ...DEFAULT_LOOK, skin: (i + 1) as Look['skin'], hair: i + 2 }} label={`${label} · ${HAIR_LABELS[i + 2]}`} />)}</Row>
+        </section>
+      ))}
       <Row title="Oyundakiler">
         <Portrait look={GOKSEL_LOOK} label="Köksal Bey" />
         <figure className="gallery__portrait"><Avatar tekin scale={2} label="Tekir Abi" /><figcaption>Tekir Abi</figcaption></figure>
@@ -143,8 +149,8 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
   )
 }
 
-function Portrait({ look, label }: { look: Look; label: string }) {
-  return <figure className="gallery__portrait"><Avatar look={look} scale={2} label={label} /><figcaption>{label}</figcaption></figure>
+function Portrait({ look, label, hires = false }: { look: Look; label: string; hires?: boolean }) {
+  return <figure className="gallery__portrait"><Avatar look={look} scale={hires ? 4 : 2} hires={hires} label={label} /><figcaption>{label}</figcaption></figure>
 }
 
 function groupSectors(): Record<string, string[]> {

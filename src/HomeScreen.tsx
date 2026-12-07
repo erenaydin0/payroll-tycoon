@@ -22,7 +22,7 @@ import type { Portfolio } from './portfolio'
 import BoardSheet, { boardSummary } from './screens/BoardSheet'
 import type { TabId } from './BottomNav'
 import type { GameAction, GameState } from './game'
-import { GOKSEL_LOOK, employeeLook, type Look } from './look'
+import { GOKSEL_LOOK, lookFor, type Look } from './look'
 import Avatar from './Avatar'
 import SectorIcon from './SectorIcon'
 import { sfx } from './sound'
@@ -189,6 +189,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
           branchStaff={pf?.branch ? [{ id: pf.branch.manager.id, name: pf.branch.manager.name }, ...BRANCH_STAFF.slice(0, Math.min(5, Math.ceil(pf.branch.clients / 3))).map((name) => ({ id: name, name }))] : []}
           employees={pf?.employees.map((e) => e.name) ?? []}
           employeeIds={pf?.employees.map((e) => e.id) ?? []}
+          employeeLooks={pf?.employees.map((e) => e.look) ?? []}
           desks={pf?.desks ?? 0}
           gear={pf?.gear}
           moods={moods}
@@ -501,7 +502,7 @@ function PersonCard({ state, look, personId }: { state: GameState; look: Look; p
   const portrait = personId === 'tekin' ? <Avatar tekin scale={2} label="Tekir Abi" />
     : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
     : personId === 'goksel' ? <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
-    : employee ? <Avatar look={employeeLook(employee.name)} scale={2} label={employee.name} /> : null
+    : employee ? <Avatar look={lookFor(employee)} scale={2} label={employee.name} /> : null
   return (
     <div className="person-card">
       {portrait}

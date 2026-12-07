@@ -3,7 +3,8 @@ import './monthClose.css'
 import { Fragment } from 'react'
 
 import { TintedLayer, type Tint } from './recolor'
-import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, type Look } from './look'
+import { lookTints } from './lookTint'
+import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookFor, type Look } from './look'
 import { deskPieces, type OfficeLevel } from './portfolio'
 import { DESK_IDS, type DeskId, type Gear } from './shop'
 import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
@@ -27,6 +28,7 @@ type OfficeSceneProps = {
   intern?: boolean // the yearly student intern wanders between the desks (levels 3 and 4)
   employees?: string[] // names of the people on the team (levels 2 and 3)
   employeeIds?: string[] // stable save IDs aligned with employees
+  employeeLooks?: (Look | undefined)[] // looks picked in the creator, aligned with employees (absent: the look from the name)
   desks?: number // employee desks bought
   gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
   decor?: string[] // bought decorations (levels 2 and 3)
@@ -67,16 +69,14 @@ const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
 /** The seated person (breathing, blinking) with a small grey name tag; drawn between the chair and the desk. */
 function Seated({ p, level, look, name, mood, labelDy = 0 }: Person) {
-  const skin = look.skin
-  const headStyle = look.hairstyle ? 'm' : look.style
   const origin = HEAD_ORIGIN[level]
-  const head: Tint = { skin, hair: { style: headStyle, index: look.hair, hairstyle: look.hairstyle, origin }, glasses: look.glasses ? origin : undefined }
+  const tints = lookTints(look, origin)
   const at = (dx: number, dy: number) => ({ left: `${((HEAD_ORIGIN[level].x + dx) / CANVAS[level].w) * 100}%`, top: `${((HEAD_ORIGIN[level].y + dy) / CANVAS[level].h) * 100}%` })
   return (
     <div className="office-scene__layer office-scene__breath">
-      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={{ outfit: look.outfit, patternOrigin: origin }} />
-      <TintedLayer src={layerSrc(`${p}Head_${headStyle}1`)} tint={head} />
-      <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={{ skin }} className="office-scene__blink" />
+      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={tints.torso} />
+      <TintedLayer src={layerSrc(`${p}Head_${tints.headStyle}1`)} tint={tints.head} />
+      <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={tints.blink} className="office-scene__blink" />
       {name && <span className="name-tag" style={at(8, -3 + labelDy)}>{firstName(name)}</span>}
       {mood && <span className={`mood-bubble mood-${mood}`} style={at(21, -8)} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
     </div>
@@ -85,11 +85,12 @@ function Seated({ p, level, look, name, mood, labelDy = 0 }: Person) {
 
 /** Typing hands and the paper stack — drawn over the desk. */
 function AtDesk({ p, look, papers }: Person) {
-  const tint: Tint = { skin: look.skin, outfit: look.outfit }
+  const tint: Tint = lookTints(look, { x: 0, y: 0 }).hands
+  const body = look.style === 'f' ? 'f' : '' // a woman's sleeves start at her narrower shoulders
   return (
     <div className="office-scene__layer">
-      <TintedLayer src={layerSrc(`${p}Hands_1a`)} tint={tint} className="office-scene__hands-a" />
-      <TintedLayer src={layerSrc(`${p}Hands_1b`)} tint={tint} className="office-scene__hands-b" />
+      <TintedLayer src={layerSrc(`${p}Hands_${body}1a`)} tint={tint} className="office-scene__hands-a" />
+      <TintedLayer src={layerSrc(`${p}Hands_${body}1b`)} tint={tint} className="office-scene__hands-b" />
       {img(`${p}PaperStack_${papers}`)}
     </div>
   )
@@ -164,6 +165,7 @@ export default function OfficeScene({
   branchStaff = [],
   employees = [],
   employeeIds = [],
+  employeeLooks = [],
   desks = 0,
   gear,
   decor = [],
@@ -210,7 +212,7 @@ export default function OfficeScene({
       piece.people.forEach((index, k) => {
         const name = employees[index]
         const pos = cramped ? { du: at.du + (k === 0 ? -CRAMPED_SHIFT : CRAMPED_SHIFT), dv: at.dv } : layout.seats[seat + k]
-        group.people.push({ pos, person: { p, level, look: employeeLook(name), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
+        group.people.push({ pos, person: { p, level, look: lookFor({ name, look: employeeLooks[index] }), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
       })
       groups.push(group)
       seat += cramped ? 1 : piece.span

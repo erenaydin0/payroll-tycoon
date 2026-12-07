@@ -1,5 +1,6 @@
 /** Game state, actions, constants and the small state helpers. */
 import type { Course, FounderArchetype } from '../management'
+import type { Look } from '../look'
 import type { ModuleId } from '../dev'
 import type { EventChoice } from '../events'
 import type { SpecialtyId } from '../portfolio/specialty'
@@ -90,7 +91,7 @@ export interface MonthReport {
 
 export const FOUNDER_STYLES = ['m', 'f'] as const
 export type FounderStyle = (typeof FOUNDER_STYLES)[number]
-export const FOUNDER_SKINS = [1, 2, 3, 4] as const
+export const FOUNDER_SKINS = [1, 2, 3, 4, 5, 6] as const
 export type FounderSkin = (typeof FOUNDER_SKINS)[number]
 export const COMPANY_NAME_MAX = 24
 export const FOUNDER_NAME_MAX = 18
@@ -109,6 +110,14 @@ export interface Profile {
   hairstyle?: number
   outfit?: number
   glasses?: boolean
+  // Look v2: each part optional on its own (see lookOf).
+  pattern?: number
+  top?: number
+  brows?: number
+  beard?: number
+  scarf?: number
+  frame?: number
+  accessory?: number
 }
 
 export interface GameState {
@@ -135,10 +144,18 @@ export type GameAction =
       skin: FounderSkin
       hair?: number
       archetype?: FounderArchetype
-  hairstyle?: number
+      hairstyle?: number
       outfit?: number
       glasses?: boolean
+      pattern?: number
+      top?: number
+      brows?: number
+      beard?: number
+      scarf?: number
+      frame?: number
+      accessory?: number
     }
+  | { type: 'SET_EMPLOYEE_LOOK'; employeeId: string; look: Look | null }
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'OFFER_PREPAYMENT'; clientId: string }
   | { type: 'DROP_CLIENT'; clientId: string }

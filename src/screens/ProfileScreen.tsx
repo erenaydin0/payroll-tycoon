@@ -6,7 +6,7 @@ import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
 import { tl } from '../format'
 import Avatar from '../Avatar'
-import CharacterCreator from '../CharacterCreator'
+import CharacterCreator, { hasLocks } from '../CharacterCreator'
 import Sheet from '../Sheet'
 import { setSoundOn, soundOn } from '../sound'
 import { musicOn, setMusicOn } from '../music'
@@ -56,9 +56,10 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
         </div>
       )}
       {profile && <button type="button" className="row-button row-icon" onClick={() => setAppearance(lookOf(profile))}><EditIcon /><span>Görünümü düzenle</span></button>}
-      {appearance && <Sheet title="Kurucu görünümü" onClose={() => setAppearance(null)}>
-        <CharacterCreator look={appearance} onChange={setAppearance} />
-        <button type="button" className="primary-button appearance-save" onClick={() => { onLookChange(appearance); setAppearance(null) }}>Görünümü kaydet</button>
+      {appearance && <Sheet title="Kurucu görünümü" onClose={() => setAppearance(null)} footer={
+        <button type="button" className="primary-button" disabled={hasLocks(appearance, state.portfolio?.level ?? 1)} onClick={() => { onLookChange(appearance); setAppearance(null) }}>Görünümü kaydet</button>
+      }>
+        <CharacterCreator look={appearance} onChange={setAppearance} officeLevel={state.portfolio?.level ?? 1} />
       </Sheet>}
 
       {state.portfolio && (

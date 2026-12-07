@@ -4,7 +4,7 @@ import { FOUNDER_ARCHETYPE_IDS } from '../management'
 import { rollEvent } from '../eventRules'
 import { portfolioReducer } from './portfolioActions'
 import { COMPANY_NAME_MAX, DEFAULT_COMPANY_NAME, DEFAULT_FOUNDER_NAME, FOUNDER_NAME_MAX, FOUNDER_SKINS, FOUNDER_STYLES, STARTER_IDS, makeFeedback, rejected, safeAdd, sanitizeName, starterCatalogId, starterClient, withFeedback, type FounderSkin, type FounderStyle, type GameAction, type GameState } from './state'
-import { lookOf } from '../look'
+import { fitLook, isLook, lookOf, withoutLocks } from '../look'
 import { createPortfolio, isBankrupt, startMonth } from '../portfolio/month'
 import { seedFromText } from '../portfolio/random'
 
@@ -23,7 +23,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const founderName = sanitizeName(action.founderName, FOUNDER_NAME_MAX, DEFAULT_FOUNDER_NAME)
       const style: FounderStyle = FOUNDER_STYLES.includes(action.style) ? action.style : 'm'
       const skin: FounderSkin = FOUNDER_SKINS.includes(action.skin) ? action.skin : 1
-      const look = lookOf({ style, skin, hair: action.hair, hairstyle: action.hairstyle, outfit: action.outfit, glasses: action.glasses })
+      const { hair, hairstyle, outfit, glasses, pattern, top, brows, beard, scarf, frame, accessory } = action
+      // Locked items (a Kaşe price or a higher floor) can be tried on in the creator but never kept.
+      const look = withoutLocks(lookOf({ style, skin, hair, hairstyle, outfit, glasses, pattern, top, brows, beard, scarf, frame, accessory }), state.portfolio?.level ?? 1)
       const archetype = state.profile ? state.profile.archetype : FOUNDER_ARCHETYPE_IDS.find((id) => id === action.archetype)
       const next: GameState = { ...state, profile: { companyName, founderName, ...look, ...(archetype && { archetype }) } }
       return state.phase === 'offer' && state.month === 1
@@ -31,6 +33,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         : state.profile && (state.profile.companyName !== companyName || state.profile.founderName !== founderName)
         ? withFeedback(next, 'success', 'PROFILE_RENAMED', `İsimler güncellendi: ${companyName} · ${founderName}.`)
         : next
+    }
+
+    case 'SET_EMPLOYEE_LOOK': {
+      const portfolio = state.portfolio
+      const employee = portfolio?.employees.find((person) => person.id === action.employeeId)
+      if (!portfolio || !employee) return rejected(state, 'NO_EMPLOYEE', 'Bu çalışan artık ekipte değil.')
+      if (action.look !== null && !isLook(action.look)) return rejected(state, 'BAD_LOOK', 'Görünüm geçersiz.')
+      const { look: _old, ...rest } = employee
+      void _old
+      const updated = action.look === null ? rest : { ...rest, look: withoutLocks(fitLook(action.look), portfolio.level) }
+      return withFeedback({ ...state, portfolio: { ...portfolio, employees: portfolio.employees.map((person) => (person.id === employee.id ? updated : person)) } }, 'success', 'EMPLOYEE_LOOK', `${employee.name} yeni görünümüyle masasında.`)
     }
 
     case 'ACCEPT_OFFER':

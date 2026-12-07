@@ -6,6 +6,7 @@ import { TRAIT_IDS, type TraitId } from '../crew'
 import type { DevOffice } from '../dev'
 import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../events'
 import type { LateState } from '../lateGame'
+import type { Look } from '../look'
 import { mulberry32 } from './random'
 import { specialtyFor, type SpecialtyId } from './specialty'
 import type { DecorId, Gear, PerkId } from '../shop'
@@ -122,6 +123,7 @@ export interface Employee extends Candidate {
   trainings: number // courses taken (0..3)
   morale: number // 0..100: slow-moving mood that scales output
   level: number // 1..5: grows with promotions
+  look?: Look // picked in the creator; absent means the stable look from the name (lookFor)
 }
 
 export interface PortfolioClient {
