@@ -8,7 +8,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 |---|---|---|
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
-| B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Sürüyor (B1 ve B2 birleşti; B2b düzeltme turu sürüyor) |
+| B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1 birleşti; C2 ve C4a sürüyor) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
@@ -249,3 +249,7 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - E2 kontrolü: çekirdek yalnızca aylık kurumlar vergisini raporluyor; stopaj, KDV, geçici vergi ve damga ayrı kalem değil (E2 kararı; arayüz hesaplamaz). Enflasyon Finans'ta tek cümlelik notla görünüyor.
   - Açık (sonraki arayüz turu): ay kapanışında "Teşvikler" grubu vergi satırının altında duruyor, üstünde olmalı; `help-button` 26 px; `TeamScreen.tsx` hâlâ 350 satır (E2).
 - 8 Aralık 2026: **D1** (Opus, `mv1/d1-goals-wallet`) başladı: şirket değeri dökümü, beş rakipli lig, her Aralık "Yılın Bordrocusu" töreni, Kaşe cüzdanı (`payroll-tycoon.wallet`, hesap düzeyi), ~63 başarım, Kaşe fiyat ve reklam yerleşimi tabloları, `FINISH_MONTH` ve tatilin gerçek Kaşe ödemesine bağlanması. C2 ile paralel (S7).
+- 8 Aralık 2026: **B2b birleşti** (Sonnet, 2 commit). Kural (`docs/dev/MOBIL.md`, "Sahne kutusu sabittir"): sahne kutusunun boyutu yalnızca kata ve ekran boyutuna bağlıdır. Alt bölme sabit yükseklikte (bir istatistik satırı, üç yuvalı eylem satırı: tempo, "Son ay raporu", "Hızlandır"); bekleyen çipler sahnenin üstüne biner (en çok iki, fazlası "+N bekleyen daha"); kapanış kartı sahnenin altına biner. "Hızlandır" düğmesi ve sayfası kahve molasını ve reklamla hafta atlamayı toplar (ayı bitirme ve tatil için yer ayrıldı, D2). Kapanış kartı zararda kırmızı, yalnızca son 300 ms'de solar. Ofis kapalıyken çipler çizilmez. Dönüş özetinde en çok üç müşteri adı ve beş karar, düğmeler yapışkan altlıkta. `ClientsScreen.tsx` 228 satır. Betikler kare yoklamasıyla bekler; `first-session.mjs` her vuruşta sahne ölçeğini ve kutusunu kaydeder, aynı katta değişirse düşer.
+  - Garaj genişliği (önce → sonra): 390×740@2'de 196 → 294, 390×763@3 ve 360×740@3'te 261 → 327; 2. kat 272 → 363/360 (DPR 3).
+  - Doğrulama (orkestratör): `tsc` temiz, 555 test, derleme (ana paket 584,6 kB), 360 px'te `first-session.mjs` geçti, kapanış kartı ve Hızlandır sayfası görüntülerine bakıldı.
+  - Açık: 360 px'te "Normal tempo" iki satıra kırılıyor; `src/styles.css` içindeki `.clock-*` kuralları ölü (H3).
