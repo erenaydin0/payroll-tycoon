@@ -16,8 +16,9 @@ export interface WeekPlanRow {
   deliveries: { clientId: string; points: number; completed: boolean; late: boolean; alreadyLate: boolean }[]
 }
 
-export function weekCapacityBudget(portfolio: Portfolio): number {
-  const base = weekBudget(effectiveCapacity(portfolio), portfolio.week)
+/** `total` is the month's effective capacity; it does not depend on the week, so a caller looping over weeks passes it once. */
+export function weekCapacityBudget(portfolio: Portfolio, total = effectiveCapacity(portfolio)): number {
+  const base = weekBudget(total, portfolio.week)
   const filing = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
   // Moving office takes a week: packing, the move and settling in leave part of that week's work undone.
   const capacity = portfolio.moveWeek === portfolio.week ? Math.floor(filing * MOVE_CAPACITY_PERCENT / 100) : filing
@@ -168,13 +169,31 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
   }
 }
 
-/** Own payroll sb still open after the remaining weeks run as planned (the forecast's view of the close). */
-export function ownPayrollAtClose(portfolio: Portfolio): number {
-  let sim = portfolio
-  for (let week = portfolio.week; week <= WEEKS_PER_MONTH && sim.ownPayroll; week += 1) {
-    sim = applyWeek({ ...sim, week, weekMod: week === portfolio.week ? portfolio.weekMod : 0, crisisLoss: week === portfolio.week ? portfolio.crisisLoss : 0 }).portfolio
+type CapacityLeft = { week: number; weekMod: number; crisisLoss: number | undefined; team: number; capacity: number }
+const capacityLeftSeen = new WeakMap<Portfolio['clients'], CapacityLeft>()
+
+/** Capacity the remaining weeks release. Kept per client list and week: gear bought in between only adds capacity, so the kept value errs on the safe side. */
+function capacityLeftThisMonth(portfolio: Portfolio): number {
+  const seen = capacityLeftSeen.get(portfolio.clients)
+  if (seen && seen.week === portfolio.week && seen.weekMod === portfolio.weekMod && seen.crisisLoss === portfolio.crisisLoss && seen.team === portfolio.employees.length) return seen.capacity
+  const total = effectiveCapacity(portfolio)
+  let capacity = 0
+  for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
+    capacity += weekCapacityBudget({ ...portfolio, week, weekMod: week === portfolio.week ? portfolio.weekMod : 0, crisisLoss: week === portfolio.week ? portfolio.crisisLoss : 0 }, total)
   }
-  return sim.ownPayroll ?? 0
+  capacityLeftSeen.set(portfolio.clients, { week: portfolio.week, weekMod: portfolio.weekMod, crisisLoss: portfolio.crisisLoss, team: portfolio.employees.length, capacity })
+  return capacity
+}
+
+/**
+ * Own payroll sb still open at the close (the forecast's view): the remaining weeks' capacity serves the clients'
+ * open work first and the rest goes to the own payroll, as allocateWeek does week by week. A sum instead of a
+ * week-by-week simulation, because standing orders ask the forecast many times a week.
+ */
+export function ownPayrollAtClose(portfolio: Portfolio): number {
+  if (!portfolio.ownPayroll) return 0
+  const work = portfolio.clients.reduce((sum, client) => sum + (client.settled ? 0 : client.remaining), 0)
+  return roundSb(Math.max(0, portfolio.ownPayroll - Math.max(0, capacityLeftThisMonth(portfolio) - work)))
 }
 
 /** What is left of this month: capacity still to come and work still open (the clients page and the home card share it). */

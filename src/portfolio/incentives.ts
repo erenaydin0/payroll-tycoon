@@ -166,6 +166,43 @@ export function inspectionHits(seed: number, month: number): boolean {
   return mulberry32((seed * 7_907 + month * 104_659 + 31) >>> 0)() * 100 < INFORMAL.inspectionPercent
 }
 
+/** Facts of one person for a month, kept per employee object (most objects survive a purchase or a hire unchanged). */
+interface PersonFacts { month: number; woman: boolean; young: boolean; pay: number; extraFor: number; candidate: boolean }
+const personFacts = new WeakMap<Employee, PersonFacts>()
+function factsOfPerson(e: Employee, month: number): PersonFacts {
+  const seen = personFacts.get(e)
+  if (seen && seen.month === month) return seen
+  const young = isYoung(e, month)
+  const extraFor = e.extra ? extraMonths(e, month) : 0
+  const facts: PersonFacts = {
+    month, woman: genderOf(e) === 'f', young, pay: monthSalary(e), extraFor,
+    // Someone a per-person support could cover this month; everybody else is skipped by the premium loop.
+    candidate: e.disabled === true || e.tenure < extraFor || (young && e.tenure < YOUTH.months) || (e.iskur === true && e.tenure < ISKUR_HIRE_MONTHS),
+  }
+  personFacts.set(e, facts)
+  return facts
+}
+
+/** What the rules count in a team, worked out once per team array and month (the forecast asks many times a week). */
+interface TeamFacts { month: number; women: number; womenPremium: number; young: number; assistants: number; disabled: number; iskur: number; candidates: { e: Employee; f: PersonFacts }[] }
+const teamFacts = new WeakMap<readonly Employee[], TeamFacts>()
+function factsOf(team: readonly Employee[], month: number): TeamFacts {
+  const seen = teamFacts.get(team)
+  if (seen && seen.month === month) return seen
+  const facts: TeamFacts = { month, women: 0, womenPremium: 0, young: 0, assistants: 0, disabled: 0, iskur: 0, candidates: [] }
+  for (const e of team) {
+    const f = factsOfPerson(e, month)
+    if (f.woman) { facts.women += 1; facts.womenPremium += premiumAt(f.pay, WOMEN.points) }
+    if (f.young) facts.young += 1
+    if (e.level === 1) facts.assistants += 1
+    if (e.disabled) facts.disabled += 1
+    if (e.iskur && e.tenure < ISKUR_HIRE_MONTHS) facts.iskur += 1
+    if (f.candidate) facts.candidates.push({ e, f })
+  }
+  teamFacts.set(team, facts)
+  return facts
+}
+
 const flag = (id: string, label: string, met: boolean): IncentiveCondition => ({ id, label, value: Number(met), target: 1, unit: 'flag', met })
 const count = (id: string, label: string, value: number, target: number, unit: IncentiveCondition['unit'] = 'people'): IncentiveCondition => ({ id, label, value, target, unit, met: value >= target })
 
@@ -199,14 +236,11 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   const discountOn = prerequisites && ownLeft <= 0 && onTime
   const lateFee = on && unlocked('discount') && !onTime ? premiumAt(premium, LATE_PREMIUM_PERCENT) : 0
 
-  const women = team.filter((e) => genderOf(e) === 'f')
-  const womenShare = team.length === 0 ? 0 : Math.floor(women.length * 100 / team.length)
-  const womenOn = prerequisites && women.length >= WOMEN.min && women.length * 100 >= WOMEN.sharePercent * team.length
-  const young = team.filter((e) => isYoung(e, month))
-  const youthOn = prerequisites && young.length >= YOUTH.min
+  const facts = factsOf(team, month)
+  const womenShare = team.length === 0 ? 0 : Math.floor(facts.women * 100 / team.length)
+  const womenOn = prerequisites && facts.women >= WOMEN.min && facts.women * 100 >= WOMEN.sharePercent * team.length
+  const youthOn = prerequisites && facts.young >= YOUTH.min
   const third = prerequisites && pf.level >= 3
-  const assistants = team.filter((e) => e.level === 1)
-  const disabled = team.filter((e) => e.disabled)
   const quota = disabledQuota(team.length)
   const baseline = staffBaseline(pf)
 
@@ -214,16 +248,15 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   const covered: Record<'youth' | 'extra' | 'iskur' | 'disabled', { amount: number; people: number; ends: number | null }> = {
     youth: { amount: 0, people: 0, ends: null }, extra: { amount: 0, people: 0, ends: null }, iskur: { amount: 0, people: 0, ends: null }, disabled: { amount: 0, people: 0, ends: null },
   }
-  for (const e of team) {
-    const pay = monthSalary(e)
-    const points = SGK_EMPLOYER_PERCENT - (discountOn ? SGK_DISCOUNT_POINTS : 0) - (womenOn && genderOf(e) === 'f' ? WOMEN.points : 0)
-    const remaining = premiumAt(pay, points)
-    const base = premiumAt(Math.min(pay, wage), SGK_EMPLOYER_PERCENT)
+  for (const { e, f } of prerequisites ? facts.candidates : []) {
+    const points = SGK_EMPLOYER_PERCENT - (discountOn ? SGK_DISCOUNT_POINTS : 0) - (womenOn && f.woman ? WOMEN.points : 0)
+    const remaining = premiumAt(f.pay, points)
+    const base = premiumAt(Math.min(f.pay, wage), SGK_EMPLOYER_PERCENT)
     const ends = (months: number) => month + months - e.tenure - 1
     const supports: { id: keyof typeof covered; amount: number; ends: number | null }[] = []
-    if (prerequisites && e.disabled && unlocked('disabled')) supports.push({ id: 'disabled', amount: remaining, ends: null })
-    if (third && e.extra && e.tenure < extraMonths(e, month)) supports.push({ id: 'extra', amount: base, ends: ends(extraMonths(e, month)) })
-    if (youthOn && isYoung(e, month) && e.tenure < YOUTH.months) supports.push({ id: 'youth', amount: base, ends: ends(YOUTH.months) })
+    if (e.disabled && unlocked('disabled')) supports.push({ id: 'disabled', amount: remaining, ends: null })
+    if (third && e.extra && e.tenure < f.extraFor) supports.push({ id: 'extra', amount: base, ends: ends(f.extraFor) })
+    if (youthOn && f.young && e.tenure < YOUTH.months) supports.push({ id: 'youth', amount: base, ends: ends(YOUTH.months) })
     if (third && e.iskur && e.tenure < ISKUR_HIRE_MONTHS) supports.push({ id: 'iskur', amount: base, ends: ends(ISKUR_HIRE_MONTHS) })
     const best = supports.sort((a, b) => b.amount - a.amount)[0]
     if (!best || remaining <= 0) continue
@@ -234,10 +267,10 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   }
 
   const internGrant = third && pf.intern > 0 ? internPay(wage) + premiumAt(internPay(wage), SGK_EMPLOYER_PERCENT) : 0
-  const minWage = third ? assistants.length * priced(MIN_WAGE_SUPPORT, index) : 0
-  const quotaFine = on && unlocked('disabled') ? Math.max(0, quota - disabled.length) * priced(QUOTA_FINE, index) : 0
+  const minWage = third ? facts.assistants * priced(MIN_WAGE_SUPPORT, index) : 0
+  const quotaFine = on && unlocked('disabled') ? Math.max(0, quota - facts.disabled) * priced(QUOTA_FINE, index) : 0
   const discount = discountOn ? premiumAt(salary, SGK_DISCOUNT_POINTS) : 0
-  const womenSaved = womenOn ? women.reduce((sum, e) => sum + premiumAt(monthSalary(e), WOMEN.points), 0) : 0
+  const womenSaved = womenOn ? facts.womenPremium : 0
 
   const row = (id: IncentiveId, conditions: IncentiveCondition[], amount: number, extra: Partial<IncentiveRow> = {}): IncentiveRow => ({
     id, label: INCENTIVE_LABELS[id], floor: INCENTIVE_FLOOR[id], unlocked: unlocked(id), kind: 'premium', conditions,
@@ -249,14 +282,14 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
       flag('premium', 'Prim zamanında ödendi', onTime),
       ...prerequisite,
     ], discount, { fine: lateFee, active: discountOn }),
-    row('women', [count('share', 'Kadın çalışan oranı', womenShare, WOMEN.sharePercent, 'percent'), count('count', 'Kadın çalışan', women.length, WOMEN.min), ...prerequisite],
-      womenSaved, { people: womenOn ? women.length : 0 }),
-    row('youth', [count('count', `Genç çalışan (${YOUTH.minAge}–${YOUTH.maxAge} yaş)`, young.length, YOUTH.min), ...prerequisite],
+    row('women', [count('share', 'Kadın çalışan oranı', womenShare, WOMEN.sharePercent, 'percent'), count('count', 'Kadın çalışan', facts.women, WOMEN.min), ...prerequisite],
+      womenSaved, { people: womenOn ? facts.women : 0 }),
+    row('youth', [count('count', `Genç çalışan (${YOUTH.minAge}–${YOUTH.maxAge} yaş)`, facts.young, YOUTH.min), ...prerequisite],
       covered.youth.amount, { people: covered.youth.people, endsMonth: covered.youth.ends }),
-    row('minWage', [count('count', 'Asgari ücretli çalışan (Asistan)', assistants.length, 1), ...prerequisite], minWage, { kind: 'grant', people: third ? assistants.length : 0 }),
-    row('disabled', [count('count', quota > 0 ? `Engelli çalışan (kota ${quota})` : 'Engelli çalışan (50 kişiye kadar gönüllü)', disabled.length, Math.max(1, quota)), ...prerequisite],
+    row('minWage', [count('count', 'Asgari ücretli çalışan (Asistan)', facts.assistants, 1), ...prerequisite], minWage, { kind: 'grant', people: third ? facts.assistants : 0 }),
+    row('disabled', [count('count', quota > 0 ? `Engelli çalışan (kota ${quota})` : 'Engelli çalışan (50 kişiye kadar gönüllü)', facts.disabled, Math.max(1, quota)), ...prerequisite],
       covered.disabled.amount, { people: covered.disabled.people, fine: quotaFine }),
-    row('iskur', [count('count', 'Stajyer ya da programdan işe alınan', Number(pf.intern > 0) + team.filter((e) => e.iskur && e.tenure < ISKUR_HIRE_MONTHS).length, 1), ...prerequisite],
+    row('iskur', [count('count', 'Stajyer ya da programdan işe alınan', Number(pf.intern > 0) + facts.iskur, 1), ...prerequisite],
       internGrant + covered.iskur.amount, { kind: 'grant', people: covered.iskur.people, endsMonth: covered.iskur.ends ?? (internGrant > 0 ? month + pf.intern - 1 : null) }),
     row('extra', [count('count', 'Ekip, son 12 ayın ortalamasının üstünde', team.length, Math.floor(baseline) + 1), ...prerequisite],
       covered.extra.amount, { people: covered.extra.people, endsMonth: covered.extra.ends }),

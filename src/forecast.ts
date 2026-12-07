@@ -35,7 +35,7 @@ export function forecast(state: GameState) {
   const debt = pf ? debtPayment(pf) : 0
   const flows = received - refunded - applied - debt + (pf?.windfall ?? 0)
   const incentives: IncentiveStatus | null = pf
-    ? incentiveStatus(pf, state.month, { cashAtClose: state.monthStartingCash + operating + flows, ownPayrollLeft: pf.ownPayroll ? ownPayrollAtClose(pf) : 0 })
+    ? incentiveStatus(pf, state.month, { cashAtClose: state.monthStartingCash + operating + flows, ownPayrollLeft: ownPayrollAtClose(pf) })
     : null
   const net = operating + (incentives?.net ?? 0)
   const cashChange = net + flows
@@ -43,6 +43,13 @@ export function forecast(state: GameState) {
 }
 
 /** Cash expected after this month's close (fees still to come in, costs still to go out). */
+const projected = new WeakMap<GameState, number>()
 export function projectedCash(state: GameState): number {
-  return state.monthStartingCash + forecast(state).cashChange
+  // Standing orders ask again and again for the same state while they look for something they can afford.
+  let cash = projected.get(state)
+  if (cash === undefined) {
+    cash = state.monthStartingCash + forecast(state).cashChange
+    projected.set(state, cash)
+  }
+  return cash
 }

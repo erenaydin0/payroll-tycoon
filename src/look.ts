@@ -199,8 +199,16 @@ export function randomLook(rand: () => number, body?: LookStyle): Look {
 export const FEMALE_FIRST_NAMES: ReadonlySet<string> = new Set(['Ayşe', 'Elif', 'Zeynep', 'Selin', 'Ece', 'Gizem', 'Naz', 'Pınar', 'Nermin', 'Derya'])
 
 /** The body a name stands for: the first name decides. A person's gender in the rules is this body (see portfolio/people.ts). */
+const bodies = new Map<string, LookStyle>()
+/** The body follows the first name. Called for every person in every rule pass, so the answers are kept. */
 export function bodyOfName(name: string): LookStyle {
-  return FEMALE_FIRST_NAMES.has(name.split(' ')[0]) ? 'f' : 'm'
+  let body = bodies.get(name)
+  if (body === undefined) {
+    const space = name.indexOf(' ')
+    body = FEMALE_FIRST_NAMES.has(space < 0 ? name : name.slice(0, space)) ? 'f' : 'm'
+    bodies.set(name, body)
+  }
+  return body
 }
 
 /** A stable look for an employee, derived from the name (the first name picks the body). Saved looks win (see lookFor). */
