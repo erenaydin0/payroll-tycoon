@@ -25,7 +25,7 @@ import {
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
-function hq(cash = 50_000_000): GameState {
+function hq(cash = PROGRAM_COST * 2): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: { ...createPortfolio(9, s.month, s.cash), level: 5 } }
 }

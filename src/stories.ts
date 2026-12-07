@@ -128,7 +128,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Fırında toplu fiyat', delay: 3,
               body: 'İki şube iyi gidiyor. Usta hesap yapmış: “Bu kadar bordroya biraz toplu indirim yapsanız, olmaz mı?”',
               choices: [
-                c('Küçük indirim ver', 'Küçük bir indirim yaptın; usta “Şerefine bir tepsi poğaça” dedi.', { money: -40_000, loyalty: 10 }),
+                c('Küçük indirim ver', 'Küçük bir indirim yaptın; usta “Şerefine bir tepsi poğaça” dedi.', { money: -200_000, loyalty: 10 }),
                 c('Fiyatı koru', 'Usta “Hesap hesaptır” diyerek geri çekildi ama biraz küstü.', { loyalty: -5 }),
               ],
             }
@@ -136,7 +136,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Rakip ofis kapıda', delay: 3,
               body: 'Mavi Fırın’a başka bir ofis “biz daha ucuza yaparız” demiş. Usta bunu çay bardağının yanına koydu.',
               choices: [
-                c('Fiyatta esnek ol', 'Küçük bir indirimle usta ikna oldu, yine dostsunuz.', { money: -30_000, loyalty: 8 }),
+                c('Fiyatta esnek ol', 'Küçük bir indirimle usta ikna oldu, yine dostsunuz.', { money: -150_000, loyalty: 8 }),
                 c('Fiyatı koru', 'Usta başını salladı ama rakibin kartvizitini cebine koydu.', { loyalty: -6 }),
               ],
             }
@@ -154,7 +154,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Fırıncı kırgın', delay: 0,
             body: 'Mavi Fırın’ın ustası yan masada başka bir ofisin kartını çevirip duruyor. Bir şey söylemiyor, hepsi bu.',
             choices: [
-              c('Gönlünü al', 'Bir pasta ısmarlayıp gönlünü aldın; usta yumuşadı.', { money: -50_000, loyalty: 14 }),
+              c('Gönlünü al', 'Bir pasta ısmarlayıp gönlünü aldın; usta yumuşadı.', { money: -200_000, loyalty: 14 }),
               c('Yolun açık olsun', 'Mavi Fırın başka bir ofise geçti. Ofiste kısa bir sessizlik oldu.', { leave: true }),
             ],
           }
@@ -201,7 +201,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             body: 'Mert Usta defterini düzene sokmuş! “Evladım, sayende rahatladım. Nalbur esnafına da senden bahsettim.”',
             choices: [
               c('Tavsiyeyi değerlendir', 'Usta bir meslektaşını yönlendirdi.', { offer: ['kustas'], reputation: 3 }),
-              c('Teşekkür et, lokum al', 'Bir kutu lokumla ayrıldın; usta dükkânda seni övüyor.', { money: 15_000, loyalty: 4 }),
+              c('Teşekkür et, lokum al', 'Bir kutu lokumla ayrıldın; usta dükkânda seni övüyor.', { money: 75_000, loyalty: 4 }),
             ],
           }
         : {
@@ -276,7 +276,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Standart fiyat dayatması', delay: 0,
             body: 'Holdingin satın alma müdürü “fiyatları standartlaştırıyoruz” diyor ve küçük bir indirim bekliyor.',
             choices: [
-              c('İndirimi kabul et', 'Küçük indirimi kabul ettin; satın alma müdürü gülümsedi.', { money: -50_000, loyalty: 8 }),
+              c('İndirimi kabul et', 'Küçük indirimi kabul ettin; satın alma müdürü gülümsedi.', { money: -600_000, loyalty: 8 }),
               c('Hayır de', 'Hayır dedin; satın alma müdürü “Düşüneceğiz” diye not aldı.', { loyalty: -10 }),
             ],
           }
@@ -303,7 +303,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Sezon bitti', delay: 3,
           body: 'Sezon kapandı, odalar boş. Pansiyoncu cebini yokluyor: “Bu ayın ücretini iki parçaya bölsek?”',
           choices: [
-            c('Taksitlendir', 'Taksitlendirdin; pansiyoncu gözleri dolarak teşekkür etti.', { money: -30_000, loyalty: 10 }),
+            c('Taksitlendir', 'Taksitlendirdin; pansiyoncu gözleri dolarak teşekkür etti.', { money: -150_000, loyalty: 10 }),
             c('Tam ödeme iste', 'Tam ödeme istedin; pansiyoncu bir iç çekti.', { loyalty: -6 }),
           ],
         }
@@ -321,7 +321,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Pansiyoncu hâlâ dargın', delay: 0,
             body: 'Pansiyoncu tam ödeme isteğini unutmamış: “Zor günümde bir indirim yapmadın.” Kapıda bir tatlı kutusu var ama mesaj soğuk.',
             choices: [
-              c('Gönlünü al', 'Küçük bir iyilikle gönlünü aldın.', { money: -30_000, loyalty: 10 }),
+              c('Gönlünü al', 'Küçük bir iyilikle gönlünü aldın.', { money: -150_000, loyalty: 10 }),
               c('Sen bilirsin', 'Sessiz kaldın; pansiyoncu da.', { loyalty: -4 }),
             ],
           }
@@ -337,7 +337,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Kuaför vitrini', delay: 3,
           body: 'Yıldız Kuaför’ün sahibi vitrine “Bordromuzu emin ellere emanet ettik” yazdırmak istiyor, altında senin ofisinin adı.',
           choices: [
-            c('Olur, tabela asılsın', 'Tabela asıldı; mahalle sakinleri ofisin adını okumaya başladı.', { money: -20_000, reputation: 3 }),
+            c('Olur, tabela asılsın', 'Tabela asıldı; mahalle sakinleri ofisin adını okumaya başladı.', { money: -100_000, reputation: 3 }),
             c('Tevazu göster', 'Tabelaya gerek yok dedin; kuaför bu alçakgönüllülüğe bayıldı.', { loyalty: 4 }),
           ],
         }
@@ -381,7 +381,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Denetim tertemiz', delay: 0,
             body: 'Denetim tertemiz geçti. Eczacı bir kutu lokum ve bir zarf uzatıyor: “Prim, hakkın.”',
             choices: [
-              c('Zarfı kabul et', 'Primi aldın; eczacı hâlâ gülümsüyor.', { money: 80_000 }),
+              c('Zarfı kabul et', 'Primi aldın; eczacı hâlâ gülümsüyor.', { money: 400_000 }),
               c('Tavsiye mektubu iste', 'Eczacı sana övgü dolu bir tavsiye mektubu yazdı.', { reputation: 3, loyalty: 4 }),
             ],
           }
@@ -389,7 +389,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Denetimde eksik çıktı', delay: 0,
             body: 'Denetçiler eksik evrak buldu, ceza kapıda. Eczacı mahcup: “Ne olacak şimdi, bir çaresi var mı?”',
             choices: [
-              c('Yine de yardım et', 'Cezayı hafifletecek evrakı hazırladın; eczacı borçlu hissediyor.', { money: -40_000, loyalty: 8 }),
+              c('Yine de yardım et', 'Cezayı hafifletecek evrakı hazırladın; eczacı borçlu hissediyor.', { money: -200_000, loyalty: 8 }),
               c('Biz uyarmıştık', 'Haklıydın ama eczacı bu sözü unutmayacak.', { loyalty: -10 }),
             ],
           }

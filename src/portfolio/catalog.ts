@@ -220,12 +220,12 @@ export function offersFor(
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  if (level >= 3) {
-    // Bigger clients and the smaller ones take turns, so the top floors are not flooded with corner shops.
-    const top = pool.filter((id) => (catalogEntry(id)!.minLevel ?? 1) >= level - 1)
-    const rest = pool.filter((id) => (catalogEntry(id)!.minLevel ?? 1) < level - 1)
-    pool.length = 0
-    for (let i = 0; i < Math.max(top.length, rest.length); i += 1) { if (top[i]) pool.push(top[i]); if (rest[i]) pool.push(rest[i]) }
+  if (level >= 2) {
+    // Lead with this floor's clients so the new office can cover its overhead.
+    // Leave one slot for smaller contracts that can fill gaps in the calendar.
+    const top = pool.filter((id) => catalogEntry(id)!.minLevel === level)
+    const rest = pool.filter((id) => catalogEntry(id)!.minLevel !== level)
+    pool.splice(0, pool.length, ...top.slice(0, 2), ...rest.slice(0, 1), ...top.slice(2), ...rest.slice(1))
   }
   const selected = pool.slice(0, Math.min(offerLimitFor(level), offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
   if (month === 3 && selected.length > 0) {

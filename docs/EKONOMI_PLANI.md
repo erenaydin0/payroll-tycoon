@@ -202,4 +202,117 @@ Kurallar:
 - İkinci dalgada B ve D farklı dosyalara dokunur. Kayıt sürümünü 2'ye çıkarmayı ve birleştirmeyi ben yaparım.
 
 ## Sonuç
-(Uygulamadan sonra doldurulacak: ölçülen marjlar, kat varış ayları, eski ve yeni tutar tablosu, sapmalar.)
+
+### Ölçüm kapısı
+
+`npm run balance` varsayılan olarak 40 tohumla (5, 42, …, 1.448) 260 ay oynatır. Varış ayı, taşınma işleminin yapıldığı oyun ayıdır. Yüzdelikler varan tohumlar üzerinden hesaplanır ve en yakın aya yuvarlanır.
+
+**Tam dolu ofiste vergi öncesi marj.** 4.9'daki varsayımla, 2026 başlangıç fiyatlarında nominal kapasitenin tamamı 500 TL/sb'den satılır. Farklı adaylarla 40 ekip kurulur. Giderleri oyunun ay kapanışı hesaplar. Tablo kira, brüt maaş, SGK, lisans, kurucu, destek personeli ve varsa kendi programının bakımını içerir. Tek seferlik işlemler, hata ve gecikmeler ile dış lisans geliri hariçtir.
+
+| Kat | Hedef | p10 / medyan / p90 | Medyan farkı |
+|---|---:|---:|---:|
+| 1 Garaj | %44 | %44,17 / %44,17 / %44,17 | +0,17 puan |
+| 2 Küçük ofis | %25 | %21,38 / %24,74 / %28,07 | −0,26 puan |
+| 3 Modern ofis | %24 | %23,68 / %25,57 / %26,76 | +1,57 puan |
+| 4 Yönetim katı | %13 | %11,86 / %12,94 / %13,93 | −0,06 puan |
+| 5 Genel merkez, kendi programı | %37 | %36,23 / %36,63 / %37,02 | −0,37 puan |
+
+| Varış | Hedef ay | p10 / medyan / p90 | Varan tohum |
+|---|---:|---:|---:|
+| 2 Küçük ofis | 16 | 15 / 17 / 19 | 40/40 |
+| 3 Modern ofis | 60 | 50 / 56 / 64 | 40/40 |
+| 4 Yönetim katı | 112 | 97 / 107 / 119 | 40/40 |
+| 5 Genel merkez | 235 | 183 / 207 / 243 | 33/40 |
+
+**İflas:** Akıllı bot 40 tohumun hiçbirinde batmadı. 30 tohum kendi programını tamamladı. 5. kat varış medyanı hedefin 28 ay önünde. Yedi tohum 260 ay içinde eşiği aşamadı. Endeksli kira ve kurucu gideri, 4. katta düşük kârla ilerleyen ofislerin kasa birikimini yavaşlatıyor.
+
+Canlı oynanışta, ekip doluyken ve nominal kapasitenin en az %85'i sözleşmeliyken işletme marjı medyanları sırasıyla %30,36 / %28,12 / %23,74 / %14,25 / %34,05. Bu hesap geç teslimi, hata bedelini ve endeksli giderleri içerir. Tek seferlik giderleri, hedefleri ve olay gelirlerini dışarıda bırakır. Garajda tüm kapasite her ay satılamadığı ve kira ile geçim gideri endekslendiği için gerçekleşen marj, 2026 referans marjından düşük kaldı.
+
+| Yatırım | Ölçülen geri dönüş |
+|---|---:|
+| Klavye / monitör | 3,89 / 4,17 ay |
+| Kulaklık / koltuk | 5,00 / 6,67 ay |
+| İkinci el / yeni dizüstü | 0,24 / 0,48 ay |
+| Ayakta masa | Moral etkisi, doğrudan parasal geri dönüş yok |
+| Basit Bordro Programı | Kişi başına ayda 9 ek sb ile başa baş |
+| Kendi programımız | 18,88 ay. 5 ay geliştirme ve 13,88 ay işletme |
+| Şube açılışı | Tam dolulukta yaklaşık 57–67 ay, şehir ve sezona göre |
+
+Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı. Dizüstü, bilgisayarsız çalışmanın %30 kapasitesinden %100'e çıkardığı için öngörülen 3–7 aylık aralığın altında kalıyor. Abonelik aylık gider ve kapasiteyi hemen artırıyor. Bu nedenle başa baş eşiği aylık ölçülüyor ve 12–24 aylık yatırım hedefi kendi programının geliştirme bedeli, SGK dahil yazılımcı maaşları, lisans tasarrufu, dış lisans geliri ve bakımı üzerinden sınanıyor.
+
+### Tutar değişiklikleri
+
+Tutarlar TL cinsinden. Birden fazla değer varsa sıra ilk sütunda belirtiliyor. Taşınma ücretleri ve ekipman parça fiyatları çekirdek ekonomiden geliyor.
+
+| Başlangıç, taşınma ve eşikler | Eski | Yeni |
+|---|---:|---:|
+| Başlangıç kasası | 5.000 | 420.000 |
+| 2 / 3 / 4 / 5. kata taşınmada kasa şartı | 250.000 / 4 mn / 25 mn / 120 mn | 580.000 / 9,3 mn / 59 mn / 350 mn |
+| 4. kat kurucu gideri | 180.000 | 160.000 |
+| İlk sözleşme örnek faturası, Mavi Fırın | 1.500 | 6.600 |
+| Sözleşme öncesi kira / kurucu gideri tahmini | 350 / 450 | 3.000 / 30.000, garaj tutarları |
+| Örnek bordro brüt / prim / kesinti / net | 3.000 / 250 / 400 / 2.850 | 33.030 / 2.750 / 4.400 / 31.380 |
+| Kasa / büyük müşteri başarımı | 100.000 / 8.000 | 4 mn / 250.000 |
+| Final kasa eşikleri, 5 / 10 / 15 puan | 50.000 / 250.000 / 1 mn | 2 mn / 10 mn / 40 mn |
+
+| Aylık hedef ödülleri | Eski | Yeni, 1 → 5. kat |
+|---|---:|---|
+| Zamanında teslim / kasa hedefi | 200 / 200 | 600 / 6.150 / 27.600 / 89.100 / 396.000 |
+| Doluluk / hatasızlık | 150 / 150 | 450 / 4.613 / 20.700 / 66.825 / 297.000 |
+| Yeni müşteri | 300 | 900 / 9.225 / 41.400 / 133.650 / 594.000 |
+| Hedef için gerekli kasa artışı | 3.000 | 3.000 / 30.750 / 138.000 / 445.500 / 1,98 mn |
+
+| Ekip, mağaza ve olaylar | Eski | Yeni |
+|---|---:|---:|
+| Satış köşesi | 30.000 | 360.000 |
+| Kurucu eğitimi, kurs sırasıyla çarpılan taban | 1.000 | 9.000 |
+| Happy Hour | 1.000 | 2.750 |
+| Sık çay molası / çay saati | 300 / 600 | 1.500 / 3.000 |
+| Aylık stajyer brüt ücreti | 600 | 9.909, asgari ücretin %30'u |
+| Aylık sigorta primi, müşteri başı | 40 | 250 |
+| İdari ceza alt / üst sınırı | 2.500 / 15.000 | 10.000 / 300.000 |
+| Saksı / diploma / kupa | 1.500 / 3.000 / 6.000 | 9.000 / 24.000 / 60.000 |
+| Olayda teknik servis | 800 | En az 3.000 veya kat cirosunun %0,05'i |
+| Olayda hukuk takibi | 300 | En az 1.200 veya tahsilatın %4'ü |
+| Bayram mesaisi | 400 | 1.500 |
+| Müşteri ziyareti | 500 | En az 1.800 veya müşterinin ücretinin %1'i |
+| Doğum günü / çalışan fikri | 500 / 800 | 2.000 / 3.000 |
+| Mavi Fırın hikâyesi, indirim / esneklik / gönül alma | −400 / −300 / −500 | −2.000 / −1.500 / −2.000 |
+| Hikâye, lokum / market indirimi | +150 / −500 | +750 / −6.000 |
+| Pansiyon hikâyesi, taksit / gönül alma | −300 / −300 | −1.500 / −1.500 |
+| Hikâye, kuaför tabelası / eczane primi / evrak yardımı | −200 / +800 / −400 | −1.000 / +4.000 / −2.000 |
+
+| İleri kat harcaması veya gelir kalemi | Eski | Yeni |
+|---|---:|---:|
+| Yılbaşı partisi / takım gezisi / eğitim kampı | 30.000 / 80.000 / 120.000 | 90.000 / 300.000 / 850.000 |
+| İK Zirvesi / New HR Summit / GPA / CHRO Summit | 150.000 / 200.000 / 400.000 / 300.000 | 600.000 / 1,3 mn / 3,3 mn / 2,4 mn |
+| Müşteri bağlılık kampanyası | 50.000 | 450.000 |
+| Yazılımcı brüt maaşları, seviye 1 → 5 | 1.800 / 2.600 / 3.600 / 4.800 / 6.400 | 33.030 / 66.060 / 99.090 / 132.120 / 165.150 |
+| Kendi programı başlangıç / aylık lisans geliri / aylık bakım | 25.000 / 10.000 / 1.500 | 32 mn / 1,8 mn / 300.000 |
+| İzin / Fazla Mesai / Portal / Mobil / Asistan modülleri | 15.000 / 20.000 / 30.000 / 40.000 / 60.000 | 1,6 mn / 2,1 mn / 3 mn / 7,8 mn / 6,3 mn |
+| Mobil modülü aylık lisans geliri | 5.000 | 550.000 |
+| Portal / Mobil / Asistan aylık bakımı | 1.000 / 1.000 / 2.000 | 50.000 / 50.000 / 100.000 |
+| Şube açılışı | 300.000 | 18 mn |
+| Şube çalışan gideri, müşteri başı | 3.000 | 80.428,05, uzman maaşı + SGK |
+| Şube yöneticisi brüt, seviye 1 → 5 | 3.600 / 4.800 / 6.400 / 8.000 / 10.000 | 66.060 / 92.484 / 118.908 / 145.332 / 181.665 |
+| Şube sorunları, personel / şikâyet / denetim | 40.000 / 30.000 / 50.000 | 175.000 / 130.000 / 220.000 |
+| İzmir, müşteri ücreti / kira | 9.000 / 40.000 | 145.000 / 300.000 |
+| Ankara, müşteri ücreti / kira | 8.500 / 45.000 | 138.000 / 350.000 |
+| Bursa, müşteri ücreti / kira | 8.000 / 30.000 | 149.000 / 240.000 |
+| Antalya, müşteri ücreti / kira | 10.000 / 50.000 | 155.000 / 400.000 |
+| Gaziantep, müşteri ücreti / kira | 7.000 / 25.000 | 129.000 / 200.000 |
+
+| Rakip şirketlerin ekonomisi | Eski | Yeni |
+|---|---:|---:|
+| Başlangıç kasası ve rakip sırasına göre fark | 5.000 + sıra × 300 | 420.000 + sıra × 15.000 |
+| Ofis kirası, 1 → 5. kat | 350 / 1.000 / 3.000 / 6.000 / 10.000 | 3.000 / 40.000 / 300.000 / 1,68 mn / 6 mn |
+| Kurucunun aylık gideri, 1 → 5. kat | 1.100 | 30.000 / 60.000 / 100.000 / 160.000 / 300.000 |
+| Müşteri geliri, iş birimi başı | 170 | 500 TL/sb, 12 ayda %10 zamla en çok 650 |
+| Çalışan gideri, 2. kattan itibaren | 1.200 | 112.599,27 SGK dahil, ayrıca geçerli lisans |
+| İşe giriş bedeli / çalışan başı kasa payı | 8.000–18.000 / 4.000 | 30.000 dizüstü / bir aylık işveren maliyeti |
+| 2 / 3 / 4 / 5. kata taşınmada kasa | 25.000 / 80.000 / 150.000 / 250.000 | 319.000 / 5,115 mn / 32,45 mn / 192,5 mn |
+| 2 / 3 / 4 / 5. kat taşınma bedeli | 6.000 / 25.000 / 60.000 / 100.000 | 150.000 / 1,5 mn / 8 mn / 30 mn |
+
+Peşin ödeme indirimi, sözleşme yenilemesi, maaşa bağlı çalışan eğitimi ve tazminat, tahsilat kaybı, acil iş ve rakip indirimi mevcut yüzdelerle yeni ücretten hesaplanıyor. Şirket değerlemesi de yeni kasayı ve aylık kârı kullanıyor. Stajyer kapasitesi ücretle birlikte 4 sb'den 35 sb'ye çıktı. İlk aday listesinde asistan, uzman ve kıdemli adayı yer alıyor. Teklif listesinde o katın müşterileri öne çıkıyor ve taşınırken teklif listesi yenileniyor. Bot yaz izinlerini dağıtıyor, yükün karşılayabildiği aboneliği seçiyor ve 3. kattan itibaren toplu işe alım kullanıyor.
+
+Taşınma eşikleri bordro, kira ve ekipman için başlangıç işletme sermayesi bırakacak ve varış aylarını hedefe yaklaştıracak şekilde ayarlandı. Kısa testte eski «iki yıl içinde ikinci ofis» ölçütü, ikinci ofis için 13–19. ay medyan aralığına çevrildi. Batmama testi ilk taşınma ve hemen sonraki maaş ödemelerini kapsıyor. 260 aylık ölçüm ayrı raporda çalışıyor.

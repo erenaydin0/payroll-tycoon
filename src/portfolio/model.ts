@@ -259,9 +259,9 @@ function candidateNames(taken: Set<string>, rand: () => number): string {
 export function candidatesFor(seed: number, month: number, takenNames: readonly string[]): Candidate[] {
   const rand = mulberry32((seed * 104_729 + month * 15_485_863) >>> 0)
   const taken = new Set(takenNames)
-  const ids = Object.keys(ARCHETYPES) as ArchetypeId[]
+  const kinds: readonly ArchetypeId[] = ['junior', rand() < 0.5 ? 'steady' : 'tired', 'expert']
   return Array.from({ length: CANDIDATES_PER_MONTH }, (_, i) => {
-    const archetype = ids[Math.floor(rand() * ids.length)]
+    const archetype = kinds[i]
     const name = candidateNames(taken, rand)
     return makeCandidate(seed, month, i, `c${month}-${i}`, name, archetype, START_LEVEL[archetype], rand())
   })

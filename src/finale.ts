@@ -32,7 +32,7 @@ export const FINALE_TITLES: readonly FinaleTitle[] = [
 
 /** Score out of roughly 150: office level, reputation, cash, achievements, the program and the branch. */
 export function finaleScore(pf: Portfolio, cash: number): number {
-  const cashPoints = cash >= 100_000_000 ? 15 : cash >= 25_000_000 ? 10 : cash >= 5_000_000 ? 5 : 0 // 1M / 250k / 50k TL
+  const cashPoints = cash >= 4_000_000_000 ? 15 : cash >= 1_000_000_000 ? 10 : cash >= 200_000_000 ? 5 : 0
   return pf.level * 15
     + Math.min(25, Math.floor(pf.reputation / 4))
     + cashPoints

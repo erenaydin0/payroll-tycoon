@@ -7,7 +7,7 @@ import {
   type GameState,
 } from './game'
 import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, type PendingEvent } from './events'
-import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, OUTAGE_REPAIR_COST } from './eventRules'
+import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
 import {
   closeMonth,
   createPortfolio,
@@ -192,15 +192,15 @@ describe('event cards', () => {
     let fixed = 0
     for (let seed = 0; seed < 400; seed += 1) {
       const out = resolveEvent({ ...pf, seed, event: col }, 'a', 3)!
-      expect([-30_000, -105_000]).toContain(out.money)
-      if (out.money === -30_000) fixed += 1
+      expect([-LEGAL_COST, -LEGAL_COST - 75_000]).toContain(out.money)
+      if (out.money === -LEGAL_COST) fixed += 1
     }
     expect(fixed / 400).toBeGreaterThan(0.45)
     expect(fixed / 400).toBeLessThan(0.65)
 
     const rush = event('rush', { amount: 4 })
     const worked = resolveEvent({ ...pf, event: rush }, 'a', 3)!
-    expect([worked.money, worked.portfolio.weekMod, worked.portfolio.riskBoost]).toEqual([-40_000, 4, 5])
+    expect([worked.money, worked.portfolio.weekMod, worked.portfolio.riskBoost]).toEqual([-RUSH_COST, 4, 5])
     expect(resolveEvent({ ...pf, event: rush }, 'b', 3)!.money).toBe(0)
 
     const tea = event('tea')

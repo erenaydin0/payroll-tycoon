@@ -173,8 +173,8 @@ describe('client stories', () => {
     expect(out.money).toBe(0)
 
     const discount = resolveEvent({ ...base(), stories: { [id]: { chapter: 1, choice: 'a', nextMonth: 0 } }, event: card(id, 2) }, 'a', 6)!
-    expect(discount.money).toBe(-40_000)
-    expect(discount.portfolio.eventNet).toBe(-40_000)
+    expect(discount.money).toBe(-200_000)
+    expect(discount.portfolio.eventNet).toBe(-200_000)
     expect(discount.portfolio.clients.find((c) => c.id === 'mavi-firin')!.loyalty).toBe(60)
 
     // Offer: skipped when the offer list is full or nothing in the pool is eligible; falls back to a small reputation gain.

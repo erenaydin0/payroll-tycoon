@@ -1,16 +1,17 @@
-import { FOUNDER_DRAW, LEVEL_CAPACITY, OFFICES, PROGRAM_MULTIPLIER } from './economy'
+import { FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, PROGRAM_MULTIPLIER, grossSalary } from './economy'
 /**
  * Promise tests: every number the player reads in a tip, card or note must be what the rules really do.
  * The texts are built from the constants below; these checks make sure the constants drive the game the
  * way the texts say. When a rule changes, the failing test names the text that would now be a lie.
  */
 import { describe, expect, it } from 'vitest'
+import { goalReward, goalRewardFor } from './events'
 import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
 import {
   BUSY_LOAD_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY,
   JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT,
   TEKIN_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
-  employeeErrorRate, indexed, loadBand, nextEmployees, priceIndexPercent, salaryTotal, startMonth, teamErrorRate,
+  employeeErrorRate, indexed, licenceTotal, loadBand, nextEmployees, priceIndexPercent, salaryTotal, startMonth, teamErrorRate,
   upgradeStatus, type Employee, type OfficeLevel, type Portfolio,
 } from './portfolio'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, MORALE_TRAINING_GAIN, TRAITS, TRAIT_IDS, moraleShift } from './crew'
@@ -25,7 +26,7 @@ import { catalogEntry, newClient, workloadFor } from './portfolio'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 /** Morale 60 works at exactly 100% and adds no error points, so the numbers below are the plain rule. */
-const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: 40, salary: 120_000, tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
+const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
 describe('team', () => {
@@ -94,6 +95,13 @@ describe('money and moving', () => {
     expect(priceIndexPercent(first - 1)).toBe(100)
     expect(priceIndexPercent(first)).toBe(100 + PRICE_STEP_PERCENT)
     expect(priceIndexPercent(first + PRICE_STEP_MONTHS)).toBe(100 + 2 * PRICE_STEP_PERCENT)
+  })
+
+  it('monthly goals keep the reward quoted when they are set on a higher floor', () => {
+    const pf = startMonth(office(4), 7, 0).portfolio
+    for (const goal of pf.goals) expect(goalReward(goal)).toBe(goalRewardFor(4, goal.id))
+    const report = closeMonth({ ...pf, level: 5, clients: pf.clients.map((client) => ({ ...client, remaining: 0 })) }, 7, 0).report
+    expect(report.goalBonus).toBe(report.goals.filter((goal) => goal.met).reduce((sum, goal) => sum + goalRewardFor(4, goal.id), 0))
   })
 
   it('the move cards use the stated client count or workload, cash and reputation', () => {
@@ -174,6 +182,7 @@ describe('clients, rival and offers', () => {
     const subscribed = { ...pf, program: true }
     expect(capacityOf(subscribed)).toBe(Math.floor(capacityOf(pf) * PROGRAM_MULTIPLIER))
     expect(teamErrorRate(pf) - teamErrorRate(subscribed)).toBe(SOFTWARE_ERROR)
+    expect(licenceTotal(subscribed) - licenceTotal(pf)).toBe(2 * LICENCE.program)
   })
 
   it('late-game items do what their card lists (moral, itibar, memnuniyet, rakip baskısı)', () => {
@@ -181,7 +190,7 @@ describe('clients, rival and offers', () => {
     for (const item of LATE_ITEMS) {
       const month = item.month ?? 6
       const pf = { ...office(5, { employees: [person('a', { morale: 50 })] }), late: { last: {}, rival: 60 } }
-      const state: GameState = { ...s, month, cash: s.cash + 90_000_000, monthStartingCash: s.monthStartingCash + 90_000_000, portfolio: { ...pf, week: 1 } }
+      const state: GameState = { ...s, month, cash: s.cash + item.cost, monthStartingCash: s.monthStartingCash + item.cost, portfolio: { ...pf, week: 1 } }
       const after = run(state, { type: 'BUY_LATE', itemId: item.id }).portfolio!
       expect(after.oneOff - pf.oneOff).toBe(item.cost)
       if (item.morale) expect(after.employees[0].morale - 50).toBe(item.morale)
@@ -233,7 +242,7 @@ describe('achievements', () => {
     const month = 6
     const full: PersonGear = { computer: 'new', computerMonth: month, pieces: { keyboard: month, monitor: month, headset: month, chair: month, standing: month } }
     const bare: PersonGear = { computer: 'new', pieces: {} }
-    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
+    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
     const ids = ['fullset1', 'fullset5', 'fullsetall']
     const got = (p: Portfolio, over: Partial<AchievementContext> = {}) => ids.filter((id) => earned(id, ctx(over, p)))
     expect(got(team(bare, []))).toEqual([])

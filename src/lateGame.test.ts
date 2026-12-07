@@ -8,7 +8,7 @@ import { RIVAL_IDS, marketPressure, nextRivalFirms, rivalFirms, rivalLoss } from
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2, gear: { computer: 'new' as const, pieces: {} } })
 
-function hq(level: OfficeLevel, cash = 90_000_000): GameState {
+function hq(level: OfficeLevel, cash = Math.max(...LATE_ITEMS.map((item) => item.cost)) * 2): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const pf = { ...createPortfolio(9, s.month, s.cash), level, employees: [person(1), person(2)] }
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: pf }

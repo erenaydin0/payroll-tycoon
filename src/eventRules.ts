@@ -37,19 +37,19 @@ import { isContractAnniversary } from './portfolio/renewal'
 import { PIECE_IDS, minReputationFor, pieceState } from './shop'
 import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_ERROR, PROMOTION_MORALE, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
-import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
+import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, revenueShare, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
 
 const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
 const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
 
-export const OUTAGE_REPAIR_COST = 80_000
-export const LEGAL_COST = 30_000
+export const OUTAGE_REPAIR_COST = 300_000
+export const LEGAL_COST = 120_000
 export const LEGAL_SUCCESS_PERCENT = 55
 export const COLLECTION_LOSS_PERCENT = 50
 export const COMPROMISE_LOSS_PERCENT = 25
 export const RUSH_CAPACITY_GAIN = 4
 export const RUSH_RISK = 5
-export const RUSH_COST = 40_000
+export const RUSH_COST = 150_000
 const URGENT_CAPACITY_LOSS = 4
 const URGENT_RISK = 8
 const SICK_RISK = 6
@@ -63,16 +63,22 @@ export const URGENT_REFUSE_SATISFACTION = -8
 export const RIVAL_DISCOUNT_SATISFACTION = 5
 export const RIVAL_REFUSE_SATISFACTION = -8
 export const LEGAL_SATISFACTION = -10
-export const VISIT_HOSTING_COST = 50_000
+export const VISIT_HOSTING_COST = 180_000
 export const VISIT_HOSTING_BONUS = 15
 /** Hosting always adds this on top of the impression, so paying is worth it even when the office already looks great. */
 export const VISIT_HOSTING_LOYALTY = 5
 export const VISIT_HOSTING_REPUTATION = 1
-export const BIRTHDAY_COST = 50_000
+export const BIRTHDAY_COST = 200_000
 export const BIRTHDAY_CAPACITY = 2
-export const IDEA_COST = 80_000
+export const IDEA_COST = 300_000
 export const IDEA_CAPACITY = 3
 const WEDDING_RISK = 5
+
+// Larger offices host larger clients and pay for more involved technical work.
+const outageRepairCost = (pf: Portfolio) => Math.max(OUTAGE_REPAIR_COST, revenueShare(pf.level, 5))
+const legalCost = (amount: number) => Math.max(LEGAL_COST, Math.round(amount * 0.04))
+const visitHostingCost = (client: Portfolio['clients'][number]) =>
+  Math.max(VISIT_HOSTING_COST, Math.round(clientFee(client) * 0.01))
 
 export function rivalLossPercent(pf: Portfolio, clientId: string | null): number {
   const client = pf.clients.find((c) => c.id === clientId)
@@ -108,7 +114,7 @@ function internSeason(month: number): string {
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.event !== null) return null
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
-  if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
+  if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: outageRepairCost(pf) }
   if (week < 1 || week > 4) return null
   const canTarget = (client: Portfolio['clients'][number]) => !client.settled && client.renewedAt !== month && (week !== 1 || !isContractAnniversary(client, month))
   if (pf.level >= 4 && week === 1 && month - (pf.rivalOfferMonth ?? 0) >= RIVAL_ATTACK_INTERVAL) {
@@ -131,7 +137,8 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     return { id: 'intern', clientId: null, employeeId: null, amount: INTERN_PAY }
   }
   if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
-    return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
+    const client = pf.clients[Math.floor(rand() * pf.clients.length)]
+    return { id: 'visit', clientId: client.id, employeeId: null, amount: visitHostingCost(client) }
   }
   if (week === 4 && month - (pf.lastTransferMonth ?? 0) >= TRANSFER_COOLDOWN) {
     const transfer = mulberry32((pf.seed * 113 + month * 12007) >>> 0)
@@ -197,7 +204,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       })
     }
   }
-  options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }))
+  options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: outageRepairCost(pf) }))
   options.push(() => ({ id: 'rush', clientId: null, employeeId: null, amount: RUSH_CAPACITY_GAIN }))
   const paidClients = pf.clients.filter((c) => c.settled && c.paid > 0 && !activePrepayment(pf, c.id))
   if (paidClients.length > 0) {
@@ -366,7 +373,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Tahsilat sorunu',
         body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
         choices: [
-          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(LEGAL_COST)} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'loss', `Müşteri memnuniyeti −${Math.abs(LEGAL_SATISFACTION)} (sonuç ne olursa olsun)`)] },
+          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(legalCost(ev.amount))} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'loss', `Müşteri memnuniyeti −${Math.abs(LEGAL_SATISFACTION)} (sonuç ne olursa olsun)`)] },
           { id: 'b', label: 'Anlaşmaya razı ol', effects: [effect('cash', 'loss', `−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`)] },
         ],
       }
@@ -525,7 +532,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
         : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
     case 'outage':
       return choice === 'a'
-        ? finish({}, -OUTAGE_REPAIR_COST, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(OUTAGE_REPAIR_COST)}).` : `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
+        ? finish({}, -ev.amount, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(ev.amount)}).` : `Teknik servis bilgisayarı onardı (−${money(ev.amount)}).`, 'info')
         : finish({ ...crisis(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
     case 'rival-attack': {
       const target = pf.clients.find((c) => c.id === ev.clientId && !c.settled)
@@ -567,14 +574,15 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return finish({ clients: [...pf.clients, newClient(client, month, pf.founderArchetype === 'sales')], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {
+      const cost = legalCost(ev.amount)
       if (!client) return finish({}, 0, 'Tahsilat sorunu kendiliğinden çözüldü.', 'info')
       if (choice === 'b') {
         const loss = Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000
         return finish({}, -loss, `${client.name} ile anlaşıldı (−${money(loss)}).`, 'warning')
       }
-      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -LEGAL_COST, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(LEGAL_COST)} masraf).`, 'success')
+      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -cost, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(cost)} masraf).`, 'success')
       const loss = Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000
-      return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -(LEGAL_COST + loss), `Takip sonuç vermedi: −${money(LEGAL_COST + loss)}.`, 'warning')
+      return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -(cost + loss), `Takip sonuç vermedi: −${money(cost + loss)}.`, 'warning')
     }
     case 'rush':
       return choice === 'a'

@@ -4,6 +4,8 @@
  * Money is integer kuruş.
  */
 
+import { MINIMUM_WAGE, employerCost, grossSalary } from './economy'
+
 export const CITY_IDS = ['izmir', 'ankara', 'bursa', 'antalya', 'gaziantep'] as const
 export type CityId = (typeof CITY_IDS)[number]
 
@@ -17,26 +19,26 @@ export interface City {
 }
 
 export const CITIES: Record<CityId, City> = {
-  izmir: { label: 'İzmir', cap: 12, fee: 900_000, rent: 4_000_000, blurb: 'Dengeli bir pazar: ihracatçı firmalar ve limana bağlı işler.' },
-  ankara: { label: 'Ankara', cap: 14, fee: 850_000, rent: 4_500_000, blurb: 'Kamuya yakın, kalabalık bir pazar; kira yüksek.' },
-  bursa: { label: 'Bursa', cap: 10, fee: 800_000, rent: 3_000_000, blurb: 'Sanayi şehri; küçük ama ucuz ve oturaklı bir başlangıç.' },
-  antalya: { label: 'Antalya', cap: 12, fee: 1_000_000, rent: 5_000_000, blurb: 'Oteller ve turizm: yazın gelir artar, kışın düşer.', seasonal: true },
-  gaziantep: { label: 'Gaziantep', cap: 14, fee: 700_000, rent: 2_500_000, blurb: 'Geniş bir esnaf ve gıda pazarı; ücretler düşük, kira ucuz.' },
+  izmir: { label: 'İzmir', cap: 12, fee: 14_500_000, rent: 30_000_000, blurb: 'Dengeli bir pazar: ihracatçı firmalar ve limana bağlı işler.' },
+  ankara: { label: 'Ankara', cap: 14, fee: 13_800_000, rent: 35_000_000, blurb: 'Kamuya yakın, kalabalık bir pazar; kira yüksek.' },
+  bursa: { label: 'Bursa', cap: 10, fee: 14_900_000, rent: 24_000_000, blurb: 'Sanayi şehri; küçük ama ucuz ve oturaklı bir başlangıç.' },
+  antalya: { label: 'Antalya', cap: 12, fee: 15_500_000, rent: 40_000_000, blurb: 'Oteller ve turizm: yazın gelir artar, kışın düşer.', seasonal: true },
+  gaziantep: { label: 'Gaziantep', cap: 14, fee: 12_900_000, rent: 20_000_000, blurb: 'Geniş bir esnaf ve gıda pazarı; ücretler düşük, kira ucuz.' },
 }
 
-export const BRANCH_COST = 30_000_000 // opening the office
+export const BRANCH_COST = 1_800_000_000 // opening the office
 export const BRANCH_MIN_REPUTATION = 80
-export const BRANCH_STAFF_COST = 300_000 // monthly staff cost per client served
+export const BRANCH_STAFF_COST = employerCost(grossSalary(2)) // monthly staff cost per client served
 export const BRANCH_START_CLIENTS = 2
 export const MANAGER_MAX_LEVEL = 5
 export const MANAGER_TITLES = ['', 'Şube sorumlusu', 'Şube uzmanı', 'Şube müdürü', 'Bölge müdürü', 'Genel müdür yardımcısı'] as const
-export const MANAGER_SALARY = [0, 360_000, 480_000, 640_000, 800_000, 1_000_000] as const
+export const MANAGER_SALARY = [0, 2, 2.8, 3.6, 4.4, 5.5].map((multiple) => Math.round(multiple * MINIMUM_WAGE))
 
 export type ProblemId = 'staff' | 'complaint' | 'audit'
 export const PROBLEMS: Record<ProblemId, { label: string; blurb: string; cost: number }> = {
-  staff: { label: 'Personel krizi', blurb: 'Şubede iki kişi aynı hafta ayrıldı, işler aksıyor.', cost: 4_000_000 },
-  complaint: { label: 'Müşteri şikâyeti', blurb: 'Şubenin büyük bir müşterisi hatalı bordrodan şikâyetçi.', cost: 3_000_000 },
-  audit: { label: 'Denetim notu', blurb: 'Bir kurum şubenin evraklarında eksik buldu.', cost: 5_000_000 },
+  staff: { label: 'Personel krizi', blurb: 'Şubede iki kişi aynı hafta ayrıldı, işler aksıyor.', cost: 17_500_000 },
+  complaint: { label: 'Müşteri şikâyeti', blurb: 'Şubenin büyük bir müşterisi hatalı bordrodan şikâyetçi.', cost: 13_000_000 },
+  audit: { label: 'Denetim notu', blurb: 'Bir kurum şubenin evraklarında eksik buldu.', cost: 22_000_000 },
 }
 const PROBLEM_IDS = Object.keys(PROBLEMS) as ProblemId[]
 export const PROBLEM_HEALTH_LOSS = 8 // health lost each month a problem stays open
@@ -80,7 +82,7 @@ export function branchResult(branch: Branch, month: number): { income: number; c
   const city = CITIES[branch.city]
   const season = city.seasonal ? SEASON[(month - 1) % 12] : 1
   const income = Math.round((branch.clients * city.fee * season * (70 + 0.3 * branch.health)) / 100)
-  const cost = city.rent + branch.clients * BRANCH_STAFF_COST + managerSalary(branch.manager)
+  const cost = city.rent + branch.clients * BRANCH_STAFF_COST + employerCost(managerSalary(branch.manager))
   return { income, cost, net: income - cost }
 }
 

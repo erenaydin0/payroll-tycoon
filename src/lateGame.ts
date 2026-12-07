@@ -27,16 +27,16 @@ export interface LateItem {
 }
 
 export const LATE_ITEMS: LateItem[] = [
-  { id: 'newyear', kind: 'party', label: 'Yılbaşı partisi', blurb: 'Pasta, çekiliş, küçük hediyeler. Herkesin morali yükselir.', cost: 3_000_000, level: 3, cooldown: 12, morale: 8 },
-  { id: 'trip', kind: 'party', label: 'Takım gezisi', blurb: 'İki günlük bir hafta sonu gezisi. Moral belirgin yükselir.', cost: 8_000_000, level: 3, cooldown: 12, morale: 15 },
-  { id: 'camp', kind: 'party', label: 'Eğitim kampı', blurb: 'Dışarıdan eğitmenle üç gün: herkes bir kurs almış sayılır.', cost: 12_000_000, level: 4, cooldown: 12, courses: true },
+  { id: 'newyear', kind: 'party', label: 'Yılbaşı partisi', blurb: 'Pasta, çekiliş, küçük hediyeler. Herkesin morali yükselir.', cost: 9_000_000, level: 3, cooldown: 12, morale: 8 },
+  { id: 'trip', kind: 'party', label: 'Takım gezisi', blurb: 'İki günlük bir hafta sonu gezisi. Moral belirgin yükselir.', cost: 30_000_000, level: 3, cooldown: 12, morale: 15 },
+  { id: 'camp', kind: 'party', label: 'Eğitim kampı', blurb: 'Dışarıdan eğitmenle üç gün: herkes bir kurs almış sayılır.', cost: 85_000_000, level: 4, cooldown: 12, courses: true },
 
-  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 15_000_000, level: 3, cooldown: 12, month: 6, reputation: 8, loyalty: 6 },
-  { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 20_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
-  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni.', cost: 40_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
-  { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 30_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
+  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 60_000_000, level: 3, cooldown: 12, month: 6, reputation: 8, loyalty: 6 },
+  { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 130_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
+  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni.', cost: 330_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
+  { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 240_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
 
-  { id: 'campaign', kind: 'rival', label: 'Müşteri bağlılık kampanyası', blurb: 'Hediye paketleri ve özel indirim günleri: rakibin baskısı hafifler.', cost: 5_000_000, level: 4, cooldown: 3, rival: 30 },
+  { id: 'campaign', kind: 'rival', label: 'Müşteri bağlılık kampanyası', blurb: 'Hediye paketleri ve özel indirim günleri: rakibin baskısı hafifler.', cost: 45_000_000, level: 4, cooldown: 3, rival: 30 },
 ]
 
 /** Fairs that were on offer before the list was cut to four: old saves may still name them. */

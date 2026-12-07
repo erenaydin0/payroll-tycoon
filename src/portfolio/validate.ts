@@ -1,13 +1,13 @@
 import { PROGRAM_LEVEL, employerCost, grossSalary, roundSb } from '../economy'
 import { prepayInstallment, PREPAY_MONTHS, validPrepaymentFee } from './prepayment'
-import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, insurancePremium, validCourses } from '../management'
+import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, validCourses } from '../management'
 /** Strict structural validation of a saved portfolio. */
 import { isValidAchievementList } from '../achievements'
 import { isValidBranch } from '../branch'
 import { MONTH_MOD_MIN } from '../calendar'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, PROMOTION_MONTHS, START_LEVEL, TRAITS, isTraitId } from '../crew'
 import { isValidDevOffice, programDone } from '../dev'
-import { GOALS_PER_MONTH, GOAL_REWARD, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
+import { GOALS_PER_MONTH, goalReward, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
 import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
 import { isLook } from '../look'
@@ -240,7 +240,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
       if (typeof id !== 'string' || !catalogEntry(id)) return bad('Ayrılan müşteri geçersiz.')
     }
     if (!Array.isArray(raw.goals) || raw.goals.length > GOALS_PER_MONTH || !raw.goals.every(isGoalResult)) return bad('Rapor hedefleri geçersiz.')
-    const expectedBonus = (raw.goals as GoalResult[]).reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
+    const expectedBonus = (raw.goals as GoalResult[]).reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
     if (!isInt(raw.eventNet) || !isInt(raw.goalBonus) || !isInt(raw.penalty)) return bad('Dönem raporu tutarları geçersiz.')
     if (
       !isInt(raw.income) || !isInt(raw.rent) || !isInt(raw.founder) || !isInt(raw.salary) || !isInt(raw.sgk) || !isInt(raw.licences) || raw.salary < 0 || raw.sgk < 0 || raw.licences < 0 || !isInt(raw.moveCost) ||
@@ -255,7 +255,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     const policy = raw.insurance
     if (policy !== undefined && (!isPlainObject(policy) || !hasExactKeys(policy, ['premium', 'fine', 'covered']) ||
       (policy.premium !== 0 && policy.premium !== insurancePremium(raw.lines.length)) ||
-      !isInt(policy.fine) || policy.fine < 0 || (policy.fine > 0 && (penaltySum <= 0 || policy.fine !== Math.min(1_500_000, Math.max(250_000, penaltySum * 3)))) ||
+      !isInt(policy.fine) || policy.fine < 0 || (policy.fine > 0 && (penaltySum <= 0 || policy.fine !== regulatoryFine(penaltySum))) ||
       policy.covered !== (policy.premium ? Math.round(policy.fine * INSURANCE_COVERAGE / 100) : 0))) return bad('Poliçe raporu geçersiz.')
     const premium = policy && isPlainObject(policy) ? Number(policy.premium) : 0
     const fineNet = policy && isPlainObject(policy) ? Number(policy.fine) - Number(policy.covered) : 0

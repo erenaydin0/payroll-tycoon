@@ -1,146 +1,267 @@
-import { OFFICES, employerCost } from './economy'
 /**
- * Balance bots: simple players that use the same actions as the real player. The guard-rail tests
- * (balance.test.ts) and the long printed report (balance.report.ts, `npm run balance`) both play them.
+ * Balance bots use the same decisions and month close as a player.
+ * The short tests and the long report share this simulation.
  */
+import { START_LEVEL, TEA_PLANS } from './crew'
+import { FOUNDER_DRAW, LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { isBankrupt, hireSlots, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, founderCapacity, workloadFor } from './portfolio'
-import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
+import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, indexed, isBankrupt, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
+import { BRANCH_COST, BRANCH_MIN_REPUTATION, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
+import { resolveEvent } from './eventRules'
 import { marketPressure } from './rivals'
 import { pendingRenewals, renewalOffer } from './portfolio/renewal'
-import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
-import { COMPUTERS, PIECES, PERKS, PERK_IDS, computerState, founderCourseCost, recommendedItem, type ComputerId, type PersonGear } from './shop'
-
-const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
+import { COMPUTERS, PERKS, PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
 
 function start(seed: number): GameState {
-  const s = run(
-    createInitialState(),
-    { type: 'ACCEPT_CLIENT' },
-  )
+  const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, portfolio: createPortfolio(seed, s.month, s.cash) }
-}
-
-const week = (s: GameState): GameState => {
-  let r = s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s
-  const portfolio = r.portfolio
-  if (portfolio) {
-    for (const client of pendingRenewals(portfolio, r.month)) {
-      r = gameReducer(r, { type: 'RENEW_CONTRACT', clientId: client.id, choice: renewalOffer(portfolio, client).rival ? 'match' : 'keep' })
-    }
-  }
-  return gameReducer(r, { type: 'WORK_WEEK' })
 }
 
 export type Policy = (s: GameState) => GameAction[]
 
-/** A used laptop when cash is tight, a new one when it is not; none when even a used one would eat the buffer. */
-const computerFor = (cash: number): ComputerId => cash >= COMPUTERS.new.cost + 1_000_000 ? 'new' : cash >= COMPUTERS.used.cost + 500_000 ? 'used' : 'none'
+const planState = (s: GameState, clients: PortfolioClient[]) => ({ ...s.portfolio!, clients })
+const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
 
-/** Hires into available office space when there is work and cash for a computer and the first month. */
-const staff = (s: GameState, pick: (c: NonNullable<GameState['portfolio']>['candidates'][number]) => number): GameAction[] => {
+function eventChoice(s: GameState): 'a' | 'b' {
   const pf = s.portfolio!
-  const out: GameAction[] = []
-  let cash = s.cash
-  if (pf.level >= 2) {
-    // People who came without a computer (or whose laptop wore out) get one as soon as cash allows.
-    for (const e of pf.employees) {
-      if (computerState(e.gear, s.month) !== 'missing' && computerState(e.gear, s.month) !== 'worn') continue
-      const computer = computerFor(cash)
-      if (computer === 'none') break
-      out.push({ type: 'BUY_COMPUTER', person: e.id, computer })
-      cash -= COMPUTERS[computer].cost
+  const ev = pf.event!
+  switch (ev.id) {
+    case 'referral': {
+      const entry = catalogEntry(ev.clientId!)
+      return entry && onTime(planState(s, [...pf.clients, newClient(entry)])) ? 'a' : 'b'
     }
+    case 'rival-attack': {
+      const service = resolveEvent(pf, 'b', s.month)
+      return service && onTime(service.portfolio) ? 'b' : 'a'
+    }
+    case 'intern':
+    case 'rush':
+    case 'idea':
+      return 'b'
+    case 'outage':
+      return 'a'
+    case 'collection':
+      return 'b'
+    case 'promotion':
+      return pf.level >= 3 && pf.employees.find((e) => e.id === ev.employeeId)?.level === 3 ? 'b' : 'a'
+    case 'sick':
+    case 'wedding':
+    case 'urgent':
+    case 'story': {
+      const first = resolveEvent(pf, 'a', s.month)
+      const second = resolveEvent(pf, 'b', s.month)
+      return first && second && !onTime(first.portfolio) && onTime(second.portfolio) ? 'b' : 'a'
+    }
+    default:
+      return 'a'
   }
-  if (pf.level < 2 || hireSlots(pf) === 0) return out
-  const best = [...pf.candidates].sort((a, b) => pick(b) - pick(a))[0]
-  if (!best) return out
-  const computer = computerFor(cash)
-  const usefulLoad = pf.clients.reduce((sum, client) => sum + clientWorkload(client), 0) +
-    pf.offerIds.reduce((sum, id) => sum + clientWorkload(catalogEntry(id)!), 0)
-  if (computer !== 'none' && cash >= COMPUTERS[computer].cost + employerCost(best.salary) && usefulLoad > capacityOf(pf)) {
-    out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer })
-  }
-  return out
 }
 
-const fill = (s: GameState, target: number): GameAction[] => {
-  const pf = s.portfolio!
-  let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
-  const cap = capacityOf(pf)
-  const out: GameAction[] = []
-  for (const id of [...pf.offerIds].sort((a, b) => workloadFor(catalogEntry(a)!, catalogEntry(a)!.payrolls) - workloadFor(catalogEntry(b)!, catalogEntry(b)!.payrolls))) {
-    const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
-    if (load + w <= cap * target) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w }
-  }
-  return out
+function resolveAgenda(s: GameState): GameState {
+  return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: eventChoice(s) }) : s
 }
 
-const shop = (s: GameState, buffer: number): GameAction[] => {
+function renew(s: GameState, raises: boolean): GameState {
   const pf = s.portfolio!
-  const out: GameAction[] = []
-  let cash = s.cash
-  const buy = (action: GameAction, cost: number) => { if (cash >= cost + buffer) { out.push(action); cash -= cost } }
-  if (pf.level >= 2) {
-    // Piece by piece, whatever pays itself back fastest for each person while the cash (minus the buffer) lasts.
-    const people: { id: string; capacity: number; gear: PersonGear }[] = [{ id: 'founder', capacity: founderCapacity(pf), gear: pf.founderGear }, ...pf.employees.map((e) => ({ id: e.id, capacity: e.capacity, gear: e.gear }))]
-    for (const person of people) {
-      let gear = person.gear
-      for (let i = 0; i < 6; i += 1) {
-        const item = recommendedItem(gear, person.capacity, cash - buffer, s.month)
-        if (item === null) break
-        if (item === 'computer') {
-          if (person.id === 'founder') break
-          const computer = cash - buffer >= COMPUTERS.new.cost ? 'new' : 'used'
-          buy({ type: 'BUY_COMPUTER', person: person.id, computer }, COMPUTERS[computer].cost)
-          gear = { ...gear, computer, computerMonth: s.month }
+  for (const client of pendingRenewals(pf, s.month)) {
+    const { rival, canRaise } = renewalOffer(pf, client)
+    s = gameReducer(s, { type: 'RENEW_CONTRACT', clientId: client.id, choice: rival ? 'match' : raises && canRaise ? 'raise' : 'keep' })
+  }
+  return s
+}
+
+function workMonth(s: GameState): GameState {
+  for (let w = 0; w < 4; w += 1) s = gameReducer(resolveAgenda(s), { type: 'WORK_WEEK' })
+  const check = validateGameState(s)
+  if (!check.ok) throw new Error(`Invalid state for seed ${s.portfolio!.seed} in month ${s.month}: ${check.reason}`)
+  return s
+}
+
+function payrollReserve(s: GameState): number {
+  const pf = s.portfolio!
+  return employerCost(salaryTotal(pf)) + indexed(OFFICES[pf.level].rent + FOUNDER_DRAW[pf.level], s.month)
+}
+
+type Style = 'careful' | 'investor' | 'grinder' | 'managed'
+
+function growthPolicy(style: Style): Policy {
+  const raises = style === 'managed'
+  return (initial) => {
+    let s = initial
+    const actions: GameAction[] = []
+    const office = () => s.portfolio!
+    const act = (action: GameAction) => {
+      const next = gameReducer(s, action)
+      if (next.portfolio === s.portfolio) return
+      s = next
+      actions.push(action)
+    }
+
+    if (upgradeStatus(office(), s.cash).ready) act({ type: 'UPGRADE_OFFICE' })
+    const level = office().level
+
+    if (raises && s.month % 12 === 1) {
+      for (const client of office().clients) {
+        const ask = client.loyalty >= 60 && client.raise + 10 <= MAX_RAISE ? 10 : client.loyalty >= 45 ? 5 : 0
+        if (ask && client.raise + ask <= MAX_RAISE) act({ type: 'NEGOTIATE', clientId: client.id, ask })
+      }
+    }
+
+    if (level >= 2 && s.month % 12 === 6) {
+      // Stagger summer leave; the default month would put the whole experienced team out together.
+      const planned = office().employees.filter((e) => e.leave?.month === s.month + 2)
+      for (const [i, employee] of planned.entries()) {
+        if (i % 3 !== 2) act({ type: 'PLAN_LEAVE', employeeId: employee.id, month: s.month + i % 3 })
+      }
+    }
+
+    if (raises && level >= 2 && office().employees.length >= 2 && s.cash > payrollReserve(s) * 2) {
+      const pf = office()
+      const mood = pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length
+      if (!pf.tekin && mood < 70) act({ type: 'HIRE_TEKIN' })
+      if (office().tekin && mood < 75) {
+        const tea = mood < 65 ? 2 : 1
+        if (s.cash > TEA_PLANS[tea].cost + payrollReserve(s)) act({ type: 'SET_TEA', level: tea })
+      }
+    }
+    const reserve = payrollReserve(s)
+    const laptop: ComputerId = style === 'careful' || s.cash < reserve * 2 ? 'used' : 'new'
+    for (const employee of office().employees) {
+      const condition = computerState(employee.gear, s.month)
+      if ((condition === 'missing' || condition === 'worn') && s.cash >= reserve + COMPUTERS[laptop].cost) {
+        act({ type: 'BUY_COMPUTER', person: employee.id, computer: laptop })
+      }
+    }
+
+    if (raises && level >= 4 && office().employees.length > 12 && office().employees.some((e) => e.morale >= 75 && e.trait === 'cheerful')) {
+      act({ type: 'SET_OVERTIME', level: 1 })
+    }
+    const offers = office().offerIds.map((id) => newClient(catalogEntry(id)!))
+      .sort((a, b) => (level === 1 ? 1 : -1) * (clientWorkload(a) - clientWorkload(b)))
+    if (level >= 2 && !programDone(office().dev)) {
+      const pf = office()
+      const base = capacityOf({ ...pf, program: false })
+      const load = pf.clients.reduce((sum, c) => sum + clientWorkload(c), 0)
+      const demand = load + offers.reduce((sum, c) => sum + clientWorkload(c), 0)
+      const extra = Math.min(capacityOf({ ...pf, program: true }) - base, Math.max(0, demand - base * 0.9))
+      const on = extra * SB_FEE > payrollHeadcount(pf) * LICENCE.program
+      if (on !== pf.program) act({ type: 'SET_PROGRAM', on })
+    }
+
+    const fits = (clients: PortfolioClient[]) => {
+      if (style !== 'grinder') {
+        const pf = planState(s, clients)
+        // Keep a small buffer for payroll changes and events after week one.
+        const buffer = clients === office().clients ? 0 : level === 1 ? 1 : 3
+        return onTime({ ...pf, capBonus: pf.capBonus - Math.max(buffer, Math.floor(capacityOf(pf) * buffer / 100)) })
+      }
+      return clients.reduce((sum, c) => sum + clientWorkload(c), 0) <= capacityOf(office()) * 1.4
+    }
+
+    const hire = (client: PortfolioClient | undefined, roster: PortfolioClient[]) => {
+      const before = s
+      const firstAction = actions.length
+      let rooms = hireSlots(office())
+      while (!fits(roster) && rooms > 0) {
+        const pf = office()
+        if (level === 2) {
+          const candidate = [...pf.candidates].filter((c) => c.archetype !== 'tired')
+            .sort((a, b) => b.capacity - a.capacity)[0]
+          // Keep three places for seniors: otherwise the 1,200 sb move gate can be out of reach.
+          if (!candidate || (START_LEVEL[candidate.archetype] < 3 && pf.employees.some((e) => e.level < 3))) break
+          if (s.cash < COMPUTERS[laptop].cost + employerCost(candidate.salary) + reserve * 0.35) break
+          act({ type: 'HIRE_EMPLOYEE', candidateId: candidate.id, computer: laptop })
+          rooms -= 1
         } else {
-          buy({ type: 'BUY_PIECE', person: person.id, piece: item }, PIECES[item].cost)
-          gear = { ...gear, pieces: { ...gear.pieces, [item]: s.month } }
+          const gap = roster.reduce((sum, c) => sum + clientWorkload(c), 0) - capacityOf(pf) * 0.88
+          const seniority = level >= 4 && rooms < OFFICES[level].people / 4 ? 5 : level >= 4 || rooms < 12 ? 3 : 2
+          const count = Math.max(1, Math.min(rooms, Math.ceil(gap / (seniority === 5 ? 500 : seniority === 3 ? 350 : 240))))
+          if (s.cash < reserve * 0.65 + COMPUTERS[laptop].cost * count) break
+          act({ type: 'HIRE_BULK', level: seniority, count, computer: laptop })
+          rooms -= count
+        }
+      }
+      const addedPayroll = employerCost(salaryTotal(office()) - salaryTotal(before.portfolio!))
+      if (!fits(roster) || (level >= 3 && client && clientFee(client) < addedPayroll * 0.9) || s.cash + roster.reduce((sum, c) => sum + clientFee(c), 0) < addedPayroll) {
+        s = before
+        actions.length = firstAction
+      }
+    }
+
+    if (level >= 2 && !fits(office().clients)) {
+      // Keep existing contracts during a one-month capacity shortfall.
+      if (onTime({ ...office(), overtime: 1 })) act({ type: 'SET_OVERTIME', level: 1 })
+      else if (onTime({ ...office(), overtime: 2 })) act({ type: 'SET_OVERTIME', level: 2 })
+      else {
+        hire(undefined, office().clients)
+        // Renegotiate the smallest possible share of an overbooked calendar before it costs the whole roster.
+        while (!fits(office().clients) && office().clients.length > 1) {
+          const late = weekPlan(office()).find((row) => row.risk)
+          if (!late) break
+          const bottleneck = office().clients.filter((client) => catalogEntry(client.id)!.deadline <= late.week)
+            .sort((a, b) => clientWorkload(a) - clientWorkload(b))[0]
+          if (!bottleneck) break
+          act({ type: 'DROP_CLIENT', clientId: bottleneck.id })
         }
       }
     }
-  }
-  for (const id of PERK_IDS) {
-    const perk = PERKS[id]
-    if (!pf.perks.includes(id) && pf.level >= perk.level) buy({ type: 'BUY_PERK', perkId: id }, perk.cost)
-  }
-  if (pf.founderTrainings < 3 && cash >= founderCourseCost(pf.founderTrainings) + buffer) out.push({ type: 'TRAIN', target: 'founder' })
-  return out
-}
-
-export const policies: Record<string, Policy> = {
-  idle: () => [],
-  careful: (s) => {
-    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...fill(s, 0.95)]
-  },
-  investor: (s) => {
-    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...shop(s, 1_500_000), ...fill(s, 0.95)]
-  },
-  /** Pushes the team past its limit: no tea, no raise talks, always full to the brim. */
-  grinder: (s) => {
-    return [{ type: 'UPGRADE_OFFICE' }, ...staff(s, (c) => c.capacity / c.salary), ...shop(s, 1_500_000), ...fill(s, 1.4)]
-  },
-  /** The investor who also looks after people: trait-aware hiring, Tekir Abi, tea breaks and January raise talks. */
-  managed: (s) => {
-    const pf = s.portfolio!
-    const score = (c: (typeof pf.candidates)[number]) => (c.capacity / c.salary) * (c.trait === 'fast' ? 0.9 : c.trait === 'cheerful' || c.trait === 'steady' ? 1.05 : 1)
-    const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }, ...staff(s, score)]
-    if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
-    if (pf.tekin && pf.employees.length > 0) {
-      const mood = pf.employees.reduce((n, e) => n + e.morale, 0) / pf.employees.length
-      if (mood < 50) out.push({ type: 'SET_TEA', level: 2 })
-      else if (mood < 68) out.push({ type: 'SET_TEA', level: 1 })
+    for (const client of offers) {
+      const pf = office()
+      const smallest = pf.clients.filter((c) => catalogEntry(c.id)!.deadline <= catalogEntry(client.id)!.deadline)
+        .sort((a, b) => clientFee(a) - clientFee(b))[0]
+      const replace = level >= 2 && pf.clients.length >= 25 && smallest && clientFee(client) > clientFee(smallest) * 2 ? smallest : undefined
+      if (pf.clients.length >= 25 && !replace) continue
+      const roster = [...pf.clients.filter((c) => c !== replace), client]
+      if (level >= 2 && !fits(roster)) hire(client, roster)
+      if (!fits(roster)) continue
+      if (replace) act({ type: 'DROP_CLIENT', clientId: replace.id })
+      act({ type: 'ACCEPT_OFFER', offerId: client.id })
     }
-    if (s.month % 12 === 1) {
-      for (const c of pf.clients) {
-        if (c.raise + 10 <= MAX_RAISE && c.loyalty >= 60) out.push({ type: 'NEGOTIATE', clientId: c.id, ask: 10 })
-        else if (c.raise + 5 <= MAX_RAISE && c.loyalty >= 35) out.push({ type: 'NEGOTIATE', clientId: c.id, ask: 5 })
+
+    if (level === 1 && office().clients.length >= 8 && s.month > 5) {
+      // Replace a low-yield contract with a larger one when the delivery calendar allows it.
+      for (const client of [...offers].reverse()) {
+        if (!office().offerIds.includes(client.id)) continue
+        const smallest = [...office().clients].sort((a, b) => clientFee(a) - clientFee(b))[0]
+        if (clientFee(client) <= clientFee(smallest) * 1.3) break
+        if (fits([...office().clients.filter((c) => c !== smallest), client])) {
+          act({ type: 'DROP_CLIENT', clientId: smallest.id })
+          act({ type: 'ACCEPT_OFFER', offerId: client.id })
+        }
       }
     }
-    return [...out, ...shop(s, 1_500_000), ...fill(s, 0.95)]
-  },
+
+    if (style !== 'careful' && level >= 3 && s.cash > PERKS.sales.cost + payrollReserve(s) * 3 && !office().perks.includes('sales')) {
+      act({ type: 'BUY_PERK', perkId: 'sales' })
+    }
+    if (raises && level >= 2 && payrollHeadcount(office()) >= OFFICES[level].people * 0.85 && s.cash > payrollReserve(s) * 3) {
+      const budget = payrollReserve(s) * 0.15
+      const cashBefore = s.cash
+      for (const employee of office().employees) {
+        for (const piece of PIECE_IDS) {
+          if (PIECES[piece].capacityPercent > 0 && pieceState(employee.gear, piece, s.month) !== 'active' && cashBefore - s.cash + PIECES[piece].cost <= budget) {
+            act({ type: 'BUY_PIECE', person: employee.id, piece })
+          }
+        }
+      }
+    }
+    return actions
+  }
+}
+
+export const policies: Record<'idle' | Style, Policy> = {
+  idle: () => [],
+  careful: growthPolicy('careful'),
+  investor: growthPolicy('investor'),
+  grinder: growthPolicy('grinder'),
+  managed: growthPolicy('managed'),
+}
+
+function applyPolicy(s: GameState, policy: Policy): GameState {
+  const ready = renew(resolveAgenda(s), policy !== policies.idle && policy !== policies.grinder && policy !== policies.careful)
+  return policy(ready).reduce(gameReducer, ready)
 }
 
 export function play(policy: Policy, seed: number, months: number) {
@@ -158,26 +279,31 @@ export function play(policy: Policy, seed: number, months: number) {
   for (let m = 0; m < months; m += 1) {
     if (isBankrupt(s.portfolio!)) { bankrupt = true; break }
     offers += s.portfolio!.offerIds.length
-    s = run(s, ...policy(s))
+    s = applyPolicy(s, policy)
     if (s.portfolio!.tea > 0) tea += 1
     if (!level2At && s.portfolio!.level >= 2) level2At = s.month
     if (!level3At && s.portfolio!.level === 3) level3At = s.month
-    for (let w = 0; w < 4; w += 1) s = week(s)
-    if (!validateGameState(s).ok) throw new Error(`invalid state seed ${seed} month ${s.month}`)
+    s = workMonth(s)
     low = Math.min(low, s.cash)
     events += s.portfolio!.eventsThisMonth
     for (const e of s.portfolio!.employees) { moodSum += e.morale; moodCount += 1; if (e.morale < 40) sad += 1 }
-    s = run(s, { type: 'NEXT_MONTH' })
+    s = gameReducer(s, { type: 'NEXT_MONTH' })
   }
   const clients = s.portfolio!.clients
   return {
-    bankrupt, cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
+    bankrupt: bankrupt || isBankrupt(s.portfolio!), cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
     mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
     raise: clients.length ? clients.reduce((n, c) => n + c.raise, 0) / clients.length : 0, loyalty: averageLoyalty(clients),
   }
 }
 
-export const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+export const quantile = (values: number[], fraction: number) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  const index = (sorted.length - 1) * fraction
+  const low = Math.floor(index)
+  return sorted[low] + (sorted[Math.ceil(index)] - sorted[low]) * (index - low)
+}
+export const median = (values: number[]) => quantile(values, 0.5)
 export const say = (text: string) => (globalThis as unknown as { process: { stderr: { write(s: string): void } } }).process.stderr.write(text + '\n')
 
 /** Long game: when do players reach the top floors, and does the software office pay off? */
@@ -185,51 +311,53 @@ export const withDevs: Policy = (s) => {
   const pf = s.portfolio!
   const out: GameAction[] = []
   if (pf.level >= 5) {
-    const open = devCandidatesFor(pf.seed, s.month, pf.dev.team.map((d) => d.id)).sort((a, b) => b.level / devSalary(b) - a.level / devSalary(a))
-    const want = pf.dev.started ? 3 : 2
-    if (pf.dev.team.length < want && open[0] && s.cash > 6_000_000) out.push({ type: 'HIRE_DEV', candidateId: open[0].id })
-    if (programDone(pf.dev) && pf.week === 1 && !pf.dev.module) {
-      const next = MODULE_IDS.find((id) => !pf.dev.modules.includes(id))
-      if (next && s.cash > MODULES[next].cost + 6_000_000) out.push({ type: 'START_MODULE', moduleId: next })
-      else if (!next) for (const d of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: d.id })
+    const reserve = payrollReserve(s)
+    const nextModule = MODULE_IDS.find((id) => !pf.dev.modules.includes(id))
+    const building = !programDone(pf.dev) || nextModule !== undefined
+    if (building && pf.dev.team.length < 3 && s.cash > reserve) {
+      const candidates = devCandidatesFor(pf.seed, s.month, pf.dev.team.map((d) => d.id))
+      const best = candidates.sort((a, b) => devPoints(b) - devPoints(a) || devSalary(a) - devSalary(b))[0]
+      if (best) out.push({ type: 'HIRE_DEV', candidateId: best.id })
     }
-    if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > PROGRAM_COST + 6_000_000) out.push({ type: 'START_PROGRAM' })
+    if (programDone(pf.dev) && !pf.dev.module) {
+      if (nextModule && s.cash > MODULES[nextModule].cost + reserve) out.push({ type: 'START_MODULE', moduleId: nextModule })
+      if (!nextModule) for (const dev of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: dev.id })
+    }
+    if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > PROGRAM_COST + reserve) out.push({ type: 'START_PROGRAM' })
   }
   return [...policies.managed(s), ...out]
 }
 
 export const withLate: Policy = (s) => {
   const pf = s.portfolio!
-  const out: GameAction[] = []
+  const out = withBranch(s)
   let cash = s.cash
+  const reserve = upgradeStatus(pf, cash).spec?.terms.cash ?? payrollReserve(s)
   for (const item of LATE_ITEMS) {
-    if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0) continue
-    if (!inSeason(item, s.month)) continue
+    if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0 || !inSeason(item, s.month)) continue
     if (item.kind === 'rival' && marketPressure(pf.late) < 30) continue
     if (item.kind === 'party' && pf.employees.length === 0) continue
-    const reserve = pf.level < 5 ? OFFICES[(pf.level + 1) as 2 | 3 | 4 | 5].terms.cash : 8_000_000 // keep saving for the next office
-    if (cash >= item.cost + reserve) { out.push({ type: 'BUY_LATE', itemId: item.id }); cash -= item.cost }
+    if (cash >= item.cost + reserve) {
+      out.push({ type: 'BUY_LATE', itemId: item.id })
+      cash -= item.cost
+    }
   }
-  if (pf.level >= 5 && !pf.branch && pf.reputation >= 80 && cash >= BRANCH_COST + 10_000_000) {
-    const best = [...managerCandidatesFor(pf.seed, s.month)].sort((a, b) => b.level - a.level)[0]
-    if (best) out.push({ type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: best.id })
-  }
-  if (pf.branch?.problem && cash > PROBLEMS[pf.branch.problem].cost + 6_000_000) out.push({ type: 'FIX_BRANCH' })
-  return [...withDevs(s), ...out]
+  return out
 }
 
 export const withBranch: Policy = (s) => {
   const pf = s.portfolio!
-  const out: GameAction[] = []
-  if (pf.level >= 5 && !pf.branch && pf.reputation >= 80 && s.cash >= BRANCH_COST + 10_000_000) {
+  const out = withDevs(s)
+  const reserve = payrollReserve(s)
+  if (pf.level >= 5 && !pf.branch && pf.reputation >= BRANCH_MIN_REPUTATION && s.cash >= BRANCH_COST + reserve) {
     const best = [...managerCandidatesFor(pf.seed, s.month)].sort((a, b) => b.level - a.level)[0]
     if (best) out.push({ type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: best.id })
   }
-  if (pf.branch?.problem && s.cash > PROBLEMS[pf.branch.problem].cost + 6_000_000) out.push({ type: 'FIX_BRANCH' })
-  return [...withDevs(s), ...out]
+  if (pf.branch?.problem && s.cash > PROBLEMS[pf.branch.problem].cost + reserve) out.push({ type: 'FIX_BRANCH' })
+  return out
 }
 
-export function playLong(policy: Policy, seed: number, months: number) {
+export function playLong(policy: Policy, seed: number, months: number, observe?: (state: GameState, report: PortfolioReport) => void) {
   let s = start(seed)
   const at = { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number>
   let programAt = 0
@@ -237,15 +365,15 @@ export function playLong(policy: Policy, seed: number, months: number) {
   let bankruptAt = 0
   for (let m = 0; m < months; m += 1) {
     if (isBankrupt(s.portfolio!)) { bankruptAt = bankruptAt || s.month; break }
-    s = run(s, ...policy(s))
+    s = applyPolicy(s, policy)
     for (const l of [2, 3, 4, 5]) if (!at[l] && s.portfolio!.level >= l) at[l] = s.month
     if (!programAt && programDone(s.portfolio!.dev)) programAt = s.month
-    for (let w = 0; w < 4; w += 1) s = week(s)
-    { const v = validateGameState(s); if (!v.ok) throw new Error(`invalid state seed ${seed} month ${s.month}: ${v.reason}`) }
+    s = workMonth(s)
+    observe?.(s, s.portfolio!.history.at(-1)!)
     low = Math.min(low, s.cash)
-    s = run(s, { type: 'NEXT_MONTH' })
+    s = gameReducer(s, { type: 'NEXT_MONTH' })
   }
-  return { bankruptAt, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { bankruptAt: bankruptAt || (isBankrupt(s.portfolio!) ? s.month : 0), at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 /** play() for the guard rails: several checks replay the same policy, seed and length, so each game is played once. */
@@ -259,9 +387,10 @@ export function playOnce(policy: Policy, seed: number, months: number): ReturnTy
   return result
 }
 
-/** Seeds for the printed report; BALANCE_SEEDS=40 npm run balance gives a quicker look. */
+/** Seeds for the printed report; BALANCE_SEEDS=8 npm run balance gives a quicker look. */
 export function reportSeeds(fallback: number, step = 37): number[] {
   const env = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.BALANCE_SEEDS
-  const n = Number(env) > 0 ? Math.floor(Number(env)) : fallback
-  return Array.from({ length: n }, (_, i) => i * step + 5)
+  const n = Number(env)
+  const count = Number.isSafeInteger(n) && n > 0 ? n : fallback
+  return Array.from({ length: count }, (_, i) => i * step + 5)
 }

@@ -4,7 +4,8 @@ import type { Look } from '../look'
 import type { ModuleId } from '../dev'
 import type { EventChoice } from '../events'
 import type { SpecialtyId } from '../portfolio/specialty'
-import { catalogEntry } from '../portfolio/catalog'
+import { MINIMUM_WAGE, FOUNDER_DRAW, OFFICES } from '../economy'
+import { catalogEntry, feeFor } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 import type { PayrollChange } from '../portfolio/month'
 import type { RenewalChoice } from '../portfolio/renewal'
@@ -22,10 +23,11 @@ export const CLIENT = {
   name: 'Mavi Fırın',
 } as const
 
-export const INVOICE_AMOUNT = 150_000
-export const MONTHLY_RENT = 35_000
-export const FOUNDER_MONTHLY_EXPENSE = 45_000
-export const STARTING_CASH = 500_000
+const defaultClient = catalogEntry('mavi-firin')!
+export const INVOICE_AMOUNT = feeFor(defaultClient, defaultClient.payrolls)
+export const MONTHLY_RENT = OFFICES[1].rent
+export const FOUNDER_MONTHLY_EXPENSE = FOUNDER_DRAW[1]
+export const STARTING_CASH = 42_000_000
 
 export const PAYROLL_EMPLOYEE_NAME = 'Mavi Fırın Çalışanı'
 
@@ -35,10 +37,10 @@ export const starterClient = (catalogId: string) => ({ id: `client-${catalogId}`
 export const starterCatalogId = (clientId: string) => clientId.replace(/^client-/, '')
 
 export const PAYROLL_WORKSHEET = {
-  basePay: 300_000,
-  bonus: 25_000,
-  deductions: 40_000,
-  net: 285_000,
+  basePay: MINIMUM_WAGE,
+  bonus: 275_000,
+  deductions: 440_000,
+  net: MINIMUM_WAGE + 275_000 - 440_000,
 } as const
 
 export type FeedbackKind = 'info' | 'success' | 'warning' | 'error'
