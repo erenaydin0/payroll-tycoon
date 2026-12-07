@@ -79,10 +79,10 @@ describe('refundable advance payments', () => {
     expect(natural.portfolio!.clients).toHaveLength(0)
   })
 
-  it('requires loyalty and the opening week and records a reduced bill for partial work', () => {
+  it('requires loyalty (any week) and records a reduced bill for partial work', () => {
     const state = eligible()
     const portfolio = state.portfolio!
-    expect(gameReducer({ ...state, portfolio: { ...portfolio, week: 2 } }, offer).feedback?.code).toBe('PREPAYMENT_CLOSED')
+    expect(gameReducer({ ...state, portfolio: { ...portfolio, week: 2 } }, offer).feedback?.code).toBe('PREPAYMENT_ACCEPTED')
     const offerWithLoyalty = (loyalty: number) => gameReducer({ ...state, portfolio: { ...portfolio, clients: [{ ...portfolio.clients[0], loyalty }] } }, offer)
     expect(offerWithLoyalty(84).feedback?.code).toBe('PREPAYMENT_UNAVAILABLE')
     expect(offerWithLoyalty(85).feedback?.code).toBe('PREPAYMENT_ACCEPTED')

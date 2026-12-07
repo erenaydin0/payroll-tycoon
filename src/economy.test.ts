@@ -107,12 +107,13 @@ describe('bulk hiring', () => {
     expect(gameReducer(start(2), action).feedback?.code).toBe('LEVEL_REQUIRED')
     expect(gameReducer(poor, { ...action, count: 1.5 }).feedback?.code).toBe('BAD_HIRE')
     expect(gameReducer(poor, { ...action, level: 6 }).feedback?.code).toBe('BAD_HIRE')
-    expect(gameReducer({ ...poor, portfolio: { ...poor.portfolio, week: 2 } }, action).feedback?.code).toBe('HIRE_CLOSED')
+    // Mid-month a batch is refused for the same reasons only (hiring is open all month).
+    expect(gameReducer({ ...poor, portfolio: { ...poor.portfolio, week: 2 } }, action).feedback?.code).toBe('INSUFFICIENT_CASH')
   })
 })
 
 describe('software subscription', () => {
-  it('toggles in week one and bills Excel and the program per payroll user at close', () => {
+  it('toggles at any time and bills Excel and the program per payroll user at close', () => {
     const on = { type: 'SET_PROGRAM', on: true } as const
     expect(gameReducer(start(1), on).feedback?.code).toBe('LEVEL_REQUIRED')
     const base = start(2)
@@ -126,7 +127,10 @@ describe('software subscription', () => {
     const disabled = gameReducer(hired, { type: 'SET_PROGRAM', on: false })
     expect(disabled.portfolio!.program).toBe(false)
     expect(closeMonth(disabled.portfolio!, base.month, base.cash).report.licences).toBe(2 * LICENCE.excel)
-    expect(gameReducer({ ...base, portfolio: { ...base.portfolio, week: 2 } }, on).feedback?.code).toBe('SHOP_CLOSED')
+    // Switched off mid-month after a week with it: that month is still billed.
+    const used = gameReducer(gameReducer(hired, { type: 'WORK_WEEK' }), { type: 'SET_PROGRAM', on: false })
+    expect(used.portfolio!.program).toBe(false)
+    expect(closeMonth(used.portfolio!, base.month, base.cash).report.licences).toBe(2 * (LICENCE.excel + LICENCE.program))
     expect(gameReducer(base, { ...on, on: 1 } as unknown as GameAction).feedback?.code).toBe('BAD_PROGRAM')
   })
 })
