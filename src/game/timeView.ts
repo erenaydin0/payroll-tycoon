@@ -133,3 +133,23 @@ export function awayBonusOffer(state: GameState, now: number, utcOffset: number)
   const today = adsToday(state.clock, localDay(Math.max(now, state.clock.lastTickAt), utcOffset))
   return today.bonus ? 0 : awayBonus(summary, pf.history.at(-1)?.net ?? 0)
 }
+
+export interface SpeedUps {
+  coffee: CoffeeStatus | null
+  skip: WeekSkipStatus | null
+  /** The week skip can be used now: it exists on this floor, has uses left and an ad can be shown. */
+  skipUsable: boolean
+  /** How many speed-ups work right now (coffee stock plus the ad skips left, where each applies). */
+  usable: number
+  /** Real ms until the next coffee charge, when nothing is usable and a charge is on its way (else null). */
+  nextInMs: number | null
+}
+
+/** Everything the "Hızlandır" button and its sheet say, in one place (`adsAvailable` is the platform's answer for the week-skip placement). */
+export function speedUps(state: GameState, now: number, speed: number, utcOffset: number, adsAvailable: boolean): SpeedUps {
+  const coffee = coffeeStatus(state, now, speed)
+  const skip = weekSkipStatus(state, now, utcOffset)
+  const skipUsable = !!skip && skip.left > 0 && adsAvailable
+  const usable = (coffee?.stock ?? 0) + (skipUsable ? skip.left : 0)
+  return { coffee, skip, skipUsable, usable, nextInMs: usable === 0 ? coffee?.nextInMs ?? null : null }
+}

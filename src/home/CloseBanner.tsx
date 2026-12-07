@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { signedTl, tlShort } from '../format'
 import { haptics } from '../platform'
 import type { FeedItem } from '../app/feed'
@@ -21,7 +21,7 @@ export default function CloseBanner({ item, onReport, onDismiss }: { item: FeedI
   }, [item.id])
   const net = item.figures?.net ?? 0
   return (
-    <div className={`close-banner ${net >= 0 ? 'is-pos' : 'is-neg'}`} role="status" aria-label={item.text}>
+    <div className={`close-banner ${net >= 0 ? 'is-pos' : 'is-neg'}`} style={{ '--banner-ms': `${BANNER_MS}ms` } as CSSProperties} role="status" aria-label={item.text}>
       <div className="close-banner-body">
         <strong>{item.text.split(':')[0]}</strong>
         <span>Net <b className="num">{signedTl(net)}</b></span>
