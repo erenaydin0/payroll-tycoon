@@ -10,11 +10,11 @@
 .board-person-name small, .board-client-name small { overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .board-load-num { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .board-person.load-tight .bar > span { background: var(--coral); }
-.board-person.load-over .bar > span { background: #b34c40; }
+.board-person.load-over .bar > span { background: var(--red-48); }
 .board-person.load-over .board-load-num { color: var(--bad); }
 .board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .board-tag { max-width: 100%; overflow: hidden; padding: 2px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface-warm); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.board-tag.is-match { border-color: #b9c98a; background: var(--ok-soft); color: var(--ok); }
+.board-tag.is-match { border-color: var(--olive-66); background: var(--ok-soft); color: var(--ok); }
 
 .board-client-name { display: grid; flex: 1; min-width: 0; }
 .board-departments, .board-people { margin: 8px 0; }
