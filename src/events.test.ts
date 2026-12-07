@@ -32,7 +32,7 @@ function portfolioStart(): GameState {
   )
 }
 
-const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, ...over })
+const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 
 /** A portfolio in month 3, week 2 with history, two clients and one employee, no event yet. */
 function base(): Portfolio {

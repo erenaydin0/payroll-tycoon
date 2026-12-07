@@ -26,22 +26,20 @@ export const PERKS: Record<PerkId, Perk> = {
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 
-// ---------------------------------------------------------------- desks and per-desk gear
+// ---------------------------------------------------------------- desks
 export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const
 export type DeskId = (typeof DESK_IDS)[number]
-export const GEAR_ITEMS = ['ergo', 'monitor'] as const
-export type GearItem = (typeof GEAR_ITEMS)[number]
 
-/** Gear owned per desk: 0 nothing, 1 ergonomic chair, 2 chair and double monitor (bought in that order). */
+/**
+ * Legacy per-desk gear level (0 nothing, 1 chair, 2 chair and monitor). Equipment is per person now (PersonGear);
+ * this type only survives for old saves (see migrateGear) and the office scene art until it moves to PersonGear.
+ */
 export type Gear = Record<DeskId, number>
+export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
 
-export const GEAR_LABEL: Record<GearItem, string> = { ergo: 'Ergonomik koltuk', monitor: 'Çift monitör' }
-export const GEAR_COST: Record<GearItem, number> = { ergo: 700_000, monitor: 1_400_000 }
-export const GEAR_CAPACITY: Record<GearItem, number> = { ergo: 3, monitor: 4 }
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
 
 export const DESK_LABEL: Record<DeskId, string> = { founder: 'Kurucu masası', d1: '1. çalışan masası', d2: '2. çalışan masası', d3: '3. çalışan masası', d4: '4. çalışan masası', d5: '5. çalışan masası', d6: '6. çalışan masası' }
-export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
 
 /** Price of the next employee desk, given how many are already bought. Two people may share one desk. */
 export const DESK_COSTS = [800_000, 1_000_000, 1_200_000, 1_400_000, 1_600_000, 1_800_000] as const
@@ -56,36 +54,167 @@ export function desksOf(owned: number): DeskId[] {
   return DESK_IDS.slice(0, 1 + Math.max(0, Math.min(owned, DESK_IDS.length - 1)))
 }
 
-export function remainingDeskGear(gear: Gear, ownedDesks: number): { gear: Gear; count: number; cost: number } {
-  const upgraded = { ...gear }
-  let count = 0
-  let cost = 0
-  for (const desk of desksOf(ownedDesks)) {
-    const missing = GEAR_ITEMS.slice(gear[desk])
-    if (!missing.length) continue
-    upgraded[desk] = GEAR_ITEMS.length
-    count += 1
-    for (const item of missing) cost += GEAR_COST[item]
-  }
-  return { gear: upgraded, count, cost }
-}
-
-/** Capacity from equipment: the founder's desk always counts; an employee desk counts once someone sits at it. */
-export function gearCapacity(gear: Gear, employeeCount: number, ownedDesks: number): number {
-  const at = (n: number) => (n >= 1 ? GEAR_CAPACITY.ergo : 0) + (n >= 2 ? GEAR_CAPACITY.monitor : 0)
-  const occupied = Math.min(ownedDesks, employeeCount)
-  let sum = at(gear.founder)
-  for (let k = 1; k <= occupied; k += 1) sum += at(gear[DESK_IDS[k]])
-  return sum
-}
-
-export function isValidGear(value: unknown, ownedDesks: number): value is Gear {
+/** Old per-desk gear shape check; only used to decide whether a legacy save can be migrated. */
+export function isValidLegacyGear(value: unknown, ownedDesks: number): value is Gear {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const keys = Object.keys(value)
   if (keys.length !== DESK_IDS.length || !DESK_IDS.every((id) => keys.includes(id))) return false
   const gear = value as Record<string, unknown>
   const open = desksOf(ownedDesks)
   return DESK_IDS.every((id) => Number.isInteger(gear[id]) && (gear[id] as number) >= 0 && (gear[id] as number) <= 2 && ((gear[id] as number) === 0 || open.includes(id)))
+}
+
+// ---------------------------------------------------------------- per-person equipment
+export const PIECE_IDS = ['keyboard', 'monitor', 'headset', 'chair', 'standing'] as const
+export type PieceId = (typeof PIECE_IDS)[number]
+export type ComputerId = 'none' | 'used' | 'new'
+export const COMPUTER_IDS: readonly ComputerId[] = ['none', 'used', 'new']
+
+/** One person's equipment. Months are the portfolio's month index when bought (wear counts from there). */
+export interface PersonGear {
+  computer: ComputerId
+  /** Month the computer was bought. Missing on a bought computer: it never wears (the founder's). */
+  computerMonth?: number
+  pieces: Partial<Record<PieceId, number>> // piece -> month bought
+}
+
+export const NO_PERSON_GEAR: PersonGear = { computer: 'none', pieces: {} }
+
+/**
+ * Price derivation. One capacity point is worth about REVENUE_PER_POINT kuruş a month: the catalog charges
+ * payrolls × complexity × 250 TL and a client costs about 1 + payrolls × complexity × 0.14 points of work
+ * (Mavi Fırın: 1.500 TL for 10 points; big clients land at 170-175 TL a point), so the marginal point is ~150 TL.
+ * A "Dengeli uzman" (34 points) turns a +p% piece into 0.34 × p points, and without a computer loses 70% of his 34.
+ * Prices below are `payback months × monthly gain`, rounded to tidy numbers:
+ *   keyboard  1% = 0.34 pt =   51 TL/mo × ~4 mo ≈    204 TL ->    200 TL
+ *   monitor   4% = 1.36 pt =  204 TL/mo × ~4 mo ≈    816 TL ->    800 TL
+ *   headset   2% = 0.68 pt =  102 TL/mo × ~5 mo ≈    510 TL ->    500 TL
+ *   chair     3% = 1.02 pt =  153 TL/mo × ~7 mo ≈  1.071 TL ->  1.050 TL
+ *   used laptop: 70% of 34 = 23.8 pt = 3.570 TL/mo × ~3 mo ≈ 10.710 TL -> 10.500 TL; a new one costs twice that.
+ * (The headset's error -1 and the 4% breakdown risk are left out of the derivation.)
+ */
+export const REVENUE_PER_POINT = 15_000
+
+export const COMPUTERS: Record<ComputerId, { label: string; cost: number; capacityPercent: number; breakdownPercent: number; repairCost: number }> = {
+  none: { label: 'Bilgisayar yok', cost: 0, capacityPercent: 30, breakdownPercent: 0, repairCost: 0 },
+  used: { label: 'İkinci el dizüstü', cost: 1_050_000, capacityPercent: 100, breakdownPercent: 4, repairCost: 150_000 },
+  new: { label: 'Yeni dizüstü', cost: 2_100_000, capacityPercent: 100, breakdownPercent: 0, repairCost: 0 },
+}
+
+export const PIECES: Record<PieceId, { label: string; short: string; icon: string; cost: number; capacityPercent: number; error: number; morale: number; blurb: string }> = {
+  keyboard: { label: 'Klavye ve mouse seti', short: 'Klavye', icon: '⌨️', cost: 20_000, capacityPercent: 1, error: 0, morale: 0, blurb: 'Rahat tuşlar, daha az yorgunluk: kapasite +%1.' },
+  monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 80_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
+  headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 50_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
+  chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 105_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
+  standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 150_000, capacityPercent: 0, error: 0, morale: 2, blurb: 'Her ay sonunda moral +2. Doğrudan dönüşü yok.' },
+}
+
+export const FULL_SET = { capacityPercent: 3, morale: 3 }
+export const GEAR_WEAR_MONTHS = 36
+export const COMPLETE_DISCOUNT_PERCENT = 10
+
+export function pieceState(gear: PersonGear, piece: PieceId, month: number): 'missing' | 'active' | 'worn' {
+  const bought = gear.pieces[piece]
+  if (bought === undefined) return 'missing'
+  return month - bought >= GEAR_WEAR_MONTHS ? 'worn' : 'active'
+}
+
+export function computerState(gear: PersonGear, month: number): 'missing' | 'used' | 'new' | 'worn' {
+  if (gear.computer === 'none') return 'missing'
+  if (gear.computerMonth !== undefined && month - gear.computerMonth >= GEAR_WEAR_MONTHS) return 'worn'
+  return gear.computer
+}
+
+export function hasFullSet(gear: PersonGear, month: number): boolean {
+  return computerState(gear, month) === 'new' && PIECE_IDS.every((id) => pieceState(gear, id, month) === 'active')
+}
+
+/** Percent of output the computer allows: a missing or worn one leaves 30%. */
+export function computerOutputPercent(gear: PersonGear, month: number): number {
+  const state = computerState(gear, month)
+  return state === 'used' || state === 'new' ? COMPUTERS[state].capacityPercent : COMPUTERS.none.capacityPercent
+}
+
+/** Summed effect of the active pieces (and the full-set bonus). The computer's output share is computerOutputPercent. */
+export function gearEffect(gear: PersonGear, month: number): { capacityPercent: number; error: number; morale: number } {
+  let capacityPercent = 0
+  let error = 0
+  let morale = 0
+  for (const id of PIECE_IDS) {
+    if (pieceState(gear, id, month) !== 'active') continue
+    capacityPercent += PIECES[id].capacityPercent
+    error += PIECES[id].error
+    morale += PIECES[id].morale
+  }
+  if (hasFullSet(gear, month)) {
+    capacityPercent += FULL_SET.capacityPercent
+    morale += FULL_SET.morale
+  }
+  return { capacityPercent, error, morale }
+}
+
+/** What "complete" would buy: a new laptop when the computer is missing or worn, and every missing or worn piece. */
+export function missingGear(gear: PersonGear, month: number): { item: PieceId | 'computer'; cost: number }[] {
+  const out: { item: PieceId | 'computer'; cost: number }[] = []
+  const computer = computerState(gear, month)
+  if (computer === 'missing' || computer === 'worn') out.push({ item: 'computer', cost: COMPUTERS.new.cost })
+  for (const id of PIECE_IDS) if (pieceState(gear, id, month) !== 'active') out.push({ item: id, cost: PIECES[id].cost })
+  return out
+}
+
+/** Total of the items with the complete-set discount (rounded to whole liras). */
+export function completeCost(items: readonly { cost: number }[]): number {
+  const sum = items.reduce((total, item) => total + item.cost, 0)
+  return Math.round((sum * (100 - COMPLETE_DISCOUNT_PERCENT)) / 100 / 100) * 100
+}
+
+/** Months a new item takes to pay for itself through extra capacity; null when it earns nothing directly. */
+export function paybackMonths(item: PieceId | 'computer', capacity: number): number | null {
+  if (capacity <= 0) return null
+  const points = item === 'computer'
+    ? (capacity * (COMPUTERS.new.capacityPercent - COMPUTERS.none.capacityPercent)) / 100
+    : (capacity * PIECES[item].capacityPercent) / 100
+  if (points <= 0) return null
+  const cost = item === 'computer' ? COMPUTERS.new.cost : PIECES[item].cost
+  return cost / (points * REVENUE_PER_POINT)
+}
+
+/** Payback of a used laptop (the cheaper way to get the same output). */
+export function usedComputerPayback(capacity: number): number | null {
+  if (capacity <= 0) return null
+  return COMPUTERS.used.cost / (((capacity * (COMPUTERS.used.capacityPercent - COMPUTERS.none.capacityPercent)) / 100) * REVENUE_PER_POINT)
+}
+
+/**
+ * The affordable item that pays itself back fastest. Without a working computer nothing else makes sense: the answer is
+ * 'computer' when the cash covers at least a used one (BUY_COMPUTER picks used or new), otherwise null.
+ * Items without a direct return (the standing desk) are never recommended.
+ */
+export function recommendedItem(gear: PersonGear, capacity: number, cash: number, month: number): PieceId | 'computer' | null {
+  const computer = computerState(gear, month)
+  if (computer === 'missing' || computer === 'worn') return cash >= COMPUTERS.used.cost ? 'computer' : null
+  let best: PieceId | null = null
+  let bestMonths = Infinity
+  for (const id of PIECE_IDS) {
+    if (pieceState(gear, id, month) === 'active' || PIECES[id].cost > cash) continue
+    const months = paybackMonths(id, capacity)
+    if (months !== null && months < bestMonths) { best = id; bestMonths = months }
+  }
+  return best
+}
+
+/** Strict shape check of one person's equipment; `month` is the latest month it may have been bought in. */
+export function isValidPersonGear(value: unknown, month: number): value is PersonGear {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const gear = value as Record<string, unknown>
+  const keys = Object.keys(gear)
+  if (!keys.includes('computer') || !keys.includes('pieces') || keys.some((key) => key !== 'computer' && key !== 'computerMonth' && key !== 'pieces')) return false
+  if (typeof gear.computer !== 'string' || !(COMPUTER_IDS as readonly string[]).includes(gear.computer)) return false
+  const bought = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= month
+  if (gear.computerMonth !== undefined && (gear.computer === 'none' || !bought(gear.computerMonth))) return false
+  const pieces = gear.pieces
+  if (typeof pieces !== 'object' || pieces === null || Array.isArray(pieces)) return false
+  return Object.entries(pieces).every(([id, at]) => (PIECE_IDS as readonly string[]).includes(id) && bought(at))
 }
 
 export const HAPPY_HOUR_COST = 100_000

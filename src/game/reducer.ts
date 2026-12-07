@@ -53,8 +53,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
     case 'BUY_PERK':
-    case 'BUY_GEAR':
-    case 'BUY_REMAINING_GEAR':
+    case 'BUY_PIECE':
+    case 'BUY_COMPUTER':
+    case 'COMPLETE_GEAR':
     case 'BUY_DESK':
     case 'TRAIN':
     case 'PLAN_LEAVE':

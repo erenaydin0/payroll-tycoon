@@ -6,7 +6,7 @@ import { TRANSFER_COOLDOWN } from './management'
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
-  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2,
+  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2, gear: { computer: 'new' as const, pieces: {} },
 }
 
 function team(month = 18) {

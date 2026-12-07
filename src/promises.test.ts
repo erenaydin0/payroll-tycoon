@@ -24,7 +24,7 @@ import { catalogEntry, workloadFor } from './portfolio'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 /** Morale 60 works at exactly 100% and adds no error points, so the numbers below are the plain rule. */
-const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: 40, salary: 120_000, tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, ...over })
+const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: 40, salary: 120_000, tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
 describe('team and desks', () => {

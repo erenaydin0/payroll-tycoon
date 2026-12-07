@@ -8,13 +8,13 @@ import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type Por
 import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
-import { capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
+import { brokenLaptops, capacityOf, deskMate, errorPenalty, errorRisk, errorRoll, salaryTotal, sharedPeople, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, FOUNDER_LIVING, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, RENT, coolingOff, currentDepartures, UPGRADES, candidatesFor, indexed, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
+import { BUSY_LOAD_PERCENT, FOUNDER_LIVING, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, RENT, coolingOff, currentDepartures, UPGRADES, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine, type UpgradeSpec } from './model'
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
-import { NO_GEAR, REPUTATION_START, clampReputation, reputationDelta } from '../shop'
+import { COMPUTERS, REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
 export function goalsFor(seed: number, month: number, clientCount: number, cash: number): PortfolioGoal[] {
@@ -56,7 +56,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     reputation,
     ...(founderArchetype && { founderArchetype }),
     perks: [],
-    gear: { ...NO_GEAR },
+    founderGear: { computer: 'new', pieces: {} }, // the founder's computer is always new and never wears
     desks: 0,
     capBonus: 0,
     founderTrainings: 0,
@@ -140,7 +140,9 @@ export function closeMonth(
     ? Math.min(1_500_000, Math.max(250_000, penalty * 3)) : 0
   const premium = portfolio.insured ? insurancePremium(lines.length) : 0
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
-  const expenses = rent + founderExpense + salary + moveCost + premium
+  const broken = brokenLaptops(portfolio, month)
+  const repair = broken.length * COMPUTERS.used.repairCost
+  const expenses = rent + founderExpense + salary + moveCost + premium + repair
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
@@ -160,12 +162,13 @@ export function closeMonth(
   return {
     survivors,
     prepayments,
-    employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio))),
+    employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio)), month),
     reputation: clampReputation(portfolio.reputation + reputationDelta(lines, reputationDepartures)),
     report: {
       month,
       ...(prepayment.received || prepayment.refunded || prepayment.applied ? { prepayment } : {}),
       ...(premium || fine ? { insurance: { premium, fine, covered } } : {}),
+      ...(repair ? { repair, repairs: broken.map((e) => e.name) } : {}),
       lines,
       departed,
       income,
@@ -187,8 +190,8 @@ export function closeMonth(
   }
 }
 
-/** Month-end morale: lateness, load, tea breaks, crowded desks and cheerful colleagues move everyone a little. */
-export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number): Employee[] {
+/** Month-end morale: lateness, load, tea breaks, crowded desks, cheerful colleagues and the standing desk move everyone a little. */
+export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number, month = portfolioMonth(portfolio)): Employee[] {
   const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE).length * CHEERFUL_LIFT
   const shared = sharedPeople(portfolio.employees.length, portfolio.desks)
   const mentees = mentorships(portfolio.employees)
@@ -197,7 +200,7 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
     const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (crowded ? -1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
     const mate = deskMate(portfolio, e.id)
     const pairedMorale = mate?.trait === 'cheerful' && e.trait === 'cheerful' ? 2 : mate?.trait === 'steady' && load >= 85 ? 1 : 0
-    const good = pairedMorale + TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0)
+    const good = pairedMorale + TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
     return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
   })
 }
