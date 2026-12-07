@@ -10,9 +10,12 @@ import { sfx } from '../sound'
 import { sceneGearOf } from '../shop'
 import { founderGearView } from '../portfolio/capacity'
 import { portfolioMonth } from '../portfolio/model'
+import { useElementSize } from '../useElementSize'
 import type { Ping } from './useSceneReactions'
 
 const BRANCH_STAFF = ['Ayşe Koç', 'Murat Sever', 'Seda Gür', 'Kaan Ateş', 'Derya Işık'] as const
+/** The box keeps 50 px above and below the scene for the chips and the toast (styles.css .home-stage__box). */
+const CHIP_ROOM = 100
 const COINS = Array.from({ length: 9 }, (_, i) => ({ x: 14 + ((i * 37) % 72), d: (i % 5) * 180 + Math.floor(i / 5) * 90 }))
 
 type View = 'payroll' | 'dev' | 'branch'
@@ -36,9 +39,10 @@ type Props = {
 export default function HomeStage({ state, look, progress, moods, pings, closing, onPerson, go, chips, notice }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>('payroll')
+  const [stage, size] = useElementSize<HTMLElement>()
   const views: View[] = pf?.branch ? ['payroll', 'dev', 'branch'] : ['payroll', 'dev']
   return (
-    <section className="home-stage" aria-label="Ofis">
+    <section ref={stage} className="home-stage" aria-label="Ofis">
       <div className="home-stage__box">
       <OfficeScene
         progress={progress}
@@ -67,6 +71,7 @@ export default function HomeStage({ state, look, progress, moods, pings, closing
         intern={(pf?.intern ?? 0) > 0}
         onPersonActivate={view !== 'payroll' ? undefined : (id) => { sfx('tap'); onPerson(id) }}
         caption={false}
+        maxHeight={size ? size.height - CHIP_ROOM : undefined}
       />
       {pf && pf.level >= 5 && (
         <>

@@ -4,12 +4,14 @@
   color: #23364d;
 }
 
-/* 4:3 stage. Level 1 crops the 240x160 canvas to x 20..220, y 12..162; level 2 crops 280x190 to x 20..260, y 0..180. */
+/*
+ * Integer-scaled stage (sceneFit.ts): its width and height are the visible canvas window times --s, a whole number
+ * set inline, and the canvas inside is offset by whole canvas pixels. Whatever is left of the box is margin.
+ */
 .office-scene__stage {
   container-type: inline-size;
   position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
+  margin-inline: auto;
   overflow: hidden;
   isolation: isolate;
   border-radius: 14px;
@@ -17,11 +19,6 @@
 }
 
 .office-scene__canvas { position: absolute; }
-.office-scene__canvas.level-1 { left: -10%; top: -8%; width: 120%; height: 106.667%; --breath: -0.625%; }
-.office-scene__canvas.level-2 { left: -1.095%; top: 5.45%; width: 105.84%; height: 91.48%; --breath: -0.532%; }
-/* Levels 2 and 3 show their whole canvas content in a 4:3 window, padded top and bottom with the stage colour. */
-.office-scene__canvas.level-4 { left: -0.785%; top: 8.64%; width: 102.09%; height: 83.07%; --breath: -0.42%; }
-.office-scene__canvas.level-3 { left: -0.888%; top: 7.57%; width: 102.37%; height: 86.78%; --breath: -0.4545%; }
 
 .office-scene__layer {
   position: absolute;
@@ -37,7 +34,7 @@
   user-select: none;
 }
 
-/* Wrapper for torso + head: lifts one sprite pixel (1/160 of the canvas) per breath. */
+/* Wrapper for torso + head: lifts one canvas pixel per breath. */
 .office-scene__breath { animation: scene-breathe 3.6s step-end infinite; }
 .office-scene__breath > .office-scene__layer { position: absolute; inset: 0; }
 .office-scene__blink { opacity: 0; animation: scene-blink 5.2s step-end infinite; }
@@ -50,7 +47,7 @@
 
 @keyframes scene-breathe {
   0%, 100% { transform: none; }
-  50% { transform: translateY(var(--breath, -0.625%)); }
+  50% { transform: translateY(calc(var(--s, 1) * -1px)); }
 }
 @keyframes scene-blink {
   0%, 100% { opacity: 0; }
@@ -79,28 +76,6 @@
   .office-scene__hands-b { animation: none !important; }
   .office-scene__hands-a { opacity: 1; }
   .office-scene__hands-b { opacity: 0; }
-}
-
-.office-scene__plate {
-  position: absolute;
-  z-index: 4;
-  left: 8px;
-  top: 8px;
-  max-width: 62%;
-  padding: 3px 8px;
-  overflow: hidden;
-  border: 2px solid #1a2838;
-  border-radius: 3px;
-  background: #24364b;
-  color: #f3eee5;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: 2px 2px 0 #1a283855;
 }
 
 .office-scene__stamp {
@@ -135,17 +110,16 @@
   font-size: 0;
   -webkit-tap-highlight-color: transparent;
   pointer-events: auto;
+  transform: translate(-50%, -50%); /* left/top are the centre of the person, in canvas pixels */
 }
 .scene-hotspot:focus-visible { outline: 3px solid #e59b74; outline-offset: 2px; }
-.scene-hotspot--tekin { left: 6%; top: 19%; }
-.scene-hotspot--intern { left: 9%; top: 47%; }
 .office-scene__delivery-marker {
   position: absolute;
   z-index: 7;
   right: 3%;
   bottom: 4%;
   max-width: 58%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 10px;
   overflow: hidden;
   border: 2px solid #d5bd77;
@@ -170,40 +144,33 @@
 }
 
 
-/* Tekir Abi walks from the door along the front of the desks and back with a tea tray (80 px, 40 px). */
+/*
+ * Tekir Abi walks from the door along the front of the desks and back with a tea tray. The distance is set inline
+ * per level (--walk-x, --walk-y, whole canvas pixels times --s) and steps(--walk-steps) moves one isometric step
+ * (2 px across, 1 down) at a time.
+ */
 .office-scene__tekin {
   z-index: 3;
-  animation: scene-tekin 26s linear infinite;
+  animation: scene-tekin 26s steps(var(--walk-steps, 1)) infinite;
 }
-.office-scene__tekin-flip { transform-origin: 12.07% 52.13%; animation: scene-tekin-flip 26s linear infinite; }
+.office-scene__tekin-flip { animation: scene-tekin-flip 26s step-end infinite; }
 .office-scene__tekin-a { animation: scene-step-a .5s step-end infinite; }
 .office-scene__tekin-b { opacity: 0; animation: scene-step-b .5s step-end infinite; }
 @keyframes scene-step-a { 0% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes scene-step-b { 0% { opacity: 0; } 50% { opacity: 1; } }
 @keyframes scene-tekin {
   0%, 8% { transform: translate(0, 0); }
-  38%, 46% { transform: translate(44.14%, 34.04%); }
+  38%, 46% { transform: translate(var(--walk-x), var(--walk-y)); }
   76%, 84% { transform: translate(0, 0); }
   100% { transform: translate(0, 0); }
 }
 @keyframes scene-tekin-flip {
-  0%, 46% { transform: scaleX(1); }
-  46.01%, 84% { transform: scaleX(-1); }
-  84.01%, 100% { transform: scaleX(1); }
-}
-/* Level 3: a longer round (120 px, 60 px of 320x200), origin at his door position. */
-/* Level 3: a longer round along the longer desk row. */
-/* Level 3: a longer round (160 px, 80 px of 346x220). */
-.level-3 .office-scene__tekin { animation-name: scene-tekin-3; }
-.level-3 .office-scene__tekin-flip { transform-origin: 10.1% 53.64%; }
-@keyframes scene-tekin-3 {
-  0%, 8% { transform: translate(0, 0); }
-  38%, 46% { transform: translate(46.24%, 36.36%); }
-  76%, 84% { transform: translate(0, 0); }
-  100% { transform: translate(0, 0); }
+  0% { transform: scaleX(1); }
+  46% { transform: scaleX(-1); }
+  84%, 100% { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .office-scene__tekin, .office-scene__tekin-a, .office-scene__tekin-b { animation: none !important; }
+  .office-scene__tekin, .office-scene__tekin-flip, .office-scene__tekin-a, .office-scene__tekin-b { animation: none !important; }
   .office-scene__tekin-a { opacity: 1; }
   .office-scene__tekin-b { opacity: 0; }
 }
@@ -211,28 +178,18 @@
 /* Name tags: small, grey and translucent so they never hide the scene. */
 .name-tag { position: absolute; z-index: 4; transform: translate(-50%, -100%); padding: 0 .35em; border-radius: 3px; background: rgb(105 115 125 / 55%); color: #fff; font-size: clamp(7px, 2.5cqw, 10px); font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
 
-/* Level 4: the longest round (180 px, 90 px of 390x238). */
-.level-4 .office-scene__tekin { animation-name: scene-tekin-4; }
-.level-4 .office-scene__tekin-flip { transform-origin: 8.97% 50.42%; }
-@keyframes scene-tekin-4 {
-  0%, 8% { transform: translate(0, 0); }
-  38%, 46% { transform: translate(46.15%, 37.82%); }
-  76%, 84% { transform: translate(0, 0); }
-  100% { transform: translate(0, 0); }
-}
-
 /* The intern: idle in the aisle most of the time, now and then a short walk to help someone (about 48 s per cycle). */
-.office-scene__intern { animation: scene-intern 48s linear infinite; }
-.office-scene__intern-flip { animation: scene-intern-flip 48s linear infinite; }
+.office-scene__intern { animation: scene-intern 48s steps(var(--walk-steps, 1)) infinite; }
+.office-scene__intern-flip { animation: scene-intern-flip 48s step-end infinite; }
 @keyframes scene-intern {
   0%, 40% { transform: translate(var(--ax), var(--ay)); }
   50%, 54% { transform: translate(var(--bx), var(--by)); }
   64%, 100% { transform: translate(var(--ax), var(--ay)); }
 }
 @keyframes scene-intern-flip {
-  0%, 52% { transform: scaleX(1); }
-  52.01%, 64% { transform: scaleX(-1); }
-  64.01%, 100% { transform: scaleX(1); }
+  0% { transform: scaleX(1); }
+  52% { transform: scaleX(-1); }
+  64%, 100% { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) { .office-scene__intern, .office-scene__intern-flip { animation: none !important; } .office-scene__intern { transform: translate(var(--ax), var(--ay)); } }
 
