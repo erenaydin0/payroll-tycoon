@@ -6,10 +6,15 @@ import { TintedLayer, type Tint } from './recolor'
 import { lookTints } from './lookTint'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookFor, type Look } from './look'
 import { deskPieces, type OfficeLevel } from './portfolio'
-import { DESK_IDS, type DeskId, type Gear } from './shop'
+import { DESK_IDS, type DeskId } from './shop'
 import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type Pos } from './layout'
 
 export type FounderLook = Look
+export type ScenePieceId = 'keyboard' | 'monitor' | 'headset' | 'chair' | 'standing'
+/** One person's visible equipment: the computer plus the active (not worn) pieces. */
+export interface SceneGear { computer: 'none' | 'used' | 'new'; pieces: readonly ScenePieceId[] }
+/** A person whose gear is unknown still gets a new laptop, so the scene never looks empty while data is missing. */
+const DEFAULT_GEAR: SceneGear = { computer: 'new', pieces: [] }
 /** The headquarters (level 5) is drawn like the top floor; only the software office has art of its own. */
 type ArtLevel = 1 | 2 | 3 | 4
 
@@ -30,7 +35,8 @@ type OfficeSceneProps = {
   employeeIds?: string[] // stable save IDs aligned with employees
   employeeLooks?: (Look | undefined)[] // looks picked in the creator, aligned with employees (absent: the look from the name)
   desks?: number // employee desks bought
-  gear?: Gear // equipment per desk: 1 ergonomic chair, 2 also a second screen
+  founderGear?: SceneGear // the founder's own equipment (drawn from the second floor up)
+  employeeGear?: (SceneGear | undefined)[] // aligned with employees
   decor?: string[] // bought decorations (levels 2 and 3)
   coffeeCups?: number
   happyHour?: boolean
@@ -96,6 +102,21 @@ function AtDesk({ p, look, papers }: Person) {
   )
 }
 
+/** One person's computer and pieces on the desk, in painter's order (back to front). */
+function PersonGear({ p, exec, gear }: { p: string; exec: boolean; gear: SceneGear }) {
+  const x = exec ? 'Exec' : ''
+  const has = (id: ScenePieceId) => gear.pieces.includes(id)
+  return (
+    <div className="office-scene__layer">
+      {has('monitor') && img(`${p}Gear_Monitor${x}`)}
+      {gear.computer !== 'none' && !exec && img(`${p}Laptop_${gear.computer === 'used' ? 'Used' : 'New'}`)}
+      {has('keyboard') && img(`${p}Gear_Keyboard`)}
+      {has('standing') && img(`${p}Gear_Standing${x}`)}
+      {has('headset') && img(`${p}Gear_Headset${x}`)}
+    </div>
+  )
+}
+
 /** A layer moved to a work position (tile offsets turned into a percentage of the canvas). */
 function At({ pos, level, children }: { pos: Pos; level: ArtLevel; children: React.ReactNode }) {
   const { x, y } = pixelOffset(pos)
@@ -148,7 +169,7 @@ function labelOffsets(level: ArtLevel, items: { id: string; pos: Pos; name: stri
   return out
 }
 
-type Group = { pos: Pos; desk: string; deskId: DeskId; people: { pos: Pos; person: Person }[] }
+type Group = { pos: Pos; desk: string; deskId: DeskId; people: { pos: Pos; person: Person; gear: SceneGear }[] }
 
 export default function OfficeScene({
   progress,
@@ -167,7 +188,8 @@ export default function OfficeScene({
   employeeIds = [],
   employeeLooks = [],
   desks = 0,
-  gear,
+  founderGear,
+  employeeGear = [],
   decor = [],
   sales = false,
   coffeeCups = 0,
@@ -191,10 +213,10 @@ export default function OfficeScene({
   const layout = LAYOUT[level]
 
   // The founder has a desk of their own; employees take the seats in order (shared desks first, then single desks, then bought desks nobody uses yet).
-  const groups: Group[] = teamView ? [] : [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName } }] }]
+  const groups: Group[] = teamView ? [] : [{ pos: layout.founder, desk: layout.founderDesk, deskId: 'founder', people: [{ pos: layout.founder, person: { p, level, look, papers: paperCount, id: 'founder', name: founderName }, gear: founderGear ?? DEFAULT_GEAR }] }]
   if (teamView) {
     (devView ? devs : branchStaff).slice(0, layout.seats.length).forEach((dev, i) => {
-      groups.push({ pos: layout.seats[i], desk: 'Basic', deskId: 'founder', people: [{ pos: layout.seats[i], person: { p, level, look: employeeLook(dev.name), papers: employeePapers, id: dev.id, name: dev.name } }] })
+      groups.push({ pos: layout.seats[i], desk: 'Basic', deskId: 'founder', people: [{ pos: layout.seats[i], person: { p, level, look: employeeLook(dev.name), papers: employeePapers, id: dev.id, name: dev.name }, gear: DEFAULT_GEAR }] })
     })
   } else if (level >= 2) {
     let seat = 0
@@ -212,7 +234,7 @@ export default function OfficeScene({
       piece.people.forEach((index, k) => {
         const name = employees[index]
         const pos = cramped ? { du: at.du + (k === 0 ? -CRAMPED_SHIFT : CRAMPED_SHIFT), dv: at.dv } : layout.seats[seat + k]
-        group.people.push({ pos, person: { p, level, look: lookFor({ name, look: employeeLooks[index] }), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] } })
+        group.people.push({ pos, person: { p, level, look: lookFor({ name, look: employeeLooks[index] }), papers: employeePapers, id: employeeIds[index], name, mood: moods[name] }, gear: employeeGear[index] ?? DEFAULT_GEAR })
       })
       groups.push(group)
       seat += cramped ? 1 : piece.span
@@ -220,9 +242,10 @@ export default function OfficeScene({
   }
   const gokselPos = LAYOUT[level].goksel
   if (!teamView && goksel && gokselPos) {
-    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Köksal Bey' } }] })
+    groups.push({ pos: gokselPos, desk: 'Analyst', deskId: 'founder', people: [{ pos: gokselPos, person: { p, level, look: GOKSEL_LOOK, papers: employeePapers, id: 'goksel', name: 'Köksal Bey' }, gear: DEFAULT_GEAR }] })
   }
-  const gearAt = (group: Group) => (!teamView && level >= 2 && group.desk !== 'Analyst' ? gear?.[group.deskId] ?? 0 : 0)
+  // Equipment art starts on the second floor (the garage desk has its own old screen); Köksal Bey's analyst desk brings its own screens.
+  const showGear = (group: Group) => level >= 2 && group.desk !== 'Analyst'
   groups.sort((a, b) => depthOf(a.pos) - depthOf(b.pos))
   const labelDy = labelOffsets(level, groups.flatMap((g) => g.people.filter(({ person }) => person.id && person.name).map(({ pos, person }) => ({ id: person.id!, pos, name: person.name! }))))
 
@@ -240,10 +263,14 @@ export default function OfficeScene({
           {celebrating && img(`${p}Decor_HappyHour`)}
           {groups.map((group, g) => (
             <div key={g} className="office-scene__layer">
-              {group.people.map(({ pos }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${gearAt(group) >= 1 ? '_Ergo' : ''}`)}</At>)}
+              {group.people.map(({ pos, gear }, i) => <At key={`c${i}`} pos={pos} level={level}>{img(`${p}Chair${showGear(group) && !teamView && gear.pieces.includes('chair') ? '_Ergo' : ''}`)}</At>)}
               {group.people.map(({ pos, person }, i) => <At key={`s${i}`} pos={pos} level={level}><Seated {...person} labelDy={person.id ? labelDy[person.id] : 0} /></At>)}
               <At pos={group.pos} level={level}>{img(`${p}Desk_${group.desk}`)}</At>
-              {gearAt(group) >= 2 && (group.people.length ? group.people : [group]).map(({ pos }, i) => <At key={`m${i}`} pos={pos} level={level}>{img(`${p}Gear_Monitor${group.desk === 'Exec' ? 'Exec' : ''}`)}</At>)}
+              {showGear(group) && group.people.map(({ pos, gear }, i) => (
+                <At key={`g${i}`} pos={pos} level={level}>
+                  <PersonGear p={p} exec={group.desk === 'Exec'} gear={teamView ? DEFAULT_GEAR : gear} />
+                </At>
+              ))}
               {group.people.map(({ pos, person }, i) => <At key={`a${i}`} pos={pos} level={level}><AtDesk {...person} /></At>)}
               {!teamView && coffeeCups > 0 && group.people.length > 0 && (
                 <At pos={group.pos} level={level}>
