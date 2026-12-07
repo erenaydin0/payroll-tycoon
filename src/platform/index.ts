@@ -7,16 +7,31 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { version as packageVersion } from '../../package.json'
+import { noAds, type Ads } from './ads'
 import { createWebFiles, type FileDom, type Files } from './files'
 import { createWebHaptics, silentHaptics, type Haptics } from './haptics'
+import type { NativePlatform } from './native'
 import { attachPageLifecycle, createLifecycle, type Lifecycle } from './lifecycle'
+import { deniedNotifications, type Notifications } from './notifications'
+import { ADS_ADAPTERS, chooseProviders, PURCHASE_ADAPTERS, type ProviderChoice } from './providers'
+import { noPurchases, type Product, type Purchases } from './purchases'
 import { createStorage, localStorageBackend, type PlatformStorage, type StorageBackend, type StorageWriteError } from './storage'
 
 export type { BackupSaved, Files } from './files'
 export { BackupTooLargeError } from './files'
 export type { Haptics, HapticKind } from './haptics'
 export type { Lifecycle } from './lifecycle'
+export type { AdResult, Ads } from './ads'
+export type { Notifications, NotificationPermission, ScheduledNotification } from './notifications'
+export type { BuyResult, Product, Purchases, Receipt } from './purchases'
 export { STORAGE_PREFIX, StorageWriteError } from './storage'
+
+declare global {
+  interface Window {
+    /** Dev server only. */
+    __platformTest?: { ads: Ads; purchases: Purchases; notifications: Notifications; setTestCatalogue: (products: Product[]) => void }
+  }
+}
 
 // --- runtime ---
 
@@ -74,9 +89,76 @@ export const files: Files = {
   pickBackup: (maxBytes) => filesImpl ? filesImpl.pickBackup(maxBytes) : Promise.reject(new Error('Platform not booted')),
 }
 
+// --- notifications, ads and purchases ---
+// Each is a facade over the provider chosen at boot (providers.ts). Before boot, and on production builds with
+// nothing configured, they are the safe defaults: no reminders, no ads, nothing for sale.
+
+let notificationsImpl: Notifications = deniedNotifications
+export const notifications: Notifications = {
+  permission: () => notificationsImpl.permission(),
+  request: () => notificationsImpl.request(),
+  schedule: (items) => notificationsImpl.schedule(items),
+  cancel: (ids) => notificationsImpl.cancel(ids),
+  cancelAll: () => notificationsImpl.cancelAll(),
+}
+
+let adsImpl: Ads = noAds
+export const ads: Ads = {
+  isAvailable: (placement) => adsImpl.isAvailable(placement),
+  preload: () => adsImpl.preload(),
+  show: (placement) => adsImpl.show(placement),
+}
+
+let purchasesImpl: Purchases = noPurchases
+export const purchases: Purchases = {
+  products: (ids) => purchasesImpl.products(ids),
+  buy: (id) => purchasesImpl.buy(id),
+  restore: () => purchasesImpl.restore(),
+  pending: () => purchasesImpl.pending(),
+  finish: (transactionId) => purchasesImpl.finish(transactionId),
+}
+
+/** True in `npm run dev` and in builds made with VITE_STORE_MODE=test; a constant, so production drops the test code. */
+const TEST_STORE: boolean = import.meta.env.DEV || import.meta.env.VITE_STORE_MODE === 'test'
+
+let testCatalogue: Product[] = []
+/** Sets the products the test store sells. Ignored by every other provider. */
+export function setTestCatalogue(products: Product[]): void { testCatalogue = products }
+
+async function chooseStoreProviders(native: NativeProviders | null): Promise<void> {
+  const env = import.meta.env
+  const choice = chooseProviders({
+    native: native !== null,
+    testStore: TEST_STORE,
+    adsProvider: env.VITE_ADS_PROVIDER,
+    storeProvider: env.VITE_STORE_PROVIDER,
+    registered: { ads: Object.keys(ADS_ADAPTERS), purchases: Object.keys(PURCHASE_ADAPTERS) },
+  })
+  if (native) notificationsImpl = native.notifications
+  // The import sits behind the constant flag: with TEST_STORE false the bundler removes it and the test chunk.
+  const test = TEST_STORE && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
+    ? (await import('./testProviders')).createTestProviders(document, storage, () => testCatalogue)
+    : null
+  const pick = async <T>(selected: ProviderChoice, adapters: Record<string, () => Promise<T>>, fromTest: T | undefined, fallback: T): Promise<T> => {
+    if (selected.kind === 'test') return fromTest ?? fallback
+    if (selected.kind === 'none') return fallback
+    try { return await adapters[selected.name]() } catch (error) {
+      console.error(`Could not load provider "${selected.name}"`, error)
+      return fallback
+    }
+  }
+  adsImpl = await pick(choice.ads, ADS_ADAPTERS, test?.ads, noAds)
+  purchasesImpl = await pick(choice.purchases, PURCHASE_ADAPTERS, test?.purchases, noPurchases)
+  if (import.meta.env.DEV) {
+    // Dev server only: lets a browser script drive the test ad and the test purchase sheet (see docs/dev/MOBIL.md).
+    window.__platformTest = { ads, purchases, notifications, setTestCatalogue }
+  }
+}
+
 // --- boot ---
 
 let booting: Promise<void> | null = null
+type NativeProviders = Pick<NativePlatform, 'notifications'>
 
 export function bootPlatform(): Promise<void> {
   booting ??= boot()
@@ -87,12 +169,14 @@ async function boot(): Promise<void> {
   attachPageLifecycle(hub, { doc: document, win: window })
   const dom: FileDom = { document, url: URL, setTimeout: (callback, ms) => window.setTimeout(callback, ms) }
   let backend: StorageBackend
+  let nativeProviders: NativeProviders | null = null
   if (isNative()) {
     const native = await (await import('./native')).loadNative(hub, dom)
     backend = native.backend
     hapticsImpl = native.haptics
     filesImpl = native.files
     version = native.version
+    nativeProviders = native
   } else {
     // Reading window.localStorage itself throws when the browser blocks storage; hydrate() then fails below.
     backend = localStorageBackend({
@@ -118,4 +202,5 @@ async function boot(): Promise<void> {
     // Leave storage unavailable: every read and write throws, and the game's own error paths explain it.
     console.error('Could not read device storage', error)
   }
+  await chooseStoreProviders(nativeProviders)
 }

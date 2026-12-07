@@ -4,12 +4,14 @@
  */
 import type { AppPlugin } from '@capacitor/app'
 import type { FilesystemPlugin } from '@capacitor/filesystem'
+import type { LocalNotificationsPlugin } from '@capacitor/local-notifications'
 import type { PreferencesPlugin } from '@capacitor/preferences'
 import type { SharePlugin } from '@capacitor/share'
 import type { Files, FileDom } from './files'
 import { pickWithInput } from './files'
 import type { Haptics } from './haptics'
 import type { LifecycleHub } from './lifecycle'
+import { createLocalNotifications, type NotificationPermission, type NotificationPort, type Notifications } from './notifications'
 import type { StorageBackend } from './storage'
 
 export function preferencesBackend(preferences: Pick<PreferencesPlugin, 'keys' | 'get' | 'set'>): StorageBackend {
@@ -46,20 +48,43 @@ export function shareFiles(
   }
 }
 
+const permissionOf = (display: string): NotificationPermission => (display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt')
+
+/** Maps the Capacitor plugin onto the small port the notification rules use (rules: notifications.ts). */
+export function capacitorNotificationPort(
+  plugin: Pick<LocalNotificationsPlugin, 'checkPermissions' | 'requestPermissions' | 'schedule' | 'cancel' | 'getPending'>,
+): NotificationPort {
+  return {
+    checkPermission: async () => permissionOf((await plugin.checkPermissions()).display),
+    requestPermission: async () => permissionOf((await plugin.requestPermissions()).display),
+    // Inexact on Android: a reminder does not need to be to the minute, and exact alarms would open the system
+    // "Alarms & reminders" settings screen on Android 12 and later.
+    schedule: async (items) => {
+      await plugin.schedule({
+        notifications: items.map(({ id, title, body, at }) => ({ id, title, body, schedule: { at: new Date(at) }, isExactNotification: false })),
+      })
+    },
+    cancel: (ids) => plugin.cancel({ notifications: ids.map((id) => ({ id })) }),
+    pendingIds: async () => (await plugin.getPending()).notifications.map((notification) => notification.id),
+  }
+}
+
 export interface NativePlatform {
   backend: StorageBackend
   haptics: Haptics
   files: Files
+  notifications: Notifications
   version: string
 }
 
 export async function loadNative(hub: LifecycleHub, dom: FileDom): Promise<NativePlatform> {
-  const [{ App }, { Preferences }, { Haptics, ImpactStyle, NotificationType }, { Filesystem, Directory, Encoding }, { Share }] = await Promise.all([
+  const [{ App }, { Preferences }, { Haptics, ImpactStyle, NotificationType }, { Filesystem, Directory, Encoding }, { Share }, { LocalNotifications }] = await Promise.all([
     import('@capacitor/app'),
     import('@capacitor/preferences'),
     import('@capacitor/haptics'),
     import('@capacitor/filesystem'),
     import('@capacitor/share'),
+    import('@capacitor/local-notifications'),
   ])
   attachAppLifecycle(App, hub)
   const quiet = (promise: Promise<void>) => { promise.catch(() => {}) }
@@ -72,6 +97,7 @@ export async function loadNative(hub: LifecycleHub, dom: FileDom): Promise<Nativ
       warning: () => quiet(Haptics.notification({ type: NotificationType.Warning })),
     },
     files: shareFiles(Filesystem, Share, dom, Directory.Cache, Encoding.UTF8),
+    notifications: createLocalNotifications(capacitorNotificationPort(LocalNotifications)),
     version: info ? `${info.version} (${info.build})` : 'unknown',
   }
 }
