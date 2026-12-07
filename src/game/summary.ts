@@ -4,7 +4,7 @@
  */
 import { catalogEntry } from '../portfolio/catalog'
 import type { PortfolioReport } from '../portfolio/model'
-import { hasExactKeys, isInt, isPlainObject } from '../guards'
+import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 
 export const AUTO_DECISION_KINDS = ['event', 'renewal', 'january', 'offer', 'overtime', 'tea', 'gear', 'cash', 'restructure'] as const
 export type AutoDecisionKind = (typeof AUTO_DECISION_KINDS)[number]
@@ -28,6 +28,7 @@ export interface AwaySummary {
   lost: string[] // client ids that left
   decisions: AutoDecision[] // the latest MAX_DECISIONS
   bonus: boolean // the "2×" bonus was paid for this summary
+  closedAt?: number // epoch ms the office closed during this absence (the offline limit ran out); absent if it never closed
 }
 
 export const MAX_DECISIONS = 40
@@ -58,6 +59,11 @@ export function withWeek(summary: AwaySummary, before: readonly string[], after:
   }
 }
 
+/** Records that the office closed at `closedAt` during the absence (the latest closing when it closed more than once). */
+export function withClosing(summary: AwaySummary, closedAt: number): AwaySummary {
+  return { ...summary, closedAt: Math.max(closedAt, summary.closedAt ?? closedAt) }
+}
+
 /** The "2×" bonus: once per real day, at most one month's net profit, never after a loss while away. */
 export function awayBonus(summary: AwaySummary, lastNet: number): number {
   if (summary.bonus || summary.months === 0 || summary.net <= 0) return 0
@@ -68,7 +74,8 @@ const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((id) => typeof id === 'string' && !!catalogEntry(id)) && new Set(value).size === value.length
 
 export function isValidSummary(value: unknown): value is AwaySummary {
-  if (!isPlainObject(value) || !hasExactKeys(value, ['since', 'fromMonth', 'weeks', 'months', 'net', 'delivered', 'late', 'gained', 'lost', 'decisions', 'bonus'])) return false
+  if (!isPlainObject(value) || !hasKeys(value, ['since', 'fromMonth', 'weeks', 'months', 'net', 'delivered', 'late', 'gained', 'lost', 'decisions', 'bonus'], ['closedAt'])) return false
+  if (value.closedAt !== undefined && !(isInt(value.closedAt) && isInt(value.since) && value.closedAt >= value.since)) return false
   return isInt(value.since) && value.since >= 0 && isInt(value.fromMonth) && value.fromMonth >= 1 &&
     [value.weeks, value.months, value.delivered, value.late].every((n) => isInt(n) && n >= 0) && isInt(value.net) &&
     isIdList(value.gained) && isIdList(value.lost) && typeof value.bonus === 'boolean' &&

@@ -154,6 +154,40 @@ describe('clock: away', () => {
   })
 })
 
+describe('clock: presence and closing', () => {
+  it('an acknowledgement the app sends by itself does not reopen a closed office; a real decision does', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const paused = gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING })
+    const closed = tick(paused, T0 + OPENING + 20 * HOUR_MS)
+    const at = T0 + OPENING + 20 * HOUR_MS
+    expect(clockView(closed.clock!, closed.portfolio!, at).closed).toBe(true)
+    const noticed = { ...closed, payrollNotice: [{ id: closed.portfolio!.clients[0].id, from: 10, to: 11 }] }
+    const acked = gameReducer(noticed, { type: 'ACK_PAYROLL_NOTICE' })
+    expect(acked.payrollNotice).toBeUndefined()
+    expect(acked.clock).toEqual(closed.clock)
+    expect(clockView(acked.clock!, acked.portfolio!, at).closed).toBe(true)
+    const decided = gameReducer(acked, { type: 'SET_TEA', level: 0 })
+    expect(clockView(decided.clock!, decided.portfolio!, at).closed).toBe(false)
+  })
+
+  it('the return summary says when the office closed during the absence', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const paused = gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING })
+    const closesAt = paused.clock!.closesAt
+    expect(closesAt).toBe(T0 + OPENING + OFFLINE_LIMIT_MS)
+    // Several ticks past the limit keep the first closing time.
+    const late = tick(tick(paused, T0 + OPENING + 13 * HOUR_MS), T0 + OPENING + 19 * HOUR_MS)
+    const back = gameReducer(late, { type: 'APP_RESUME', now: T0 + OPENING + 20 * HOUR_MS })
+    expect(back.away!.closedAt).toBe(closesAt)
+    valid(back)
+    // Back before the limit: the office never closed.
+    const early = gameReducer(paused, { type: 'APP_RESUME', now: T0 + OPENING + 5 * HOUR_MS })
+    expect(early.away!.closedAt).toBeUndefined()
+    // A closing time before the summary began is not a valid save.
+    expect(validateGameState({ ...back, away: { ...back.away!, closedAt: back.away!.since - 1 } }).ok).toBe(false)
+  })
+})
+
 describe('clock: speed-ups', () => {
   it('coffee: garage only, one charge every 4 hours, at most two stored, one week forward', () => {
     let s = begin(6)

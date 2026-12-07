@@ -15,7 +15,7 @@ import { applyOrders } from './orderRules'
 import { tl } from './shared'
 import { rejected, withFeedback, type ClockAction, type GameState } from './state'
 import { stepReducer } from './stepReducer'
-import { awayBonus, emptySummary, withDecisions, withWeek, type AutoDecision } from './summary'
+import { awayBonus, emptySummary, withClosing, withDecisions, withWeek, type AutoDecision } from './summary'
 
 /** Guard against a runaway loop: far more boundaries than a clamped absence can hold. */
 const MAX_BOUNDARIES = 10_000
@@ -44,7 +44,10 @@ export function tick(state: GameState, now: number): GameState {
   const clock = state.clock
   if (!clock || now <= clock.lastTickAt) return state
   const s = runUntil(state, Math.min(now, clock.closesAt))
-  return withClock(s, { lastTickAt: now })
+  // Time away ran past the offline limit: the office closed then, and the return summary says when.
+  const closed = clock.away && now > clock.closesAt && clock.lastTickAt <= clock.closesAt && s.portfolio
+    ? { ...s, away: withClosing(s.away ?? emptySummary(clock.closesAt, s.month), clock.closesAt) } : s
+  return withClock(closed, { lastTickAt: now })
 }
 
 function runUntil(state: GameState, until: number): GameState {
