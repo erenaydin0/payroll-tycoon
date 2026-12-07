@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
 import type { DebugBoot } from './debug'
+import { bootPlatform, isNative } from './platform'
 
 async function start() {
+  // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
+  await bootPlatform()
   const root = createRoot(document.getElementById('root')!)
   // Dev server only: ?gallery shows every office drawing, character and sector icon (see Gallery.tsx).
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('gallery')) {
@@ -25,7 +28,8 @@ async function start() {
 }
 void start()
 
-// Home-screen app: offline cache. Only in production builds, so the dev server never serves stale files.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// Home-screen app: offline cache. Only in production web builds: the dev server must never serve stale files,
+// and the native app already ships every file inside the package.
+if (import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
 }
