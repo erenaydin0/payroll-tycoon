@@ -54,7 +54,7 @@ const GEAR_CHOICES: Record<string, SceneGear | undefined> = {
 function GearDesk({ gear, zoom: requested }: { gear: SceneGear; zoom: number }) {
   const canvas = { w: 290, x: 112 - 56, y: 70 - 14 }
   // Whole device pixels per art pixel, like Avatar: every length below is then whole too.
-  const zoom = spriteFit(requested, useDevicePixelRatio()).scale
+  const zoom = spriteFit(requested, useDevicePixelRatio(), 2).scale
   return (
     <div className="gallery__gear-desk" style={{ width: 100 * zoom, height: 90 * zoom }}>
       <div style={{ width: canvas.w * zoom, marginLeft: -canvas.x * zoom, marginTop: -canvas.y * zoom }}>

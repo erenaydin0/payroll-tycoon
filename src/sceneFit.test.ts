@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANVAS, VIEW, pickResolution, sceneFit, spriteFit, type ArtLevel } from './sceneFit'
+import { ART_SETS, CANVAS, VIEW, pickResolution, sceneFit, spriteFit, withFineSet, type ArtLevel } from './sceneFit'
 
 const LEVELS: ArtLevel[] = [1, 2, 3, 4, 5]
 
@@ -52,7 +52,9 @@ describe('sceneFit', () => {
         for (let width = 300; width <= 1400; width += 3) {
           const fit = sceneFit(level, width, 700, dpr)
           expect(fit.deviceScale % fit.res).toBe(0)
-          for (const finer of [2, 3].filter((r) => r > fit.res)) expect(fit.deviceScale % finer).not.toBe(0)
+          expect(ART_SETS[level]).toContain(fit.res)
+          for (const finer of ART_SETS[level].filter((r) => r > fit.res)) expect(fit.deviceScale % finer).not.toBe(0)
+          if (fit.deviceScale > 1) expect(fit.res, `floor ${level} @${width}/${dpr}`).toBeGreaterThan(1)
         }
       }
     }
@@ -63,9 +65,13 @@ describe('sceneFit', () => {
   it('picks the scale for size alone and the art set from it on the reference devices', () => {
     const table = [
       ['360x780@3', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
+      ['375x812@3', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
       ['390x844@3', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
-      ['430x932@3', [[7, 1], [5, 1], [4, 2], [3, 3], [3, 3]]],
+      ['393x852@2.75', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
       ['412x915@2.625', [[6, 3], [4, 2], [3, 3], [3, 3], [3, 3]]],
+      ['412x915@3.5', [[8, 2], [5, 5], [4, 2], [4, 2], [4, 2]]],
+      ['430x932@3', [[7, 7], [5, 5], [4, 2], [3, 3], [3, 3]]],
+      ['360x800@4', [[8, 2], [5, 5], [4, 2], [4, 2], [4, 2]]],
       ['390x844@2', [[4, 2], [3, 3], [2, 2], [2, 2], [2, 2]]],
       ['1280x800@1', [[2, 2], [2, 2], [1, 1], [1, 1], [1, 1]]],
     ] as const
@@ -78,6 +84,27 @@ describe('sceneFit', () => {
     }
     // floor 2 on a DPR 2 phone gets its full size back: 3 fits, and the 3x set makes it crisp
     expect(sceneFit(2, 390, 700, 2).deviceScale).toBe(3)
+  })
+
+  // Every box height a phone of the K14 table can give the stage (the stage box shrinks with the UI around it): no
+  // cell gets the 1x set unless the scale itself is 1, and a step down costs at most one device px per art px.
+  it('never shows the 1x set on the phone table, at any stage height', () => {
+    const phones = ['360x780@3', '375x812@3', '390x844@3', '393x852@2.75', '412x915@2.625', '412x915@3.5', '430x932@3', '360x800@4']
+    const steps: string[] = []
+    for (const phone of phones) {
+      const [, width, height, dpr] = /^(\d+)x(\d+)@([\d.]+)$/.exec(phone)!.map(Number)
+      for (const level of LEVELS) {
+        for (let box = 150; box <= height; box += 1) {
+          const fit = sceneFit(level, width, box, dpr)
+          if (fit.deviceScale > 1) expect(fit.res, `${phone} floor ${level} box ${box}`).toBeGreaterThan(1)
+          const free = Math.max(Math.ceil(dpr - 1e-6), Math.min(Math.floor((width * dpr + 1e-6) / VIEW[level].minW), Math.floor((box * dpr + 1e-6) / VIEW[level].h)))
+          expect(free - fit.deviceScale).toBeLessThanOrEqual(1)
+          if (free !== fit.deviceScale) steps.push(`${level}:${free}`)
+        }
+      }
+    }
+    // none of these phones is wide enough for floor 2 at 7 or floors 3-5 at 5, the only scales under 8 that step down
+    expect(steps).toEqual([])
   })
 
   it('fills the box on phones (320 to 430 px wide) whenever a larger device scale would need a crop below the essential slice', () => {
@@ -146,12 +173,16 @@ describe('sceneFit', () => {
         const device = scale * dpr
         expect(near(device, Math.round(device))).toBe(true)
         expect(Math.round(device) % res).toBe(0)
-        expect(Math.abs(device - requested * dpr)).toBeLessThanOrEqual(0.5)
+        if (Math.round(device) > 1) expect(res).toBeGreaterThan(1)
+        expect(Math.abs(device - requested * dpr)).toBeLessThanOrEqual(0.5) // floor 1 has every set up to 7: no step down
       }
     }
     expect(spriteFit(2, 3)).toEqual({ scale: 2, res: 3 })
     expect(spriteFit(2, 2.625).scale).toBeCloseTo(5 / 2.625, 12)
-    expect(spriteFit(2, 2.625).res).toBe(1)
+    expect(spriteFit(2, 2.625).res).toBe(5)
+    expect(spriteFit(2, 3.5)).toEqual({ scale: 2, res: 7 })
+    expect(spriteFit(2, 3.5, 2)).toEqual({ scale: 6 / 3.5, res: 3 }) // floor 2 has no 7x: one device px smaller
+    expect(spriteFit(2.5, 2, 3).scale).toBe(2) // 5 on floor 3 steps down to 4
     expect(spriteFit(1.25, 3).scale).toBeCloseTo(4 / 3, 12)
     expect(spriteFit(4, 2)).toEqual({ scale: 4, res: 2 })
   })
@@ -159,6 +190,15 @@ describe('sceneFit', () => {
 
 describe('pickResolution', () => {
   it('takes the largest art set that divides the device scale', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(pickResolution)).toEqual([1, 2, 3, 2, 1, 3, 1, 2, 3, 2, 3])
+    const scales = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15]
+    expect(scales.map((d) => pickResolution(d, 1))).toEqual([1, 2, 3, 2, 5, 3, 7, 2, 3, 5, 3, 7, 5])
+    expect(scales.map((d) => pickResolution(d, 2))).toEqual([1, 2, 3, 2, 5, 3, 1, 2, 3, 5, 3, 2, 5])
+    expect(scales.map((d) => pickResolution(d, 3))).toEqual([1, 2, 3, 2, 1, 3, 1, 2, 3, 2, 3, 2, 3])
+  })
+
+  it('steps a scale with no set finer than 1x down to the nearest one that has a set', () => {
+    expect([1, 2, 5, 7, 11, 13].map((d) => withFineSet(d, 1))).toEqual([1, 2, 5, 7, 10, 12])
+    expect([1, 2, 5, 7, 11, 13].map((d) => withFineSet(d, 2))).toEqual([1, 2, 5, 6, 10, 12])
+    expect([1, 2, 5, 7, 11, 13].map((d) => withFineSet(d, 4))).toEqual([1, 2, 4, 6, 10, 12])
   })
 })

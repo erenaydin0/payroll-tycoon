@@ -12,6 +12,7 @@ python3 tools/pixel/generate_assets.py --no-store
 ## Kurallar
 - Tuval 240×182 piksel (duvarlar 64 px; ilk sürümde 240×160). Katmanlar tuvale çizilir, opak sınırlarına kırpılıp saklanır ve `src/art/artRects.ts` dikdörtgeniyle yerine konur; ekranda `image-rendering: pixelated` ile tam sayı katıyla büyütülür.
 - **Üç çözünürlük (8 Aralık 2026, P2):** her dosya aynı adla 1× (`public/assets/`), 2× (`public/assets/x2/`) ve 3× (`public/assets/x3/`) olarak üretilir. Oyun `deviceScale`'i tam bölen en büyük seti gösterir (`docs/dev/PIXEL_ART.md` → Ölçekleme). Eski "2. kat 2× saklanır" özel durumu kalktı.
+- **Asal ölçek setleri (8 Aralık 2026, P3/K14):** 1. ve 2. kat ayrıca 5× (`public/assets/x5/`), 1. kat 7× (`public/assets/x7/`) olarak üretilir; büstler ve fazla mesai kupası 1. katla gider. Böylece ölçeği 5 ya da 7 olan telefonlar (430@3, DPR 3,5 ve 4) 1× set yerine kendi setini görür. Boyut: 5× 156 KB (89 dosya), 7× 123 KB (39 dosya), klasörün tamamı 1410 KB.
 - 2:1 izometri: yarım karo 20×10 px. Işık sol üstten; sol-ön yüzler açık, sağ-ön yüzler koyu.
 - Marka paleti (Navy, Teal, Cream, Frost, Coral, Sage, Wood, Slate) her renk için 2-3 tonla genişletildi. Kontur saf siyah değil koyu lacivert (`#1A2838`).
 
@@ -39,7 +40,7 @@ python3 tools/pixel/generate_assets.py --no-store
 
 ### Yeniden üretim
 ```bash
-python3 tools/pixel/generate_assets.py --no-store   # public/assets, x2/, x3/ (+ şeritler), manifest, src/art/artRects.ts
+python3 tools/pixel/generate_assets.py --no-store   # public/assets, x2/, x3/, x5/, x7/ (+ şeritler), manifest, src/art/artRects.ts
 python3 tools/pixel/check_assets.py           # kural denetimi, hata varsa çıkış kodu 1
 PREVIEW=/tmp/p.png PREVIEW_RES=3 python3 tools/pixel/generate_assets.py --no-store /tmp/out   # seçilen setten birleşik önizlemeler (p_s2, p_s3, p_s4, p_s7)
 ```
