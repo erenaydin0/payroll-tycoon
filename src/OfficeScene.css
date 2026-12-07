@@ -5,14 +5,14 @@
 }
 
 /*
- * Integer-scaled stage (sceneFit.ts): its width and height are the visible canvas window times --s, a whole number
- * set inline, and the canvas inside is offset by whole canvas pixels. Whatever is left of the box is margin.
+ * Device-pixel-scaled stage (sceneFit.ts): its width and height are the visible canvas window times --s (CSS pixels per
+ * canvas pixel; a whole number of device pixels) set inline, and the canvas inside is offset by whole canvas pixels.
+ * Whatever is left of the box is margin, snapped to whole device pixels.
  */
 .office-scene__stage {
   container-type: inline-size;
   position: relative;
-  margin-inline: auto;
-  overflow: hidden;
+  overflow: hidden; /* margin-left is set inline (sceneFit offset): the stage sits on a whole device pixel */
   isolation: isolate;
   border-radius: 14px;
   background: var(--cream);

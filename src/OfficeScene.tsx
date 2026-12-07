@@ -12,6 +12,7 @@ import { CANVAS, sceneFit, type ArtLevel, type SceneFit } from './sceneFit'
 import { CAST, DOOR_FEET_Y, WALKER_X, type FloorCast, type SeatedCast } from './cast'
 import { firstName, insideWindow, placeTags, tagWidth } from './sceneTags'
 import { useElementSize } from './useElementSize'
+import { useDevicePixelRatio } from './useDevicePixelRatio'
 
 export type FounderLook = Look
 export type ScenePieceId = 'keyboard' | 'monitor' | 'headset' | 'chair' | 'standing'
@@ -73,8 +74,9 @@ const Frames = ({ name, period }: { name: string; period?: string }) => (
 const FLOOR_PREFIX: Record<ArtLevel, string> = { 1: '', 2: 'S2_', 3: 'S3_', 4: 'S4_', 5: 'S7_' }
 
 /**
- * Every in-scene position is a whole number of canvas pixels; the stage sets `--s` (screen pixels per canvas
- * pixel, a whole number) and CSS multiplies, so nothing lands between screen pixels.
+ * Every in-scene position is a whole number of canvas pixels; the stage sets `--s` (CSS pixels per canvas pixel,
+ * `deviceScale / dpr`: a whole number of DEVICE pixels, e.g. 1.333 on a DPR 3 phone) and CSS multiplies, so nothing
+ * lands between device pixels.
  */
 const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)}px)`
 
@@ -242,7 +244,8 @@ export default function OfficeScene({
   // The software and branch offices are drawn on floor 4's canvas; the main office has its own art on every floor.
   const level: ArtLevel = teamView ? 4 : officeLevel
   const [box, size] = useElementSize<HTMLElement>()
-  const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight)
+  const dpr = useDevicePixelRatio()
+  const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight, dpr)
   const { scale } = fit
   const celebrating = !teamView && level >= 2 && happyHour
   const workProgress = Math.max(0, Math.min(1, progress))
@@ -282,7 +285,7 @@ export default function OfficeScene({
       className="office-scene"
       aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
-      <div className={`office-scene__stage${completed ? ' is-done' : ''}`} style={{ '--s': scale, width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
+      <div className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
         <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * scale, top: -fit.y * scale, width: CANVAS[level].w * scale, height: CANVAS[level].h * scale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}

@@ -3,6 +3,8 @@ import { ProfileIcon } from './icons'
 import { GOKSEL_LOOK, type Look } from './look'
 import { castById } from './cast'
 import { lookTints } from './lookTint'
+import { spriteScale } from './sceneFit'
+import { useDevicePixelRatio } from './useDevicePixelRatio'
 
 const assets = `${import.meta.env.BASE_URL}assets/`
 const src = (name: string) => `${assets}PT_PIX_${name}_v001.png`
@@ -52,8 +54,10 @@ export function preloadAvatar(look?: Look, tekir = false) {
 
 type Props = { look?: Look; person?: NamedPerson; scale?: number; label?: string; hires?: boolean; alive?: boolean; crop?: 'portrait' | 'head' }
 
-/** A small portrait of a character: head and shoulders from the same sprites as the office scene. */
-export default function Avatar({ look, person, scale = 2, label, hires = false, alive = false, crop = 'portrait' }: Props) {
+/** A small portrait of a character: head and shoulders from the same sprites as the office scene. `scale` is the wanted CSS pixels per art pixel; the drawn scale snaps to whole device pixels. */
+export default function Avatar({ look, person, scale: requested = 2, label, hires = false, alive = false, crop = 'portrait' }: Props) {
+  // Whole device pixels per art pixel (a 2x-stored hires sprite: an even number), so portraits stay crisp at DPR 2.625 and 3.
+  const scale = spriteScale(requested, useDevicePixelRatio(), hires && !person ? 2 : 1)
   const win = person ? { ...BUST, x: 0, y: 0, canvasW: BUST.w, canvasH: BUST.h } : hires ? HIRES_WINDOW : crop === 'head' ? HEAD_WINDOW : WINDOW
   return (
     <span className={`avatar-box${alive ? ' avatar-box--alive' : ''}`} role="img" aria-label={label ?? 'Karakter'} style={{ width: win.w * scale, height: win.h * scale, ['--px' as string]: `${scale}px` }}>
