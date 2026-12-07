@@ -7,7 +7,7 @@
 import { calendarNote, monthName } from '../calendar'
 import { describeEvent } from '../eventRules'
 import { signedTl } from '../format'
-import type { CoreAction, GameAction, GameState } from '../game'
+import type { CoreAction, GameState } from '../game'
 import { officeClosed } from '../game/clock'
 import { limitHours } from '../game/timeView'
 import { catalogEntry } from '../portfolio'
@@ -68,7 +68,7 @@ const names = (ids: readonly string[]) => ids.map((id) => catalogEntry(id)?.name
 type Draft = Omit<FeedItem, 'id' | 'unread'>
 
 /** The items the step from `prev` to `next` adds. `quiet`: time passed while away (the return summary tells it). */
-export function diffFeed(prev: GameState, next: GameState, action: GameAction): Draft[] {
+export function diffFeed(prev: GameState, next: GameState, action: CoreAction): Draft[] {
   const out: Draft[] = []
   const before = prev.portfolio
   const after = next.portfolio

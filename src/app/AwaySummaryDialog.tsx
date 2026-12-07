@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { countText, signedTl, tl } from '../format'
-import type { GameAction, GameState } from '../game'
+import type { GameState } from '../game'
+import type { AccountDispatch } from '../account/accountReducer'
 import type { AwaySummary } from '../game/summary'
 import { awayBonusOffer, limitHours } from '../game/timeView'
 import { catalogEntry } from '../portfolio'
@@ -8,7 +9,7 @@ import { ads } from '../platform'
 import Dialog from './Dialog'
 import './away.css'
 
-const AD_PLACEMENT = 'away-bonus'
+const AD_PLACEMENT = 'away-bonus' as const
 const SHOWN_DECISIONS = 5
 const SHOWN_NAMES = 3
 
@@ -26,7 +27,7 @@ type Props = {
   now: () => number
   /** When the office closed during the absence (epoch ms), if it did. */
   closedAt: number | null
-  dispatch: (action: GameAction) => void
+  dispatch: AccountDispatch
   /** Opens the standing-orders screen on top of this one. */
   onOrders: () => void
 }
@@ -49,7 +50,7 @@ export default function AwaySummaryDialog({ state, summary, now, closedAt, dispa
     setWatching(true)
     const result = await ads.show(AD_PLACEMENT)
     setWatching(false)
-    if (result === 'rewarded') dispatch({ type: 'CLAIM_AWAY_BONUS', now: now(), utcOffset: utcOffset() })
+    if (result === 'rewarded') dispatch({ type: 'AD_REWARD', placement: AD_PLACEMENT, now: now(), utcOffset: utcOffset() })
   }
   return (
     <Dialog className="sheet event-sheet away-summary" role="dialog" label="Sen yokken" backdropClass="sheet-backdrop event-backdrop">

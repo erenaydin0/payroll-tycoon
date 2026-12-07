@@ -6,6 +6,7 @@
 // Besides the pictures it checks for horizontal overflow, touch targets under 44 px and page errors (printed, exit code 1).
 // Like office.mjs it never sleeps: the page is polled with requestAnimationFrame until a state holds.
 import { spawn } from 'node:child_process'
+import { expectTheme, useTheme } from './theme.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { scanContrast } from './contrast.mjs'
@@ -241,9 +242,10 @@ for (const sc of SCENARIOS.filter((s) => !FILTER || s.name.includes(FILTER))) {
     const tag = `${sc.name}@${width}`
     page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
     page.on('console', (m) => { if (['hints', 'supported', 'toast'].some((p) => m.text().startsWith(p))) console.log(`${tag} ${m.text()}`) })
-    if (THEME) await context.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
+    await useTheme(context, THEME)
     await page.goto(url(sc.query))
     await settle(page, { keepEvent: sc.name === 'informal' })
+    await expectTheme(page, THEME)
     const dir = `${OUT}/${THEME ?? 'default'}/${width}`
     mkdirSync(dir, { recursive: true })
     const shot = async (name) => {

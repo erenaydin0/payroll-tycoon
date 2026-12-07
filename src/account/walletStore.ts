@@ -20,6 +20,8 @@ export type WalletSave = { ok: true } | { ok: false; message: string }
 /** The wallet the running app holds, for synchronous readers outside React (theme ownership). */
 let live: Wallet = emptyWallet()
 export const liveWallet = (): Wallet => live
+/** The app's wallet changed (also when it could not be written, e.g. in a stale tab): readers see what the player holds. */
+export const setLiveWallet = (wallet: Wallet): void => { live = wallet }
 
 function badList(storage: SaveStorage): string[] {
   try {

@@ -7,6 +7,7 @@ import { awayBonusOffer, coffeeStatus, defaultAfterText, leftText, timeStatus, w
 import { createPortfolio } from '../portfolio'
 import { FEED_CAP, groupByMonth, recentDecisions, unreadCount } from './feed'
 import { initShell, shellReducer, type Shell } from './shell'
+import { emptyWallet } from '../account/wallet'
 
 const T0 = Date.UTC(2026, 0, 5, 9, 0, 0)
 const OPENING = OPENING_MONTHS_MS.reduce((a, b) => a + b, 0)
@@ -65,7 +66,7 @@ describe('time selectors', () => {
 
 describe('feed', () => {
   it('a month that closes while watching adds an unread close item with the numbers', () => {
-    let shell = initShell(begin(), false)
+    let shell = initShell(begin(), emptyWallet(), false)
     shell = run(shell, { type: 'TICK', now: T0 + OPENING_MONTHS_MS[0] })
     const close = shell.feed.items.find((item) => item.kind === 'close')!
     expect(close.text).toContain('Şubat kapandı')
@@ -77,13 +78,13 @@ describe('feed', () => {
   })
 
   it('a week inside a month adds nothing', () => {
-    const shell = run(initShell(begin(), false), { type: 'TICK', now: T0 + 50_000 })
+    const shell = run(initShell(begin(), emptyWallet(), false), { type: 'TICK', now: T0 + 50_000 })
     expect(shell.feed.items).toEqual([])
     expect(shell.feed.announce).toBeNull()
   })
 
   it('time away is summarised on return, not itemised; acknowledging files it as read', () => {
-    let shell = initShell(begin(3), false)
+    let shell = initShell(begin(3), emptyWallet(), false)
     shell = run(shell, { type: 'TICK', now: T0 + OPENING }, { type: 'APP_PAUSE', now: T0 + OPENING })
     const before = shell.feed.items.length
     shell = run(shell, { type: 'APP_RESUME', now: T0 + OPENING + 5 * HOUR_MS })
@@ -97,7 +98,7 @@ describe('feed', () => {
   })
 
   it('remembers that the office closed during a long absence until the summary is acknowledged', () => {
-    let shell = initShell(begin(3), false)
+    let shell = initShell(begin(3), emptyWallet(), false)
     shell = run(shell, { type: 'TICK', now: T0 + OPENING }, { type: 'APP_PAUSE', now: T0 + OPENING })
     shell = run(shell, { type: 'APP_RESUME', now: T0 + OPENING + 20 * HOUR_MS })
     expect(shell.feed.closedAway).toBe(T0 + OPENING + 12 * HOUR_MS)
@@ -105,7 +106,7 @@ describe('feed', () => {
   })
 
   it('a card that waited a week is reported as a decision the clock took', () => {
-    let shell = initShell(begin(3), false)
+    let shell = initShell(begin(3), emptyWallet(), false)
     let at = T0 + OPENING
     shell = run(shell, { type: 'TICK', now: at })
     for (let i = 0; i < 60 && !shell.feed.items.some((item) => item.kind === 'decision'); i += 1) {
@@ -117,7 +118,7 @@ describe('feed', () => {
   })
 
   it('keeps the newest items only and groups them by month, newest first', () => {
-    let shell = initShell(begin(3), false)
+    let shell = initShell(begin(3), emptyWallet(), false)
     let at = T0
     for (let i = 0; i < 400; i += 1) { at += 15 * MINUTE_MS; shell = run(shell, { type: 'TICK', now: at }) }
     expect(shell.feed.items.length).toBe(FEED_CAP)
@@ -128,7 +129,7 @@ describe('feed', () => {
   })
 
   it('a loaded game starts an empty feed', () => {
-    const shell = run(initShell(begin(), false), { type: 'TICK', now: T0 + OPENING_MONTHS_MS[0] })
+    const shell = run(initShell(begin(), emptyWallet(), false), { type: 'TICK', now: T0 + OPENING_MONTHS_MS[0] })
     expect(shell.feed.items.length).toBeGreaterThan(0)
     expect(shellReducer(shell, { type: 'LOAD_STATE', state: begin() }).feed.items).toEqual([])
   })

@@ -45,6 +45,9 @@ export type AccountAction =
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
 
+/** The dispatch the app shell hands to screens: every game action plus the account's own (paid time, ads, unlocks). */
+export type AccountDispatch = (action: AccountAction) => void
+
 /** The hour of the day when watching a month close earns "Gece kuşu". */
 export const NIGHT_OWL_HOUR = 3
 

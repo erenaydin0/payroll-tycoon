@@ -2,7 +2,8 @@ import { createInitialState, gameReducer, type GameAction, type GameState } from
 import { loadGame } from '../save'
 import { gameStorage } from '../storage'
 import type { DebugBoot } from '../debug'
-import { loadWallet, type WalletLoad } from '../account/walletStore'
+import { loadWallet, setLiveWallet, type WalletLoad } from '../account/walletStore'
+import { withEveryTheme } from '../account/wallet'
 
 export type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
@@ -25,12 +26,20 @@ export function bootGame(debug: DebugBoot | null): BootState {
   }
 }
 
-/** What screens may send: the game actions without the Kaşe-paid ones (those go through src/account/accountReducer.ts). */
-/** Reads the Kaşe wallet (its own key, outside the save); a debug session keeps it in memory like the save. */
-export function bootWallet(): WalletLoad {
-  return loadWallet(gameStorage)
+/**
+ * Reads the Kaşe wallet (its own key, outside the save) and makes it the live wallet theme ownership reads. Called
+ * before the saved theme is applied. A debug session reads its in-memory store (debug.ts swaps it in first), so the
+ * real wallet is never touched, and starts with every theme granted so screenshot runs can pick any theme.
+ */
+export function bootWallet(debug: DebugBoot | null): WalletLoad {
+  const loaded = loadWallet(gameStorage)
+  if (!debug) return loaded
+  const wallet = withEveryTheme(loaded.wallet)
+  setLiveWallet(wallet)
+  return { wallet, issue: loaded.issue }
 }
 
+/** What screens may send: the game actions without the Kaşe-paid ones (those go through src/account/accountReducer.ts). */
 export type AppAction = GameAction | { type: 'LOAD_STATE'; state: GameState }
 export type AppDispatch = (action: AppAction) => void
 

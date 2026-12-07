@@ -161,7 +161,7 @@ export interface GameState {
 export type ClockAction =
   | { type: 'TICK'; now: number; utcOffset?: number } // utcOffset: read by the account layer (the hour a month closed)
   | { type: 'APP_PAUSE'; now: number }
-  | { type: 'APP_RESUME'; now: number }
+  | { type: 'APP_RESUME'; now: number; utcOffset?: number } // utcOffset: read by the account layer (the week a ceremony pays in)
   | { type: 'COFFEE_BREAK'; now: number }
   | { type: 'AD_SKIP'; now: number; utcOffset?: number }
   | { type: 'END_VACATION'; now: number }

@@ -10,6 +10,7 @@
 //   SCREENS_URL=<url>   use a running dev server instead of starting one
 // Exit code 1 on any failed check or page error.
 import { spawn } from 'node:child_process'
+import { expectTheme, useTheme } from './theme.mjs'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -106,9 +107,10 @@ async function setVisible(visible) {
 }
 
 if (!REAL) { await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') }); fakeClockOn = true }
-if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+await useTheme(context, THEME)
 await page.goto(base)
 await page.waitForSelector('.wizard')
+await expectTheme(page, THEME)
 await beat('wizard-welcome')
 
 // --- the contract ---

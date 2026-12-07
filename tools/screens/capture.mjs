@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { scanContrast } from './contrast.mjs'
+import { expectTheme, useTheme } from './theme.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
 const now = new Date()
@@ -120,7 +121,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
-    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+    await useTheme(context, THEME)
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
       const { scenario } = await import('/tools/screens/scenario.ts')
@@ -142,6 +143,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     }, { ...sc, theme: THEME })
     await page.reload()
     await page.waitForTimeout(400)
+    await expectTheme(page, THEME)
 
     const shot = async (name) => {
       // Coach cards would cover every screen; close them first.
@@ -246,11 +248,12 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
     page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
-    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+    await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
     page.__fakeClock = true
     await page.goto(sc.url)
     await framesOf(page, 10)
+    await expectTheme(page, THEME)
     await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
     const shot = async (name) => { await framesOf(page, 10); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
     const visible = async (on) => {

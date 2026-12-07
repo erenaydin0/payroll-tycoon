@@ -3,6 +3,7 @@
 // Usage: node tools/screens/notifications.mjs [out folder]   (default shots/notifications); needs no running server.
 // THEME=gece shoots under that palette theme. Devices: WIDTHS=360,390 (default). Problems print as lines and the exit code is 1.
 import { spawn } from 'node:child_process'
+import { expectTheme, useTheme } from './theme.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -51,10 +52,11 @@ for (const width of WIDTHS) {
   const context = await browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Istanbul' })
   const page = await context.newPage()
   page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
-  if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
+  await useTheme(page, THEME)
   // Month 7 of a garage game, the clock running at real speed, with the in-memory test notifications (permission 'prompt').
   await page.goto(`http://localhost:${PORT}/?scenario=6&tips=off&speed=1&notifications=test`)
   await settle(page)
+  await expectTheme(page, THEME)
 
   const chip = page.locator('.attention-chip', { hasText: 'haber vereyim' })
   await chip.waitFor({ timeout: 10000 })

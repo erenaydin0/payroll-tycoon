@@ -15,7 +15,7 @@ import { CEREMONY_KASE, ceremonyKase } from '../goals/ceremony'
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { ACHIEVEMENT_IDS, achievementById } from './achievements'
 import { AD_PLACEMENTS, KASE_ADS_PER_DAY, KASE_PER_AD, type AdPlacementId } from './placements'
-import { isUnlockId, kaseItem } from './prices'
+import { THEME_KASE, isUnlockId, kaseItem, themeItemId } from './prices'
 
 export const WALLET_VERSION = 2 as const
 
@@ -32,6 +32,19 @@ export interface Wallet {
 
 export function emptyWallet(): Wallet {
   return { version: WALLET_VERSION, balance: 0, earned: 0, spent: 0, achievements: {}, ceremony: { week: -1, kase: 0 }, owned: [], ads: { day: -1, kase: 0 } }
+}
+
+/**
+ * Tooling only (a `?scenario=` debug session, the native probe): every paid theme granted, so a screenshot run can
+ * pick any theme. A normal player's wallet never goes through this.
+ */
+export function withEveryTheme(wallet: Wallet): Wallet {
+  let next = wallet
+  for (const id of Object.keys(THEME_KASE)) {
+    const result = walletReducer(next, { type: 'GRANT_UNLOCK', itemId: themeItemId(id) })
+    if (result.ok) next = result.wallet
+  }
+  return next
 }
 
 export type SpendReason = 'speed-up' | 'service' | 'unlock'
