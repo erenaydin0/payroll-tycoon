@@ -5,7 +5,7 @@ import Avatar from '../Avatar'
 import { employeeLook } from '../look'
 import { useState, type ReactNode } from 'react'
 import Sheet from '../Sheet'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, tl, tlShort } from '../format'
 import { monthName } from '../calendar'
 import { errorRisk, type Portfolio } from '../portfolio'
@@ -99,7 +99,7 @@ export default function LateSection({ state, dispatch, market = false }: { state
   const pf = state.portfolio!
   const firms = restoreRivalFirms(pf.late, pf.seed, state.month, pf.rivalOfferMonth)
   const lead = leadRival(firms)
-  const open = pf.week === 1 && state.phase === 'week'
+  const open = canDecide(state)
   const visible = (kind: LateItem['kind']) => LATE_ITEMS.filter((item) => item.kind === kind && pf.level >= item.level - 1)
   const card = (item: LateItem) => {
     const locked = pf.level < item.level
@@ -108,7 +108,7 @@ export default function LateSection({ state, dispatch, market = false }: { state
     const season = inSeason(item, state.month)
     const calm = !!item.rival && firms[lead].pressure === 0
     const price = latePrice(pf, state.month, item)
-    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < price ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
+    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < price ? 'Kasa yetmiyor' : !open ? 'Yeni ay başlayınca yapılabilir' : ''
     const benefits = [
       ...(item.morale ? [effect('morale', 'gain', `Moral +${item.morale}`)] : []),
       ...(item.courses ? [effect('people', 'gain', 'Uygun çalışanlara bir kurs')] : []),

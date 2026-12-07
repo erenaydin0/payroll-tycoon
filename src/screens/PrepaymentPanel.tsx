@@ -22,7 +22,7 @@ export default function PrepaymentPanel({ pf, month, open, dispatch }: Props) {
     {show && <Sheet title="Peşin tahsilat" onClose={() => { setShow(false); setPending(null) }}>
       <section className="prepayment-terms" aria-label="Teklif koşulları">
         <div><span className="prepayment-icon is-incoming"><WalletIcon /></span><p><strong>{PREPAY_MONTHS} ay peşin, %{PREPAY_DISCOUNT} indirim</strong><small>Tutar teklif onaylanınca kasaya girer.</small></p></div>
-        <div><span className="prepayment-icon"><HeartIcon /></span><p><strong>En az {PREPAY_MIN_LOYALTY}/100 memnuniyet</strong><small>Ay başında, müşteri başına {PREPAY_INTERVAL} ayda bir teklif.</small></p></div>
+        <div><span className="prepayment-icon"><HeartIcon /></span><p><strong>En az {PREPAY_MIN_LOYALTY}/100 memnuniyet</strong><small>Bu ayın bordrosu teslim edilmeden, müşteri başına {PREPAY_INTERVAL} ayda bir teklif.</small></p></div>
         <div><span className="prepayment-icon is-refund"><RefundIcon /></span><p><strong>Erken ayrılıkta iade</strong><small>Kullanılmayan hizmet bedeli kasadan çıkar.</small></p></div>
       </section>
       <ul className="prepayment-list" aria-label="Müşteriler">
@@ -30,7 +30,7 @@ export default function PrepaymentPanel({ pf, month, open, dispatch }: Props) {
           const name = catalogEntry(client.id)?.name ?? client.id
           const term = activePrepayment(pf, client.id)
           const total = prepayInstallment(clientFee(client)) * PREPAY_MONTHS
-          const reason = open ? prepaymentUnavailable(pf, client, month) : 'Teklif ay başında yapılır.'
+          const reason = open ? prepaymentUnavailable(pf, client, month) : 'Teklif yeni ay başlayınca yapılabilir.'
           const confirming = !term && !reason && pending === client.id
           return <li key={client.id}>
             <div className="prepayment-client">

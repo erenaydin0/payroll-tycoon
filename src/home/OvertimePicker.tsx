@@ -2,18 +2,18 @@ import { CheckIcon, FinanceIcon, HeartIcon, ShieldIcon } from '../icons'
 import { sbText } from '../format'
 import { OVERTIME_PLANS } from '../crew'
 import { capacityOutlook, errorRisk } from '../portfolio'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 
-/** One choice a month: how hard the team works. Open only at the start of the month. */
+/** How hard the team works: changeable at any time; a month close bills the busiest plan any worked week used. */
 export default function OvertimePicker({ state, dispatch, close }: { state: GameState; dispatch: (action: GameAction) => void; close: () => void }) {
   const pf = state.portfolio!
-  const open = pf.week === 1 && state.phase === 'week' && !pf.event
+  const open = canDecide(state)
   const normal = { ...pf, overtime: 0 }
   const normalCapacity = capacityOutlook(normal).capacityLeft
   const normalRisk = errorRisk(normal)
   return (
     <div className="overtime-picker">
-      <p className="sheet-note">{open ? 'Etkiler normal tempoya göre gösteriliyor.' : 'Bu ayın temposu belirlendi. Yeni tempo ay başında seçilir.'}</p>
+      <p className="sheet-note">{open ? 'Etkiler normal tempoya göre gösteriliyor. Ay sonunda, bu ay çalışılan en yoğun tempo hesaba katılır.' : 'Tempo yeni ay başlayınca seçilebilir.'}</p>
       <div className="overtime-options" role="group" aria-label="Mesai seçenekleri">
         {OVERTIME_PLANS.map((plan, level) => {
           const view = { ...pf, overtime: level }

@@ -1,6 +1,6 @@
 import { countText, sbText } from '../format'
 import './board.css'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import Sheet from '../Sheet'
 import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
 import { titleOf } from '../crew'
@@ -37,7 +37,7 @@ export function boardSummary(pf: Portfolio): { assigned: number; total: number }
 /** İş dağıtım tahtası: who looks after which client this month. Full-screen sheet. */
 export default function BoardSheet({ state, dispatch, onClose }: Props) {
   const pf = state.portfolio!
-  const open = state.phase === 'week' && pf.week === 1 && !pf.event
+  const open = canDecide(state)
   const founder = state.profile?.founderName ?? 'Kurucu'
   const rows = boardLoads(pf)
   const assigned = assignmentTeams(pf)
@@ -106,7 +106,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
           })}
         </div>
       </details>
-      {!open && <p className="screen-note">{pf.event ? 'Önce olay kartını yanıtla.' : 'Atamalar ay başında düzenlenir.'}</p>}
+      {!open && <p className="screen-note">Atamalar yeni ay başlayınca düzenlenebilir.</p>}
       <h3 className="board-head">Müşteriler</h3>
       <div className="card-list">
         {order.map((client) => {
