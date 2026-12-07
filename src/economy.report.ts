@@ -1,6 +1,6 @@
 /** Reference margins and live progression under the rules used by the reducer. */
 import { expect, it } from 'vitest'
-import { playLong, quantile, reportSeeds, say, withDevs } from './balanceBot'
+import { playLong, quantile, reportSeeds, say, withDevs, withHabits } from './balanceBot'
 import { CITIES, CITY_IDS, BRANCH_COST, branchResult, newBranch } from './branch'
 import { MORALE_START, START_LEVEL } from './crew'
 import { NO_DEV, PROGRAM_COST, PROGRAM_POINTS, advanceDev, devLicence, devMaintenance, devSalaryTotal, programDone } from './dev'
@@ -139,4 +139,15 @@ it('live 260-month pace and operating trace', () => {
     say(`month ${month}: n=${values.length} median floor ${med((r) => r.level)}, cash ${(med((r) => r.cash) / 100).toFixed(0)} TL, revenue ${(med((r) => r.income) / 100).toFixed(0)} TL, net ${(med((r) => r.net) / 100).toFixed(0)} TL`)
   }
   expect(bankrupt.map((row) => row.bankruptAt), 'smart bot bankruptcy months').toEqual([])
+})
+
+it('fee lag alone does not bankrupt a normal player', () => {
+  // Fees catch up only through the January negotiation and the yearly renewal. A player who never asks for a real
+  // raise and forgets the January catch-up for half the clients grows slower, but must not go bankrupt (floor 4 runs
+  // on a 13% full-office margin while wages step up every January).
+  const seeds = reportSeeds(20)
+  const rows = seeds.map((seed) => playLong(withHabits({ realAsk: false, catchUpShare: 0.5 }), seed, 260))
+  const floor4 = rows.map((row) => row.at[4]).filter(Boolean)
+  say(`fee lag (no real ask, half the January catch-ups forgotten): floor 4 ${floor4.length}/${seeds.length}, median month ${floor4.length ? quantile(floor4, 0.5) : '–'}`)
+  expect(rows.filter((row) => row.bankruptAt).map((row) => row.bankruptAt), 'bankruptcy months with fee lag').toEqual([])
 })

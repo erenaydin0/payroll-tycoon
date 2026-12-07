@@ -2,17 +2,19 @@
  * Balance bots use the same decisions and month close as a player.
  * The short tests and the long report share this simulation.
  */
-import { START_LEVEL, TEA_PLANS } from './crew'
+import { branchPrice, branchProblemPrice, computerPrice, latePrice, modulePrice, perkPrice, piecePrice, programPrice, teaPrice } from './prices'
+import { START_LEVEL } from './crew'
+import { priceIndex } from './inflation'
 import { LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, isBankrupt, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
-import { BRANCH_COST, BRANCH_MIN_REPUTATION, PROBLEMS, managerCandidatesFor } from './branch'
+import { BRANCH_MIN_REPUTATION, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { resolveEvent } from './eventRules'
 import { marketPressure } from './rivals'
 import { pendingRenewals, renewalOffer } from './portfolio/renewal'
-import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
-import { COMPUTERS, PERKS, PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
+import { MODULE_IDS, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
+import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -30,7 +32,7 @@ function eventChoice(s: GameState): 'a' | 'b' {
   switch (ev.id) {
     case 'referral': {
       const entry = catalogEntry(ev.clientId!)
-      return entry && onTime(planState(s, [...pf.clients, newClient(entry)])) ? 'a' : 'b'
+      return entry && onTime(planState(s, [...pf.clients, newClient(entry, s.month, false, priceIndex(pf.seed, s.month))])) ? 'a' : 'b'
     }
     case 'rival-attack': {
       const service = resolveEvent(pf, 'b', s.month)
@@ -89,14 +91,12 @@ function payrollReserve(s: GameState): number {
   return costs.salary + costs.sgk + costs.rent + costs.founder
 }
 
-/** Months of extra rent the bot holds before moving to the fourth or fifth floor. */
-const MOVE_RAMP_MONTHS = 12
-/** On the early floors the bot only waits in December, with the January raise one week away. */
-const DECEMBER_RAMP_MONTHS = 3
-
 type Style = 'careful' | 'investor' | 'grinder' | 'managed'
 
-function growthPolicy(style: Style): Policy {
+/** How a player handles fees in January: `realAsk` false never asks above inflation; `catchUpShare` below 1 forgets some clients. */
+export interface FeeHabits { realAsk?: boolean; catchUpShare?: number }
+
+function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
   const raises = style === 'managed'
   return (initial) => {
     let s = initial
@@ -109,17 +109,15 @@ function growthPolicy(style: Style): Policy {
       actions.push(action)
     }
 
-    const move = upgradeStatus(office(), s.cash)
-    // A working player keeps a year of the extra rent in hand before a big move (the new floor needs time to fill)
-    // and does not move on a thin cushion just before the January raise.
-    const ramp = move.spec ? (office().level >= 3 ? MOVE_RAMP_MONTHS : s.month % 12 === 0 ? DECEMBER_RAMP_MONTHS : 0) * Math.max(0, move.spec.rent - monthCosts(office(), s.month).rent) : 0
-    if (move.ready && s.cash - move.advance >= (move.spec?.terms.cash ?? 0) + ramp) act({ type: 'UPGRADE_OFFICE' })
+    if (upgradeStatus(office(), s.cash).ready) act({ type: 'UPGRADE_OFFICE' })
     const level = office().level
 
     if (s.month % 12 === 1) {
-      for (const client of office().clients) {
+      const clients = office().clients
+      for (const [i, client] of clients.entries()) {
         // Every working player catches fees up to this year's prices; the managed style asks happy clients for a little more.
-        const ask = raises && client.loyalty >= 75 && client.raise + 5 <= MAX_RAISE ? 5 : 0
+        if (habits.catchUpShare !== undefined && (i + 0.5) / clients.length > habits.catchUpShare) continue
+        const ask = raises && habits.realAsk !== false && client.loyalty >= 75 && client.raise + 5 <= MAX_RAISE ? 5 : 0
         act({ type: 'NEGOTIATE', clientId: client.id, ask })
       }
     }
@@ -138,14 +136,14 @@ function growthPolicy(style: Style): Policy {
       if (!pf.tekin && mood < 70) act({ type: 'HIRE_TEKIN' })
       if (office().tekin && mood < 75) {
         const tea = mood < 65 ? 2 : 1
-        if (s.cash > TEA_PLANS[tea].cost + payrollReserve(s)) act({ type: 'SET_TEA', level: tea })
+        if (s.cash > teaPrice(office(), s.month, tea) + payrollReserve(s)) act({ type: 'SET_TEA', level: tea })
       }
     }
     const reserve = payrollReserve(s)
     const laptop: ComputerId = style === 'careful' || s.cash < reserve * 2 ? 'used' : 'new'
     for (const employee of office().employees) {
       const condition = computerState(employee.gear, s.month)
-      if ((condition === 'missing' || condition === 'worn') && s.cash >= reserve + COMPUTERS[laptop].cost) {
+      if ((condition === 'missing' || condition === 'worn') && s.cash >= reserve + computerPrice(office(), s.month, laptop)) {
         act({ type: 'BUY_COMPUTER', person: employee.id, computer: laptop })
       }
     }
@@ -155,7 +153,8 @@ function growthPolicy(style: Style): Policy {
       act({ type: 'SET_OVERTIME', level: 1 })
     }
     if (raises && level >= 3 && s.cash > reserve * 2) act({ type: 'HAPPY_HOUR' })
-    const offers = office().offerIds.map((id) => newClient(catalogEntry(id)!))
+    // Offers are valued at this year's list prices, as the contract would be signed.
+    const offers = office().offerIds.map((id) => newClient(catalogEntry(id)!, s.month, false, priceIndex(office().seed, s.month)))
       .sort((a, b) => (level === 1 ? 1 : -1) * (clientWorkload(a) - clientWorkload(b)))
     if (level >= 2 && !programDone(office().dev)) {
       const pf = office()
@@ -188,14 +187,14 @@ function growthPolicy(style: Style): Policy {
             .sort((a, b) => b.capacity - a.capacity)[0]
           // Keep three places for seniors: otherwise the 1,200 sb move gate can be out of reach.
           if (!candidate || (START_LEVEL[candidate.archetype] < 3 && pf.employees.some((e) => e.level < 3))) break
-          if (s.cash < COMPUTERS[laptop].cost + employerCost(candidate.salary) + reserve * 0.35) break
+          if (s.cash < computerPrice(pf, s.month, laptop) + employerCost(candidate.salary) + reserve * 0.35) break
           act({ type: 'HIRE_EMPLOYEE', candidateId: candidate.id, computer: laptop })
           rooms -= 1
         } else {
           const gap = roster.reduce((sum, c) => sum + clientWorkload(c), 0) - capacityOf(pf) * 0.88
           const seniority = level >= 4 && rooms < OFFICES[level].people / 4 ? 5 : level >= 4 || rooms < 12 ? 3 : 2
           const count = Math.max(1, Math.min(rooms, Math.ceil(gap / (seniority === 5 ? 500 : seniority === 3 ? 350 : 240))))
-          if (s.cash < reserve * 0.65 + COMPUTERS[laptop].cost * count) break
+          if (s.cash < reserve * 0.65 + computerPrice(pf, s.month, laptop) * count) break
           act({ type: 'HIRE_BULK', level: seniority, count, computer: laptop })
           rooms -= count
         }
@@ -245,7 +244,7 @@ function growthPolicy(style: Style): Policy {
       }
     }
 
-    if (style !== 'careful' && level >= 3 && s.cash > PERKS.sales.cost + payrollReserve(s) * 3 && !office().perks.includes('sales')) {
+    if (style !== 'careful' && level >= 3 && s.cash > perkPrice(office(), s.month, 'sales') + payrollReserve(s) * 3 && !office().perks.includes('sales')) {
       act({ type: 'BUY_PERK', perkId: 'sales' })
     }
     if (raises && level >= 2 && payrollHeadcount(office()) >= OFFICES[level].people * 0.85 && s.cash > payrollReserve(s) * 3) {
@@ -253,7 +252,7 @@ function growthPolicy(style: Style): Policy {
       const cashBefore = s.cash
       for (const employee of office().employees) {
         for (const piece of PIECE_IDS) {
-          if (PIECES[piece].capacityPercent > 0 && pieceState(employee.gear, piece, s.month) !== 'active' && cashBefore - s.cash + PIECES[piece].cost <= budget) {
+          if (PIECES[piece].capacityPercent > 0 && pieceState(employee.gear, piece, s.month) !== 'active' && cashBefore - s.cash + piecePrice(office(), s.month, piece) <= budget) {
             act({ type: 'BUY_PIECE', person: employee.id, piece })
           }
         }
@@ -320,7 +319,8 @@ export const median = (values: number[]) => quantile(values, 0.5)
 export const say = (text: string) => (globalThis as unknown as { process: { stderr: { write(s: string): void } } }).process.stderr.write(text + '\n')
 
 /** Long game: when do players reach the top floors, and does the software office pay off? */
-export const withDevs: Policy = (s) => {
+/** The managed player with the software office on the fifth floor. */
+const devsOn = (base: Policy): Policy => (s) => {
   const pf = s.portfolio!
   const out: GameAction[] = []
   if (pf.level >= 5) {
@@ -333,13 +333,16 @@ export const withDevs: Policy = (s) => {
       if (best) out.push({ type: 'HIRE_DEV', candidateId: best.id })
     }
     if (programDone(pf.dev) && !pf.dev.module) {
-      if (nextModule && s.cash > MODULES[nextModule].cost + reserve) out.push({ type: 'START_MODULE', moduleId: nextModule })
+      if (nextModule && s.cash > modulePrice(pf, s.month, nextModule) + reserve) out.push({ type: 'START_MODULE', moduleId: nextModule })
       if (!nextModule) for (const dev of pf.dev.team) out.push({ type: 'FIRE_DEV', devId: dev.id })
     }
-    if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > PROGRAM_COST + reserve) out.push({ type: 'START_PROGRAM' })
+    if (!pf.dev.started && pf.dev.team.length >= 2 && s.cash > programPrice(pf, s.month) + reserve) out.push({ type: 'START_PROGRAM' })
   }
-  return [...policies.managed(s), ...out]
+  return [...base(s), ...out]
 }
+export const withDevs: Policy = devsOn(growthPolicy('managed'))
+/** The smart bot with other January fee habits (structural fee-lag checks). */
+export const withHabits = (habits: FeeHabits): Policy => devsOn(growthPolicy('managed', habits))
 
 export const withLate: Policy = (s) => {
   const pf = s.portfolio!
@@ -350,9 +353,9 @@ export const withLate: Policy = (s) => {
     if (pf.level < item.level || monthsUntil(pf.late, item, s.month) > 0 || !inSeason(item, s.month)) continue
     if (item.kind === 'rival' && marketPressure(pf.late) < 30) continue
     if (item.kind === 'party' && pf.employees.length === 0) continue
-    if (cash >= item.cost + reserve) {
+    if (cash >= latePrice(pf, s.month, item) + reserve) {
       out.push({ type: 'BUY_LATE', itemId: item.id })
-      cash -= item.cost
+      cash -= latePrice(pf, s.month, item)
     }
   }
   return out
@@ -362,11 +365,11 @@ export const withBranch: Policy = (s) => {
   const pf = s.portfolio!
   const out = withDevs(s)
   const reserve = payrollReserve(s)
-  if (pf.level >= 5 && !pf.branch && pf.reputation >= BRANCH_MIN_REPUTATION && s.cash >= BRANCH_COST + reserve) {
+  if (pf.level >= 5 && !pf.branch && pf.reputation >= BRANCH_MIN_REPUTATION && s.cash >= branchPrice(pf, s.month) + reserve) {
     const best = [...managerCandidatesFor(pf.seed, s.month)].sort((a, b) => b.level - a.level)[0]
     if (best) out.push({ type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: best.id })
   }
-  if (pf.branch?.problem && s.cash > PROBLEMS[pf.branch.problem].cost + reserve) out.push({ type: 'FIX_BRANCH' })
+  if (pf.branch?.problem && s.cash > branchProblemPrice(pf, s.month, pf.branch.problem) + reserve) out.push({ type: 'FIX_BRANCH' })
   return out
 }
 
