@@ -18,13 +18,13 @@
 
 .board-client-name { display: grid; flex: 1; min-width: 0; }
 .board-departments, .board-people { margin: 8px 0; }
-.board-departments summary, .board-people summary { cursor: pointer; color: var(--navy); }
+.board-departments summary, .board-people summary { padding-block: 12px; cursor: pointer; color: var(--navy); }
 .board-department-fields { display: grid; gap: 8px; margin-top: 8px; }
 .board-department-fields p { margin: 0; }
 .board-people .card-list { margin-top: 8px; }
 .board-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 8px; }
 .board-field { display: grid; min-width: 0; gap: 3px; color: var(--text-muted); font-size: 13px; font-weight: 650; }
-.board-field select { width: 100%; min-width: 0; min-height: 40px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-warm); color: var(--navy); font: inherit; }
+.board-field select { width: 100%; min-width: 0; min-height: 44px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-warm); color: var(--navy); font: inherit; }
 
 /* Team screen entry card */
 .board-card .client-actions small { min-width: 0; }

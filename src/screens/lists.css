@@ -1,5 +1,5 @@
 .client-filters { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
-.client-filters button { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy); font-size: .75rem; font-weight: 750; }
+.client-filters button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy); font-size: .75rem; font-weight: 750; }
 .client-filters button[aria-pressed="true"] { border-color: var(--slate); background: var(--slate); color: white; }
 .client-filters svg { width: 13px; height: 13px; flex: none; }
 .week-group { margin: 0 0 14px; }
