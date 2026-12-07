@@ -196,13 +196,18 @@ export function randomLook(rand: () => number, body?: LookStyle): Look {
   return fitLook(look)
 }
 
-const FEMALE_FIRST_NAMES = new Set(['Ayşe', 'Elif', 'Zeynep', 'Selin', 'Ece', 'Gizem', 'Naz', 'Pınar', 'Nermin', 'Derya'])
+export const FEMALE_FIRST_NAMES: ReadonlySet<string> = new Set(['Ayşe', 'Elif', 'Zeynep', 'Selin', 'Ece', 'Gizem', 'Naz', 'Pınar', 'Nermin', 'Derya'])
+
+/** The body a name stands for: the first name decides. A person's gender in the rules is this body (see portfolio/people.ts). */
+export function bodyOfName(name: string): LookStyle {
+  return FEMALE_FIRST_NAMES.has(name.split(' ')[0]) ? 'f' : 'm'
+}
 
 /** A stable look for an employee, derived from the name (the first name picks the body). Saved looks win (see lookFor). */
 export function employeeLook(name: string): Look {
   let hash = 0
   for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 99_991
-  const style: LookStyle = FEMALE_FIRST_NAMES.has(name.split(' ')[0]) ? 'f' : 'm'
+  const style = bodyOfName(name)
   // The first five fields keep their pre-v2 formulas so existing employees keep their faces; the v2 parts are added on top.
   const outfit = Math.floor(hash / 13) % 6
   const hairstyle = Math.floor(hash / 19) % 5

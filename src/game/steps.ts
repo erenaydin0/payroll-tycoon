@@ -74,6 +74,8 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
         history,
         journey: updateJourney(journeyStats(workedPortfolio), closed.report, workedPortfolio.clients),
         restructuring: afterDebtPayment(workedPortfolio.restructuring, closed.report.debtPayment ?? 0),
+        // Caught by the SGK inspection: the worker is registered from now on and the incentives stop.
+        ...(closed.incentiveBan !== undefined && { incentiveBan: closed.incentiveBan, informal: undefined }),
       },
     },
     departed.length > 0 || kind === 'warning' ? 'warning' : 'success',

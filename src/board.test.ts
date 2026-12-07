@@ -32,7 +32,7 @@ import {
 } from './portfolio'
 
 const person = (id: string, specialty: Employee['specialty']): Employee => ({
-  id, name: `Kişi ${id}`, archetype: 'junior', capacity: 100, salary: grossSalary(1), trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} }, specialty,
+  id, name: `Kişi ${id}`, archetype: 'junior', born: -300, capacity: 100, salary: grossSalary(1), trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} }, specialty,
 })
 
 /** Level 2 office: the founder (food, from Mavi Fırın) plus a retail and a service specialist. */

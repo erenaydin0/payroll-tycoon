@@ -10,7 +10,7 @@ import { INSURANCE_PREMIUM_PER_CLIENT, SYSTEMS_CAPACITY, TRANSFER_COOLDOWN, insu
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
-  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2, gear: { computer: 'new' as const, pieces: {} },
+  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', born: -300, capacity: 180, salary: grossSalary(2), tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2, gear: { computer: 'new' as const, pieces: {} },
 }
 
 function team(month = 18) {

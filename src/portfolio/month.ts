@@ -14,7 +14,9 @@ import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../riv
 import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, workloadOf } from './capacity'
 import { monthCosts } from './costs'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
+import { candidatesFor } from './candidates'
+import { INFORMAL, incentiveStatus, ownPayrollFor } from './incentives'
+import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
@@ -50,7 +52,7 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     clients,
     offerIds: offersFor(seed, month, clients.map((client) => client.id), reputation, [], 1),
     employees: [],
-    candidates: candidatesFor(seed, month, []),
+    candidates: candidatesFor(seed, month, [], 1),
     seed,
     collected: 0,
     oneOff: 0,
@@ -93,6 +95,7 @@ export interface CloseResult {
   prepayments: Portfolio['prepayments']
   reputation: number // after this month
   employees: Employee[] // with this month's morale change applied
+  incentiveBan?: number // the inspection caught an uninsured worker: no incentives through this month
 }
 
 export function closeMonth(
@@ -164,16 +167,20 @@ export function closeMonth(
       lines.length > 0 && penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
-  const profit = income + extra + goalBonus + interest - penalty - expenses - fine + covered
-  const tax = corporateTax(portfolio.level, profit)
-  const net = profit - tax
   const debt = debtPayment(portfolio)
   const windfall = portfolio.windfall ?? 0
+  const operating = income + extra + goalBonus + interest - penalty - expenses - fine + covered
+  // The premium counts as paid on time when the close can pay it from the cash (before the incentive lines and tax).
+  const incentives = incentiveStatus(portfolio, month, { cashAtClose: startingCash + operating + advanceCashNet - debt + windfall, inspect: true })
+  const profit = operating + incentives.net
+  const tax = corporateTax(portfolio.level, profit)
+  const net = profit - tax
   return {
     survivors,
     prepayments,
     employees: nextEmployees(billed, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio)), month),
-    reputation: clampReputation(portfolio.reputation + reputationDelta(lines, reputationDepartures)),
+    reputation: clampReputation(portfolio.reputation + reputationDelta(lines, reputationDepartures) - (incentives.caught ? INFORMAL.reputation : 0)),
+    ...(incentives.caught && { incentiveBan: incentives.banUntil! }),
     report: {
       month,
       ...(debt > 0 && { debtPayment: debt }),
@@ -203,6 +210,8 @@ export function closeMonth(
       endingCash: startingCash + net + advanceCashNet - debt + windfall,
       capacity,
       workload,
+      staff: portfolio.employees.length,
+      ...(Object.keys(incentives.lines).length > 0 && { incentives: incentives.lines }),
     },
   }
 }
@@ -326,12 +335,18 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       ...(planned !== undefined && planned + LEAVE_PARTS > month && { leave: { month: planned, active: onLeave(planned, month) } }) }
   })
   const dev = advanceDev(portfolio.dev)
+  const intern = Math.max(0, portfolio.intern - 1)
+  const ownPayroll = ownPayrollFor({ ...portfolio, employees, intern, dev })
   return {
     changes,
     portfolio: {
       ...portfolio,
       employees,
-      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name)),
+      // The intern whose İŞKUR programme ended this month start asks to stay: a fourth candidate.
+      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1),
+      ownPayroll: ownPayroll > 0 ? ownPayroll : undefined,
+      informal: portfolio.informal !== undefined && month <= portfolio.informal ? portfolio.informal : undefined,
+      incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,
       week: 1,
       clients,
       offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
@@ -341,7 +356,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       capBonus: 0,
       tea: 0,
       overtime: 0,
-      intern: Math.max(0, portfolio.intern - 1),
+      intern,
       dev,
       program: portfolio.program && !programDone(dev),
       late: { last: portfolio.late.last, firms: nextRivalFirms(firms, portfolio.seed, month, portfolio.level) },

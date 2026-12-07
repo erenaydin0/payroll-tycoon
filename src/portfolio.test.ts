@@ -41,6 +41,7 @@ import {
   type Portfolio,
 } from './portfolio'
 import { loadGame, saveGame, type SaveStorage } from './save'
+import { incentiveNet } from './portfolio/incentives'
 
 const run = (state: GameState, ...actions: GameAction[]) =>
   actions.reduce((current, action) => gameReducer(current, action), state)
@@ -336,7 +337,7 @@ describe('office upgrade and hiring', () => {
     expect(report.sgk).toBe(employerCost(candidate.salary) - candidate.salary)
     expect(report.licences).toBe(LICENCE.excel * 2)
     expect(report.capacity).toBe(capacityOf(hired.portfolio!))
-    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - (OFFICES[2].rent + FOUNDER_DRAW[2] + employerCost(candidate.salary) + LICENCE.excel * 2 + OFFICES[2].moveCost))
+    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus + report.interest + incentiveNet(report.incentives) - report.tax - report.penalty - (OFFICES[2].rent + FOUNDER_DRAW[2] + employerCost(candidate.salary) + LICENCE.excel * 2 + OFFICES[2].moveCost))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
@@ -411,7 +412,7 @@ describe('employees', () => {
   })
 
   it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
-    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 100, salary: grossSalary(1), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', born: -300, capacity: 100, salary: grossSalary(1), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
     let pf: Portfolio = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2, employees: [junior] }
     const caps: number[] = []
     for (let month = 3; month < 8; month += 1) {
@@ -420,7 +421,7 @@ describe('employees', () => {
     }
     expect(caps).toEqual([100, 100 + JUNIOR_GROWTH, 100 + JUNIOR_GROWTH, 100 + JUNIOR_GROWTH * 2, 100 + JUNIOR_GROWTH * 2])
 
-    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', born: -300, capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }
     const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat', 'bogaz-otel']), level: 2 as const, employees: [tired] }
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
@@ -447,7 +448,7 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }] }
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', born: -300, capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }] }
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)
@@ -484,7 +485,7 @@ describe('policy simulation', () => {
       state = weeks(run(state, ...policy(state)), 4)
       const report = state.portfolio!.history.at(-1)!
       expect(validateGameState(state).ok).toBe(true)
-      expect(report.endingCash).toBe(report.startingCash - (report.debtPayment ?? 0) + (report.windfall ?? 0) + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
+      expect(report.endingCash).toBe(report.startingCash - (report.debtPayment ?? 0) + (report.windfall ?? 0) + report.income + report.eventNet + report.goalBonus + report.interest + incentiveNet(report.incentives) - report.tax - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
       state = run(state, { type: 'NEXT_MONTH' })
     }
     return state

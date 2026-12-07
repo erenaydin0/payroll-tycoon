@@ -29,9 +29,10 @@ export function weekCapacityBudget(portfolio: Portfolio): number {
  * The one allocator used by both the live week and the forecast. People on the board first spend their own
  * slice of the week on their assigned clients; the rest of the budget (and their leftovers) is the shared
  * pool, which serves every client still open: earliest pay day first, then list order.
- * With nobody assigned the pool is the whole budget, exactly the old allocation.
+ * With nobody assigned the pool is the whole budget, exactly the old allocation. What is left goes to the office's
+ * own payroll (stage E3): it is done only with capacity that no client needs this week.
  */
-function allocateWeek(portfolio: Portfolio): Map<string, number> {
+function allocateWeek(portfolio: Portfolio): { taken: Map<string, number>; left: number } {
   const weekTotal = weekCapacityBudget(portfolio)
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
@@ -72,7 +73,7 @@ function allocateWeek(portfolio: Portfolio): Map<string, number> {
     taken.set(client.id, roundSb((taken.get(client.id) ?? 0) + points))
     budget = roundSb(budget - points)
   }
-  return taken
+  return { taken, left: budget }
 }
 
 /** Remaining weeks of the month, simulated with the same allocation as work. */
@@ -131,7 +132,8 @@ export function payFor(fee: number, workload: number, done: number, late: boolea
  */
 export function applyWeek(portfolio: Portfolio): WeekResult {
   const week = portfolio.week
-  const taken = allocateWeek(portfolio)
+  const { taken, left } = allocateWeek(portfolio)
+  const ownPayroll = portfolio.ownPayroll ? roundSb(Math.max(0, portfolio.ownPayroll - left)) : undefined
 
   const collectedNow: WeekResult['collectedNow'] = []
   const newlyLate: string[] = []
@@ -159,11 +161,20 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
   const used = portfolio.monthUse
   const monthUse = { overtime: Math.max(used?.overtime ?? 0, portfolio.overtime), program: (used?.program ?? false) || portfolio.program }
   return {
-    portfolio: { ...portfolio, clients, collected, employees, ...(monthUse.overtime > 0 || monthUse.program ? { monthUse } : {}) },
+    portfolio: { ...portfolio, clients, collected, employees, ownPayroll: ownPayroll || undefined, ...(monthUse.overtime > 0 || monthUse.program ? { monthUse } : {}) },
     done: portfolio.clients.map((client) => ({ id: client.id, points: taken.get(client.id) ?? 0 })).filter((row) => row.points > 0),
     collectedNow,
     newlyLate,
   }
+}
+
+/** Own payroll sb still open after the remaining weeks run as planned (the forecast's view of the close). */
+export function ownPayrollAtClose(portfolio: Portfolio): number {
+  let sim = portfolio
+  for (let week = portfolio.week; week <= WEEKS_PER_MONTH && sim.ownPayroll; week += 1) {
+    sim = applyWeek({ ...sim, week, weekMod: week === portfolio.week ? portfolio.weekMod : 0, crisisLoss: week === portfolio.week ? portfolio.crisisLoss : 0 }).portfolio
+  }
+  return sim.ownPayroll ?? 0
 }
 
 /** What is left of this month: capacity still to come and work still open (the clients page and the home card share it). */

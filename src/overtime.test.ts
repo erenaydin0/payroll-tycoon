@@ -27,7 +27,7 @@ describe('monthly overtime', () => {
       ...pf,
       level: 2 as const,
       clients: [newClient(catalogEntry('mavi-firin')!)],
-      employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'junior' as const, capacity: 30, salary: 100_000, trait: 'steady' as const, tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} } }],
+      employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'junior' as const, born: -300, capacity: 30, salary: 100_000, trait: 'steady' as const, tenure: 0, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} } }],
     }
     for (const level of [1, 2]) {
       expect(errorRisk({ ...team, overtime: level }) - errorRisk(team)).toBe(OVERTIME_PLANS[level].risk)
@@ -60,7 +60,7 @@ describe('monthly overtime', () => {
 
   it('costs the team morale at month end', () => {
     let calm = withPortfolio(start())
-    calm = { ...calm, portfolio: { ...calm.portfolio!, level: 2, employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 30, salary: 100_000, trait: 'steady', tenure: 3, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} } }] } }
+    calm = { ...calm, portfolio: { ...calm.portfolio!, level: 2, employees: [{ id: 'e1', name: 'Test Kişi', archetype: 'steady', born: -300, capacity: 30, salary: 100_000, trait: 'steady', tenure: 3, trainings: 0, morale: 60, level: 1, gear: { computer: 'new' as const, pieces: {} } }] } }
     const hard: GameState = { ...calm, portfolio: { ...calm.portfolio!, overtime: 2 } }
     const finish = (s: GameState) => {
       let next = s

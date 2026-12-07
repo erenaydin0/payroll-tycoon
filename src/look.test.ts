@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { ACCESSORIES_BY_STYLE, DEFAULT_LOOK, HAIRSTYLES_BY_STYLE, HAIR_COLORS, OUTFIT_COLORS, TOPS_BY_STYLE, employeeLook, fitLook, isLook, lockedIn, lookFor, lookOf, randomLook, withoutLocks, type Look } from './look'
-import { averageLoyalty, createPortfolio, startMonth } from './portfolio'
+import { averageLoyalty, createPortfolio, genderOf, startMonth } from './portfolio'
 import { offerCountFor } from './shop'
 
 describe('looks', () => {
@@ -130,7 +130,7 @@ describe('creator profile', () => {
     let s = set({})
     s = { ...s, portfolio: { ...createPortfolio(2, 2, 0), employees: [] } }
     const pf = s.portfolio!
-    const hired = { ...s, portfolio: { ...pf, employees: [{ id: 'e1', name: 'Ayşe Kaya', archetype: 'steady', capacity: 34, salary: pf.candidates[0]?.salary ?? 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 2 }] } } as typeof s
+    const hired = { ...s, portfolio: { ...pf, employees: [{ id: 'e1', name: 'Ayşe Kaya', archetype: 'steady', born: -300, capacity: 34, salary: pf.candidates[0]?.salary ?? 120_000, trait: 'steady', tenure: 0, trainings: 0, morale: 60, level: 2 }] } } as typeof s
     const dressed = gameReducer(hired, { type: 'SET_EMPLOYEE_LOOK', employeeId: 'e1', look: { ...DEFAULT_LOOK, beard: 0, scarf: 3 } })
     expect(dressed.portfolio?.employees[0].look?.scarf).toBe(3)
     const reset = gameReducer(dressed, { type: 'SET_EMPLOYEE_LOOK', employeeId: 'e1', look: null })
@@ -143,8 +143,15 @@ describe('creator profile', () => {
     const ready = { ...starter, portfolio: { ...starter.portfolio!, level: 2 as const } }
     const game = gameReducer(ready, { type: 'HIRE_EMPLOYEE', candidateId: ready.portfolio.candidates[0].id })
     const first = game.portfolio!.employees[0]
-    const dressed = gameReducer(game, { type: 'SET_EMPLOYEE_LOOK', employeeId: first.id, look: { ...DEFAULT_LOOK, accessory: 3 } })
+    const dressed = gameReducer(game, { type: 'SET_EMPLOYEE_LOOK', employeeId: first.id, look: fitLook({ ...DEFAULT_LOOK, style: genderOf(first), accessory: 3 }) })
+    expect(dressed.portfolio!.employees[0].look?.accessory).toBe(3)
     expect(validateGameState(JSON.parse(JSON.stringify(dressed))).ok).toBe(true)
+    // The body is the person's gender (E3 incentives read it): a look with the other body is refused, and a save holding one is invalid.
+    const other = genderOf(first) === 'f' ? 'm' : 'f'
+    expect(gameReducer(game, { type: 'SET_EMPLOYEE_LOOK', employeeId: first.id, look: fitLook({ ...DEFAULT_LOOK, style: other }) }).feedback).toMatchObject({ code: 'BODY_FIXED' })
+    const swapped = JSON.parse(JSON.stringify(dressed)) as { portfolio: { employees: { look: Look }[] } }
+    swapped.portfolio.employees[0].look = fitLook({ ...swapped.portfolio.employees[0].look, style: other })
+    expect(validateGameState(swapped).ok).toBe(false)
     const broken = JSON.parse(JSON.stringify(dressed)) as { portfolio: { employees: { look: Record<string, unknown> }[] } }
     broken.portfolio.employees[0].look.top = 42
     expect(validateGameState(broken).ok).toBe(false)
