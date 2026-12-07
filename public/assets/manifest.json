@@ -2,36 +2,36 @@
   "source": {
     "method": "Procedurally drawn pixel art (tools/pixel/generate_assets.py), original work, no external assets",
     "date": "2026-12-07",
-    "style": "2:1 isometric pixel art; canvases: floor 1 240x160, floor 2 290x188 (stored at 2x), floor 3 346x220, floors 4 and up 390x238 (S4_ management floor, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48"
+    "style": "2:1 isometric pixel art, 64 px walls; canvases: floor 1 240x182, floor 2 290x210 (stored at 2x), floor 3 346x242, floors 4 and up 390x260 (S4_ management floor, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48"
   },
   "canvases": {
     "S1_": {
       "width": 240,
-      "height": 160
+      "height": 182
     },
     "S2_": {
       "width": 290,
-      "height": 188
+      "height": 210
     },
     "S3_": {
       "width": 346,
-      "height": 220
+      "height": 242
     },
     "S4_": {
       "width": 390,
-      "height": 238
+      "height": 260
     },
     "S5_": {
       "width": 390,
-      "height": 238
+      "height": 260
     },
     "S6_": {
       "width": 390,
-      "height": 238
+      "height": 260
     },
     "S7_": {
       "width": 390,
-      "height": 238
+      "height": 260
     }
   },
   "characters": {
@@ -39,7 +39,7 @@
       "Tekir": {
         "feet": [
           35.0,
-          98.5
+          120.5
         ],
         "walks": true,
         "layers": [
@@ -54,7 +54,7 @@
         ],
         "feet": [
           188,
-          152
+          174
         ],
         "layers": [
           "Nermin_a",
@@ -66,7 +66,7 @@
       "Tekir": {
         "feet": [
           35,
-          118
+          140
         ],
         "walks": true,
         "layers": [
@@ -81,7 +81,7 @@
         ],
         "feet": [
           192,
-          192
+          214
         ],
         "layers": [
           "Nermin_a",
@@ -95,7 +95,7 @@
         ],
         "feet": [
           248,
-          168
+          190
         ],
         "layers": [
           "Cem_a",
@@ -109,7 +109,7 @@
         ],
         "feet": [
           84,
-          102
+          124
         ],
         "layers": [
           "Elif_a",
@@ -121,7 +121,7 @@
       "Tekir": {
         "feet": [
           35,
-          120
+          142
         ],
         "walks": true,
         "layers": [
@@ -136,7 +136,7 @@
         ],
         "anchor": [
           111,
-          68
+          90
         ],
         "layers": [
           "Koksal_a",
@@ -153,7 +153,7 @@
         ],
         "feet": [
           106,
-          157
+          179
         ],
         "layers": [
           "Nermin_a",
@@ -167,7 +167,7 @@
         ],
         "feet": [
           296,
-          172
+          194
         ],
         "layers": [
           "Cem_a",
@@ -181,7 +181,7 @@
         ],
         "feet": [
           68,
-          132
+          154
         ],
         "layers": [
           "Elif_a",
@@ -195,7 +195,7 @@
         ],
         "feet": [
           156,
-          184
+          206
         ],
         "layers": [
           "Derya_a",
@@ -207,7 +207,7 @@
       "Tekir": {
         "feet": [
           35,
-          120
+          142
         ],
         "walks": true,
         "layers": [
@@ -222,7 +222,7 @@
         ],
         "anchor": [
           111,
-          68
+          90
         ],
         "layers": [
           "Koksal_a",
@@ -239,7 +239,7 @@
         ],
         "feet": [
           106,
-          157
+          179
         ],
         "layers": [
           "Nermin_a",
@@ -253,7 +253,7 @@
         ],
         "feet": [
           296,
-          172
+          194
         ],
         "layers": [
           "Cem_a",
@@ -267,7 +267,7 @@
         ],
         "feet": [
           68,
-          132
+          154
         ],
         "layers": [
           "Elif_a",
@@ -281,7 +281,7 @@
         ],
         "feet": [
           156,
-          184
+          206
         ],
         "layers": [
           "Derya_a",
@@ -301,7 +301,7 @@
       "frameHeight": 90,
       "offset": {
         "x": 356,
-        "y": 214
+        "y": 258
       },
       "pixelsPerArtPixel": 2,
       "loop": "steps(2)",
@@ -318,7 +318,7 @@
       "frameHeight": 92,
       "offset": {
         "x": 50,
-        "y": 104
+        "y": 148
       },
       "pixelsPerArtPixel": 2,
       "loop": "steps(2)",
@@ -335,7 +335,7 @@
       "frameHeight": 48,
       "offset": {
         "x": 235,
-        "y": 120
+        "y": 142
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -352,7 +352,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 74,
-        "y": 56
+        "y": 78
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -369,7 +369,7 @@
       "frameHeight": 36,
       "offset": {
         "x": 27,
-        "y": 82
+        "y": 104
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -386,7 +386,7 @@
       "frameHeight": 45,
       "offset": {
         "x": 182,
-        "y": 147
+        "y": 169
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -403,7 +403,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 25,
-        "y": 72
+        "y": 94
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -420,7 +420,7 @@
       "frameHeight": 48,
       "offset": {
         "x": 283,
-        "y": 124
+        "y": 146
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -437,7 +437,7 @@
       "frameHeight": 50,
       "offset": {
         "x": 146,
-        "y": 134
+        "y": 156
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -454,7 +454,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 58,
-        "y": 86
+        "y": 108
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -471,7 +471,7 @@
       "frameHeight": 36,
       "offset": {
         "x": 27,
-        "y": 84
+        "y": 106
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -488,7 +488,7 @@
       "frameHeight": 19,
       "offset": {
         "x": 95,
-        "y": 95
+        "y": 117
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -505,7 +505,7 @@
       "frameHeight": 38,
       "offset": {
         "x": 97,
-        "y": 75
+        "y": 97
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -522,7 +522,7 @@
       "frameHeight": 45,
       "offset": {
         "x": 96,
-        "y": 112
+        "y": 134
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -539,7 +539,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 25,
-        "y": 74
+        "y": 96
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -556,7 +556,7 @@
       "frameHeight": 48,
       "offset": {
         "x": 283,
-        "y": 124
+        "y": 146
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -573,7 +573,7 @@
       "frameHeight": 50,
       "offset": {
         "x": 146,
-        "y": 134
+        "y": 156
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -590,7 +590,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 58,
-        "y": 86
+        "y": 108
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -607,7 +607,7 @@
       "frameHeight": 36,
       "offset": {
         "x": 27,
-        "y": 84
+        "y": 106
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -624,7 +624,7 @@
       "frameHeight": 19,
       "offset": {
         "x": 95,
-        "y": 95
+        "y": 117
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -641,7 +641,7 @@
       "frameHeight": 38,
       "offset": {
         "x": 97,
-        "y": 75
+        "y": 97
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -658,7 +658,7 @@
       "frameHeight": 45,
       "offset": {
         "x": 96,
-        "y": 112
+        "y": 134
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -675,7 +675,7 @@
       "frameHeight": 46,
       "offset": {
         "x": 25,
-        "y": 74
+        "y": 96
       },
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
@@ -688,7 +688,7 @@
       "filename": "PT_PIX_Blink_1_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -696,7 +696,7 @@
       "filename": "PT_PIX_Blink_2_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -704,7 +704,7 @@
       "filename": "PT_PIX_Blink_3_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -760,7 +760,7 @@
       "filename": "PT_PIX_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -768,7 +768,7 @@
       "filename": "PT_PIX_Chair_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -776,7 +776,7 @@
       "filename": "PT_PIX_Desk_Basic_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -784,7 +784,7 @@
       "filename": "PT_PIX_Hands_1a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -792,7 +792,7 @@
       "filename": "PT_PIX_Hands_1b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -800,7 +800,7 @@
       "filename": "PT_PIX_Hands_2a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -808,7 +808,7 @@
       "filename": "PT_PIX_Hands_2b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -816,7 +816,7 @@
       "filename": "PT_PIX_Hands_3a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -824,7 +824,7 @@
       "filename": "PT_PIX_Hands_3b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -832,7 +832,7 @@
       "filename": "PT_PIX_Hands_f1a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -840,7 +840,7 @@
       "filename": "PT_PIX_Hands_f1b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -848,7 +848,7 @@
       "filename": "PT_PIX_Hands_f2a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -856,7 +856,7 @@
       "filename": "PT_PIX_Hands_f2b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -864,7 +864,7 @@
       "filename": "PT_PIX_Hands_f3a_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -872,7 +872,7 @@
       "filename": "PT_PIX_Hands_f3b_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -880,7 +880,7 @@
       "filename": "PT_PIX_Head_f1_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -888,7 +888,7 @@
       "filename": "PT_PIX_Head_f2_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -896,7 +896,7 @@
       "filename": "PT_PIX_Head_f3_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -904,7 +904,7 @@
       "filename": "PT_PIX_Head_m1_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -912,7 +912,7 @@
       "filename": "PT_PIX_Head_m2_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -920,7 +920,7 @@
       "filename": "PT_PIX_Head_m3_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -936,7 +936,7 @@
       "filename": "PT_PIX_PaperStack_1_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -944,7 +944,7 @@
       "filename": "PT_PIX_PaperStack_2_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -952,7 +952,7 @@
       "filename": "PT_PIX_PaperStack_3_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -960,7 +960,7 @@
       "filename": "PT_PIX_PaperStack_4_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -968,7 +968,7 @@
       "filename": "PT_PIX_PaperStack_5_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -976,7 +976,7 @@
       "filename": "PT_PIX_Room_S1_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -984,7 +984,7 @@
       "filename": "PT_PIX_S2_Blink_1_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -992,7 +992,7 @@
       "filename": "PT_PIX_S2_Blink_2_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1000,7 +1000,7 @@
       "filename": "PT_PIX_S2_Blink_3_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1008,7 +1008,7 @@
       "filename": "PT_PIX_S2_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1016,7 +1016,7 @@
       "filename": "PT_PIX_S2_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1024,7 +1024,7 @@
       "filename": "PT_PIX_S2_Chair_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1032,7 +1032,7 @@
       "filename": "PT_PIX_S2_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1040,7 +1040,7 @@
       "filename": "PT_PIX_S2_Decor_frame_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1048,7 +1048,7 @@
       "filename": "PT_PIX_S2_Decor_plant_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1056,7 +1056,7 @@
       "filename": "PT_PIX_S2_Decor_trophy_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1064,7 +1064,7 @@
       "filename": "PT_PIX_S2_Desk_Basic_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1072,7 +1072,7 @@
       "filename": "PT_PIX_S2_Desk_Wide_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1080,7 +1080,7 @@
       "filename": "PT_PIX_S2_Gear_Headset_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1088,7 +1088,7 @@
       "filename": "PT_PIX_S2_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1096,7 +1096,7 @@
       "filename": "PT_PIX_S2_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1104,7 +1104,7 @@
       "filename": "PT_PIX_S2_Gear_Standing_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1112,7 +1112,7 @@
       "filename": "PT_PIX_S2_Hands_1a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1120,7 +1120,7 @@
       "filename": "PT_PIX_S2_Hands_1b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1128,7 +1128,7 @@
       "filename": "PT_PIX_S2_Hands_2a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1136,7 +1136,7 @@
       "filename": "PT_PIX_S2_Hands_2b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1144,7 +1144,7 @@
       "filename": "PT_PIX_S2_Hands_3a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1152,7 +1152,7 @@
       "filename": "PT_PIX_S2_Hands_3b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1160,7 +1160,7 @@
       "filename": "PT_PIX_S2_Hands_f1a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1168,7 +1168,7 @@
       "filename": "PT_PIX_S2_Hands_f1b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1176,7 +1176,7 @@
       "filename": "PT_PIX_S2_Hands_f2a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1184,7 +1184,7 @@
       "filename": "PT_PIX_S2_Hands_f2b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1192,7 +1192,7 @@
       "filename": "PT_PIX_S2_Hands_f3a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1200,7 +1200,7 @@
       "filename": "PT_PIX_S2_Hands_f3b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1208,7 +1208,7 @@
       "filename": "PT_PIX_S2_Head_f1_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1216,7 +1216,7 @@
       "filename": "PT_PIX_S2_Head_f2_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1224,7 +1224,7 @@
       "filename": "PT_PIX_S2_Head_f3_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1232,7 +1232,7 @@
       "filename": "PT_PIX_S2_Head_m1_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1240,7 +1240,7 @@
       "filename": "PT_PIX_S2_Head_m2_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1248,7 +1248,7 @@
       "filename": "PT_PIX_S2_Head_m3_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1256,7 +1256,7 @@
       "filename": "PT_PIX_S2_Laptop_New_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1264,7 +1264,7 @@
       "filename": "PT_PIX_S2_Laptop_Used_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1272,7 +1272,7 @@
       "filename": "PT_PIX_S2_Nermin_a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1280,7 +1280,7 @@
       "filename": "PT_PIX_S2_Nermin_b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1296,7 +1296,7 @@
       "filename": "PT_PIX_S2_PaperStack_1_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1304,7 +1304,7 @@
       "filename": "PT_PIX_S2_PaperStack_2_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1312,7 +1312,7 @@
       "filename": "PT_PIX_S2_PaperStack_3_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1320,7 +1320,7 @@
       "filename": "PT_PIX_S2_PaperStack_4_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1328,7 +1328,7 @@
       "filename": "PT_PIX_S2_PaperStack_5_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1336,7 +1336,7 @@
       "filename": "PT_PIX_S2_Room_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1344,7 +1344,7 @@
       "filename": "PT_PIX_S2_Tekir_a_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1352,7 +1352,7 @@
       "filename": "PT_PIX_S2_Tekir_b_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1368,7 +1368,7 @@
       "filename": "PT_PIX_S2_Torso_f_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1376,7 +1376,7 @@
       "filename": "PT_PIX_S2_Torso_m_v001.png",
       "dimensions": {
         "width": 580,
-        "height": 376
+        "height": 420
       },
       "version": "v001"
     },
@@ -1384,7 +1384,7 @@
       "filename": "PT_PIX_S3_Blink_1_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1392,7 +1392,7 @@
       "filename": "PT_PIX_S3_Blink_2_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1400,7 +1400,7 @@
       "filename": "PT_PIX_S3_Blink_3_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1408,7 +1408,7 @@
       "filename": "PT_PIX_S3_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1416,7 +1416,7 @@
       "filename": "PT_PIX_S3_Cem_a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1424,7 +1424,7 @@
       "filename": "PT_PIX_S3_Cem_b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1440,7 +1440,7 @@
       "filename": "PT_PIX_S3_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1448,7 +1448,7 @@
       "filename": "PT_PIX_S3_Chair_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1456,7 +1456,7 @@
       "filename": "PT_PIX_S3_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1464,7 +1464,7 @@
       "filename": "PT_PIX_S3_Decor_frame_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1472,7 +1472,7 @@
       "filename": "PT_PIX_S3_Decor_plant_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1480,7 +1480,7 @@
       "filename": "PT_PIX_S3_Decor_sales_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1488,7 +1488,7 @@
       "filename": "PT_PIX_S3_Decor_trophy_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1496,7 +1496,7 @@
       "filename": "PT_PIX_S3_Desk_Basic_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1504,7 +1504,7 @@
       "filename": "PT_PIX_S3_Desk_Exec_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1512,7 +1512,7 @@
       "filename": "PT_PIX_S3_Desk_Wide_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1520,7 +1520,7 @@
       "filename": "PT_PIX_S3_Elif_a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1528,7 +1528,7 @@
       "filename": "PT_PIX_S3_Elif_b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1544,7 +1544,7 @@
       "filename": "PT_PIX_S3_Gear_HeadsetExec_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1552,7 +1552,7 @@
       "filename": "PT_PIX_S3_Gear_Headset_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1560,7 +1560,7 @@
       "filename": "PT_PIX_S3_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1568,7 +1568,7 @@
       "filename": "PT_PIX_S3_Gear_MonitorExec_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1576,7 +1576,7 @@
       "filename": "PT_PIX_S3_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1584,7 +1584,7 @@
       "filename": "PT_PIX_S3_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1592,7 +1592,7 @@
       "filename": "PT_PIX_S3_Gear_Standing_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1600,7 +1600,7 @@
       "filename": "PT_PIX_S3_Hands_1a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1608,7 +1608,7 @@
       "filename": "PT_PIX_S3_Hands_1b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1616,7 +1616,7 @@
       "filename": "PT_PIX_S3_Hands_2a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1624,7 +1624,7 @@
       "filename": "PT_PIX_S3_Hands_2b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1632,7 +1632,7 @@
       "filename": "PT_PIX_S3_Hands_3a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1640,7 +1640,7 @@
       "filename": "PT_PIX_S3_Hands_3b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1648,7 +1648,7 @@
       "filename": "PT_PIX_S3_Hands_f1a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1656,7 +1656,7 @@
       "filename": "PT_PIX_S3_Hands_f1b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1664,7 +1664,7 @@
       "filename": "PT_PIX_S3_Hands_f2a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1672,7 +1672,7 @@
       "filename": "PT_PIX_S3_Hands_f2b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1680,7 +1680,7 @@
       "filename": "PT_PIX_S3_Hands_f3a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1688,7 +1688,7 @@
       "filename": "PT_PIX_S3_Hands_f3b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1696,7 +1696,7 @@
       "filename": "PT_PIX_S3_Head_f1_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1704,7 +1704,7 @@
       "filename": "PT_PIX_S3_Head_f2_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1712,7 +1712,7 @@
       "filename": "PT_PIX_S3_Head_f3_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1720,7 +1720,7 @@
       "filename": "PT_PIX_S3_Head_m1_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1728,7 +1728,7 @@
       "filename": "PT_PIX_S3_Head_m2_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1736,7 +1736,7 @@
       "filename": "PT_PIX_S3_Head_m3_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1744,7 +1744,7 @@
       "filename": "PT_PIX_S3_Intern_a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1752,7 +1752,7 @@
       "filename": "PT_PIX_S3_Intern_b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1768,7 +1768,7 @@
       "filename": "PT_PIX_S3_Laptop_New_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1776,7 +1776,7 @@
       "filename": "PT_PIX_S3_Laptop_Used_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1784,7 +1784,7 @@
       "filename": "PT_PIX_S3_Nermin_a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1792,7 +1792,7 @@
       "filename": "PT_PIX_S3_Nermin_b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1808,7 +1808,7 @@
       "filename": "PT_PIX_S3_PaperStack_1_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1816,7 +1816,7 @@
       "filename": "PT_PIX_S3_PaperStack_2_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1824,7 +1824,7 @@
       "filename": "PT_PIX_S3_PaperStack_3_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1832,7 +1832,7 @@
       "filename": "PT_PIX_S3_PaperStack_4_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1840,7 +1840,7 @@
       "filename": "PT_PIX_S3_PaperStack_5_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1848,7 +1848,7 @@
       "filename": "PT_PIX_S3_Room_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1856,7 +1856,7 @@
       "filename": "PT_PIX_S3_Tekir_a_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1864,7 +1864,7 @@
       "filename": "PT_PIX_S3_Tekir_b_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1880,7 +1880,7 @@
       "filename": "PT_PIX_S3_Torso_f_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1888,7 +1888,7 @@
       "filename": "PT_PIX_S3_Torso_m_v001.png",
       "dimensions": {
         "width": 346,
-        "height": 220
+        "height": 242
       },
       "version": "v001"
     },
@@ -1896,7 +1896,7 @@
       "filename": "PT_PIX_S4_Blink_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1904,7 +1904,7 @@
       "filename": "PT_PIX_S4_Blink_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1912,7 +1912,7 @@
       "filename": "PT_PIX_S4_Blink_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1920,7 +1920,7 @@
       "filename": "PT_PIX_S4_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1928,7 +1928,7 @@
       "filename": "PT_PIX_S4_Cem_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1936,7 +1936,7 @@
       "filename": "PT_PIX_S4_Cem_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1952,7 +1952,7 @@
       "filename": "PT_PIX_S4_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1960,7 +1960,7 @@
       "filename": "PT_PIX_S4_Chair_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1968,7 +1968,7 @@
       "filename": "PT_PIX_S4_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1976,7 +1976,7 @@
       "filename": "PT_PIX_S4_Decor_frame_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1984,7 +1984,7 @@
       "filename": "PT_PIX_S4_Decor_plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -1992,7 +1992,7 @@
       "filename": "PT_PIX_S4_Decor_sales_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2000,7 +2000,7 @@
       "filename": "PT_PIX_S4_Decor_trophy_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2008,7 +2008,7 @@
       "filename": "PT_PIX_S4_Derya_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2016,7 +2016,7 @@
       "filename": "PT_PIX_S4_Derya_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2032,7 +2032,7 @@
       "filename": "PT_PIX_S4_Desk_Analyst_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2040,7 +2040,7 @@
       "filename": "PT_PIX_S4_Desk_Basic_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2048,7 +2048,7 @@
       "filename": "PT_PIX_S4_Desk_Exec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2056,7 +2056,7 @@
       "filename": "PT_PIX_S4_Desk_Wide_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2064,7 +2064,7 @@
       "filename": "PT_PIX_S4_Elif_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2072,7 +2072,7 @@
       "filename": "PT_PIX_S4_Elif_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2088,7 +2088,7 @@
       "filename": "PT_PIX_S4_Gear_HeadsetExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2096,7 +2096,7 @@
       "filename": "PT_PIX_S4_Gear_Headset_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2104,7 +2104,7 @@
       "filename": "PT_PIX_S4_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2112,7 +2112,7 @@
       "filename": "PT_PIX_S4_Gear_MonitorExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2120,7 +2120,7 @@
       "filename": "PT_PIX_S4_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2128,7 +2128,7 @@
       "filename": "PT_PIX_S4_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2136,7 +2136,7 @@
       "filename": "PT_PIX_S4_Gear_Standing_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2144,7 +2144,7 @@
       "filename": "PT_PIX_S4_Hands_1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2152,7 +2152,7 @@
       "filename": "PT_PIX_S4_Hands_1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2160,7 +2160,7 @@
       "filename": "PT_PIX_S4_Hands_2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2168,7 +2168,7 @@
       "filename": "PT_PIX_S4_Hands_2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2176,7 +2176,7 @@
       "filename": "PT_PIX_S4_Hands_3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2184,7 +2184,7 @@
       "filename": "PT_PIX_S4_Hands_3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2192,7 +2192,7 @@
       "filename": "PT_PIX_S4_Hands_f1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2200,7 +2200,7 @@
       "filename": "PT_PIX_S4_Hands_f1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2208,7 +2208,7 @@
       "filename": "PT_PIX_S4_Hands_f2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2216,7 +2216,7 @@
       "filename": "PT_PIX_S4_Hands_f2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2224,7 +2224,7 @@
       "filename": "PT_PIX_S4_Hands_f3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2232,7 +2232,7 @@
       "filename": "PT_PIX_S4_Hands_f3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2240,7 +2240,7 @@
       "filename": "PT_PIX_S4_Head_f1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2248,7 +2248,7 @@
       "filename": "PT_PIX_S4_Head_f2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2256,7 +2256,7 @@
       "filename": "PT_PIX_S4_Head_f3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2264,7 +2264,7 @@
       "filename": "PT_PIX_S4_Head_m1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2272,7 +2272,7 @@
       "filename": "PT_PIX_S4_Head_m2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2280,7 +2280,7 @@
       "filename": "PT_PIX_S4_Head_m3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2288,7 +2288,7 @@
       "filename": "PT_PIX_S4_Intern_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2296,7 +2296,7 @@
       "filename": "PT_PIX_S4_Intern_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2312,7 +2312,7 @@
       "filename": "PT_PIX_S4_Koksal_Hands_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2320,7 +2320,7 @@
       "filename": "PT_PIX_S4_Koksal_Hands_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2336,7 +2336,7 @@
       "filename": "PT_PIX_S4_Koksal_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2344,7 +2344,7 @@
       "filename": "PT_PIX_S4_Koksal_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2360,7 +2360,7 @@
       "filename": "PT_PIX_S4_Laptop_New_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2368,7 +2368,7 @@
       "filename": "PT_PIX_S4_Laptop_Used_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2376,7 +2376,7 @@
       "filename": "PT_PIX_S4_Nermin_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2384,7 +2384,7 @@
       "filename": "PT_PIX_S4_Nermin_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2400,7 +2400,7 @@
       "filename": "PT_PIX_S4_PaperStack_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2408,7 +2408,7 @@
       "filename": "PT_PIX_S4_PaperStack_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2416,7 +2416,7 @@
       "filename": "PT_PIX_S4_PaperStack_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2424,7 +2424,7 @@
       "filename": "PT_PIX_S4_PaperStack_4_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2432,7 +2432,7 @@
       "filename": "PT_PIX_S4_PaperStack_5_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2440,7 +2440,7 @@
       "filename": "PT_PIX_S4_Room_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2448,7 +2448,7 @@
       "filename": "PT_PIX_S4_Tekir_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2456,7 +2456,7 @@
       "filename": "PT_PIX_S4_Tekir_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2472,7 +2472,7 @@
       "filename": "PT_PIX_S4_Torso_f_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2480,7 +2480,7 @@
       "filename": "PT_PIX_S4_Torso_m_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2488,7 +2488,7 @@
       "filename": "PT_PIX_S5_Blink_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2496,7 +2496,7 @@
       "filename": "PT_PIX_S5_Blink_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2504,7 +2504,7 @@
       "filename": "PT_PIX_S5_Blink_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2512,7 +2512,7 @@
       "filename": "PT_PIX_S5_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2520,7 +2520,7 @@
       "filename": "PT_PIX_S5_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2528,7 +2528,7 @@
       "filename": "PT_PIX_S5_Chair_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2536,7 +2536,7 @@
       "filename": "PT_PIX_S5_Desk_Analyst_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2544,7 +2544,7 @@
       "filename": "PT_PIX_S5_Desk_Basic_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2552,7 +2552,7 @@
       "filename": "PT_PIX_S5_Desk_Exec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2560,7 +2560,7 @@
       "filename": "PT_PIX_S5_Desk_Wide_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2568,7 +2568,7 @@
       "filename": "PT_PIX_S5_Gear_HeadsetExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2576,7 +2576,7 @@
       "filename": "PT_PIX_S5_Gear_Headset_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2584,7 +2584,7 @@
       "filename": "PT_PIX_S5_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2592,7 +2592,7 @@
       "filename": "PT_PIX_S5_Gear_MonitorExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2600,7 +2600,7 @@
       "filename": "PT_PIX_S5_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2608,7 +2608,7 @@
       "filename": "PT_PIX_S5_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2616,7 +2616,7 @@
       "filename": "PT_PIX_S5_Gear_Standing_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2624,7 +2624,7 @@
       "filename": "PT_PIX_S5_Hands_1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2632,7 +2632,7 @@
       "filename": "PT_PIX_S5_Hands_1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2640,7 +2640,7 @@
       "filename": "PT_PIX_S5_Hands_2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2648,7 +2648,7 @@
       "filename": "PT_PIX_S5_Hands_2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2656,7 +2656,7 @@
       "filename": "PT_PIX_S5_Hands_3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2664,7 +2664,7 @@
       "filename": "PT_PIX_S5_Hands_3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2672,7 +2672,7 @@
       "filename": "PT_PIX_S5_Hands_f1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2680,7 +2680,7 @@
       "filename": "PT_PIX_S5_Hands_f1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2688,7 +2688,7 @@
       "filename": "PT_PIX_S5_Hands_f2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2696,7 +2696,7 @@
       "filename": "PT_PIX_S5_Hands_f2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2704,7 +2704,7 @@
       "filename": "PT_PIX_S5_Hands_f3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2712,7 +2712,7 @@
       "filename": "PT_PIX_S5_Hands_f3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2720,7 +2720,7 @@
       "filename": "PT_PIX_S5_Head_f1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2728,7 +2728,7 @@
       "filename": "PT_PIX_S5_Head_f2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2736,7 +2736,7 @@
       "filename": "PT_PIX_S5_Head_f3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2744,7 +2744,7 @@
       "filename": "PT_PIX_S5_Head_m1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2752,7 +2752,7 @@
       "filename": "PT_PIX_S5_Head_m2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2760,7 +2760,7 @@
       "filename": "PT_PIX_S5_Head_m3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2768,7 +2768,7 @@
       "filename": "PT_PIX_S5_Laptop_New_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2776,7 +2776,7 @@
       "filename": "PT_PIX_S5_Laptop_Used_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2784,7 +2784,7 @@
       "filename": "PT_PIX_S5_PaperStack_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2792,7 +2792,7 @@
       "filename": "PT_PIX_S5_PaperStack_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2800,7 +2800,7 @@
       "filename": "PT_PIX_S5_PaperStack_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2808,7 +2808,7 @@
       "filename": "PT_PIX_S5_PaperStack_4_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2816,7 +2816,7 @@
       "filename": "PT_PIX_S5_PaperStack_5_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2824,7 +2824,7 @@
       "filename": "PT_PIX_S5_Room_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2832,7 +2832,7 @@
       "filename": "PT_PIX_S5_Torso_f_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2840,7 +2840,7 @@
       "filename": "PT_PIX_S5_Torso_m_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2848,7 +2848,7 @@
       "filename": "PT_PIX_S6_Blink_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2856,7 +2856,7 @@
       "filename": "PT_PIX_S6_Blink_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2864,7 +2864,7 @@
       "filename": "PT_PIX_S6_Blink_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2872,7 +2872,7 @@
       "filename": "PT_PIX_S6_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2880,7 +2880,7 @@
       "filename": "PT_PIX_S6_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2888,7 +2888,7 @@
       "filename": "PT_PIX_S6_Chair_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2896,7 +2896,7 @@
       "filename": "PT_PIX_S6_Desk_Analyst_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2904,7 +2904,7 @@
       "filename": "PT_PIX_S6_Desk_Basic_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2912,7 +2912,7 @@
       "filename": "PT_PIX_S6_Desk_Exec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2920,7 +2920,7 @@
       "filename": "PT_PIX_S6_Desk_Wide_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2928,7 +2928,7 @@
       "filename": "PT_PIX_S6_Gear_HeadsetExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2936,7 +2936,7 @@
       "filename": "PT_PIX_S6_Gear_Headset_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2944,7 +2944,7 @@
       "filename": "PT_PIX_S6_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2952,7 +2952,7 @@
       "filename": "PT_PIX_S6_Gear_MonitorExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2960,7 +2960,7 @@
       "filename": "PT_PIX_S6_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2968,7 +2968,7 @@
       "filename": "PT_PIX_S6_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2976,7 +2976,7 @@
       "filename": "PT_PIX_S6_Gear_Standing_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2984,7 +2984,7 @@
       "filename": "PT_PIX_S6_Hands_1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -2992,7 +2992,7 @@
       "filename": "PT_PIX_S6_Hands_1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3000,7 +3000,7 @@
       "filename": "PT_PIX_S6_Hands_2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3008,7 +3008,7 @@
       "filename": "PT_PIX_S6_Hands_2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3016,7 +3016,7 @@
       "filename": "PT_PIX_S6_Hands_3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3024,7 +3024,7 @@
       "filename": "PT_PIX_S6_Hands_3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3032,7 +3032,7 @@
       "filename": "PT_PIX_S6_Hands_f1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3040,7 +3040,7 @@
       "filename": "PT_PIX_S6_Hands_f1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3048,7 +3048,7 @@
       "filename": "PT_PIX_S6_Hands_f2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3056,7 +3056,7 @@
       "filename": "PT_PIX_S6_Hands_f2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3064,7 +3064,7 @@
       "filename": "PT_PIX_S6_Hands_f3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3072,7 +3072,7 @@
       "filename": "PT_PIX_S6_Hands_f3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3080,7 +3080,7 @@
       "filename": "PT_PIX_S6_Head_f1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3088,7 +3088,7 @@
       "filename": "PT_PIX_S6_Head_f2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3096,7 +3096,7 @@
       "filename": "PT_PIX_S6_Head_f3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3104,7 +3104,7 @@
       "filename": "PT_PIX_S6_Head_m1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3112,7 +3112,7 @@
       "filename": "PT_PIX_S6_Head_m2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3120,7 +3120,7 @@
       "filename": "PT_PIX_S6_Head_m3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3128,7 +3128,7 @@
       "filename": "PT_PIX_S6_Laptop_New_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3136,7 +3136,7 @@
       "filename": "PT_PIX_S6_Laptop_Used_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3144,7 +3144,7 @@
       "filename": "PT_PIX_S6_PaperStack_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3152,7 +3152,7 @@
       "filename": "PT_PIX_S6_PaperStack_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3160,7 +3160,7 @@
       "filename": "PT_PIX_S6_PaperStack_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3168,7 +3168,7 @@
       "filename": "PT_PIX_S6_PaperStack_4_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3176,7 +3176,7 @@
       "filename": "PT_PIX_S6_PaperStack_5_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3184,7 +3184,7 @@
       "filename": "PT_PIX_S6_Room_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3192,7 +3192,7 @@
       "filename": "PT_PIX_S6_Torso_f_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3200,7 +3200,7 @@
       "filename": "PT_PIX_S6_Torso_m_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3208,7 +3208,7 @@
       "filename": "PT_PIX_S7_Blink_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3216,7 +3216,7 @@
       "filename": "PT_PIX_S7_Blink_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3224,7 +3224,7 @@
       "filename": "PT_PIX_S7_Blink_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3232,7 +3232,7 @@
       "filename": "PT_PIX_S7_Cabinet_Plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3240,7 +3240,7 @@
       "filename": "PT_PIX_S7_Cem_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3248,7 +3248,7 @@
       "filename": "PT_PIX_S7_Cem_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3264,7 +3264,7 @@
       "filename": "PT_PIX_S7_Chair_Ergo_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3272,7 +3272,7 @@
       "filename": "PT_PIX_S7_Chair_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3280,7 +3280,7 @@
       "filename": "PT_PIX_S7_Decor_HappyHour_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3288,7 +3288,7 @@
       "filename": "PT_PIX_S7_Decor_frame_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3296,7 +3296,7 @@
       "filename": "PT_PIX_S7_Decor_plant_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3304,7 +3304,7 @@
       "filename": "PT_PIX_S7_Decor_sales_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3312,7 +3312,7 @@
       "filename": "PT_PIX_S7_Decor_trophy_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3320,7 +3320,7 @@
       "filename": "PT_PIX_S7_Derya_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3328,7 +3328,7 @@
       "filename": "PT_PIX_S7_Derya_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3344,7 +3344,7 @@
       "filename": "PT_PIX_S7_Desk_Analyst_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3352,7 +3352,7 @@
       "filename": "PT_PIX_S7_Desk_Basic_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3360,7 +3360,7 @@
       "filename": "PT_PIX_S7_Desk_Exec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3368,7 +3368,7 @@
       "filename": "PT_PIX_S7_Desk_Wide_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3376,7 +3376,7 @@
       "filename": "PT_PIX_S7_Elif_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3384,7 +3384,7 @@
       "filename": "PT_PIX_S7_Elif_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3400,7 +3400,7 @@
       "filename": "PT_PIX_S7_Gear_HeadsetExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3408,7 +3408,7 @@
       "filename": "PT_PIX_S7_Gear_Headset_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3416,7 +3416,7 @@
       "filename": "PT_PIX_S7_Gear_Keyboard_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3424,7 +3424,7 @@
       "filename": "PT_PIX_S7_Gear_MonitorExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3432,7 +3432,7 @@
       "filename": "PT_PIX_S7_Gear_Monitor_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3440,7 +3440,7 @@
       "filename": "PT_PIX_S7_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3448,7 +3448,7 @@
       "filename": "PT_PIX_S7_Gear_Standing_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3456,7 +3456,7 @@
       "filename": "PT_PIX_S7_Hands_1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3464,7 +3464,7 @@
       "filename": "PT_PIX_S7_Hands_1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3472,7 +3472,7 @@
       "filename": "PT_PIX_S7_Hands_2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3480,7 +3480,7 @@
       "filename": "PT_PIX_S7_Hands_2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3488,7 +3488,7 @@
       "filename": "PT_PIX_S7_Hands_3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3496,7 +3496,7 @@
       "filename": "PT_PIX_S7_Hands_3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3504,7 +3504,7 @@
       "filename": "PT_PIX_S7_Hands_f1a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3512,7 +3512,7 @@
       "filename": "PT_PIX_S7_Hands_f1b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3520,7 +3520,7 @@
       "filename": "PT_PIX_S7_Hands_f2a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3528,7 +3528,7 @@
       "filename": "PT_PIX_S7_Hands_f2b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3536,7 +3536,7 @@
       "filename": "PT_PIX_S7_Hands_f3a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3544,7 +3544,7 @@
       "filename": "PT_PIX_S7_Hands_f3b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3552,7 +3552,7 @@
       "filename": "PT_PIX_S7_Head_f1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3560,7 +3560,7 @@
       "filename": "PT_PIX_S7_Head_f2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3568,7 +3568,7 @@
       "filename": "PT_PIX_S7_Head_f3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3576,7 +3576,7 @@
       "filename": "PT_PIX_S7_Head_m1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3584,7 +3584,7 @@
       "filename": "PT_PIX_S7_Head_m2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3592,7 +3592,7 @@
       "filename": "PT_PIX_S7_Head_m3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3600,7 +3600,7 @@
       "filename": "PT_PIX_S7_Intern_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3608,7 +3608,7 @@
       "filename": "PT_PIX_S7_Intern_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3624,7 +3624,7 @@
       "filename": "PT_PIX_S7_Koksal_Hands_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3632,7 +3632,7 @@
       "filename": "PT_PIX_S7_Koksal_Hands_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3648,7 +3648,7 @@
       "filename": "PT_PIX_S7_Koksal_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3656,7 +3656,7 @@
       "filename": "PT_PIX_S7_Koksal_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3672,7 +3672,7 @@
       "filename": "PT_PIX_S7_Laptop_New_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3680,7 +3680,7 @@
       "filename": "PT_PIX_S7_Laptop_Used_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3688,7 +3688,7 @@
       "filename": "PT_PIX_S7_Nermin_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3696,7 +3696,7 @@
       "filename": "PT_PIX_S7_Nermin_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3712,7 +3712,7 @@
       "filename": "PT_PIX_S7_PaperStack_1_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3720,7 +3720,7 @@
       "filename": "PT_PIX_S7_PaperStack_2_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3728,7 +3728,7 @@
       "filename": "PT_PIX_S7_PaperStack_3_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3736,7 +3736,7 @@
       "filename": "PT_PIX_S7_PaperStack_4_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3744,7 +3744,7 @@
       "filename": "PT_PIX_S7_PaperStack_5_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3752,7 +3752,7 @@
       "filename": "PT_PIX_S7_Room_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3760,7 +3760,7 @@
       "filename": "PT_PIX_S7_Tekir_a_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3768,7 +3768,7 @@
       "filename": "PT_PIX_S7_Tekir_b_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3784,7 +3784,7 @@
       "filename": "PT_PIX_S7_Torso_f_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3792,7 +3792,7 @@
       "filename": "PT_PIX_S7_Torso_m_v001.png",
       "dimensions": {
         "width": 390,
-        "height": 238
+        "height": 260
       },
       "version": "v001"
     },
@@ -3800,7 +3800,7 @@
       "filename": "PT_PIX_Torso_f_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     },
@@ -3808,7 +3808,7 @@
       "filename": "PT_PIX_Torso_m_v001.png",
       "dimensions": {
         "width": 240,
-        "height": 160
+        "height": 182
       },
       "version": "v001"
     }
