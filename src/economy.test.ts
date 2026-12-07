@@ -14,7 +14,7 @@ describe('economy scale', () => {
     for (const entry of CLIENT_CATALOG) expect(entry.minLevel).toBe(SIZE_BANDS[sizeOf(entry.payrolls)].level)
     expect(catalogEntry('yildiz-kuafor')?.payrolls).toBe(4)
     expect(catalogEntry('mikros')?.payrolls).toBe(3_500)
-    expect(catalogEntry('kos-holding')?.payrolls).toBe(25_000)
+    expect(catalogEntry('kos-holding')?.payrolls).toBe(27_000)
   })
 
   it('prices fractional workload in kuruş with sector complexity and the negotiated raise', () => {

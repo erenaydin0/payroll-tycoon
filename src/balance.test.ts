@@ -50,8 +50,10 @@ describe('people and client guard rails', () => {
   })
 
   it('looking after people and clients pays: raises land and cash does not fall behind', () => {
-    const managed = sample(policies.managed, 24)
-    const investor = sample(policies.investor, 24)
+    // 100 seeds: with 40 the 24-month cash medians of the two styles swing by several percent.
+    const wide = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
+    const managed = wide.map((seed) => playOnce(policies.managed, seed, 24))
+    const investor = wide.map((seed) => playOnce(policies.investor, seed, 24))
     expect(managed.reduce((n, r) => n + r.raise, 0) / managed.length).toBeGreaterThan(5)
     expect(median(managed.map((r) => r.cash))).toBeGreaterThan(median(investor.map((r) => r.cash)) * 0.95)
   })
@@ -61,4 +63,25 @@ describe('people and client guard rails', () => {
     expect(offers).toBeGreaterThan(1)
     expect(offers).toBeLessThan(5)
   })
+})
+
+describe('careless play guard rails', () => {
+  // A player who always taps the same button on event cards, or keeps overbooking, must not be pushed into bankruptcy.
+  const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
+
+  it('always taking the first choice on event cards does not go bankrupt', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'a').bankrupt, `seed ${seed}`).toBe(false)
+  }, 60_000)
+
+  it('always taking the second choice on event cards does not go bankrupt', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'b').bankrupt, `seed ${seed}`).toBe(false)
+  }, 60_000)
+
+  it('the move to the small office waits for a reputation the bigger clients accept', () => {
+    // Moving with a crashed reputation left only small clients and a one-person team that could not pay its way.
+    const rows = seeds.map((seed) => playOnce(policies.managed, seed, 60, 'a'))
+    expect(rows.filter((r) => r.level2At > 0).length).toBeGreaterThanOrEqual(seeds.length * 0.9)
+    const overbooked = seeds.slice(0, 40).map((seed) => playOnce(policies.grinder, seed, 60))
+    for (const r of overbooked) expect(r.bankrupt).toBe(false)
+  }, 60_000)
 })

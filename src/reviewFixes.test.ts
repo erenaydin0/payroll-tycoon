@@ -40,7 +40,7 @@ describe('general review fixes', () => {
     const ids = ['mavi-firin', 'deniz-kafe', 'kuzey-market', 'simit-sarnici', 'cicek-atolyesi', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']
     const clients = ids.map((id) => ({ ...newClient(catalogEntry(id)!, 2), loyalty: id === 'kuzey-market' ? 90 : 60 }))
     const line = (c: (typeof clients)[number]) => ({ clientId: c.id, payrolls: c.payrolls, fee: clientFee(c), done: 1, paid: clientFee(c), late: false, penalty: 0 })
-    const pf: Portfolio = { ...createPortfolio(5, 8, 0), clients, offerIds: [], history: [{ month: 7, lines: clients.map(line), departed: [] } as unknown as PortfolioReport] }
+    const pf: Portfolio = { ...createPortfolio(5, 8, 0), clients, offerIds: [], reputation: OFFICES[2].terms.reputation, history: [{ month: 7, lines: clients.map(line), departed: [] } as unknown as PortfolioReport] }
     const threshold = OFFICES[2].terms.cash
     expect(upgradeStatus(pf, threshold).ready).toBe(true)
     const cash = threshold - 1

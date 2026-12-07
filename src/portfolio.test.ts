@@ -283,7 +283,7 @@ describe('payroll count drift', () => {
 })
 
 describe('office upgrade and hiring', () => {
-  /** Month 3, week 1 with eight clients, plenty of cash and a punctual previous month. */
+  /** Month 3, week 1 with eight clients, plenty of cash, enough reputation and a punctual previous month. */
   function readyToMove(): GameState {
     const closed = weeks(portfolioStart(), 4)
     const next = run(closed, { type: 'NEXT_MONTH' })
@@ -292,16 +292,17 @@ describe('office upgrade and hiring', () => {
       ...next,
       cash,
       monthStartingCash: cash,
-      portfolio: withClients(next.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']),
+      portfolio: { ...withClients(next.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']), reputation: OFFICES[2].terms.reputation },
     }
   }
 
-  it('needs eight clients, 250.000 TL and an on-time month', () => {
+  it('needs eight clients, the move cash, reputation and an on-time month', () => {
     const ready = readyToMove()
     expect(validateGameState(ready).ok).toBe(true)
     expect(upgradeStatus(ready.portfolio!, ready.cash).ready).toBe(true)
     expect(upgradeStatus({ ...ready.portfolio!, clients: ready.portfolio!.clients.slice(0, 7) }, ready.cash).clientsOk).toBe(false)
     expect(upgradeStatus(ready.portfolio!, OFFICES[2].terms.cash - 1).cashOk).toBe(false)
+    expect(upgradeStatus({ ...ready.portfolio!, reputation: OFFICES[2].terms.reputation - 1 }, ready.cash).reputationOk).toBe(false)
     const lateHistory = ready.portfolio!.history.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l, late: true })) }))
     expect(upgradeStatus({ ...ready.portfolio!, history: lateHistory }, ready.cash).onTimeOk).toBe(false)
     const refused = run({ ...ready, cash: 10, monthStartingCash: 10 }, { type: 'UPGRADE_OFFICE' })
@@ -352,6 +353,7 @@ describe('employees', () => {
       portfolio: {
         ...withClients(base.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']),
         history: weeks(base, 4).portfolio!.history,
+        reputation: OFFICES[2].terms.reputation,
       },
     }
     return run(ready, { type: 'UPGRADE_OFFICE' })

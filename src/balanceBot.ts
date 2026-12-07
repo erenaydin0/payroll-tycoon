@@ -59,9 +59,12 @@ function eventChoice(s: GameState): 'a' | 'b' {
   }
 }
 
+/** How a simulated player answers event cards: like the bots, or always the first ('a') or second ('b') choice. */
+export type EventAnswer = 'bot' | 'a' | 'b'
+
 /** Answers a waiting event card the way the bots do (also used by the screenshot scenarios). */
-export function resolveAgenda(s: GameState): GameState {
-  return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: eventChoice(s) }) : s
+export function resolveAgenda(s: GameState, answer: EventAnswer = 'bot'): GameState {
+  return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: answer === 'bot' ? eventChoice(s) : answer }) : s
 }
 
 /** Answers due contract renewals the way the bots do (also used by the screenshot scenarios). */
@@ -74,8 +77,8 @@ export function renew(s: GameState, raises: boolean): GameState {
   return s
 }
 
-function workMonth(s: GameState): GameState {
-  for (let w = 0; w < 4; w += 1) s = gameReducer(resolveAgenda(s), { type: 'WORK_WEEK' })
+function workMonth(s: GameState, answer: EventAnswer = 'bot'): GameState {
+  for (let w = 0; w < 4; w += 1) s = gameReducer(resolveAgenda(s, answer), { type: 'WORK_WEEK' })
   const check = validateGameState(s)
   if (!check.ok) throw new Error(`Invalid state for seed ${s.portfolio!.seed} in month ${s.month}: ${check.reason}`)
   return s
@@ -263,12 +266,12 @@ export const policies: Record<'idle' | Style, Policy> = {
   managed: growthPolicy('managed'),
 }
 
-function applyPolicy(s: GameState, policy: Policy): GameState {
-  const ready = renew(resolveAgenda(s), policy !== policies.idle && policy !== policies.grinder && policy !== policies.careful)
+function applyPolicy(s: GameState, policy: Policy, answer: EventAnswer = 'bot'): GameState {
+  const ready = renew(resolveAgenda(s, answer), policy !== policies.idle && policy !== policies.grinder && policy !== policies.careful)
   return policy(ready).reduce(gameReducer, ready)
 }
 
-export function play(policy: Policy, seed: number, months: number) {
+export function play(policy: Policy, seed: number, months: number, answer: EventAnswer = 'bot') {
   let s = start(seed)
   let level2At = 0
   let level3At = 0
@@ -283,11 +286,11 @@ export function play(policy: Policy, seed: number, months: number) {
   for (let m = 0; m < months; m += 1) {
     if (isBankrupt(s.portfolio!)) { bankrupt = true; break }
     offers += s.portfolio!.offerIds.length
-    s = applyPolicy(s, policy)
+    s = applyPolicy(s, policy, answer)
     if (s.portfolio!.tea > 0) tea += 1
     if (!level2At && s.portfolio!.level >= 2) level2At = s.month
     if (!level3At && s.portfolio!.level === 3) level3At = s.month
-    s = workMonth(s)
+    s = workMonth(s, answer)
     low = Math.min(low, s.cash)
     events += s.portfolio!.eventsThisMonth
     for (const e of s.portfolio!.employees) { moodSum += e.morale; moodCount += 1; if (e.morale < 40) sad += 1 }
@@ -383,12 +386,12 @@ export function playLong(policy: Policy, seed: number, months: number, observe?:
 
 /** play() for the guard rails: several checks replay the same policy, seed and length, so each game is played once. */
 const played = new WeakMap<Policy, Map<string, ReturnType<typeof play>>>()
-export function playOnce(policy: Policy, seed: number, months: number): ReturnType<typeof play> {
+export function playOnce(policy: Policy, seed: number, months: number, answer: EventAnswer = 'bot'): ReturnType<typeof play> {
   let games = played.get(policy)
   if (!games) { games = new Map(); played.set(policy, games) }
-  const key = `${seed}:${months}`
+  const key = `${seed}:${months}:${answer}`
   let result = games.get(key)
-  if (!result) { result = play(policy, seed, months); games.set(key, result) }
+  if (!result) { result = play(policy, seed, months, answer); games.set(key, result) }
   return result
 }
 

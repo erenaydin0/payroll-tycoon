@@ -87,7 +87,7 @@ Bugünkü seviye ve unvanlar aynen kullanılır (`LEVEL_TITLES`: Asistan, Uzman,
 | Kat | Alan | Kişi sınırı | Aylık kira | Taşınma bedeli | Taşınma şartı |
 |---|---|---|---|---|---|
 | 1 Garaj | — | yalnız kurucu | 3.000 TL | — | — |
-| 2 Küçük ofis | 60 m² | 5 | 40.000 TL | 150.000 TL | 8 müşteri, 250.000 TL kasa, gecikmesiz ay |
+| 2 Küçük ofis | 60 m² | 5 | 40.000 TL | 150.000 TL | 8 müşteri, 250.000 TL kasa, 35 itibar, gecikmesiz ay |
 | 3 Modern ofis | 250 m² | 20 | 300.000 TL | 1,5 milyon TL | 1.200 sb iş, 4 milyon TL kasa, 50 itibar |
 | 4 Yönetim katı | 700 m² | 60 | 1,68 milyon TL | 8 milyon TL | 5.000 sb, 25 milyon TL, 70 itibar |
 | 5 Genel merkez | 2.500 m² | 200 | 6 milyon TL | 30 milyon TL | 15.000 sb, 120 milyon TL, 85 itibar |
@@ -249,6 +249,32 @@ Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı
 - Hikâye işleri haftalık 10–15 sb, rakip teklifine ek kontrol 20 sb gerektirir. Bayram mesaisi haftalık kapasiteye %12 (en az 20 sb), çalışan fikri %5 (en az 15 sb) ekler. Bazı kartların sabit asgari tutarı kat cirosuna göre büyür. Hikâyelerdeki tutarlar en az kat cirosunun %0,05’i kadar olur.
 - Neşeli çalışanların aylık moral katkısı kişi başına 1 puanla sınırlı. Moral her ay 65 tabanına yaklaşır, teslimat, mesai, çay ve ekipman bunun üzerine etki eder. %5 kapasite katkısı 65 moralde başlar. Yönetimli bot ekibin ortalama morali en az 60 iken 4. kattan itibaren yoğun mesaiyi kullanır ve kasa elverdiğinde 3. kattan itibaren Happy Hour düzenler.
 - Kasa hedefleri üç anlamlı basamağa yukarı yuvarlanır. Hedef kartı ve ay raporu aynı ödülü gösterir. Ekranlarda sb, kişi ve bordro sayıları ile alanlar Türkçe biçimde, tam sayı olarak gösterilir. Toplu işe alımda unvan kartları işveren maliyetini ve taban kapasiteyi gösterir. Kişi sayısı boş yer ve dizüstü bütçesiyle sınırlıdır.
+
+### E1 açıkları (7 Aralık 2026)
+
+**İflas: 2. kata 35 itibar şartı.** Yönetimli bot politikası 200 tohumda 60 ay oynatıldı. Olaylarda hep ilk seçeneği seçen oyuncu 58/200 oyunda batıyordu (medyan 25. ay). Botun kendi seçimleriyle bu sayı 5/200, hep ikinci seçenekle 1/200 idi. Zincir şöyleydi: Tavsiye, hikâye, bayram mesaisi ve acil bordro kartlarında "Kabul et" garajın takvimini taşırıyor, gecikmeler itibarı 0'a indiriyordu. Oyuncu yine de taşınıyordu, çünkü 2. katın itibar şartı 0'dı. Düşük itibarla yalnızca küçük müşteriler geldi, tek çalışanlı ofis başa başta takıldı ve olaylar kasayı eksiye itti. 2. kata taşınmaya 35 itibar şartı eklendi.
+
+| Oyuncu | 2. kata çıkan, şart yok → 35 | Batan, şart yok → 35 |
+|---|---|---|
+| Bot | 200 → 200 (15 / 17 / 19. ay) | 5 → 0 |
+| Hep ilk seçenek | 200 → 190 (medyan 18 → 20. ay) | 58 → 0 |
+| Hep ikinci seçenek | 200 → 200 | 1 → 0 |
+| Temkinli / yatırımcı | 200 → 200 | 2–4 → 0 |
+| Aşırı yükleyen (kapasitenin %140'ı) | 129 → 0, garajda kalır | 129 → 0 |
+
+**Müşteri sayısı: katalog büyüdü.** Bir katın bütün müşterileri, o katın dolu ofisini doldurmaya yetmiyordu: 2. kat 1.698 sb'ye karşı ~1.900, 3. kat 6.946'ya karşı ~9.200, 5. kat 202.428'e karşı ~216.000. Açık alt katların küçük müşterileriyle kapanıyor, müşteri sayısı 25'i geçiyordu. 2. kat müşterileri 90–175, 3. kat müşterileri 520–710 çalışana çıktı. Bu aralıklar, aylık %70–140 oynamada müşteriyi kendi bandında tutar. 5. kat müşterileri 10.500–27.000 çalışana çıktı. 2. kata 7, 3. kata 10 yeni yerel firma eklendi.
+
+| Kat | Müşteri | Bant toplamı | Tipik müşteri | 25'ten fazla müşteriyle geçen ay |
+|---|---|---|---|---|
+| 2 | 15 → 22 | 1.698 → 3.208 sb | 94 → 150 sb | %31 → %11 |
+| 3 | 15 → 25 | 6.946 → 14.575 sb | 456 → 595 sb | %80 → %49 |
+| 5 | 30 | 202.428 → 366.618 sb | 6.162 → 12.450 sb | %56 → %12, medyan 26 → 23 müşteri |
+
+Ölçüm kapısı değişmedi: Varış ayları 17 / 57 / 104 / 192 (önce 17 / 57 / 102 / 196), 5. kata varan 31/40 (önce 32/40), akıllı botta iflas yok. 5. kat canlı işletme marjı medyanı %34,53'ten %40,97'ye çıktı, çünkü ofis büyük müşterilerle daha dolu çalışıyor.
+
+**Kalan açık:** 2. ve 3. katta oyuncunun elindeki müşteri hâlâ küçük. 2. katta 15–17 garaj müşterisi 25 yerin çoğunu tutuyor, ama yükün yalnızca ~%12'si (~200 sb). 3. katta 10–14 adet 2. kat müşterisi kalıyor. Oyunda küçük müşteriyi bırakmak için bir neden yok. Üstelik müşteri bırakmak itibarı 5 puan düşürüyor.
+
+**Testler:** `balance.test.ts` dosyasına 100 tohumluk üç koruma eklendi. Olaylarda hep ilk ya da hep ikinci seçeneği seçen oyuncu 60 ayda batmaz. Hep ilk seçenekte oyunların en az %90'ı 2. kata çıkar, aşırı yükleyen batmaz. Üçü de 35 itibar şartı kaldırılınca kırılıyor. Özenli ve yatırımcı botun kasa karşılaştırması 40 yerine 100 tohumla ölçülüyor. 40 tohumda 24. ay oranı 0,95 sınırının iki yanında oynuyordu (100 tohumda 1,04–1,08). `play` ve `playOnce` olay seçim tarzını parametre olarak alıyor (`EventAnswer`).
 
 ### Tutar değişiklikleri
 

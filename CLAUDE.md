@@ -27,7 +27,7 @@ Ekran senaryoları: `?scenario=N&stop=&tab=&tips=off` (`tools/screens/scenario.t
 
 ## Durum (2026-12-07)
 `ekonomi-olcek` dalında E1 (yeni ölçek ekonomi) bitti ve GitHub'a gönderildi; henüz PR yok. Sıradaki önerilen iş, ekonomiyi bitirip hepsini tek PR ile göndermek. Sıra şöyle:
-1. **E1 açıkları:** Olaylarda hep ilk seçeneği seçen oyuncu 23. ayda batıyor. Müşteri sayısı 26–27, hedef 10–25.
+1. **E1 açıkları:** İflas açığı kapandı: 2. kata taşınmada 35 itibar şartı var. 2., 3. ve 5. kat müşteri kataloğu büyüdü. Kalan açık: 2. ve 3. katta alt katlardan kalan küçük müşteriler 25 yerin çoğunu tutuyor. Ayrıntılar `docs/EKONOMI_PLANI.md` dosyasında, "E1 açıkları" başlığında.
 2. **E2 · Takvim ve vergiler:** Enflasyon yolu, Ocak'ta asgari ücret ve maaş artışı, 2. kattan itibaren %22 kurumlar vergisi, gerçek kıdem tazminatı, yıllık izin. "Her 3 ayda %5" (PRICE_STEP) endeksi kalkıyor.
 3. **E3 · Teşvikler:** 2. ve 3. katta Teşvikler paneli.
 4. **E5 · Harcama yerleri:** Yan haklar, sertifikalar, pazarlama, belgeler, fırsat kartları.
