@@ -7,7 +7,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
-| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sırada |
+| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A4 bitti) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bekliyor |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bekliyor |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
@@ -141,3 +141,4 @@ Araştırma gerekirse bulgular bu bölüme eklenir.
 ## Günlük
 
 - 7 Aralık 2026: Keşif bitti, kurallar ve plan yazıldı, `mobil-v1` dalı açıldı.
+- 7 Aralık 2026: A4 birleşti. 5. kat çizimi `S7_` ön ekiyle, altı adlı karakter (ikişer kare, büst, şerit), 1024 px simge, uyarlanabilir simge katmanları, 2732 px açılış görseli, `check_assets.py`. Karakter konumları `manifest.json` içinde `characters` altında. Açık: Android 13 tek renk simge katmanı yok; 4. ve 5. katta ayakta duranlar sol önde sıkışık (E2 arayüz görevinde konumlar gözden geçirilecek).
