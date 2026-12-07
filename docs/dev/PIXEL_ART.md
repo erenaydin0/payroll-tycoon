@@ -5,7 +5,8 @@ Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki ürete�
 ## Üretim hattı
 - Üreteç: `tools/pixel/generate_assets.py` ve `tools/pixel/pixlib.py`. Yalnızca Python standart kitaplığı (kendi PNG yazıcısı var; PIL gerekmez).
 - Çalıştırma: `python3 tools/pixel/generate_assets.py [çıktı klasörü] [ölçek]`. `PREVIEW=...` birleşik önizleme yazar.
-- Çıktı: `public/assets/PT_PIX_*_v001.png` ve `public/assets/manifest.json`.
+- Çıktı: `public/assets/PT_PIX_*_v001.png`, sprite şeritleri ve `manifest.json` (dosya klasöründen üretilir); simgeler `public/icons/` altına (`store_art.py`). Adlı karakterler `characters.py` içinde.
+- Denetim: `python3 tools/pixel/check_assets.py` (tuval boyu, alfa 0/255, renk sayısı, manifest eşleşmesi, 2 MB sınırı). Her çizim işinden sonra çalıştırılır.
 - Akış: önce kaba yer tutucu (doğru boyut ve konumda düz renkli biçim) → oyunda yerine oturduğu doğrulanır → ayrıntı ve gölge eklenir. Dosya adı ve boyut aşamalar arasında değişmez; böylece kod yeniden yazılmaz.
 - Yeni çizim eklendiğinde `docs/ART_ASSETS_v0.2_PIXEL.md` envanteri güncellenir.
 
@@ -29,3 +30,12 @@ Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki ürete�
 ## Doğrulama
 - Üretilen her yeni parçanın 4× önizlemesine bakılır (görüntü dosyası açılıp incelenir).
 - Oyunda 360 ve 390 px ekran görüntüsünde sahne piksel ızgarası eşit mi (titreme, bulanıklık yok mu) kontrol edilir.
+
+## A4'ten öğrenilenler
+- Ön ekler: 1. kat boş, `S2_`..`S4_` katlar, `S5_` yazılım ekibi, `S6_` şube, `S7_` 5. kat Genel merkez. Yeni küme için çakışmayan ön ek seçilir.
+- Gerçek renk sayıları belgedeki ~32'den büyüktür: oda katmanı en çok 80, diğer katman en çok 40, bir katın tüm renkleri en çok 180 (üç ten tonu, boyama kaynakları ve adlı kadro dahil). `check_assets.py` bu sınırları uygular.
+- Eski üç dosyada (`OvertimeCup`, `S2_`/`S4_Decor_HappyHour`) yarı saydam gölge piksel vardır; denetimde izinli listede. Yeni dosyalarda alfa yalnız 0 ya da 255.
+- 2. kat çift çözünürlükte (EPX) saklanır; ayakta karakter yüz ayrıntısı `characters.hires_face` ile 2. katta yeniden çizilir. Yeni karakter eklerken ikisini de dene.
+- Adlı karakter eklemek: `characters.py` içine çizim, `generate_assets.py` içinde `STATIONS` konumu; şerit ve manifest otomatik oluşur. Sprite köşede kalmasın diye derinlik için karo `u+v` değerine bak.
+- Simge: ana çizim küçük ızgarada yapılır, yalnızca tam sayı katıyla büyütülür; uyarlanabilir simgede işaretin köşeleri güvenli yarıçap (128 ızgarada 39 px) içinde kalmalı.
+- Büstler 40×48 ve katın tuvalinden bağımsızdır; 4× önizlemede yüz, imza nesne ve renk 1× boyutta ayırt edilmelidir.
