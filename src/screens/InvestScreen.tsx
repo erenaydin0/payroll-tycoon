@@ -3,7 +3,7 @@ import { programDone } from '../dev'
 import { effect } from '../decisionImpact'
 import { mentorships } from '../crew'
 import { COURSE_IDS, COURSES, lawCourses, type Course } from '../management'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { useState, type ReactNode } from 'react'
 import { ChevronIcon, ClientsIcon, FinanceIcon, MedalIcon, ShieldIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
@@ -56,13 +56,13 @@ export default function InvestScreen({ state, dispatch }: Props) {
       </div>
     )
   }
-  const open = pf.week === 1 && state.phase === 'week'
+  const open = canDecide(state)
   const happyLocked = pf.level < 2 || pf.employees.length === 0
 
   return (
     <div className="screen">
-      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi ay başında yapılır ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Ekipman ve dekor fiyatları her üç ayda enflasyonun bir kısmı kadar artar; kira ve maaşlar Ocak'ta yükselir. Erken yatırım daha ucuza gelir.</p></HelpButton></header>
-      {!open && <p className="screen-note">Yatırımlar ay başında yapılır.</p>}
+      <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi istediğin an yapılır, etkisi içinde bulunduğun haftadan başlar ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Ekipman ve dekor fiyatları her üç ayda enflasyonun bir kısmı kadar artar; kira ve maaşlar Ocak'ta yükselir. Erken yatırım daha ucuza gelir.</p></HelpButton></header>
+      {!open && <p className="screen-note">Yatırımlar yeni ay başlayınca yapılabilir.</p>}
       <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 
       {tab === 'team' && <>
@@ -70,7 +70,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
 
       <h3 className="section-label section-with-help">EĞİTİM
-        <HelpButton title="Eğitim"><p>Mevzuat, Otomasyon / Excel veya Müşteri İlişkileri dalını seç. Ay başındaki eğitim o hafta kapasiteyi azaltır. Kişi başına toplam {MAX_TRAININGS} kurs alınabilir.</p></HelpButton>
+        <HelpButton title="Eğitim"><p>Mevzuat, Otomasyon / Excel veya Müşteri İlişkileri dalını seç. Eğitim, içinde bulunduğun hafta kapasiteyi azaltır. Kişi başına toplam {MAX_TRAININGS} kurs alınabilir.</p></HelpButton>
       </h3>
       <div className="card-list">
         <TrainCard
@@ -186,7 +186,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
   const [choosing, setChoosing] = useState(false)
   const [selected, setSelected] = useState<Course | null>(null)
   const done = taken >= MAX_TRAININGS
-  const unavailable = done ? 'Tüm kurs hakları kullanıldı.' : !open ? 'Eğitim ay başında planlanır.' : cash < cost ? 'Kasa bu eğitim için yetersiz.' : ''
+  const unavailable = done ? 'Tüm kurs hakları kullanıldı.' : !open ? 'Eğitim yeni ay başlayınca planlanabilir.' : cash < cost ? 'Kasa bu eğitim için yetersiz.' : ''
   return <>
     <button type="button" className="client-row training-row" onClick={() => { setSelected(null); setChoosing(true) }}>
       <ItemTile icon={icon} />

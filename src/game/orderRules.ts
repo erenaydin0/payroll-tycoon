@@ -1,0 +1,97 @@
+/**
+ * The standing orders at work. Each order is a pure rule that looks at the state at a week boundary and sends the
+ * same actions a player would; the reducer checks them like any other action. Event cards and renewals are not
+ * orders: they always get their default after a week (see defaultChoices.ts), or the clock could stall.
+ */
+import { projectedCash } from '../forecast'
+import { priceIndex } from '../inflation'
+import { capacityOf, catalogEntry, clientFee, monthCosts, newClient, utilizationPercent, weekPlan, workloadOf, type Portfolio } from '../portfolio'
+import { computerPrice, piecePrice, teaPrice } from '../prices'
+import { GEAR_LEVEL, PIECES, PIECE_IDS, computerState, pieceState } from '../shop'
+import { TEA_ORDER_MORALE } from './orders'
+import type { AutoDecision, AutoDecisionKind } from './summary'
+import type { GameState, StepAction } from './state'
+
+/** At most this many purchases per week boundary: a long absence buys gear in small steps. */
+const GEAR_BUYS_PER_WEEK = 6
+
+type Reduce = (state: GameState, action: StepAction) => GameState
+
+const lateCount = (pf: Portfolio) => weekPlan(pf).reduce((n, row) => n + row.deliveries.filter((d) => d.late).length, 0)
+
+/**
+ * Applies the standing orders at a week boundary. `reduce` is the decisions reducer: an order that the rules refuse
+ * changes nothing. Returns the new state and what was decided, in words for the return summary.
+ */
+export function applyOrders(state: GameState, reduce: Reduce): { state: GameState; decisions: AutoDecision[] } {
+  let s = state
+  const decisions: AutoDecision[] = []
+  const orders = s.orders
+  const act = (action: StepAction, kind: AutoDecisionKind, text: string): boolean => {
+    const next = reduce(s, action)
+    if (next.portfolio === s.portfolio && next.cash === s.cash) return false
+    s = next
+    decisions.push({ month: s.month, week: s.portfolio!.week, kind, text })
+    return true
+  }
+  const pf = () => s.portfolio!
+  if (!s.portfolio || s.phase !== 'week') return { state, decisions }
+  const guarded = () => orders.cashGuard && projectedCash(s) < 0
+
+  if (guarded() && pf().overtime > 0) act({ type: 'SET_OVERTIME', level: 0 }, 'cash', 'Kasa eksiye düşecekti: mesai kapatıldı.')
+  else if (orders.overtime) {
+    const atRisk = weekPlan({ ...pf(), overtime: 0 }).some((row) => row.risk)
+    const want = atRisk ? 1 : 0
+    if (want !== pf().overtime) act({ type: 'SET_OVERTIME', level: want }, 'overtime', atRisk ? 'Gecikme riski vardı: yoğun mesaiye geçildi.' : 'Risk kalmadı: normal tempoya dönüldü.')
+  }
+
+  if (orders.tea && pf().tekin && pf().tea === 0 && pf().employees.length > 0) {
+    const mood = pf().employees.reduce((sum, e) => sum + e.morale, 0) / pf().employees.length
+    const price = teaPrice(pf(), s.month, 1)
+    if (mood < TEA_ORDER_MORALE && (!orders.cashGuard || projectedCash(s) - price >= 0)) act({ type: 'SET_TEA', level: 1 }, 'tea', `Moral düştü (ortalama ${Math.round(mood)}): sık çay molası başladı.`)
+  }
+
+  if (orders.offers && !guarded()) {
+    const index = priceIndex(pf().seed, s.month)
+    const offers = pf().offerIds.flatMap((id) => {
+      const entry = catalogEntry(id)
+      return entry && entry.deadline >= pf().week ? [newClient(entry, s.month, pf().founderArchetype === 'sales', index)] : []
+    }).sort((a, b) => clientFee(b) - clientFee(a))
+    // Capacity and the late count only change when an offer is signed: work them out once per signing (a TICK
+    // that catches up many months runs this every week).
+    let capacity = offers.length ? capacityOf(pf()) : 0
+    let late = offers.length ? lateCount(pf()) : 0
+    for (const client of offers) {
+      const clients = [...pf().clients, client]
+      if (utilizationPercent(workloadOf(clients), capacity) > orders.maxLoad || lateCount({ ...pf(), clients }) > late) continue
+      if (act({ type: 'ACCEPT_OFFER', offerId: client.id }, 'offer', `${catalogEntry(client.id)!.name} ile sözleşme imzalandı.`)) {
+        capacity = capacityOf(pf())
+        late = lateCount(pf())
+      }
+    }
+  }
+
+  if (orders.gear && pf().level >= GEAR_LEVEL && !guarded()) {
+    const reserve = orders.gearReserve * monthCosts(pf(), s.month).total
+    const affordable = (price: number) => s.cash - price >= reserve && (!orders.cashGuard || projectedCash(s) - price >= 0)
+    let buys = 0
+    for (const employee of pf().employees) {
+      if (buys >= GEAR_BUYS_PER_WEEK) break
+      const condition = computerState(employee.gear, s.month)
+      if ((condition === 'missing' || condition === 'worn') && affordable(computerPrice(pf(), s.month, 'used'))) {
+        if (act({ type: 'BUY_COMPUTER', person: employee.id, computer: 'used' }, 'gear', `${employee.name} için ikinci el dizüstü alındı.`)) buys += 1
+      }
+    }
+    // Then the capacity pieces, cheapest per capacity point first.
+    const pieces = PIECE_IDS.filter((id) => PIECES[id].capacityPercent > 0)
+      .sort((a, b) => PIECES[a].cost / PIECES[a].capacityPercent - PIECES[b].cost / PIECES[b].capacityPercent)
+    for (const piece of pieces) {
+      for (const employee of pf().employees) {
+        if (buys >= GEAR_BUYS_PER_WEEK) break
+        if (pieceState(employee.gear, piece, s.month) === 'active' || !affordable(piecePrice(pf(), s.month, piece))) continue
+        if (act({ type: 'BUY_PIECE', person: employee.id, piece }, 'gear', `${employee.name} için ${PIECES[piece].short.toLocaleLowerCase('tr')} alındı.`)) buys += 1
+      }
+    }
+  }
+  return { state: s, decisions }
+}

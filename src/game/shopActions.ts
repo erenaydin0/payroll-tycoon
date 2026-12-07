@@ -9,7 +9,7 @@ import { completeGearPrice, computerPrice, decorPrice, latePrice, movePrice, per
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, fairBonus, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
-import { OFFICE_NAMES_TO, coolingOff, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { MOVE_CAPACITY_PERCENT, OFFICE_NAMES_TO, coolingOff, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
 import { FOUNDER_ID } from '../portfolio/board'
 import { founderGearView } from '../portfolio/capacity'
@@ -46,10 +46,11 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       // A move opens the new floor's market immediately; keep the existing monthly offer limit.
       const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month))
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + moveCost } },
+        // Moving takes the week in progress: the team works at MOVE_CAPACITY_PERCENT that week.
+        { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + moveCost, moveWeek: pf.week } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(moveCost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
+        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(moveCost)}. Bu hafta taşınmayla geçiyor: kapasite %${MOVE_CAPACITY_PERCENT}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
       )
     }
 

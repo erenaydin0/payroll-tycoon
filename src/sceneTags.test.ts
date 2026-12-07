@@ -24,7 +24,7 @@ describe('name tags inside the visible window', () => {
 
   it('lifts overlapping tags above each other', () => {
     const fit = sceneFit(5, 360, 500)
-    const placed = placeTags({ x: 163, y: 45 }, fit, [
+    const placed = placeTags({ x: 163, y: 67 }, fit, [
       { id: 'a', name: 'Ayşe', pos: { du: 0, dv: 0 }, mood: false },
       { id: 'b', name: 'Burak', pos: { du: 0, dv: 0 }, mood: true },
     ])

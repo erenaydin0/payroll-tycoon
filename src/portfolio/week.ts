@@ -6,7 +6,7 @@ import { TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMora
 import { assignmentTeams, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
 import { effectiveCapacity, weekBudget } from './capacity'
 import { catalogEntry } from './catalog'
-import { LATE_DISCOUNT_PERCENT, WEEKS_PER_MONTH, type Portfolio } from './model'
+import { LATE_DISCOUNT_PERCENT, MOVE_CAPACITY_PERCENT, WEEKS_PER_MONTH, type Portfolio } from './model'
 
 export interface WeekPlanRow {
   week: number
@@ -18,7 +18,9 @@ export interface WeekPlanRow {
 
 export function weekCapacityBudget(portfolio: Portfolio): number {
   const base = weekBudget(effectiveCapacity(portfolio), portfolio.week)
-  const capacity = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
+  const filing = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
+  // Moving office takes a week: packing, the move and settling in leave part of that week's work undone.
+  const capacity = portfolio.moveWeek === portfolio.week ? Math.floor(filing * MOVE_CAPACITY_PERCENT / 100) : filing
   const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? Math.round(capacity * TEA_BREAK_CAPACITY_PERCENT / 100) : 0
   return Math.max(0, capacity + portfolio.weekMod - tea)
 }
@@ -153,8 +155,11 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
   const employees = portfolio.tekin && week === TEA_BREAK_WEEK
     ? portfolio.employees.map((employee) => ({ ...employee, morale: clampMorale(employee.morale + TEA_BREAK_MORALE) }))
     : portfolio.employees
+  // Plans changed back mid-month still bill for the weeks they ran (see closeMonth).
+  const used = portfolio.monthUse
+  const monthUse = { overtime: Math.max(used?.overtime ?? 0, portfolio.overtime), program: (used?.program ?? false) || portfolio.program }
   return {
-    portfolio: { ...portfolio, clients, collected, employees },
+    portfolio: { ...portfolio, clients, collected, employees, ...(monthUse.overtime > 0 || monthUse.program ? { monthUse } : {}) },
     done: portfolio.clients.map((client) => ({ id: client.id, points: taken.get(client.id) ?? 0 })).filter((row) => row.points > 0),
     collectedNow,
     newlyLate,

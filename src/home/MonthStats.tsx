@@ -22,7 +22,7 @@ export default function MonthStats({ state, summary, tone, onBoard }: {
   const utilization = noCapacity ? 'Kapasite yok' : `%${percent}`
   const morale = pf.employees.length ? Math.round(pf.employees.reduce((sum, employee) => sum + employee.morale, 0) / pf.employees.length) : null
   const board = onBoard ? boardSummary(pf) : null
-  const unassigned = board && pf.week === 1 && board.assigned < board.total
+  const unassigned = board && board.assigned < board.total
   const capacityBody = <>
     <span className="month-tile-label"><FinanceIcon />Kapasite</span>
     <span className="month-tile-value"><strong>{noCapacity ? 'yok' : utilization}</strong></span>

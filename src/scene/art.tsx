@@ -45,7 +45,7 @@ export const FLOOR_PREFIX: Record<ArtLevel, string> = { 1: '', 2: 'S2_', 3: 'S3_
 export const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)}px)`
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
-export const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 }, 5: { x: 163, y: 45 } }
+export const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 81 }, 2: { x: 119, y: 67 }, 3: { x: 159, y: 67 }, 4: { x: 163, y: 67 }, 5: { x: 163, y: 67 } }
 
 /** A layer moved to a work position (tile offsets turned into whole canvas pixels). */
 export function At({ pos, children }: { pos: Pos; children: ReactNode }) {

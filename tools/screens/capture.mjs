@@ -29,7 +29,6 @@ const SCENARIOS = [
   { name: 'mid-playing', months: 20, stop: 'midMonth' },
   { name: 'mid-report', months: 20, stop: 'report' },
   { name: 'late-start', months: 90, stop: 'monthStart' },
-  { name: 'finale-report', months: 0, stop: 'finale' },
 ]
 const filter = process.argv[2]
 
@@ -60,8 +59,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
       const { scenario } = await import('/tools/screens/scenario.ts')
-      const mod = await import('/tools/screens/scenario.ts')
-      const state = stop === 'finale' ? mod.finaleFixture() : scenario(months, stop)
+      const state = scenario(months, stop)
       localStorage.clear()
       if (theme) localStorage.setItem('payroll-tycoon.theme', theme) // the theme key sits apart from the save
       // Coach cards are covered by their own scenario below; here they would block every screen.
@@ -161,8 +159,6 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     }
 
     await shot('01-office')
-    const finale = page.locator('.finale-sheet')
-    if (await finale.count()) { await page.locator('.finale-sheet .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('01-finale-bottom'); await finale.getByRole('button', { name: /Sonsuz Mod’a geç/ }).click(); await page.waitForTimeout(200) }
     if (await page.locator('.sheet-full').count()) {
       await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
       await shot('01-month-close-bottom')

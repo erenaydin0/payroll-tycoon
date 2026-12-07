@@ -1,7 +1,7 @@
 /** Per-person office equipment UI: slot row, slot sheet, "Eksikleri tamamla" and the hire-time computer choice. */
 import { useState } from 'react'
 import './gear.css'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { tl } from '../format'
 import Sheet from '../Sheet'
 import { employeeCapacity, founderGearedCapacity, portfolioMonth, type Portfolio } from '../portfolio'
@@ -37,9 +37,8 @@ function capacityFor(pf: Portfolio, id: string): number {
 }
 
 /** The same shopping gates the reducer applies; null when buying is possible. */
-function buyReason(state: GameState, pf: Portfolio, cost: number): string | null {
-  if (state.phase !== 'week' || pf.week !== 1) return 'Ay başında alınır'
-  if (pf.event) return 'Önce olay kartını yanıtla'
+function buyReason(state: GameState, cost: number): string | null {
+  if (!canDecide(state)) return 'Yeni ay başlayınca alınır'
   return state.cash < cost ? 'Kasa yetmiyor' : null
 }
 
@@ -140,7 +139,7 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
       <Sheet title={`${who} · Bilgisayar`} onClose={onClose} footer={options.length > 0 ? (
         <div className="gear-sheet-actions">
           {options.map((id) => {
-            const reason = buyReason(state, pf, computerPrice(pf, state.month, id))
+            const reason = buyReason(state, computerPrice(pf, state.month, id))
             const label = st === 'used' ? 'Yeniye geç' : id === 'used' ? 'İkinci el' : 'Yeni'
             return (
               <button key={id} type="button" className={id === 'new' ? 'primary-button' : 'secondary-button'} disabled={!!reason} onClick={() => buy(id)}>
@@ -167,7 +166,7 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
   const piece = PIECES[slot]
   const bought = gear.pieces[slot]
   const price = piecePrice(pf, state.month, slot)
-  const reason = st === 'active' ? null : buyReason(state, pf, price)
+  const reason = st === 'active' ? null : buyReason(state, price)
   const payback = piece.capacityPercent > 0 ? paybackText(paybackMonths(slot, capacity)) : null
   return (
     <Sheet title={`${who} · ${piece.short}`} onClose={onClose} footer={st !== 'active' ? (
@@ -204,7 +203,7 @@ export function CompleteButton({ state, pf, ids, dispatch, label, team = false }
   if (all.length === 0) return null
   const cost = completeGearPrice(pf, state.month, all)
   const raw = all.reduce((sum, item) => sum + (item.item === 'computer' ? computerPrice(pf, state.month, 'new') : piecePrice(pf, state.month, item.item)), 0)
-  const reason = buyReason(state, pf, cost)
+  const reason = buyReason(state, cost)
   const itemName = (item: PieceId | 'computer') => (item === 'computer' ? 'Yeni dizüstü' : PIECES[item].short)
   return (
     <>

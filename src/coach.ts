@@ -29,20 +29,20 @@ export function coachTips(state: GameState): Tip[] {
   const pf = state.portfolio
   if (!pf) return []
   const tips: Tip[] = []
-  if (state.month === 2 && pf.week === 1 && state.phase === 'week') {
+  if (state.month === 2 && state.phase === 'week') {
     tips.push(
       { id: 'coach-start', title: 'İlk iş ayın', text: '1. ay hazırlık ve sözleşme ayıydı. Sözleşmeyi imzaladın, şimdi 2. ayda ilk gerçek iş ayın başlıyor.' },
       { id: 'coach-job', title: 'İş yükü ve kapasite', text: `Her müşterinin sb cinsinden bir iş yükü var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${countText(example.payrolls)} bordrosu ${sbText(workloadFor(example, example.payrolls))} tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
-      { id: 'coach-work', title: 'Bordroları hesapla', text: 'Alttaki düğmeye bas: ekip ayın dört haftasını çalışır, bir olay çıkarsa durur. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
+      { id: 'coach-work', title: 'Zaman kendiliğinden akar', text: 'Haftalar gerçek zamanla geçer: ilk aylar birkaç dakika, sonra her ay bir saat sürer. Kararlarını istediğin an verirsin; etkisi içinde bulunduğun haftadan başlar. Uygulamayı kapatsan da ofis 12 saate kadar çalışmaya devam eder. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
       { id: 'coach-rep', title: 'İtibar', text: 'Sol üstteki madalya itibarın. Zamanında ve hatasız teslim artırır, gecikme ve hata düşürür. İtibar yükseldikçe daha büyük ve daha çok ödeyen müşteriler teklif gönderir.' },
       { id: 'coach-costs', title: 'Aylık giderler', text: `Her ay sonunda ofis kirası ve kurucu gideri (senin geçimin, ${tl(FOUNDER_DRAW[1])}’den başlar) kasadan düşer. Fiyatlar her Ocak yıllık enflasyon kadar artar; asgari ücret ve maaşlar da onunla yükselir. Ayın net sonucu, tahsilatlardan bu giderler çıkınca kalan tutardır.` },
       { id: 'coach-offers', title: 'Yeni müşteri', text: 'Müşteriler sekmesinde bu ayın teklifleri var. Kapasiteni aşmadan yeni müşteri alırsan gelirin büyür.', go: { label: 'Müşterilere git', tab: 'clients' } },
-      { id: 'coach-journey', title: 'Büyük hedef', text: 'Önünde on yıllık bir yolculuk var: garajdan genel merkeze büyü. Kaçıncı yılda olduğunu Profil sayfasında görürsün.', go: { label: 'Profile git', tab: 'profile' } },
+      { id: 'coach-journey', title: 'Büyük hedef', text: 'Garajdan genel merkeze büyü. Oyunun sonu yok; şirketin kaçıncı yılında olduğunu Profil sayfasında görürsün.', go: { label: 'Profile git', tab: 'profile' } },
     )
   }
-  if (state.month === 3 && pf.week === 1 && state.phase === 'week') {
+  if (state.month === 3 && state.phase === 'week') {
     tips.push(
-      { id: 'coach-overtime', title: 'Mesai', text: 'Ayın başında ekibin mesai tempoyu seçebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Alttaki Mesai düğmesinden aç.' },
+      { id: 'coach-overtime', title: 'Mesai', text: 'Ekibin mesai temposunu istediğin an değiştirebilirsin: daha çok iş çıkar ama hata riski ve yorgunluk artar. Ay sonunda, o ay çalışılan en yoğun tempo hesaba katılır. Alttaki Mesai düğmesinden aç.' },
       { id: 'coach-soon', title: 'Yakında açılacaklar', text: `${OFFICES[2].terms.clients} müşteriye ve ${tl(OFFICES[2].terms.cash)} kasaya ulaşınca 2. seviye ofise taşınabilirsin. Orada çalışan işe alırsın, işleri ekibe dağıtırsın ve Tekir Abi çay molası verir. Aylar geçtikçe müşterilerin hikâyeleri, sürpriz olaylar ve yıl başında zam pazarlığı da gelir.`, go: { label: 'Yatırım’a bak', tab: 'invest' } },
     )
   }

@@ -14,7 +14,9 @@ Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki ürete�
 - 2:1 izometrik görünüm, ışık sol üstten. Dış çizgi koyu lacivert `#1A2838`.
 - Sınırlı palet: oda katmanı en çok 80, diğer katman en çok 40, bir katın tamamı en çok 180 renk (`check_assets.py` uygular); ten, saç ve giysi renkleri `recolor.tsx` içindeki kaynak renklerle birebir aynı olmalı (çalışma zamanında boyanıyor).
 - Kenar yumuşatma (anti-aliasing), yarı saydam piksel ve renk geçişi yok. Saydamlık ya 0 ya 255.
-- Kat tuvalleri: 1. kat 240×160, 2. kat 290×188, 3. kat 346×220, 4. kat ve üstü 390×238. Bir katın bütün katmanları aynı tuval boyutundadır ve üst üste biner.
+- Kat tuvalleri: 1. kat 240×182, 2. kat 290×210, 3. kat 346×242, 4. kat ve üstü 390×260. Bir katın bütün katmanları aynı tuval boyutundadır ve üst üste biner.
+- **Duvar yüksekliği 64 px** (`WALL` in `generate_assets.py`; ayakta bir kişi 44 px, yani yaklaşık 1,45 kat). Eskiden 42 idi ve duvar insandan alçaktı. Tuval yukarı doğru `GROW = WALL - 42` satır büyüdü: `H` ve `BY` aynı miktarda arttı, zemin, mobilya ve karakterler zemine göre yerinde kaldı (üretimde doğrulandı: oda dışındaki her katman eski çizimin tam `GROW` satır aşağı kaymış hâli). Yeni bir duvar yüksekliği denenirse `WALL` ortam değişkeniyle önizlenir, sonra `check_assets.py` içindeki `CANVAS`, `sceneFit.ts` içindeki `CANVAS`/`VIEW` (`h` = oda katmanının son opak satırı + 1), `cast.ts` içindeki `DOOR_FEET_Y`, `OfficeScene.tsx` içindeki `HEAD_ORIGIN`, `Avatar.tsx` pencereleri ve `Gallery.tsx` içindeki `canvas.y` aynı farkla güncellenir.
+- **Duvar içeriği:** kapı insan boyunda kalır (35 px); pencereler 64 px duvara göre uzar (`WT = WALL - 9` üstü, gökyüzü silueti `TK` ile büyür); çerçeve, pano, saat, raf ve plaketler göz hizasında (z 20..37) durur; duvarın fazlası `wall_band` ile sadeleşir: z ≥ `WALL - 14` üstünde duvar rengi bir ton koyulaşır ve rimin altında iki çizgilik bir silme (korniş) geçer. Happy Hour bayrakları duvarda aynı yükseklikte asılı kalır (`WALL_OLD + 2`).
 - Karakter animasyonu kare tabanlıdır (`_a`, `_b` kareleri ya da yatay sprite şeridi); kareler arası geçiş `steps()` ile yapılır.
 
 ## Ölçekleme: keskinlik şart

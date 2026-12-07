@@ -23,7 +23,7 @@ describe('economy guard rails', () => {
   })
 
   it('sensible play survives the first move and its first payrolls', () => {
-    for (const seed of seeds) expect(playOnce(policies.managed, seed, 30).bankrupt, `seed ${seed}`).toBe(false)
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 30).restructured, `seed ${seed}`).toBe(0)
   })
 })
 
@@ -69,15 +69,15 @@ describe('people and client guard rails', () => {
 })
 
 describe('careless play guard rails', () => {
-  // A player who always taps the same button on event cards, or keeps overbooking, must not be pushed into bankruptcy.
+  // A player who always taps the same button on event cards, or keeps overbooking, must not be pushed into restructuring.
   const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
 
-  it('always taking the first choice on event cards does not go bankrupt', () => {
-    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'a').bankrupt, `seed ${seed}`).toBe(false)
+  it('always taking the first choice on event cards is never restructured', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'a').restructured, `seed ${seed}`).toBe(0)
   }, 60_000)
 
-  it('always taking the second choice on event cards does not go bankrupt', () => {
-    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'b').bankrupt, `seed ${seed}`).toBe(false)
+  it('always taking the second choice on event cards is never restructured', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'b').restructured, `seed ${seed}`).toBe(0)
   }, 60_000)
 
   it('the move to the small office waits for a reputation the bigger clients accept', () => {
@@ -85,6 +85,6 @@ describe('careless play guard rails', () => {
     const rows = seeds.map((seed) => playOnce(policies.managed, seed, 60, 'a'))
     expect(rows.filter((r) => r.level2At > 0).length).toBeGreaterThanOrEqual(seeds.length * 0.9)
     const overbooked = seeds.slice(0, 40).map((seed) => playOnce(policies.grinder, seed, 60))
-    for (const r of overbooked) expect(r.bankrupt).toBe(false)
+    for (const r of overbooked) expect(r.restructured).toBe(0)
   }, 60_000)
 })

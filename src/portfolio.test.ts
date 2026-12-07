@@ -106,14 +106,19 @@ describe('portfolio start', () => {
 })
 
 describe('offers and limits', () => {
-  it('accepts an offer once and only in week 1', () => {
+  it('accepts an offer once, mid-month only while its payday is still ahead', () => {
     let state = portfolioStart()
     const id = state.portfolio!.offerIds[0]
     state = run(state, { type: 'ACCEPT_OFFER', offerId: id })
     expect(state.portfolio!.clients.map((c) => c.id)).toContain(id)
     expect(run(state, { type: 'ACCEPT_OFFER', offerId: id }).feedback).toMatchObject({ code: 'UNKNOWN_OFFER' })
     const later = weeks(state, 1)
-    expect(run(later, { type: 'ACCEPT_OFFER', offerId: later.portfolio!.offerIds[0] }).feedback).toMatchObject({ code: 'OFFERS_CLOSED' })
+    for (const offerId of later.portfolio!.offerIds) {
+      const entry = catalogEntry(offerId)!
+      const after = run(later, { type: 'ACCEPT_OFFER', offerId })
+      expect(after.feedback?.code, offerId).toBe(entry.deadline >= later.portfolio!.week ? 'OFFER_ACCEPTED' : 'OFFER_PAYDAY_PASSED')
+      expect(validateGameState(after).ok).toBe(true)
+    }
   })
 
   it('has no client cap by office level', () => {
@@ -479,7 +484,7 @@ describe('policy simulation', () => {
       state = weeks(run(state, ...policy(state)), 4)
       const report = state.portfolio!.history.at(-1)!
       expect(validateGameState(state).ok).toBe(true)
-      expect(report.endingCash).toBe(report.startingCash + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
+      expect(report.endingCash).toBe(report.startingCash - (report.debtPayment ?? 0) + (report.windfall ?? 0) + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
       state = run(state, { type: 'NEXT_MONTH' })
     }
     return state
@@ -493,7 +498,9 @@ describe('policy simulation', () => {
 
   it('chronic overload does not clearly beat filling the team to about 95%', () => {
     // With the big catalog the client cap binds before capacity does, so cramming in every offer buys little; it must not win by much.
-    expect(play(policies.careful, 12).cash).toBeGreaterThan(play(policies.reckless, 12).cash * 0.9)
+    // Both stay in the garage: the comparison is about the client load, not about when a move pays back.
+    const garage = (policy: (s: GameState) => GameAction[]) => (s: GameState) => policy(s).filter((a) => a.type === 'ACCEPT_OFFER')
+    expect(play(garage(policies.careful), 12).cash).toBeGreaterThan(play(garage(policies.reckless), 12).cash * 0.9)
   })
 
 })
