@@ -10,7 +10,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1 ve C4a birleşti; C2 sürüyor) |
-| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 çekirdeği incelendi, düzeltme turunda) |
+| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 birleşti; D2 arayüz sürüyor) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
 | G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler birleşti; reklam yerleri, paketler, VIP ve Kaşe dükkânı D1'den sonra) |
@@ -267,4 +267,13 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Açık (kullanıcı ya da orkestratör): ana depoda `.git/refs/heads/mobil-v1 2` adlı kopya ref `git fetch` sırasında "bad object" yazdırıyor; zararsız, silinmedi.
 - 8 Aralık 2026: **U1** (Sonnet, `mv1/u1-ui-polish`) başladı: açık listedeki küçük arayüz kusurları, diğer ajanların dosyalarına dokunmadan. "Normal tempo" 360 px'te tek satır; ay raporunda "Teşvikler" vergi satırının üstüne; `help-button` 44 px dokunma alanı; ölü `.clock-*` kuralları; varsayılan temada 4,5 altı kalan karşıtlık çiftleri; 2. kat 430@3'te oda uçlarının kırpılması.
 - 8 Aralık 2026: **G1a düzeltmesi birleşti** (`d5a172e`, 1 commit): Aralık kapanışı bildirim değil; `milestone` yalnızca taşınma şartları yoklukta sağlanınca gider. Sorunsuz 12 saatlik yokluk artık tam iki bildirim planlar (kapanmak üzere, kapandı). Doğrulama: `tsc` temiz, 588 test, derleme (ana paket 591,7 kB).
+- 8 Aralık 2026: **D1 birleşti** (Opus, 8 commit, birleştirme `f60709a`). İkinci turda gelenler:
+  - Tören Kaşesi yerel haftada en çok bir kez (S9): `localWeek`, cüzdanda `ceremony: { week, kase }`, `WALLET_VERSION` 2; yalnızca o adımda yapılan törenler sayılır, `now` taşımayan eylem tören Kaşesi ödemez. Seçici `ceremonyKaseWeek`.
+  - Yeni gelir ölçümü (bot, 8 tohum, medyan Kaşe): reklam izleyen ücretsiz oyuncunun yerleşik ayı 180 (bugünkü 4 reklam) – 240 (6 reklam), hedef 150–250 içinde. İlk ay 335–393: fazlası tek seferlik 144 başarım Kaşesi (kabul edildi, ilk ay cömert). Hafif reklamsız oyuncu: ilk ay 219, sonraki ay 60.
+  - Kabuk `accountReducer` ile çalışıyor: `Shell = { game, wallet, feed, notice }`; cüzdan açılışta temadan önce okunur (önceki sıra satın alınmış temayı açılışta düşürürdü), değişince `syncWallet` ile yazılır, eski sekme yazmaz; reklamla hafta atlama ve dönüş ödülü `AD_REWARD` ile gider.
+  - Tema araçları: hata ayıklama oturumu ve yerel sonda bütün temalarla başlar; `tools/screens/theme.mjs` istenen tema ekranda değilse çalışmayı durdurur.
+  - Doğrulama (orkestratör): `tsc` temiz, 639 test, derleme (ana paket 619,0 kB; +27 kB hesap katmanı), `SCREENS_THEME=gece` ile 360 px `first-session.mjs` geçti, Gece görüntüsüne bakıldı.
+  - **Uzun oyun hatasının teşhisi:** `personCheck` → `validBirth` → `MAX_WORK_AGE = 80` (`src/portfolio/people.ts`). En küçük tekrar: tohum 9, 424. ay (erken işe alınan uzman 81 yaşına giriyor). Çözüm E1'de: emeklilik (yaş eşiği, kıdem tazminatı, akış maddesi, talimat/bot yerine birini alır), doğrulayıcı sınırı emeklilik yaşı + pay.
+  - Açık (H3): ana paket 619 kB; `docs/dev/MOBIL.md` "ana paket 560 KB" diyor, gerçek sınır 700 kB. Paket diyeti ve belge düzeltmesi H3'te. `tools/screens/theme.mjs` cüzdan şeklini elle kopyalıyor.
+- 8 Aralık 2026: **D2** (Sonnet, `mv1/d2-goals-ui`) başladı: üst çubukta Kaşe göstergesi, Kaşe sayfası (yalnızca satışta olanlar listelenir), kilitli temada fiyat ve satın alma, Hızlandır sayfasında "Ayı bitir" ve "Tatil modu", İşletme sekmesinde şirket değeri ve sektör ligi, tören (kendiliğinden açılmaz: sahnede çip, dokununca diyalog, kapanınca `ACK_CEREMONY`), başarımlar sayfası. C2 ajanına `mobil-v1` birleştirmesi, `SAVE_VERSION` 7 ve `ACK_CEREMONY`'nin pasif eylemlere eklenmesi bildirildi.
 
