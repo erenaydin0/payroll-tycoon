@@ -43,6 +43,11 @@ export function employerCost(gross: number): number {
   return gross + Math.round(gross * SGK_EMPLOYER_PERCENT / 100)
 }
 
+/** Severance for someone who leaves the company: the one rule every dismissal uses. */
+export function severancePay(salary: number, _tenure: number): number {
+  return salary
+}
+
 export const FOUNDER_CAPACITY = 120
 export const FOUNDER_DRAW: Record<OfficeLevel, number> = {
   1: 3_000_000, 2: 6_000_000, 3: 10_000_000, 4: 16_000_000, 5: 30_000_000,

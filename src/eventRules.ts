@@ -1,5 +1,5 @@
 import { countText, sbText, tl as money } from './format'
-import { LEVEL_CAPACITY, grossSalary } from './economy'
+import { LEVEL_CAPACITY, grossSalary, severancePay } from './economy'
 import { TRAITS } from './crew'
 import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
@@ -283,7 +283,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
             effect('morale', 'gain', '+5 moral'),
           ] },
           { id: 'b', label: 'Referans ver ve uğurla', effects: [
-            effect('cash', 'loss', `−${money(person?.salary ?? 0)} tazminat · ay sonunda`),
+            effect('cash', 'loss', `−${money(person ? severancePay(person.salary, person.tenure) : 0)} tazminat · ay sonunda`),
             effect('people', 'loss', 'Çalışan ekipten ayrılır'),
             ...(separationCapacity.tone !== 'neutral' ? [separationCapacity] : []),
           ] },
@@ -525,7 +525,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return choice === 'a'
         ? finish({ lastTransferMonth: month, employees: pf.employees.map((employee) => employee.id === person.id
           ? { ...employee, salary: ev.amount, morale: clampMorale(employee.morale + 5) } : employee) }, 0, `${person.name} zamla ekipte kaldı.`, 'success')
-        : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id) }, -person.salary, `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
+        : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id) }, -severancePay(person.salary, person.tenure), `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
     case 'urgent':
       return choice === 'a'
         ? finish({ ...crisis(URGENT_CAPACITY_PERCENT), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')

@@ -3,9 +3,9 @@
  * The short tests and the long report share this simulation.
  */
 import { START_LEVEL, TEA_PLANS } from './crew'
-import { FOUNDER_DRAW, LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
+import { LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, indexed, isBankrupt, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
+import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, isBankrupt, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
 import { BRANCH_COST, BRANCH_MIN_REPUTATION, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { resolveEvent } from './eventRules'
@@ -85,8 +85,8 @@ function workMonth(s: GameState, answer: EventAnswer = 'bot'): GameState {
 }
 
 function payrollReserve(s: GameState): number {
-  const pf = s.portfolio!
-  return employerCost(salaryTotal(pf)) + indexed(OFFICES[pf.level].rent + FOUNDER_DRAW[pf.level], s.month)
+  const costs = monthCosts(s.portfolio!, s.month)
+  return costs.salary + costs.sgk + costs.rent + costs.founder
 }
 
 type Style = 'careful' | 'investor' | 'grinder' | 'managed'

@@ -4,6 +4,7 @@ import { DEV_MAX, MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import type { Portfolio } from '../portfolio/model'
+import { severancePay } from '../economy'
 
 export type DevAction = Extract<GameAction, { type: 'HIRE_DEV' | 'FIRE_DEV' | 'START_PROGRAM' | 'START_MODULE' | 'OPEN_BRANCH' | 'SET_MANAGER' | 'FIX_BRANCH' }>
 
@@ -26,13 +27,14 @@ export function devActions(state: GameState, pf: Portfolio, action: DevAction): 
     case 'FIRE_DEV': {
       const dev = pf.dev.team.find((d) => d.id === action.devId)
       if (!dev) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi yazılım ofisinde değil.')
-      const cash = safeSubtract(state.cash, devSalary(dev))
+      const severance = severancePay(devSalary(dev), dev.tenure)
+      const cash = safeSubtract(state.cash, severance)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, dev: { ...pf.dev, team: pf.dev.team.filter((d) => d.id !== dev.id) }, oneOff: pf.oneOff + devSalary(dev) } },
+        { ...state, cash, portfolio: { ...pf, dev: { ...pf.dev, team: pf.dev.team.filter((d) => d.id !== dev.id) }, oneOff: pf.oneOff + severance } },
         'warning',
         'DEV_LEFT',
-        `${dev.name} ile yollar ayrıldı. Bir aylık maaş (${tl(devSalary(dev))}) kıdem tazminatı olarak ödendi.`,
+        `${dev.name} ile yollar ayrıldı. Kıdem tazminatı ${tl(severance)} ödendi.`,
       )
     }
 
@@ -91,14 +93,14 @@ export function devActions(state: GameState, pf: Portfolio, action: DevAction): 
       const manager = managerCandidatesFor(pf.seed, state.month).find((c) => c.id === action.candidateId)
       if (!manager) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu müdür adayı artık listede yok.')
       if (manager.id === pf.branch.manager.id) return rejected(state, 'SAME_MANAGER', 'Bu kişi zaten şube müdürü.')
-      const severance = managerSalary(pf.branch.manager)
+      const severance = severancePay(managerSalary(pf.branch.manager), pf.branch.manager.tenure)
       const cash = safeSubtract(state.cash, severance)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       return withFeedback(
         { ...state, cash, portfolio: { ...pf, branch: { ...pf.branch, manager: { id: manager.id, name: manager.name, level: manager.level, tenure: 0 } }, oneOff: pf.oneOff + severance } },
         'success',
         'MANAGER_CHANGED',
-        `${manager.name} (${managerTitle(manager.level)}) şube müdürü oldu. Eski müdüre bir aylık maaş (${tl(severance)}) tazminat ödendi.`,
+        `${manager.name} (${managerTitle(manager.level)}) şube müdürü oldu. Eski müdüre ${tl(severance)} kıdem tazminatı ödendi.`,
       )
     }
 

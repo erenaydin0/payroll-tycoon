@@ -1,21 +1,22 @@
-import { FOUNDER_DRAW, OFFICES, employerCost, roundSb } from '../economy'
+import { OFFICES, roundSb } from '../economy'
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
-import { NO_DEV, advanceDev, devLicence, devMaintenance, moduleTotals, programDone } from '../dev'
+import { NO_DEV, advanceDev, devLicence, moduleTotals, programDone } from '../dev'
 import { GOALS_PER_MONTH, goalCashTarget, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
-import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, summerStart, type FounderArchetype } from '../management'
+import { FINE_CHANCE, INSURANCE_COVERAGE, regulatoryFine, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
-import { brokenLaptops, capacityOf, errorPenalty, errorRisk, errorRoll, licenceTotal, salaryTotal, utilizationPercent, workloadOf } from './capacity'
+import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, workloadOf } from './capacity'
+import { monthCosts } from './costs'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
+import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
-import { COMPUTERS, REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
+import { REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
 export function goalsFor(seed: number, month: number, clientCount: number, cash: number, level: OfficeLevel = 1): PortfolioGoal[] {
@@ -132,20 +133,13 @@ export function closeMonth(
   }
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
-  const rent = indexed(OFFICES[portfolio.level].rent, month)
-  const founderExpense = indexed(FOUNDER_DRAW[portfolio.level], month)
-  const salary = salaryTotal(portfolio)
-  const sgk = employerCost(salary) - salary
-  const licences = licenceTotal(portfolio)
-  const maintenance = devMaintenance(portfolio.dev)
+  const costs = monthCosts(portfolio, month, lines.length)
+  const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair } = costs
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
     ? regulatoryFine(penalty) : 0
-  const premium = portfolio.insured ? insurancePremium(lines.length) : 0
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
-  const broken = brokenLaptops(portfolio, month)
-  const repair = broken.length * COMPUTERS.used.repairCost
-  const expenses = rent + founderExpense + salary + sgk + licences + maintenance + moveCost + premium + repair
+  const expenses = costs.total + moveCost
   const capacity = capacityOf(portfolio)
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev) + (portfolio.branch ? branchResult(portfolio.branch, month).net : 0) // event money plus the program's licence income
@@ -171,7 +165,7 @@ export function closeMonth(
       month,
       ...(prepayment.received || prepayment.refunded || prepayment.applied ? { prepayment } : {}),
       ...(premium || fine ? { insurance: { premium, fine, covered } } : {}),
-      ...(repair ? { repair, repairs: broken.map((e) => e.name) } : {}),
+      ...(repair ? { repair, repairs: costs.repairs } : {}),
       lines,
       departed,
       income,

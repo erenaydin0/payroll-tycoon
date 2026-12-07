@@ -1,4 +1,4 @@
-import { TEKIN_SALARY } from '../economy'
+import { TEKIN_SALARY, severancePay } from '../economy'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
@@ -58,17 +58,18 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
     case 'FIRE_EMPLOYEE': {
       const person = pf.employees.find((item) => item.id === action.employeeId)
       if (!person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
-      const cash = safeSubtract(state.cash, person.salary)
+      const severance = severancePay(person.salary, person.tenure)
+      const cash = safeSubtract(state.cash, severance)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       return withFeedback(
         {
           ...state,
           cash,
-          portfolio: { ...pf, employees: pf.employees.filter((item) => item.id !== person.id), oneOff: pf.oneOff + person.salary },
+          portfolio: { ...pf, employees: pf.employees.filter((item) => item.id !== person.id), oneOff: pf.oneOff + severance },
         },
         'warning',
         'EMPLOYEE_LEFT',
-        `${person.name} ile yollar ayrıldı. Bir aylık maaş (${tl(person.salary)}) kıdem tazminatı olarak ödendi.`,
+        `${person.name} ile yollar ayrıldı. Kıdem tazminatı ${tl(severance)} ödendi.`,
       )
     }
 

@@ -1,6 +1,7 @@
-import { FOUNDER_CAPACITY, FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, programMultiplier } from './economy'
+import { FOUNDER_CAPACITY, LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, programMultiplier } from './economy'
 import { hasExactKeys, isInt, isPlainObject } from './guards'
-import { MAX_RAISE, indexed, type OfficeLevel } from './portfolio/model'
+import { MAX_RAISE, type OfficeLevel } from './portfolio/model'
+import { officeCosts } from './portfolio/costs'
 import { mulberry32 } from './portfolio/random'
 import type { SpecialtyId } from './portfolio/specialty'
 import { COMPUTERS, clampReputation } from './shop'
@@ -92,7 +93,8 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     if (!clean && clients > 1 && rand() < 0.45) clients -= 1
     const raise = Math.min(MAX_RAISE, Math.floor((month - 1) / 12) * 10)
     const revenue = Math.floor(Math.min(clients * load, capacity()) * SB_FEE * (100 + raise) / 100 * (clean ? 1 : 0.8))
-    cash += revenue - indexed(office.rent, month) - indexed(FOUNDER_DRAW[level], month) - staff * salary - (staff + 1) * licence
+    const overhead = officeCosts(level, month)
+    cash += revenue - overhead.rent - overhead.founder - staff * salary - (staff + 1) * licence
     const reputation = clampReputation(firms[id].reputation + (clean ? 2 : -5))
 
     const next = level < profile.maxLevel ? (level + 1) as 2 | 3 | 4 | 5 : null
