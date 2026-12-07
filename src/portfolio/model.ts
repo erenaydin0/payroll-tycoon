@@ -9,7 +9,7 @@ import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import { mulberry32 } from './random'
 import { specialtyFor, type SpecialtyId } from './specialty'
-import type { DecorId, Gear, PerkId } from '../shop'
+import type { DecorId, PerkId, PersonGear } from '../shop'
 
 export type OfficeLevel = 1 | 2 | 3 | 4 | 5
 
@@ -124,6 +124,7 @@ export interface Employee extends Candidate {
   morale: number // 0..100: slow-moving mood that scales output
   level: number // 1..5: grows with promotions
   look?: Look // picked in the creator; absent means the stable look from the name (lookFor)
+  gear: PersonGear // computer and desk pieces this person owns
 }
 
 export interface PortfolioClient {
@@ -171,6 +172,8 @@ export function coolingOff(portfolio: Pick<Portfolio, 'rivalDepartures' | 'other
 export interface PortfolioReport {
   prepayment?: PrepaymentCash & { applied: number }
   insurance?: { premium: number; fine: number; covered: number }
+  repair?: number // used-laptop repairs paid this month (part of expenses)
+  repairs?: string[] // names of the employees whose used laptop broke this month
   month: number
   lines: ReportLine[]
   departed: string[]
@@ -179,7 +182,7 @@ export interface PortfolioReport {
   founder: number
   salary: number
   moveCost: number
-  expenses: number // rent + founder + salary + moveCost
+  expenses: number // rent + founder + salary + moveCost + premium + repair
   eventNet: number // money from event cards (signed)
   goalBonus: number
   goals: GoalResult[]
@@ -222,7 +225,7 @@ export interface Portfolio {
   goals: PortfolioGoal[]
   reputation: number // 0..100: unlocks bigger clients
   perks: PerkId[] // permanent office upgrades, in purchase order
-  gear: Gear // chair and monitor level per desk
+  founderGear: PersonGear // the founder's own pieces (their computer always counts as new and never wears)
   desks: number // employee desks bought (two people may share one)
   capBonus: number // Happy Hour capacity points this month
   founderTrainings: number // courses the founder took (0..3)
@@ -276,4 +279,9 @@ export function candidateRange(archetype: ArchetypeId): { capMin: number; capMax
   const a = ARCHETYPES[archetype]
   const spread = archetype === 'junior' ? 1 : 2
   return { capMin: a.capacity - spread, capMax: a.capacity + spread, salMin: Math.floor(a.salary * 0.9), salMax: Math.ceil(a.salary * 1.1) }
+}
+
+/** The month the portfolio is in: the one after the last closed month (the first played month is 2). Wear and breakdowns count from it. */
+export function portfolioMonth(portfolio: Pick<Portfolio, 'history'>): number {
+  return (portfolio.history[portfolio.history.length - 1]?.month ?? 1) + 1
 }

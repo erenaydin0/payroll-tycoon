@@ -11,7 +11,7 @@ function start(level: 2 | 3 = 2): GameState {
   return { ...s, cash: s.cash + 20_000_000, monthStartingCash: s.monthStartingCash + 20_000_000, portfolio: { ...createPortfolio(5, s.month, s.cash), level } }
 }
 
-const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, level: 2, ...over })
+const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const team = (s: GameState, ...people: Employee[]): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: people } })
 
 describe('morale', () => {

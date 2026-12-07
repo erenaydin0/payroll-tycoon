@@ -8,7 +8,7 @@ import { catalogEntry } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 import type { PayrollChange } from '../portfolio/month'
 import type { RenewalChoice } from '../portfolio/renewal'
-import type { DecorId, DeskId, GearItem, PerkId } from '../shop'
+import type { ComputerId, DecorId, PerkId, PieceId } from '../shop'
 
 /** Before the first contract is signed. Every later month runs in the portfolio loop (see PORTFOLIO_PHASES). */
 export const PHASES = ['offer'] as const
@@ -159,12 +159,13 @@ export type GameAction =
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'OFFER_PREPAYMENT'; clientId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
-  | { type: 'HIRE_EMPLOYEE'; candidateId: string }
+  | { type: 'HIRE_EMPLOYEE'; candidateId: string; computer?: ComputerId } // computer omitted: 'none'
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'BUY_PERK'; perkId: PerkId }
-  | { type: 'BUY_GEAR'; desk: DeskId; item: GearItem }
-  | { type: 'BUY_REMAINING_GEAR' }
+  | { type: 'BUY_PIECE'; person: string; piece: PieceId } // person: 'founder' or an employee id
+  | { type: 'BUY_COMPUTER'; person: string; computer: 'used' | 'new' }
+  | { type: 'COMPLETE_GEAR'; person?: string } // omitted: the whole team and the founder
   | { type: 'BUY_DESK' }
   | { type: 'TRAIN'; target: string; course?: Course } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }

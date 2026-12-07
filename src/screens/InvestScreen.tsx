@@ -5,7 +5,7 @@ import type { GameAction, GameState } from '../game'
 import { useState, type ReactNode } from 'react'
 import { ChevronIcon, ClientsIcon, FinanceIcon, MedalIcon, ShieldIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
-import LateSection, { Impact, ItemTile, ShopLine, ShopRow } from './LateSection'
+import LateSection, { Impact, ItemTile, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
 import { tl } from '../format'
@@ -27,19 +27,9 @@ import {
   HAPPY_HOUR_COST,
   HAPPY_HOUR_POINTS,
   MAX_TRAININGS,
-  DESK_LABEL,
-  GEAR_CAPACITY,
   SOFTWARE_ERROR,
-  GEAR_COST,
-  GEAR_ITEMS,
-  GEAR_LABEL,
-  GEAR_LEVEL,
   PERKS,
   PERK_IDS,
-  DESK_IDS,
-  desksOf,
-  remainingDeskGear,
-  type DeskId,
   DECOR,
   DECOR_IDS,
   DECOR_REPUTATION_GAIN,
@@ -56,7 +46,6 @@ type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
 export default function InvestScreen({ state, dispatch }: Props) {
   const [tab, setTab] = useState<Tab>('team')
-  const [confirmRemainingGear, setConfirmRemainingGear] = useState(false)
   const pf = state.portfolio
   if (!pf) {
     return (
@@ -68,9 +57,6 @@ export default function InvestScreen({ state, dispatch }: Props) {
   }
   const open = pf.week === 1 && state.phase === 'week'
   const happyLocked = pf.level < 2 || pf.employees.length === 0
-  const remaining = remainingDeskGear(pf.gear, pf.desks)
-  const showRemainingGear = pf.level >= GEAR_LEVEL && pf.desks > 0 && remaining.count > 0
-  const remainingGearAvailable = showRemainingGear && open && !pf.event && state.cash >= remaining.cost
 
   return (
     <div className="screen">
@@ -79,35 +65,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 
       {tab === 'team' && <>
-      <h3 className="section-label section-with-help">MASA EKİPMANI
-        <HelpButton title="Masa ekipmanı"><p>Koltuk ve monitör masa başına ayrı alınır. Her masanın ekipmanı o masada oturan kişiye +{GEAR_CAPACITY.ergo} (koltuk) ve +{GEAR_CAPACITY.monitor} (monitör) kapasite verir. Çalışan masası boşsa kapasiteye eklenmez; yeni bir çalışan almak, onun masasını donatmak için ayrıca para demek.</p></HelpButton>
-      </h3>
-      <p className="screen-note desk-note">Yalnızca üzerinde oturulan masaların ekipmanı kapasiteye eklenir.</p>
-      {showRemainingGear && <div className="gear-bulk">
-        <button type="button" className="secondary-button gear-bulk-trigger" aria-haspopup="dialog" disabled={!remainingGearAvailable} onClick={() => setConfirmRemainingGear(true)}>
-          <span>Kalan masalara uygula</span><b>{tl(remaining.cost)}</b>
-        </button>
-        <small>{remaining.count} masanın eksik koltuk ve monitörleri{state.cash < remaining.cost ? ' · Kasa yetmiyor' : ''}</small>
-      </div>}
-      {confirmRemainingGear && <Sheet title="Kalan masalara uygula" onClose={() => setConfirmRemainingGear(false)} footer={
-        <div className="gear-bulk-actions">
-          <button type="button" className="secondary-button" onClick={() => setConfirmRemainingGear(false)}>Vazgeç</button>
-          <button type="button" className="primary-button" disabled={!remainingGearAvailable} onClick={() => {
-            if (!remainingGearAvailable) return
-            setConfirmRemainingGear(false)
-            dispatch({ type: 'BUY_REMAINING_GEAR' })
-          }}>Satın al</button>
-        </div>
-      }>
-        <div className="gear-bulk-confirm">
-          <p>{remaining.count} masanın eksik koltuk ve monitörleri alınacak.</p>
-          <strong>Toplam {tl(remaining.cost)}</strong>
-        </div>
-      </Sheet>}
-      <div className="card-list">
-        {desksOf(pf.desks).map((desk) => <DeskCard key={desk} desk={desk} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
-        {pf.level < GEAR_LEVEL && <p className="empty-note">Masa ekipmanı {GEAR_LEVEL}. seviye ofiste açılır.</p>}
-      </div>
+      <p className="screen-note desk-note">Ekipman artık kişiye bağlı: Ekip ekranında her çalışanın kartından parça parça alınır.</p>
 
 
       <h3 className="section-label section-with-help">EĞİTİM
@@ -164,48 +122,6 @@ export default function InvestScreen({ state, dispatch }: Props) {
       </>}
       </ScreenTabs>
     </div>
-  )
-}
-
-function DeskCard({ desk, pf, cash, open, dispatch }: { desk: DeskId; pf: Portfolio; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
-  const [sheet, setSheet] = useState(false)
-  const have = pf.gear[desk]
-  const sits = desk === 'founder' || Math.min(pf.desks, pf.employees.length) >= DESK_IDS.indexOf(desk)
-  const locked = pf.level < GEAR_LEVEL
-  const next = GEAR_ITEMS[have] as (typeof GEAR_ITEMS)[number] | undefined
-  const line = locked ? `${GEAR_LEVEL}. seviye ofiste açılır` : !sits ? 'Masa boş; biri oturunca devreye girer' : `Koltuk ${have > 0 ? '✓' : '–'} · Monitör ${have > 1 ? '✓' : '–'} · +${GEAR_CAPACITY.ergo + GEAR_CAPACITY.monitor} kapasite`
-  return (
-    <>
-      <button type="button" className={`client-row shop-item${have === 2 ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`} onClick={() => setSheet(true)}>
-        <ItemTile icon={have === 0 ? '🪑' : '🖥️'} tint="#e3ebef" />
-        <span className="client-row-main"><strong>{DESK_LABEL[desk]}</strong><small>{line}</small></span>
-        <span className="client-row-side">
-          {have === 2 ? <span className="row-status is-ok">✓ 2/2</span> : <span className={`row-status price${locked || !open || !next || cash < GEAR_COST[next] ? ' is-off' : ''}`}>{next ? tl(GEAR_COST[next]) : ''}</span>}
-          <span className="row-chevron" aria-hidden="true">›</span>
-        </span>
-      </button>
-      {sheet && (
-        <Sheet title={DESK_LABEL[desk]} onClose={() => setSheet(false)}>
-          <div className="item-sheet">
-            <ItemTile icon="🪑" tint="#e3ebef" big />
-            <p>Koltuk ve monitör bu masada oturana kapasite ekler. {!sits && 'Masa şu an boş; biri oturunca ekipman devreye girer.'}</p>
-            <div className="gear-rows">
-              {GEAR_ITEMS.map((item, index) => {
-                const owned = have > index
-                const poor = cash < GEAR_COST[item]
-                const blocked = index > have
-                const note = locked ? `${GEAR_LEVEL}. seviye ofis` : blocked ? 'Önce koltuk' : poor ? 'Kasa yetmiyor' : !open ? 'Ay başında alınır' : ''
-                return (
-                  <ShopLine key={item} name={GEAR_LABEL[item]} benefits={[effect('capacity', sits ? 'gain' : 'neutral', `Kapasite +${GEAR_CAPACITY[item]} puan${sits ? '' : ' · masa dolunca'}`)]} note={note} owned={owned} cost={GEAR_COST[item]}
-                    extra={!blocked ? <Impact pf={pf} apply={(p) => ({ ...p, gear: { ...p.gear, [desk]: index + 1 } })} /> : null}
-                    disabled={locked || blocked || poor || !open} onBuy={() => dispatch({ type: 'BUY_GEAR', desk, item })} />
-                )
-              })}
-            </div>
-          </div>
-        </Sheet>
-      )}
-    </>
   )
 }
 

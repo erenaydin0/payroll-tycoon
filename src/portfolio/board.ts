@@ -6,7 +6,7 @@
  * clients first, and whatever they do not use flows back into the pool the same week. A matching sector
  * specialty makes that work faster and safer; a mismatch only adds a little error risk.
  */
-import { capacityOf, effectiveCapacity, employeeCapacity, founderCapacity } from './capacity'
+import { capacityOf, effectiveCapacity, employeeCapacity, founderGearedCapacity } from './capacity'
 import { catalogEntry, clientWorkload } from './catalog'
 import { GOKSEL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialty'
@@ -36,11 +36,11 @@ export function founderSpecialty(pf: Pick<Portfolio, 'founderSpecialty' | 'clien
   return pf.founderSpecialty ?? (pf.clients[0] ? clientSpecialty(pf.clients[0].id) : 'food')
 }
 
-type BoardView = Pick<Portfolio, 'employees' | 'desks' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
+type BoardView = Pick<Portfolio, 'founderGear' | 'seed' | 'history' | 'employees' | 'desks' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderSpecialty' | 'clients' | 'assign' | 'departments' | 'level'>
 
 export function boardPeople(pf: BoardView): BoardPerson[] {
   return [
-    { id: FOUNDER_ID, specialty: founderSpecialty(pf), nominal: founderCapacity(pf) },
+    { id: FOUNDER_ID, specialty: founderSpecialty(pf), nominal: founderGearedCapacity(pf) },
     ...pf.employees.map((e) => ({ id: e.id, specialty: employeeSpecialty(e), nominal: employeeCapacity(pf, e) })),
   ]
 }

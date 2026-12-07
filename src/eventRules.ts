@@ -28,12 +28,13 @@ import {
   mulberry32,
   newClient,
   protectedCrisisLoss,
+  portfolioMonth,
   type Portfolio,
   coolingOff,
 } from './portfolio'
 import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
 import { isContractAnniversary } from './portfolio/renewal'
-import { minReputationFor } from './shop'
+import { PIECE_IDS, minReputationFor, pieceState } from './shop'
 import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
 import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
@@ -83,7 +84,8 @@ export function rivalLossPercent(pf: Portfolio, clientId: string | null): number
  * (Names over heads do not count, they are only a label.)
  */
 export function officeImpression(pf: Portfolio): number {
-  const gearItems = Object.values(pf.gear).reduce((n, g) => n + g, 0)
+  const month = portfolioMonth(pf)
+  const gearItems = [pf.founderGear, ...pf.employees.map((e) => e.gear)].reduce((n, gear) => n + PIECE_IDS.filter((id) => pieceState(gear, id, month) === 'active').length, 0)
   const mood = pf.employees.length ? Math.round(pf.employees.reduce((n, e) => n + e.morale, 0) / pf.employees.length / 5) : 8
   return pf.level * 10 + pf.decor.length * 6 + gearItems * 2 + Math.floor(pf.reputation / 4) + mood
 }
