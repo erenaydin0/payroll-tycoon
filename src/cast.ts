@@ -48,7 +48,7 @@ export type CastMember = FloorCast | SeatedCast
 /** Walkers turn around their feet: x of the door spot on every floor. */
 export const WALKER_X = 35
 /** Where walkers' feet touch the floor at the door (y), per floor. */
-export const DOOR_FEET_Y: Record<ArtLevel, number> = { 1: 0, 2: 98, 3: 118, 4: 120, 5: 120 }
+export const DOOR_FEET_Y: Record<ArtLevel, number> = { 1: 0, 2: 120, 3: 140, 4: 142, 5: 142 }
 const doorFeet = (level: ArtLevel): Pt => ({ x: WALKER_X, y: DOOR_FEET_Y[level] })
 
 export const CAST: readonly CastMember[] = [

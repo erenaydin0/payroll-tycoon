@@ -52,7 +52,7 @@ const GEAR_CHOICES: Record<string, SceneGear | undefined> = {
 
 /** One desk cut out of the second floor's scene, at 1x or 2x, so every piece can be checked up close. */
 function GearDesk({ gear, zoom: requested }: { gear: SceneGear; zoom: number }) {
-  const canvas = { w: 290, x: 112 - 56, y: 48 - 14 }
+  const canvas = { w: 290, x: 112 - 56, y: 70 - 14 }
   // Whole device pixels per art pixel (the floor is stored at 2x, so an even count), like Avatar: every length below is then whole too.
   const zoom = spriteScale(requested, useDevicePixelRatio(), 2)
   return (

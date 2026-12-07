@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the Payroll Tycoon S1 office pixel-art layers (240x160 native, 2:1 isometric).
+"""Generates the Payroll Tycoon S1 office pixel-art layers (240x182 native, 2:1 isometric).
 
 Run:  python3 tools/pixel/generate_assets.py [outdir] [export_scale]
 Set PREVIEW=/path/preview.png to also write a 4x composite preview.
@@ -18,7 +18,11 @@ W, H = 240, 160
 DX, DY = 20, 10          # half tile: 2:1 isometric
 BX, BY = 110, 62         # screen position of the back corner on the floor
 U, V = 5.0, 4.0          # room size in tiles (u: right wall length, v: left wall length)
-WALL = 42                # wall height in px
+WALL_OLD = 42            # the wall height before the taller-walls change (canvases and positions are measured from it)
+WALL = int(os.environ.get('WALL', 64))   # wall height in px: about 1.45x a standing person (44 px); door height stays 35
+GROW = WALL - WALL_OLD   # canvas rows added on top; BY grows by the same amount so the floor keeps its place
+TK = 1 + GROW / 45        # skyline towers grow with the taller windows
+WT = WALL - 9            # top of the glass in a window (its frame adds 2, the cornice starts above that)
 THICK = 4                # floor slab thickness
 RES = 1                  # physical pixels per logical pixel (2: finer art at the same layout)
 LEVEL = 1                # 1: single-person office (240x160), 2: small payroll office (280x190)
@@ -42,13 +46,13 @@ def use_scene(level):
     LEVEL = level
     RES = HIRES.get(level, 1)
     if level == 1:
-        W, H, BX, BY, U, V = 240, 160, 110, 62, 5.0, 4.0
+        W, H, BX, BY, U, V = 240, 160 + GROW, 110, 62 + GROW, 5.0, 4.0
     elif level == 2:
-        W, H, BX, BY, U, V = 290, 188, 112, 48, 7.8, 5.0
+        W, H, BX, BY, U, V = 290, 188 + GROW, 112, 48 + GROW, 7.8, 5.0
     elif level == 3:
-        W, H, BX, BY, U, V = 346, 220, 152, 48, 9.0, 7.0
-    else:                # levels 4 and 5 share the 390x238 canvas
-        W, H, BX, BY, U, V = 390, 238, 156, 48, 11.0, 7.2
+        W, H, BX, BY, U, V = 346, 220 + GROW, 152, 48 + GROW, 9.0, 7.0
+    else:                # levels 4 and 5 share the 390x(238 + GROW) canvas
+        W, H, BX, BY, U, V = 390, 238 + GROW, 156, 48 + GROW, 11.0, 7.2
     FOUNDER_X, FOUNDER_Y = 125 + (BX - 110), 52 + (BY - 62)
     HEAD_X, HEAD_Y = FOUNDER_X - 8, FOUNDER_Y + 7
     SHOULDER_L = (FOUNDER_X - 11, FOUNDER_Y + 27)
@@ -215,11 +219,12 @@ def floor_marble(cv, rnd):
 
 
 def left_window_l2(cv):
-    v0, v1, z0, z1 = 0.9, 2.6, 17, 37
+    v0, v1, z0, z1 = 0.9, 2.6, 17, WT
     quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['cream'], C['cream_dd'])
     quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
     quad(cv, [(0, v0, z1 - 6), (0, v1, z1 - 6), (0, v1, z1), (0, v0, z1)], C['sky_l'])
     for (a, b, h) in ((0.95, 1.25, 11), (1.3, 1.7, 15), (1.75, 2.05, 9), (2.1, 2.55, 13)):
+        h = int(h * TK)
         quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
     for (cu, cz, cw) in ((1.0, z1 - 9, 3), (1.12, z1 - 10, 5), (1.2, z1 - 11, 2)):
         x, y = P(0, cu, cz)
@@ -291,14 +296,14 @@ def sky_window(cv, wall, a, b, z0, z1, seed):
     t = a + 0.05
     while t < b - 0.2:
         w = 0.3 + rnd.random() * 0.25
-        h = 8 + int(rnd.random() * 14)
+        h = int((8 + int(rnd.random() * 14)) * TK)
         e = min(b, t + w)
         quad(cv, [pt(t, z0 + 0.5), pt(e, z0 + 0.5), pt(e, z0 + h), pt(t, z0 + h)], C['tower_f'], C['tower_fd'])
         t = e + 0.04 + rnd.random() * 0.1
     t = a + 0.12
     while t < b - 0.25:
         w = 0.35 + rnd.random() * 0.3
-        h = 7 + int(rnd.random() * 16)
+        h = int((7 + int(rnd.random() * 16)) * TK)
         e = min(b, t + w)
         quad(cv, [pt(t, z0 + 0.5), pt(e, z0 + 0.5), pt(e, z0 + h), pt(t, z0 + h)], C['tower'], C['tower_d'])
         for zz in range(z0 + 3, z0 + h - 1, 4):
@@ -323,7 +328,7 @@ def sky_window(cv, wall, a, b, z0, z1, seed):
 def walls_l5(cv):
     """Left wall: a full-height skyline window. Right wall: walnut panelling, a brass company mark, certificates
     and a second panoramic window over the lounge."""
-    sky_window(cv, 'left', 0.3, V - 1.1, 8, 39, 5051)
+    sky_window(cv, 'left', 0.3, V - 1.1, 8, WT, 5051)
     door_left(cv)
     quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, WALL), (0, 0, WALL)], C['wall5'])
     quad(cv, [(0, 0, 0), (U, 0, 0), (U, 0, 14), (0, 0, 14)], C['walnut'])
@@ -350,7 +355,7 @@ def walls_l5(cv):
         quad(cv, [(a + .15, 0, 26), (b - .15, 0, 26), (b - .15, 0, 27), (a + .15, 0, 27)], C['slate_l'])
         cv.set(*P((a + b) / 2, 0, 24), C['brass'])
     # panoramic window above the lounge and credenza
-    sky_window(cv, 'right', 6.0, U - 0.4, 17, 38, 7077)
+    sky_window(cv, 'right', 6.0, U - 0.4, 17, WT, 7077)
 
 
 def cabinet_l5(cv):
@@ -390,6 +395,31 @@ def lounge_l5(cv):
     cv.rect(x, y - 30, 1, 28, C['brass'])
     cv.poly([(x - 5, y - 31), (x + 5, y - 31), (x + 3, y - 40), (x - 3, y - 40)], C['cream'], C['ink'])
     cv.rect(x - 3, y - 39, 2, 7, C['white'])
+
+
+def wall_band(cv, wl, wl_dd, wr, wr_dd):
+    """The extra wall above eye level: the plain wall colours turn a shade darker above BAND_Z (a calmer upper band) and a
+    two-line cornice runs under the rim. Only pixels that carry the wall's own colours change, so windows and decor stay."""
+    if LEVEL == 4:
+        right_cols, hi, lo = ['#33475e', '#2b3e54'], hexc('#4a6078'), hexc('#26384a')
+        right_cols = [hexc(c) for c in right_cols]
+    elif LEVEL == 5:
+        right_cols, hi, lo = [wr, C['wall5_d']], C['brass'], C['brass_d']
+    else:
+        right_cols, hi, lo = [wr, shade(wr, 0.985)], shade(wr, 1.05), wr_dd
+    left_cols = [wl, shade(wl, 0.975)]
+    band = WALL - 14
+    for cols, quadpts, (chi, clo), pt in (
+            (left_cols, [(0, 0, band), (0, V, band), (0, V, WALL), (0, 0, WALL)], (C['brass'], C['brass_d']) if LEVEL == 5 else (shade(wl, 1.05), wl_dd), lambda t, z: P(0, t, z)),
+            (right_cols, [(0, 0, band), (U, 0, band), (U, 0, WALL), (0, 0, WALL)], (hi, lo), lambda t, z: P(t, 0, z))):
+        m = mask_of(quadpts)
+        for y in range(m.h):
+            for x in range(m.w):
+                if m.px[y][x][3] and cv.px[y][x] in cols:
+                    cv.px[y][x] = shade(cv.px[y][x], 0.94)
+        end = V if cols is left_cols else U
+        cv.line(pt(0, WALL - 6), pt(end, WALL - 6), clo)
+        cv.line(pt(0, WALL - 5), pt(end, WALL - 5), chi)
 
 
 def room():
@@ -448,9 +478,9 @@ def room():
 
     if LEVEL == 1:
         # damp stains and peeling paint
-        for (u0, u1, z0, z1, f) in ((0.2, 1.0, 22, 40, 0.93), (2.6, 3.4, 30, 42, 0.92), (4.1, 4.9, 10, 22, 0.94)):
+        for (u0, u1, z0, z1, f) in ((0.2, 1.0, 22, 40, 0.93), (2.6, 3.4, 30, 44, 0.92), (4.1, 4.9, 10, 22, 0.94), (3.9, 4.8, 44, WALL - 7, 0.94)):
             darken_poly(cv, [(u0, 0, z0), (u1, 0, z0), (u1, 0, z1), (u0, 0, z1)], f)
-        for (v0, v1, z0, z1, f) in ((0.3, 1.0, 26, 42, 0.93), (3.2, 4.0, 6, 18, 0.94)):
+        for (v0, v1, z0, z1, f) in ((0.3, 1.0, 26, 44, 0.93), (3.2, 4.0, 6, 18, 0.94), (1.2, 2.4, 40, WALL - 7, 0.94)):
             darken_poly(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], f)
         # small barred window on the left wall
         v0, v1, z0, z1 = 1.3, 2.3, 20, 33
@@ -475,7 +505,7 @@ def room():
         # right wall: a faded calendar, a single hanging bulb and tangled cable
         quad(cv, [(0.7, 0, 22), (1.35, 0, 22), (1.35, 0, 32), (0.7, 0, 32)], C['paper'], C['conc_dd'])
         quad(cv, [(0.7, 0, 28), (1.35, 0, 28), (1.35, 0, 32), (0.7, 0, 32)], C['rust'])
-        cv.line(P(1.7, 0, 38), P(1.7, 0, 30), C['ink'])
+        cv.line(P(1.7, 0, WALL - 7), P(1.7, 0, 30), C['ink'])
         bx, by = P(1.7, 0, 29)
         cv.rect(bx - 1, by - 1, 3, 3, hexc('#ffe9a0'))
         cv.line(P(0.2, 0, 4), P(0.5, 0, 9), C['ink'])
@@ -504,12 +534,13 @@ def room():
         cv.line((cx_, cy_), (cx_ + 2, cy_), C['ink'])
     elif LEVEL == 3:
         # glass curtain wall with a skyline (left wall)
-        v0, v1, z0, z1 = 0.35, 5.3, 9, 39
+        v0, v1, z0, z1 = 0.35, 5.3, 9, WT
         quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['steel'], C['navy'])
         quad(cv, [(0, v0, z0), (0, v1, z0), (0, v1, z1), (0, v0, z1)], C['sky'], C['slate'])
         quad(cv, [(0, v0, z1 - 10), (0, v1, z1 - 10), (0, v1, z1), (0, v0, z1)], C['sky_l'])
         towers = ((0.4, 0.8, 17), (0.85, 1.35, 24), (1.4, 1.75, 13), (1.8, 2.4, 21), (2.45, 2.75, 15), (2.8, 3.3, 26), (3.35, 3.7, 17), (3.75, 4.3, 22), (4.35, 4.7, 14), (4.75, 5.25, 25))
         for (a, b, h) in towers:
+            h = int(h * TK)
             quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], C['city'], C['city_d'])
             for zz in range(z0 + 3, z0 + h - 1, 4):
                 cv.set(*P(0, (a + b) / 2, zz), C['glass'])
@@ -554,7 +585,7 @@ def room():
         walls_l5(cv)
     else:
         # level 4: dusk skyline through a full-height window, navy panelled wall with gold, lounge in the back corner
-        v0, v1, z0, z1 = 0.3, V - 1.1, 7, 40
+        v0, v1, z0, z1 = 0.3, V - 1.1, 7, WT
         quad(cv, [(0, v0 - .12, z0 - 2), (0, v1 + .12, z0 - 2), (0, v1 + .12, z1 + 2), (0, v0 - .12, z1 + 2)], C['steel'], C['navy'])
         bands = ['#e9a56c', '#efb77f', '#c9a3a8', '#9aa6c4', '#7f93bd', '#6a82b0']
         bh = (z1 - z0) / len(bands)
@@ -563,6 +594,7 @@ def room():
         a = v0 + 0.1
         heights = [15, 22, 12, 26, 18, 30, 14, 24, 17, 28, 13, 21]
         for i, h in enumerate(heights):
+            h = int(h * TK)
             b = min(v1, a + 0.45)
             quad(cv, [(0, a, z0 + 0.5), (0, b, z0 + 0.5), (0, b, z0 + h), (0, a, z0 + h)], hexc('#51627f'), hexc('#44546f'))
             for zz in range(z0 + 3, z0 + h - 1, 4):
@@ -598,6 +630,8 @@ def room():
         box(cv, 8.9, 9.7, 1.9, 2.5, 0, 6, C['wood'], C['wood_m'], C['wood_d'], C['wood_dd'])
     if LEVEL == 5:
         lounge_l5(cv)
+
+    wall_band(cv, wl, wl_dd, wr, wr_dd)
 
     # wall rims and ends (drawn last so they sit on top)
     t = 0.28
@@ -735,7 +769,7 @@ def happy_hour():
 
         def hook(t, drop=0):
             along = start + (end - start) * t
-            height = WALL - 3 - 22 * t * (1 - t) - drop
+            height = WALL_OLD + 2 - 22 * t * (1 - t) - drop
             return P(0, along, height) if left_wall else P(along, 0, height)
 
         for i in range(flags):
@@ -1404,7 +1438,7 @@ def add_named(layers, prefix):
 BUST_NAMES = ('Tekir', 'Koksal', 'Nermin', 'Cem', 'Elif', 'Derya')
 ANIMATED = ('Tekir', 'Intern', 'Nermin', 'Cem', 'Elif', 'Derya', 'Koksal', 'Koksal_Hands')
 META = {}          # prefix -> character -> where it was drawn (art pixels), filled while the floors are built
-CANVAS_OF = {'': (240, 160), 'S2_': (290, 188), 'S3_': (346, 220), 'S4_': (390, 238), 'S5_': (390, 238), 'S6_': (390, 238), 'S7_': (390, 238)}
+CANVAS_OF = {'': (240, 160 + GROW), 'S2_': (290, 188 + GROW), 'S3_': (346, 220 + GROW), 'S4_': (390, 238 + GROW), 'S5_': (390, 238 + GROW), 'S6_': (390, 238 + GROW), 'S7_': (390, 238 + GROW)}
 
 
 def make_strips(layers):
@@ -1456,7 +1490,7 @@ def write_manifest(out, scale, strip_plan, busts):
         'source': {
             'method': 'Procedurally drawn pixel art (tools/pixel/generate_assets.py), original work, no external assets',
             'date': '2026-12-07',
-            'style': '2:1 isometric pixel art; canvases: floor 1 240x160, floor 2 290x188 (stored at 2x), floor 3 346x220, floors 4 and up 390x238 '
+            'style': '2:1 isometric pixel art, 64 px walls; canvases: floor 1 240x182, floor 2 290x210 (stored at 2x), floor 3 346x242, floors 4 and up 390x260 '
                      '(S4_ management floor, S5_ software team, S6_ branch, S7_ headquarters); busts 40x48',
         },
         'canvases': {(k or 'S1_'): {'width': v[0], 'height': v[1]} for k, v in CANVAS_OF.items()},
