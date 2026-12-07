@@ -18,6 +18,12 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - Zamanlayıcı: oyun saati için saniyede en çok bir `TICK`; arka planda zamanlayıcı çalışmaz, dönüşte tek `TICK` aradaki süreyi işler.
 - Görseller küçük PNG katmanlarıdır; ağdan yazı tipi ya da başka dosya istenmez (yazı tipi pakete gömülü).
 
+## Sahne kutusu sabittir
+- Ofis sahnesinin kutusunun boyutu yalnızca kata ve ekran boyutuna bağlıdır, oyun durumuna asla. Sahne ölçeği tam sayı cihaz pikselidir; kutu 40 px kaybederse sahnenin üçte biri ya da yarısı gider. Geçici ya da isteğe bağlı her şey ya sahnenin üstüne biner (yerleşim yüksekliği yok) ya da yüksekliği her zaman ayrılmış bir yuvada durur.
+- Ay kapanış kartı sahnenin altında, dock'un hemen üstünde üst katmandır. Bekleyen karar, ipucu ve gelecek ay notu sahnenin üstünde en çok iki çip olarak durur; fazlası "+N" çipinde toplanır ve Gelişmeler'i açar. Çip kutuları dokunmayı tutmaz (`pointer-events`), sahneye dokunma çiplerin dışında geçer.
+- Dock her durumda aynı yüksekliktedir: tek istatistik satırı ve üç yuvalı tek eylem satırı (tempo, "Son ay raporu" (ilk rapora kadar pasif), "Hızlandır"). Hızlandırmalar sayfada değil `Hızlandır` sayfasındadır. Ay şeridi de sabit yüksekliktedir (boş hafta sütunu da durum satırını korur).
+- `tools/screens/first-session.mjs` her adımda `data-device-scale` ile sahne ve sahne kutusu ölçüsünü kaydeder; aynı katta değişirse düşer. 390x763@3, 360x740@3 ve 390x740@2 cihazlarında koşulur.
+
 ## Zaman hiçbir şeyi kendi başına açmaz
 - Zamanın kendiliğinden yaptığı hiçbir şey pencere (modal) açmaz: ay başı notu, ay kapanışı, otomatik kararlar kısa toast, `Gelişmeler` zilindeki okunmamış rozet ve (izlenen ay kapanışında) 9 sn'lik kart olur. Oyuncunun kendi dokunuşu dışında yalnızca dönüş özeti, yeniden yapılandırma bildirimi ve taşınma diyaloğu kendiliğinden açılır. Bekleyen olay kartı sahnede rozettir ve dokununca açılır.
 - Zamanlı arayüz saniyede en çok bir kez güncellenir ve uygulama gizliyken zamanlayıcı çalışmaz (`src/app/useNow.ts`). Ay kapanışında titreşim `platform.haptics`, hareketli kutlama `prefers-reduced-motion` açıkken kapalıdır.
