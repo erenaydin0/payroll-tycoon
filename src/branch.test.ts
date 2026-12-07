@@ -1,8 +1,10 @@
+import { employerCost } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { createPortfolio, type OfficeLevel } from './portfolio'
 import {
   BRANCH_COST,
+  BRANCH_STAFF_COST,
   CITIES,
   CITY_IDS,
   PROBLEMS,
@@ -15,7 +17,7 @@ import {
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
-function hq(level: OfficeLevel = 5, cash = 90_000_000, reputation = 90): GameState {
+function hq(level: OfficeLevel = 5, cash = BRANCH_COST * 2, reputation = 90): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: { ...createPortfolio(9, s.month, s.cash), level, reputation } }
 }
@@ -50,7 +52,7 @@ describe('branch office', () => {
     const b = newBranch('izmir', { id: 'x', name: 'X', level: 3 }, 2)
     const r = branchResult({ ...b, clients: 10, health: 100 }, 5)
     expect(r.income).toBe(10 * CITIES.izmir.fee)
-    expect(r.cost).toBe(CITIES.izmir.rent + 10 * 300_000 + managerSalary(b.manager))
+    expect(r.cost).toBe(CITIES.izmir.rent + 10 * BRANCH_STAFF_COST + employerCost(managerSalary(b.manager)))
     expect(r.net).toBe(r.income - r.cost)
     const a = { ...newBranch('antalya', { id: 'x', name: 'X', level: 3 }, 2), clients: 10, health: 100 }
     expect(branchResult(a, 7).income).toBeGreaterThan(branchResult(a, 1).income)

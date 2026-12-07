@@ -128,8 +128,7 @@ describe('loyalty and raises', () => {
 describe('employee stories', () => {
   it('the three new cards describe and resolve', () => {
     const s = atMonth(5)
-    const withDesk = run(s, { type: 'BUY_DESK' })
-    const hired = run(withDesk, { type: 'HIRE_EMPLOYEE', candidateId: withDesk.portfolio!.candidates[0].id })
+    const hired = run(s, { type: 'HIRE_EMPLOYEE', candidateId: s.portfolio!.candidates[0].id })
     const pf = hired.portfolio!
     const who = pf.employees[0].id
     for (const id of ['wedding', 'birthday', 'idea'] as const) {
@@ -174,7 +173,7 @@ describe('events move client satisfaction', () => {
     const event = urgent(base.clients[0].id)
     const after = resolveEvent({ ...base, event }, 'a', 5)!.portfolio
     const effect = describeEvent(event, base, 5).choices[0].effects.find((item) => item.kind === 'capacity')
-    expect(effect?.text).toBe(`Bu hafta kapasite ${weekCapacityBudget(base)} → ${weekCapacityBudget(after)} puan`)
+    expect(effect?.text).toBe(`Bu hafta kapasite ${weekCapacityBudget(base)} → ${weekCapacityBudget(after)} sb`)
   })
 
   it('a discount calms a rival offer; legal action sours the relationship', () => {

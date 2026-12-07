@@ -11,7 +11,23 @@ import {
 } from './game'
 import { isPlainObject } from './guards'
 
-export const SAVE_VERSION = 1 as const
+export const SAVE_VERSION = 2 as const
+
+/**
+ * Saves written before the new-scale economy (version 1) are not converted: nobody plays yet, so an older save counts
+ * as no save and the next save replaces it with a fresh game. Newer, unknown versions stay protected.
+ */
+export function isOutdatedSave(raw: string | null): boolean {
+  if (raw === null) return false
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!isPlainObject(parsed)) return false
+    const version = parsed.version
+    return typeof version === 'number' && Number.isSafeInteger(version) && version >= 1 && version < SAVE_VERSION
+  } catch {
+    return false
+  }
+}
 export const SAVE_STORAGE_KEY = 'payroll-tycoon.save'
 export const MAX_RESTORE_POINTS = 12
 
@@ -235,10 +251,10 @@ export function loadGame(storage: SaveStorage): LoadResult {
       'Yerel kayıt okunamadı. Oyun verisi değiştirilmedi.',
     )
   }
-  if (raw === null) {
+  if (raw === null || isOutdatedSave(raw)) {
     return loadFailure(
       'NO_SAVE',
-      'Bu cihazda kayıt bulunamadı.',
+      raw === null ? 'Bu cihazda kayıt bulunamadı.' : 'Eski sürüm kayıt yeni ekonomiyle açılmaz; yeni bir oyun başlıyor.',
     )
   }
   return parseSavePayload(raw)
@@ -258,7 +274,7 @@ function blockedSave(code: SaveErrorCode, message: string): ExistingSave {
 }
 
 function inspectExistingSave(raw: string | null): ExistingSave {
-  if (raw === null) {
+  if (raw === null || isOutdatedSave(raw)) {
     return { kind: 'none' }
   }
   let parsed: unknown

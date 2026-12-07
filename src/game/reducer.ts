@@ -49,14 +49,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'ACCEPT_OFFER':
     case 'OFFER_PREPAYMENT':
     case 'DROP_CLIENT':
+    case 'HIRE_BULK':
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':
     case 'UPGRADE_OFFICE':
+    case 'SET_PROGRAM':
     case 'BUY_PERK':
     case 'BUY_PIECE':
     case 'BUY_COMPUTER':
     case 'COMPLETE_GEAR':
-    case 'BUY_DESK':
     case 'TRAIN':
     case 'PLAN_LEAVE':
     case 'SET_INSURANCE':
@@ -78,7 +79,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
     case 'SET_DEPARTMENT':
-    case 'SWAP_SEATS':
     case 'ASSIGN_CLIENT':
     case 'AUTO_ASSIGN':
     case 'CLEAR_ASSIGN':
@@ -141,7 +141,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           calendar ? 'warning' : 'info',
           'NEXT_MONTH_STARTED',
           calendar
-            ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite ${calendar.capacity}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
+            ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite −%${Math.abs(calendar.capacityPercent)}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
             : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''} Teklifleri incele, sonra “Bordroları hesapla”ya bas.`,
         )
       }

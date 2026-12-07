@@ -19,7 +19,7 @@ function base(ids: string[] = ['mavi-firin', 'deniz-kafe', 'kuzey-market']): Por
     reputation: 40,
     history: [
       {
-        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, moveCost: 0, expenses: 145_000,
+        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 145_000,
         eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
       },
     ],
@@ -112,7 +112,7 @@ describe('client stories', () => {
     const pf = { ...base(['mert-nalbur', 'deniz-kafe', 'kuzey-market']), event }
     const after = resolveEvent(pf, 'a', 3)!.portfolio
     expect(describeEvent(event, pf, 3).choices[0].effects).toContainEqual({
-      kind: 'capacity', tone: 'loss', text: `Bu hafta kapasite ${weekCapacityBudget(pf)} → ${weekCapacityBudget(after)} puan`,
+      kind: 'capacity', tone: 'loss', text: `Bu hafta kapasite ${weekCapacityBudget(pf)} → ${weekCapacityBudget(after)} sb`,
     })
   })
 
@@ -173,8 +173,8 @@ describe('client stories', () => {
     expect(out.money).toBe(0)
 
     const discount = resolveEvent({ ...base(), stories: { [id]: { chapter: 1, choice: 'a', nextMonth: 0 } }, event: card(id, 2) }, 'a', 6)!
-    expect(discount.money).toBe(-40_000)
-    expect(discount.portfolio.eventNet).toBe(-40_000)
+    expect(discount.money).toBe(-200_000)
+    expect(discount.portfolio.eventNet).toBe(-200_000)
     expect(discount.portfolio.clients.find((c) => c.id === 'mavi-firin')!.loyalty).toBe(60)
 
     // Offer: skipped when the offer list is full or nothing in the pool is eligible; falls back to a small reputation gain.
@@ -205,15 +205,14 @@ describe('client stories', () => {
 })
 
 describe('story save data', () => {
-  it('accepts story progress, defaults a missing field and rejects nonsense', () => {
+  it('accepts story progress, requires the stories field and rejects nonsense', () => {
     const pf = base()
     const withStory = { ...pf, stories: { 'mavi-firin-ikinci-sube': { chapter: 1, choice: 'a', nextMonth: 6 } } }
     expect(validatePortfolio({ ...createPortfolio(3, 1, 1_000_000), ...{ stories: withStory.stories } }).ok).toBe(true)
     const old = { ...createPortfolio(3, 1, 1_000_000) } as Partial<Portfolio>
     delete old.stories
     const checked = validatePortfolio(old)
-    expect(checked.ok).toBe(true)
-    if (checked.ok) expect(checked.portfolio.stories).toEqual({})
+    expect(checked.ok).toBe(false)
 
     expect(isValidStories({})).toBe(true)
     expect(isValidStories({ nope: { chapter: 1, choice: 'a', nextMonth: 0 } })).toBe(false)
@@ -229,12 +228,11 @@ describe('story save data', () => {
     expect(isPendingEvent(card('mavi-firin-ikinci-sube', 4))).toBe(false)
   })
 
-  it('an old save without stories loads through the game validator', () => {
+  it('the game validator rejects a portfolio without stories', () => {
     const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
     const legacy = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> }
     delete legacy.portfolio.stories
     const checked = validateGameState(legacy)
-    expect(checked.ok).toBe(true)
-    if (checked.ok) expect(checked.state.portfolio?.stories).toEqual({})
+    expect(checked.ok).toBe(false)
   })
 })

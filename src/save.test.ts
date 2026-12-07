@@ -91,6 +91,7 @@ function lossMonth(): GameState {
 function monthStarts(count: number): GameState[] {
   const states: GameState[] = [createInitialState()]
   let state = gameReducer(states[0], { type: 'ACCEPT_CLIENT' })
+  state = { ...state, cash: 150_000_000, monthStartingCash: 150_000_000 }
   states.push(state)
   while (states.length < count) {
     for (let guard = 0; state.phase !== 'monthReport' && guard < 20; guard += 1) {
@@ -114,7 +115,7 @@ function cloneState(state: GameState): GameState {
 function payload(
   current: unknown,
   restorePoints: unknown[] = [],
-  version: unknown = 1,
+  version: unknown = 2,
 ): string {
   return JSON.stringify({ version, current, restorePoints })
 }
@@ -324,17 +325,17 @@ describe('untrusted input validation', () => {
     const missingHistory = expectLoadFailure(
       loadGame(
         createTestStorage(
-          JSON.stringify({ version: 1, current: state }),
+          JSON.stringify({ version: 2, current: state }),
         ),
       ),
     )
     expect(missingHistory.error.code).toBe('INVALID_SAVE')
 
     const unsupported = expectLoadFailure(
-      loadGame(createTestStorage(payload(state, [], 2))),
+      loadGame(createTestStorage(payload(state, [], 3))),
     )
     expect(unsupported.error.code).toBe('UNSUPPORTED_VERSION')
-    expect(unsupported.error.message).toContain('2')
+    expect(unsupported.error.message).toContain('3')
 
     const badVersion = expectLoadFailure(
       loadGame(createTestStorage(payload(state, [], '1'))),
@@ -388,7 +389,7 @@ describe('untrusted input validation', () => {
     })).toBe(true)
 
     const cleanPayload = expectLoaded(
-      loadGame(createTestStorage(payload(goodOlder, [badNewest], 1))),
+      loadGame(createTestStorage(payload(goodOlder, [badNewest], 2))),
     )
     expect(cleanPayload.recovered).toBe(false)
     expect(cleanPayload.state).toEqual(goodOlder)
@@ -493,9 +494,20 @@ describe('storage failures', () => {
     expect(storage.raw()).toBe(rawBefore)
   })
 
+  it('treats a save from before the new-scale economy (version 1) as no save and replaces it', () => {
+    const old = createTestStorage(payload(createInitialState(), [], 1))
+    const loaded = expectLoadFailure(loadGame(old))
+    expect(loaded.error.code).toBe('NO_SAVE')
+    expect(loaded.error.message).toContain('Eski sürüm')
+
+    const result = saveGame(old, createInitialState())
+    expect(result.ok).toBe(true)
+    expect(JSON.parse(old.raw() ?? '{}').version).toBe(2)
+  })
+
   it('does not overwrite an unsupported save version', () => {
     const storage = createTestStorage(
-      payload(createInitialState(), [], 2),
+      payload(createInitialState(), [], 3),
     )
     const rawBefore = storage.raw()
 

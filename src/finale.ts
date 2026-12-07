@@ -1,3 +1,4 @@
+import { countText } from './format'
 /**
  * The ten-year goal: when the 120th month closes, the game sums up the company and gives it a title.
  * Career totals are kept alongside the rolling accounting history.
@@ -32,7 +33,7 @@ export const FINALE_TITLES: readonly FinaleTitle[] = [
 
 /** Score out of roughly 150: office level, reputation, cash, achievements, the program and the branch. */
 export function finaleScore(pf: Portfolio, cash: number): number {
-  const cashPoints = cash >= 100_000_000 ? 15 : cash >= 25_000_000 ? 10 : cash >= 5_000_000 ? 5 : 0 // 1M / 250k / 50k TL
+  const cashPoints = cash >= 4_000_000_000 ? 15 : cash >= 1_000_000_000 ? 10 : cash >= 200_000_000 ? 5 : 0
   return pf.level * 15
     + Math.min(25, Math.floor(pf.reputation / 4))
     + cashPoints
@@ -79,7 +80,7 @@ export function finaleSummary(state: GameState, money: (kurus: number) => string
     { label: 'Ulaşılan ofis', value: OFFICE_NAMES[pf.level] },
     { label: 'Kasa', value: money(state.cash) },
     { label: 'Tahmini şirket değerlemesi', value: money(companyValue(pf, state.cash)) },
-    { label: career.complete ? 'Tamamlanan toplam bordro' : 'Kayıtlardaki tamamlanan bordro', value: career.payrolls.toLocaleString('tr-TR') },
+    { label: career.complete ? 'Tamamlanan toplam bordro' : 'Kayıtlardaki tamamlanan bordro', value: countText(career.payrolls) },
     ...(career.longest ? [{ label: career.complete ? 'En uzun müşteri ilişkisi' : 'Kayıtlardaki en uzun müşteri ilişkisi', value: `${catalogEntry(career.longest.clientId)?.name} · ${career.longest.months} ay` }] : []),
     { label: 'İtibar', value: `${pf.reputation}/100` },
     { label: 'Müşteri', value: `${pf.clients.length}` },

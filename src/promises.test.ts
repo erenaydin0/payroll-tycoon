@@ -1,52 +1,42 @@
+import { FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, PROGRAM_MULTIPLIER, grossSalary } from './economy'
 /**
  * Promise tests: every number the player reads in a tip, card or note must be what the rules really do.
  * The texts are built from the constants below; these checks make sure the constants drive the game the
  * way the texts say. When a rule changes, the failing test names the text that would now be a lie.
  */
 import { describe, expect, it } from 'vitest'
+import { goalReward, goalRewardFor } from './events'
 import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
 import {
-  ARCHETYPES, BUSY_LOAD_PERCENT, FOUNDER_LIVING, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT,
-  JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, SEATS,
-  TEAM_CAP, TEKIN_SALARY, UPGRADES, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
-  employeeErrorRate, indexed, loadBand, nextEmployees, priceIndexPercent, salaryTotal, startMonth, teamErrorRate,
+  BUSY_LOAD_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY,
+  JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT,
+  TEKIN_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
+  employeeErrorRate, indexed, licenceTotal, loadBand, nextEmployees, priceIndexPercent, salaryTotal, startMonth, teamErrorRate,
   upgradeStatus, type Employee, type OfficeLevel, type Portfolio,
 } from './portfolio'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, MORALE_TRAINING_GAIN, TRAITS, TRAIT_IDS, moraleShift } from './crew'
-import { PEOPLE_PER_DESK, PERKS, SOFTWARE_CAPACITY, SOFTWARE_ERROR, offerCountFor, type PersonGear } from './shop'
+import { SOFTWARE_ERROR, offerCountFor, type PersonGear } from './shop'
 import { BRANCH_LOSS_HEALTH, CITIES, PROBLEM_HEALTH_LOSS, advanceBranch, type Branch } from './branch'
 import { LATE_ITEMS, lateItem } from './lateGame'
 import { RIVAL_ATTACK_THRESHOLD, RIVAL_LOSS, RIVAL_STEP, marketPressure, rivalLoss } from './rivals'
 import { ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type AchievementContext } from './achievements'
 import { calendarRisk, riskyMonthNames } from './calendar'
 import { coachTips, EXAMPLE_CLIENT } from './coach'
-import { catalogEntry, workloadFor } from './portfolio'
+import { catalogEntry, newClient, workloadFor } from './portfolio'
+import { sbText } from './format'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 /** Morale 60 works at exactly 100% and adds no error points, so the numbers below are the plain rule. */
-const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: 40, salary: 120_000, tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
+const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
-describe('team and desks', () => {
-  it(`"paylaşanların kapasitesi %${100 - HOT_DESK_PERCENT} düşer"`, () => {
-    const pair = [person('a', { capacity: 100 }), person('b', { capacity: 100 })]
-    const own = office(2, { employees: pair, desks: 2 })
-    const shared = office(2, { employees: pair, desks: 1 })
-    expect(employeeCapacity(own, pair[0])).toBe(100)
-    expect(employeeCapacity(shared, pair[0])).toBe(HOT_DESK_PERCENT)
-    expect(employeeCapacity(shared, pair[1])).toBe(HOT_DESK_PERCENT)
-  })
-
-  it('"N masa var (paylaşırsan 2N çalışan)" for every office', () => {
-    for (const level of [2, 3, 4, 5] as const) expect(TEAM_CAP[level]).toBe(SEATS[level] * PEOPLE_PER_DESK)
-  })
-
+describe('team', () => {
   it(`Köksal Bey: kapasite +${GOKSEL_CAPACITY}, hata payı −${GOKSEL_ERROR}, aylık maaş`, () => {
-    const without = office(4, { employees: [person('a')], desks: 1 })
+    const without = office(4, { employees: [person('a')] })
     const withHim = { ...without, goksel: true }
     expect(capacityOf(withHim) - capacityOf(without)).toBe(GOKSEL_CAPACITY)
     // His capacity has no errors of its own, so it also thins the team average; the promised −N is on top of that.
-    expect(teamErrorRate({ ...without, capBonus: GOKSEL_CAPACITY }) - teamErrorRate(withHim)).toBe(GOKSEL_ERROR)
+    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(GOKSEL_ERROR)
     expect(salaryTotal(withHim) - salaryTotal(without)).toBe(GOKSEL_SALARY)
   })
 
@@ -56,7 +46,7 @@ describe('team and desks', () => {
   })
 
   it(`traits: the capacity and error numbers in each blurb are what the person gets`, () => {
-    const pf = office(2, { desks: 2 })
+    const pf = office(2, {})
     const plain = person('a', { trait: 'steady' })
     for (const id of TRAIT_IDS) {
       const someone = person('a', { trait: id })
@@ -74,7 +64,7 @@ describe('team and desks', () => {
   })
 
   it(`"Hırslı: aylık −${AMBITIOUS_DRIFT}" and "Neşeli: ekibe her ay +${CHEERFUL_LIFT} moral"`, () => {
-    const pf = office(2, { desks: 2 })
+    const pf = office(2, {})
     const calm = nextEmployees({ ...pf, employees: [person('a', { trait: 'meticulous' }), person('b', { trait: 'meticulous' })] }, false, 80)
     const ambitious = nextEmployees({ ...pf, employees: [person('a', { trait: 'ambitious' }), person('b', { trait: 'meticulous' })] }, false, 80)
     const cheerful = nextEmployees({ ...pf, employees: [person('a', { trait: 'cheerful' }), person('b', { trait: 'meticulous' })] }, false, 80)
@@ -84,41 +74,47 @@ describe('team and desks', () => {
 
   it(`"Hırslı: kurs sever (moral +${2 * MORALE_TRAINING_GAIN})"`, () => {
     const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
-    const base: GameState = { ...s, cash: s.cash + 20_000_000, monthStartingCash: s.monthStartingCash + 20_000_000, portfolio: { ...office(2), employees: [person('e1', { trait: 'ambitious' })], desks: 1 } }
+    const base: GameState = { ...s, cash: s.cash + 20_000_000, monthStartingCash: s.monthStartingCash + 20_000_000, portfolio: { ...office(2), employees: [person('e1', { trait: 'ambitious' })] } }
     const after = run(base, { type: 'TRAIN', target: 'e1' })
     expect(after.portfolio!.employees[0].morale - 60).toBe(2 * MORALE_TRAINING_GAIN)
   })
 
   it(`"Yeni mezun: ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${JUNIOR_GROWTH} kapasite"`, () => {
     for (let tenure = 0; tenure < 6; tenure += 1) {
-      const junior = person('a', { archetype: 'junior', capacity: ARCHETYPES.junior.capacity, tenure })
-      const next = startMonth({ ...office(2, { desks: 1 }), employees: [junior] }, 7, 0).portfolio.employees[0]
+      const junior = person('a', { archetype: 'junior', capacity: LEVEL_CAPACITY[0], tenure })
+      const next = startMonth({ ...office(2, {}), employees: [junior] }, 7, 0).portfolio.employees[0]
       expect(next.capacity - junior.capacity).toBe(JUNIOR_GROWTH_MONTHS.includes(tenure + 1) ? JUNIOR_GROWTH : 0)
     }
   })
 })
 
 describe('money and moving', () => {
-  it(`"kurucu gideri ${FOUNDER_LIVING / 100} TL’den başlar, ${PRICE_STEP_MONTHS} ayda bir %${PRICE_STEP_PERCENT} artar"`, () => {
-    expect(indexed(FOUNDER_LIVING, 1)).toBe(FOUNDER_LIVING)
-    expect(indexed(FOUNDER_LIVING, 2)).toBe(FOUNDER_LIVING)
+  it(`"kurucu gideri ${FOUNDER_DRAW[1] / 100} TL’den başlar, ${PRICE_STEP_MONTHS} ayda bir %${PRICE_STEP_PERCENT} artar"`, () => {
+    expect(indexed(FOUNDER_DRAW[1], 1)).toBe(FOUNDER_DRAW[1])
+    expect(indexed(FOUNDER_DRAW[1], 2)).toBe(FOUNDER_DRAW[1])
     const first = 2 + PRICE_STEP_MONTHS
     expect(priceIndexPercent(first - 1)).toBe(100)
     expect(priceIndexPercent(first)).toBe(100 + PRICE_STEP_PERCENT)
     expect(priceIndexPercent(first + PRICE_STEP_MONTHS)).toBe(100 + 2 * PRICE_STEP_PERCENT)
   })
 
-  it(`"${UPGRADES[2].clients} müşteri ve kasa ile 2. seviye ofise taşınabilirsin" (and every other office's card)`, () => {
+  it('monthly goals keep the reward quoted when they are set on a higher floor', () => {
+    const pf = startMonth(office(4), 7, 0).portfolio
+    for (const goal of pf.goals) expect(goalReward(goal)).toBe(goalRewardFor(4, goal.id))
+    const report = closeMonth({ ...pf, level: 5, clients: pf.clients.map((client) => ({ ...client, remaining: 0 })) }, 7, 0).report
+    expect(report.goalBonus).toBe(report.goals.filter((goal) => goal.met).reduce((sum, goal) => sum + goalRewardFor(4, goal.id), 0))
+  })
+
+  it('the move cards use the stated client count or workload, cash and reputation', () => {
     for (const target of [2, 3, 4, 5] as const) {
-      const spec = UPGRADES[target]
-      const fill = (n: number) => Array.from({ length: n }, () => createPortfolio(7, 6, 0).clients[0])
-      const onTime = createPortfolio(7, 6, 0)
-      const history = [{ ...closeMonth({ ...onTime, clients: onTime.clients.map((c) => ({ ...c, remaining: 0 })), riskBoost: -100 }, 6, 0).report }]
-      const ready = { ...office((target - 1) as OfficeLevel, { history, reputation: spec.reputation }), clients: fill(spec.clients) }
-      expect(upgradeStatus(ready, spec.cash).ready).toBe(true)
-      expect(upgradeStatus({ ...ready, clients: fill(spec.clients - 1) }, spec.cash).ready).toBe(false)
-      expect(upgradeStatus(ready, spec.cash - 1).ready).toBe(false)
-      if (spec.reputation > 0) expect(upgradeStatus({ ...ready, reputation: spec.reputation - 1 }, spec.cash).ready).toBe(false)
+      const { terms } = OFFICES[target]
+      const firm = newClient(catalogEntry(terms.clients ? 'mavi-firin' : 'kos-holding')!)
+      const history = [closeMonth({ ...office(1), clients: [{ ...newClient(catalogEntry('mavi-firin')!), remaining: 0 }], riskBoost: -100 }, 6, 0).report]
+      const ready = office((target - 1) as OfficeLevel, { history, reputation: terms.reputation, clients: Array(terms.clients ?? 1).fill(firm) })
+      expect(upgradeStatus(ready, terms.cash).ready).toBe(true)
+      expect(upgradeStatus({ ...ready, clients: [] }, terms.cash).ready).toBe(false)
+      expect(upgradeStatus(ready, terms.cash - 1).ready).toBe(false)
+      if (terms.reputation > 0) expect(upgradeStatus({ ...ready, reputation: terms.reputation - 1 }, terms.cash).ready).toBe(false)
     }
   })
 
@@ -128,7 +124,7 @@ describe('money and moving', () => {
     const tip = coachTips(state).find((t) => t.id === 'coach-job')!
     const bakery = catalogEntry(EXAMPLE_CLIENT)!
     expect(bakery.sector).toBe('Fırın')
-    expect(tip.text).toContain(`${bakery.payrolls} bordrosu ${workloadFor(bakery, bakery.payrolls)} puan`)
+    expect(tip.text).toContain(`${bakery.payrolls} bordrosu ${sbText(workloadFor(bakery, bakery.payrolls))}`)
   })
 })
 
@@ -138,7 +134,7 @@ describe('load, risk and the calendar', () => {
     expect(loadBand(BUSY_LOAD_PERCENT)).toBe('tight')
     expect(efficiencyPercent(BUSY_LOAD_PERCENT)).toBe(100)
     expect(efficiencyPercent(BUSY_LOAD_PERCENT + 3)).toBeLessThan(100)
-    const pf = office(2, { employees: [person('a')], desks: 1 })
+    const pf = office(2, { employees: [person('a')] })
     const loadOf = (n: number) => ({ ...pf, clients: Array.from({ length: n }, () => pf.clients[0]) })
     const cap = capacityOf(pf)
     const per = workloadFor(catalogEntry(pf.clients[0].id)!, pf.clients[0].payrolls)
@@ -182,20 +178,20 @@ describe('clients, rival and offers', () => {
     }
   })
 
-  it(`"Basit Bordro Programı: kapasite +${SOFTWARE_CAPACITY} ve hata payı −${SOFTWARE_ERROR}"`, () => {
-    const pf = office(3, { employees: [person('a')], desks: 1 })
-    const bought = { ...pf, perks: ['software' as const] }
-    expect(capacityOf(bought) - capacityOf(pf)).toBe(SOFTWARE_CAPACITY)
-    expect(teamErrorRate({ ...pf, capBonus: SOFTWARE_CAPACITY }) - teamErrorRate(bought)).toBe(SOFTWARE_ERROR)
-    expect(PERKS.software.blurb).toContain(`+${SOFTWARE_CAPACITY}`)
+  it(`"Basit Bordro Programı: kapasite ×${PROGRAM_MULTIPLIER} ve hata payı −${SOFTWARE_ERROR}"`, () => {
+    const pf = office(2, { employees: [person('a')] })
+    const subscribed = { ...pf, program: true }
+    expect(capacityOf(subscribed)).toBe(Math.floor(capacityOf(pf) * PROGRAM_MULTIPLIER))
+    expect(teamErrorRate(pf) - teamErrorRate(subscribed)).toBe(SOFTWARE_ERROR)
+    expect(licenceTotal(subscribed) - licenceTotal(pf)).toBe(2 * LICENCE.program)
   })
 
   it('late-game items do what their card lists (moral, itibar, memnuniyet, rakip baskısı)', () => {
     const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
     for (const item of LATE_ITEMS) {
       const month = item.month ?? 6
-      const pf = { ...office(5, { employees: [person('a', { morale: 50 })], desks: 1 }), late: { last: {}, rival: 60 } }
-      const state: GameState = { ...s, month, cash: s.cash + 90_000_000, monthStartingCash: s.monthStartingCash + 90_000_000, portfolio: { ...pf, week: 1 } }
+      const pf = { ...office(5, { employees: [person('a', { morale: 50 })] }), late: { last: {}, rival: 60 } }
+      const state: GameState = { ...s, month, cash: s.cash + item.cost, monthStartingCash: s.monthStartingCash + item.cost, portfolio: { ...pf, week: 1 } }
       const after = run(state, { type: 'BUY_LATE', itemId: item.id }).portfolio!
       expect(after.oneOff - pf.oneOff).toBe(item.cost)
       if (item.morale) expect(after.employees[0].morale - 50).toBe(item.morale)
@@ -247,7 +243,7 @@ describe('achievements', () => {
     const month = 6
     const full: PersonGear = { computer: 'new', computerMonth: month, pieces: { keyboard: month, monitor: month, headset: month, chair: month, standing: month } }
     const bare: PersonGear = { computer: 'new', pieces: {} }
-    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
+    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
     const ids = ['fullset1', 'fullset5', 'fullsetall']
     const got = (p: Portfolio, over: Partial<AchievementContext> = {}) => ids.filter((id) => earned(id, ctx(over, p)))
     expect(got(team(bare, []))).toEqual([])

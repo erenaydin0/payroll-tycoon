@@ -1,33 +1,35 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
-import { lawCourses } from '../management'
+import { FOUNDER_CAPACITY, GOKSEL_SALARY, HOT_DESK, LICENCE, OFFICES, TEKIN_SALARY, headcountLimit, programMultiplier, roundSb } from '../economy'
+import { SYSTEMS_CAPACITY, lawCourses } from '../management'
 import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
-import { PROGRAM_CAPACITY, PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
+import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
-import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY, HOT_DESK_PERCENT, TEKIN_SALARY, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
-import { COMPUTERS, PERKS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
+import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
 
 // ---------------------------------------------------------- load and capacity
-/** With `people` employees on `desks` desks, the first 2 × (people − desks) of them sit two to a desk. */
-export function sharedPeople(people: number, desks: number): number {
-  return Math.min(people, Math.max(0, 2 * (people - desks)))
+/** The payroll team includes the founder. Support staff and the software office are separate. */
+export function payrollHeadcount(portfolio: Pick<Portfolio, 'employees'>): number {
+  return 1 + portfolio.employees.length
 }
 
-/** Desk pieces in seating order: shared desks first, then single desks, then bought desks nobody uses yet. */
-export function deskPieces(people: number, desks: number): { span: 1 | 2; people: number[] }[] {
-  const doubles = Math.max(0, people - desks)
-  const pieces: { span: 1 | 2; people: number[] }[] = []
-  let next = 0
-  for (let i = 0; i < doubles; i += 1) { pieces.push({ span: 2, people: [next, next + 1] }); next += 2 }
-  while (next < people) { pieces.push({ span: 1, people: [next] }); next += 1 }
-  while (pieces.length < desks) pieces.push({ span: 1, people: [] })
-  return pieces
+export function hireSlots(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+  return Math.max(0, headcountLimit(portfolio.level) - payrollHeadcount(portfolio))
 }
 
-export function deskMate(pf: Pick<Portfolio, 'employees' | 'desks'>, id: string): Employee | undefined {
-  const index = pf.employees.findIndex((e) => e.id === id)
-  if (index < 0 || index >= sharedPeople(pf.employees.length, pf.desks)) return undefined
-  return pf.employees[index ^ 1]
+function hotDeskMultiplier(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+  return portfolio.level >= HOT_DESK.fromLevel && payrollHeadcount(portfolio) > OFFICES[portfolio.level].people
+    ? (100 + HOT_DESK.capacityPercent) / 100 : 1
+}
+
+function softwareMultiplier(portfolio: Pick<Portfolio, 'dev' | 'program'>): number {
+  return programMultiplier(portfolio.program, programDone(portfolio.dev), portfolio.dev.modules.length)
+}
+
+export function licenceTotal(portfolio: Pick<Portfolio, 'employees' | 'dev' | 'program'>): number {
+  const perPerson = programDone(portfolio.dev) ? LICENCE.excel / 2 : LICENCE.excel + (portfolio.program ? LICENCE.program : 0)
+  return payrollHeadcount(portfolio) * perPerson
 }
 
 /** Whether this person's used laptop is broken this month: a seeded roll, so a seed always breaks the same laptops in the same months. */
@@ -43,43 +45,28 @@ export function brokenLaptops(portfolio: Pick<Portfolio, 'employees' | 'seed' | 
   return portfolio.employees.filter((e) => laptopBroken(portfolio.seed, month, e))
 }
 
-/** One employee's output as a whole part and the fraction the equipment percents add (so +1% of 34 points is not lost to rounding). */
-function employeeParts(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'seed' | 'history'>, employee: Employee): { whole: number; frac: number } {
+type StaffCapacity = Pick<Portfolio, 'employees' | 'level' | 'seed' | 'history' | 'program' | 'dev'>
+
+function employeeExact(portfolio: StaffCapacity, employee: Employee, pairs = mentorships(portfolio.employees)): number {
   const month = portfolioMonth(portfolio)
-  const pairs = mentorships(portfolio.employees)
   const mentorBonus = pairs.has(employee.id) ? MENTEE_CAPACITY : Array.from(pairs.values()).includes(employee.id) ? -MENTOR_CAPACITY : 0
   const base = employee.capacity + TRAITS[employee.trait].capacity + mentorBonus
-  const index = portfolio.employees.findIndex((e) => e.id === employee.id)
-  const shares = index >= 0 && index < sharedPeople(portfolio.employees.length, portfolio.desks)
-  const desk = shares ? Math.floor((base * HOT_DESK_PERCENT) / 100) : base
-  // The computer's share and the piece percents come before the morale factor; a broken laptop costs 1/8 of the month.
-  const broken = laptopBroken(portfolio.seed, month, employee)
-  const den = 100 * 100 * (broken ? 8 : 1)
-  const num = Math.floor((desk * computerOutputPercent(employee.gear, month)) / 100) * (100 + gearEffect(employee.gear, month).capacityPercent) * moraleFactorPercent(employee.morale) * (broken ? 7 : 1)
-  const whole = Math.max(0, Math.floor(num / den))
-  const frac = Math.max(0, (num - whole * den) / den)
-  return employee.leave?.active ? { whole: whole - Math.ceil(whole / WEEKS_PER_MONTH), frac: (frac * (WEEKS_PER_MONTH - 1)) / WEEKS_PER_MONTH } : { whole, frac }
+  const computer = computerOutputPercent(employee.gear, month) / 100
+  const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
+  const morale = moraleFactorPercent(employee.morale) / 100
+  const repair = laptopBroken(portfolio.seed, month, employee) ? 7 / 8 : 1
+  const leave = employee.leave?.active ? (WEEKS_PER_MONTH - 1) / WEEKS_PER_MONTH : 1
+  return base * computer * gear * morale * repair * leave * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
 }
 
-/** Capacity of one employee: a shared desk costs 5%, the computer, equipment, mood and traits scale the rest. */
-export function employeeCapacity(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'seed' | 'history'>, employee: Employee): number {
-  return employeeParts(portfolio, employee).whole
+export function employeeCapacity(portfolio: StaffCapacity, employee: Employee): number {
+  return Math.floor(employeeExact(portfolio, employee) + 1e-9)
 }
 
-function employeeExact(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'seed' | 'history'>, employee: Employee): number {
-  const { whole, frac } = employeeParts(portfolio, employee)
-  return whole + frac
-}
-
-/** The finished own payroll program replaces the bought Basit Bordro Programı: only the difference is new. */
-export function programBonus(portfolio: Pick<Portfolio, 'dev' | 'perks'>): number {
-  return (programDone(portfolio.dev) ? PROGRAM_CAPACITY - (portfolio.perks.includes('software') ? PERKS.software.capacity : 0) : 0) + moduleTotals(portfolio.dev).capacity
-}
-
-/** Nominal monthly capacity: founder plus employees. */
+/** The founder’s base monthly capacity, including training. */
 export function founderCapacity(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype'>): number {
   const courses = portfolio.founderCourses
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * (portfolio.founderTrainings - (courses?.law ?? 0) - (courses?.relations ?? 0)) + (portfolio.founderArchetype === 'systems' ? 4 : 0)
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * (portfolio.founderTrainings - (courses?.law ?? 0) - (courses?.relations ?? 0)) + (portfolio.founderArchetype === 'systems' ? SYSTEMS_CAPACITY : 0)
 }
 
 /** The founder's equipment as the rules see it: the computer is always new and never wears. */
@@ -89,17 +76,25 @@ export function founderGearView(portfolio: Pick<Portfolio, 'founderGear'>): Pers
 }
 
 /** The founder's capacity with their equipment, unrounded. */
-function founderExact(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderGear' | 'history'>): number {
-  return (founderCapacity(portfolio) * (100 + gearEffect(founderGearView(portfolio), portfolioMonth(portfolio)).capacityPercent)) / 100
+function founderExact(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderGear' | 'history' | 'employees' | 'level' | 'program' | 'dev'>): number {
+  return (founderCapacity(portfolio) * (100 + gearEffect(founderGearView(portfolio), portfolioMonth(portfolio)).capacityPercent)) / 100 * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
 }
 
 /** The founder's capacity with their equipment, rounded down (what the board and error weights use). */
-export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderGear' | 'history'>): number {
+export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'founderGear' | 'history' | 'employees' | 'level' | 'program' | 'dev'>): number {
   return Math.floor(founderExact(portfolio) + 1e-9)
 }
 
-export function capacityOf(portfolio: Pick<Portfolio, 'history' | 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'perks' | 'founderGear' | 'seed' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>): number {
-  const base = Math.floor(1e-9 + founderExact(portfolio) + perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + programBonus(portfolio) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod + portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e), 0))
+type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
+type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
+
+export function capacityOf(portfolio: OfficeCapacity): number {
+  const pairs = mentorships(portfolio.employees)
+  const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, pairs), founderExact(portfolio))
+  const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
+  const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
+  const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
+  const base = Math.floor(1e-9 + nominal * (100 + modifier) / 100)
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
@@ -108,7 +103,7 @@ export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?:
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
-  return clients.reduce((sum, client) => sum + clientWorkload(client), 0)
+  return roundSb(clients.reduce((sum, client) => sum + clientWorkload(client), 0))
 }
 
 /** Whole-percent utilisation of a month's workload against capacity. */
@@ -150,14 +145,14 @@ export function founderErrorRate(monthsPlayed: number, courses = 0, inspector = 
 }
 
 /** Only the unprotected share of the team loses capacity during a crisis. */
-export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], points: number): number {
+export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb: number): number {
   const total = capacityOf({ ...pf, overtime: 0 })
-  const protectedPoints = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
-  return points - Math.floor(points * Math.min(1, protectedPoints / Math.max(1, total)))
+  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
+  return Math.round(lossSb * (1 - Math.min(1, protectedSb / Math.max(1, total))))
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
-export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'perks' | 'founderGear' | 'seed' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>): number {
+export function teamErrorRate(portfolio: OfficeLoad): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
   const nominal = capacityOf({ ...portfolio, overtime: 0 })
@@ -167,17 +162,15 @@ export function teamErrorRate(portfolio: Pick<Portfolio, 'employees' | 'desks' |
   let weighted = founderGearedCapacity(portfolio) * founderErrorRate(portfolio.history.length, lawCourses(portfolio.founderTrainings, portfolio.founderCourses), portfolio.founderArchetype === 'inspector', gearEffect(founderGearView(portfolio), month).error)
   const mentored = mentorships(portfolio.employees)
   for (const employee of portfolio.employees) {
-    const mate = deskMate(portfolio, employee.id)
     const rate = employeeErrorRate(employee, fatigued, mentored.has(employee.id), gearEffect(employee.gear, month).error)
-    const led = employee.level === 1 && mate && hasTalent(mate, 'leader')
-    weighted += employeeCapacity(portfolio, employee) * (led ? rate / 2 : rate)
+    weighted += employeeExact(portfolio, employee, mentored) * rate
   }
   const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.perks.includes('software') ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
+  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
-export function errorRisk(portfolio: Pick<Portfolio, 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'history' | 'riskBoost' | 'perks' | 'founderGear' | 'seed' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>): number {
+export function errorRisk(portfolio: OfficeLoad & Pick<Portfolio, 'riskBoost'>): number {
   return Math.min(60, Math.max(0, teamErrorRate(portfolio) + portfolio.riskBoost + OVERTIME_PLANS[portfolio.overtime].risk))
 }
 
@@ -212,8 +205,8 @@ export function nominalLoadPercent(portfolio: Parameters<typeof effectiveCapacit
   return utilizationPercent(workloadOf(portfolio.clients), capacityOf({ ...portfolio, overtime: 0 }))
 }
 
-/** Points of work the team can really finish this month. */
-export function effectiveCapacity(portfolio: Pick<Portfolio, 'history' | 'employees' | 'desks' | 'goksel' | 'dev' | 'intern' | 'level' | 'clients' | 'perks' | 'founderGear' | 'seed' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>): number {
+/** Standard payrolls the team can really finish this month. */
+export function effectiveCapacity(portfolio: OfficeLoad): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
   const nominal = capacityOf({ ...portfolio, overtime: 0 })

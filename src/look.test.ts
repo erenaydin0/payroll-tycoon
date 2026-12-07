@@ -3,7 +3,6 @@ import { createInitialState, gameReducer, validateGameState } from './game'
 import { ACCESSORIES_BY_STYLE, DEFAULT_LOOK, HAIRSTYLES_BY_STYLE, HAIR_COLORS, OUTFIT_COLORS, TOPS_BY_STYLE, employeeLook, fitLook, isLook, lockedIn, lookFor, lookOf, randomLook, withoutLocks, type Look } from './look'
 import { averageLoyalty, createPortfolio, startMonth } from './portfolio'
 import { offerCountFor } from './shop'
-import { scenario } from '../tools/screens/scenario'
 
 describe('looks', () => {
   it('older profiles get sensible defaults', () => {
@@ -140,7 +139,9 @@ describe('creator profile', () => {
   })
 
   it('a saved game with a re-dressed employee still loads', () => {
-    const game = scenario(20, 'midMonth')
+    const starter = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
+    const ready = { ...starter, portfolio: { ...starter.portfolio!, level: 2 as const } }
+    const game = gameReducer(ready, { type: 'HIRE_EMPLOYEE', candidateId: ready.portfolio.candidates[0].id })
     const first = game.portfolio!.employees[0]
     const dressed = gameReducer(game, { type: 'SET_EMPLOYEE_LOOK', employeeId: first.id, look: { ...DEFAULT_LOOK, accessory: 3 } })
     expect(validateGameState(JSON.parse(JSON.stringify(dressed))).ok).toBe(true)

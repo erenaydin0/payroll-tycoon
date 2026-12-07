@@ -1,111 +1,142 @@
-/**
- * Economy trace for docs/MOBIL_GECIS.md: month-by-month cash, income, costs, margin and payroll count
- * of the bots over 180 months, plus how many real days each office takes when months flow on their own
- * (MONTH_HOURS: one game month lasts this many real hours on each floor), and a hand model of the planned
- * economy that shows in which game month and on which real day each floor is reached (PLANNED_FLOORS).
- * Runs with `npm run balance`.
- */
-import { it } from 'vitest'
-import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
-import { createPortfolio, isBankrupt } from './portfolio'
-import { pendingRenewals, renewalOffer } from './portfolio/renewal'
-import { median, policies, say, withLate, type Policy } from './balanceBot'
+/** Reference margins and live progression under the rules used by the reducer. */
+import { expect, it } from 'vitest'
+import { playLong, quantile, reportSeeds, say, withDevs } from './balanceBot'
+import { CITIES, CITY_IDS, BRANCH_COST, branchResult, newBranch } from './branch'
+import { MORALE_START, START_LEVEL } from './crew'
+import { NO_DEV, PROGRAM_COST, PROGRAM_POINTS, advanceDev, devLicence, devMaintenance, devSalaryTotal, programDone } from './dev'
+import { LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
+import { bulkCandidates, capacityOf, closeMonth, createPortfolio, licenceTotal, type Employee, type OfficeLevel } from './portfolio'
+import { PIECE_IDS, paybackMonths, usedComputerPayback } from './shop'
 
-const run = (s: GameState, ...a: GameAction[]) => a.reduce((x, y) => gameReducer(x, y), s)
-const week = (s: GameState): GameState => {
-  let r = s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s
-  const pf = r.portfolio
-  if (pf) for (const c of pendingRenewals(pf, r.month)) r = gameReducer(r, { type: 'RENEW_CONTRACT', clientId: c.id, choice: renewalOffer(pf, c).rival ? 'match' : 'keep' })
-  return gameReducer(r, { type: 'WORK_WEEK' })
+const FLOORS = [1, 2, 3, 4, 5] as const
+const TARGET_MARGINS = [44, 25, 24, 13, 37]
+const TARGET_ARRIVALS = [0, 16, 60, 112, 235]
+// Counts exclude the founder. These are example teams at the nominal desk limit in the plan.
+const LEVEL_MIX: Record<OfficeLevel, readonly number[]> = {
+  1: [],
+  2: [1, 2, 1],
+  3: [4, 10, 5],
+  4: [7, 40, 12],
+  5: [40, 129, 30],
 }
-type Row = { cash: number; income: number; expenses: number; net: number; payrolls: number; level: number; staff: number; clients: number; salary: number; rent: number; founder: number; rep: number }
-function trace(policy: Policy, seed: number, months: number): Row[] {
-  let s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
-  s = { ...s, portfolio: createPortfolio(seed, s.month, s.cash) }
-  const rows: Row[] = []
-  for (let m = 0; m < months; m += 1) {
-    if (isBankrupt(s.portfolio!)) break
-    s = run(s, ...policy(s))
-    for (let w = 0; w < 4; w += 1) s = week(s)
-    s = run(s, { type: 'NEXT_MONTH' })
-    const pf = s.portfolio!
-    const r = pf.history[pf.history.length - 1]
-    rows.push({ cash: s.cash, income: r.income, expenses: r.expenses, net: r.net, payrolls: r.lines.reduce((n, l) => n + l.payrolls, 0), level: pf.level, staff: pf.employees.length, clients: r.lines.length, salary: r.salary, rent: r.rent, founder: r.founder, rep: pf.reputation })
+
+function fullOffice(seed: number, level: OfficeLevel) {
+  const month = 2 // reference prices, before the existing rent index and fee negotiations
+  const pf = { ...createPortfolio(seed, month, 0), level, clients: [], goals: [], goksel: level >= 4, tekin: level === 2,
+    program: level >= 2 && level < 5, dev: level === 5 ? { ...NO_DEV, started: true, points: PROGRAM_POINTS } : NO_DEV }
+  const employees: Employee[] = []
+  for (const [i, count] of LEVEL_MIX[level].entries()) {
+    const hires = bulkCandidates({ ...pf, employees }, month, i + 1, count)
+    for (const hire of hires) employees.push({ ...hire, level: i + 1, tenure: 0, trainings: 0, morale: MORALE_START, gear: { computer: 'new', pieces: {} } })
   }
-  return rows
+  return { ...pf, employees }
 }
-it('economy trace (informational)', () => {
-  const seeds = Array.from({ length: 40 }, (_, i) => i * 37 + 5)
-  for (const [name, policy] of [['managed', policies.managed], ['withLate', withLate]] as const) {
-    const all = seeds.map((seed) => trace(policy, seed, 180))
-    say(`== ${name} (${seeds.length} seeds)`)
-    for (const m of [3, 6, 12, 18, 24, 36, 51, 60, 84, 96, 120, 180]) {
-      const rows = all.map((t) => t[m - 1]).filter(Boolean)
-      const med = (f: (r: Row) => number) => median(rows.map(f))
-      const tl = (k: number) => Math.round(k / 100)
-      const margin = median(rows.filter((r) => r.income > 0).map((r) => Math.round((100 * r.net) / r.income)))
-      say(`m${String(m).padStart(3)} n${rows.length} cash ${tl(med((r) => r.cash))}  income ${tl(med((r) => r.income))}  exp ${tl(med((r) => r.expenses))} (rent ${tl(med((r) => r.rent))} founder ${tl(med((r) => r.founder))} salary ${tl(med((r) => r.salary))})  net ${tl(med((r) => r.net))}  margin ${margin}%  payrolls ${med((r) => r.payrolls)}  level ${med((r) => r.level)}  staff ${med((r) => r.staff)}  clients ${med((r) => r.clients)}  rep ${med((r) => r.rep)}  L4+ ${rows.filter((r) => r.level >= 4).length}`)
+
+const spread = (values: number[], digits = 0) => values.length > 0
+  ? [0.1, 0.5, 0.9].map((p) => quantile(values, p).toFixed(digits)).join(' / ')
+  : '–'
+
+it('full office margins and payback (reference prices)', () => {
+  const seeds = reportSeeds(40)
+  for (const level of FLOORS) {
+    const margins = seeds.map((seed) => {
+      const pf = fullOffice(seed, level)
+      // Section 4.9 assumes that all nominal capacity is sold. Use the live cost calculation
+      // at reference prices, before client-specific errors, delays, bonuses, and external licences.
+      const revenue = capacityOf(pf) * SB_FEE
+      return (revenue - closeMonth(pf, 2, 0).report.expenses) / revenue * 100
+    })
+    const target = TARGET_MARGINS[level - 1]
+    say(`full floor ${level} margin p10/med/p90 ${spread(margins, 2)}% (target ${target}%)`)
+    expect(Math.abs(quantile(margins, 0.5) - target), `floor ${level} reference margin`).toBeLessThanOrEqual(5)
+  }
+  const specialist = LEVEL_CAPACITY[START_LEVEL.steady - 1]
+  for (const item of PIECE_IDS) {
+    const months = paybackMonths(item, specialist)
+    say(`gear ${item}: ${months === null ? 'no direct return' : `${months.toFixed(2)} months`}`)
+    if (months !== null) {
+      expect(months, item).toBeGreaterThanOrEqual(3)
+      expect(months, item).toBeLessThanOrEqual(7)
     }
-    // Months flowing on their own: one game month lasts MONTH_HOURS real hours on each floor.
-    const days = (t: Row[], level: number) => { let h = 0; for (const [i, r] of t.entries()) { if (r.level >= level) return h / 24; h += monthHours(i, r.level) } return -1 }
-    for (const l of [2, 3, 4, 5]) {
-      const reached = all.map((t) => days(t, l)).filter((d) => d >= 0)
-      say(`real time: level ${l} reached by ${reached.length}/${all.length}, median day ${reached.length ? median(reached).toFixed(1) : '-'}`)
+  }
+  say(`laptop used/new: ${usedComputerPayback(specialist)?.toFixed(2)} / ${paybackMonths('computer', specialist)?.toFixed(2)} months`)
+
+  // An ongoing subscription has a monthly break-even point. The development project has a separate capital payback.
+  const small = fullOffice(seeds[0], 2)
+  const extraSb = capacityOf(small) - capacityOf({ ...small, program: false })
+  say(`subscription: ${LICENCE.program / SB_FEE} extra sb per seat per month, ${(LICENCE.program * OFFICES[2].people / (extraSb * SB_FEE) * 100).toFixed(1)}% of the small office's extra capacity`)
+  let dev = { ...NO_DEV, started: true, team: [3, 3, 4].map((level, i) => ({ level, tenure: 0, id: String(i), name: String(i) })) }
+  let buildCost = PROGRAM_COST
+  let buildMonths = 0
+  while (!programDone(dev)) {
+    buildCost += employerCost(devSalaryTotal(dev))
+    buildMonths += 1
+    dev = advanceDev(dev)
+  }
+  const hq = fullOffice(seeds[0], 5)
+  const savings = licenceTotal({ ...hq, dev: NO_DEV, program: true }) - licenceTotal(hq)
+  const payback = buildCost / (savings + devLicence(dev) - devMaintenance(dev))
+  expect(buildMonths + payback).toBeGreaterThanOrEqual(12)
+  expect(buildMonths + payback).toBeLessThanOrEqual(24)
+  say(`own program: ${buildMonths} build months + ${payback.toFixed(2)} operating months = ${(buildMonths + payback).toFixed(2)} months (licences and upkeep only)`)
+
+  for (const city of CITY_IDS) {
+    const branch = { ...newBranch(city, { id: 'manager', name: 'Manager', level: 4 }, 1), clients: CITIES[city].cap, health: 100 }
+    const net = Array.from({ length: 12 }, (_, i) => branchResult(branch, i + 1).net).reduce((sum, amount) => sum + amount, 0) / 12
+    say(`branch ${city}: ${(BRANCH_COST / net).toFixed(1)} months at capacity before repairs`)
+  }
+})
+
+it('live 260-month pace and operating trace', () => {
+  const seeds = reportSeeds(40)
+  const checkpoints = [6, 16, 36, 60, 84, 112, 156, 200, 235, 261]
+  const snapshots = new Map<number, Array<{ cash: number; level: OfficeLevel; income: number; net: number }>>()
+  const operating = new Map<OfficeLevel, number[]>()
+  const moodsAt120: number[] = []
+  const rows = seeds.map((seed) => {
+    const full = new Map<OfficeLevel, { income: number; operating: number }>()
+    const result = playLong(withDevs, seed, 260, (state, report) => {
+      const pf = state.portfolio!
+      if (state.month === 120 && pf.employees.length > 0) {
+        moodsAt120.push(pf.employees.reduce((sum, employee) => sum + employee.morale, 0) / pf.employees.length)
+      }
+      if (checkpoints.includes(state.month)) {
+        const one = snapshots.get(state.month) ?? []
+        one.push({ cash: state.cash, level: pf.level, income: report.income, net: report.net })
+        snapshots.set(state.month, one)
+      }
+      if (pf.employees.length + 1 < OFFICES[pf.level].people || report.workload < report.capacity * 0.85 ||
+          (pf.level === 5 && !programDone(pf.dev)) || report.income <= 0) return
+      const sums = full.get(pf.level) ?? { income: 0, operating: 0 }
+      sums.income += report.income
+      sums.operating += report.income - report.expenses + report.moveCost - report.penalty -
+        (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0)
+      full.set(pf.level, sums)
+    })
+    for (const [level, sums] of full) {
+      const margins = operating.get(level) ?? []
+      margins.push(100 * sums.operating / sums.income)
+      operating.set(level, margins)
     }
-    say(`real time: 180 months take median ${median(all.map((t) => t.reduce((n, r, i) => n + monthHours(i, r.level), 0) / 24)).toFixed(0)} days`)
+    return result
+  })
+
+  const bankrupt = rows.filter((r) => r.bankruptAt)
+  say(`smart bot: ${bankrupt.length}/${seeds.length} bankruptcies, ${rows.filter((r) => r.programAt).length}/${seeds.length} completed the own program`)
+  for (const level of FLOORS) {
+    const margins = operating.get(level) ?? []
+    say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length})`)
+    if (level === 1) continue
+    const reached = rows.map((r) => r.at[level]).filter(Boolean)
+    const median = reached.length ? quantile(reached, 0.5) : undefined
+    // The portfolio loop starts in month 2. The first three played months take 3, 5 and 10 minutes.
+    const days = median === undefined ? '–' : [24, 18, 12].map((pace) => ((0.3 + Math.max(0, median - 5)) / pace).toFixed(1)).join(' / ')
+    say(`floor ${level}: ${reached.length}/${seeds.length} reached, p10/med/p90 ${spread(reached)} months (target ${TARGET_ARRIVALS[level - 1]}), median days ${days} (24/18/12 months per day)`)
   }
-}, 900_000)
-
-/** Real hours one game month lasts on each floor (the proposal in docs/MOBIL_GECIS.md): one hour everywhere. */
-const MONTH_HOURS: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }
-/** The first three months are short so a new player sees month ends in the first session: 3, 5 and 10 minutes. */
-const FIRST_MONTHS_HOURS = [3 / 60, 5 / 60, 10 / 60]
-const monthHours = (index: number, level: number) => FIRST_MONTHS_HOURS[index] ?? MONTH_HOURS[level]
-
-/**
- * The planned economy of docs/MOBIL_GECIS.md (sections 4.6 and 4.9), in TL at 2026 prices: amounts are indexed to the
- * minimum wage, so inflation does not change the pace. The floor fills with clients (gain sb a month, 1,5 % churn),
- * people are hired as work grows (a new 30.000 TL laptop each; the other gear pieces are optional), profit is taxed 22 % from floor 2, and the next floor opens once
- * work and cash reach the gate; the move cost is then paid.
- */
-type PlannedFloor = { cap: number; people: number; rent: number; other: number; salary: number; gain: number; price: number; gate?: { sb: number; cash: number; move: number } }
-const PLANNED_FLOORS: Record<number, PlannedFloor> = {
-  1: { cap: 120, people: 0, rent: 3_000, other: 30_500, salary: 0, gain: 12, price: 550, gate: { sb: 100, cash: 250_000, move: 150_000 } },
-  2: { cap: 1_230, people: 5, rent: 40_000, other: 70_000, salary: 70_777, gain: 60, price: 500, gate: { sb: 1_200, cash: 4_000_000, move: 1_500_000 } },
-  3: { cap: 5_520, people: 20, rent: 300_000, other: 180_000, salary: 81_000, gain: 300, price: 500, gate: { sb: 5_000, cash: 25_000_000, move: 8_000_000 } },
-  4: { cap: 17_820, people: 60, rent: 1_680_000, other: 754_375, salary: 88_333, gain: 1_000, price: 500, gate: { sb: 15_000, cash: 120_000_000, move: 30_000_000 } },
-  5: { cap: 79_200, people: 200, rent: 6_000_000, other: 1_150_000, salary: 88_250, gain: 4_000, price: 500 },
-}
-const FOUNDER_SB = 120
-
-/** Game month in which each floor is reached under the planned economy. */
-export function plannedArrivals(): Record<number, number> {
-  let floor = 1
-  let sb = 0
-  let cash = 50_000
-  let people = 0
-  const arrive: Record<number, number> = { 1: 0 }
-  for (let month = 1; month <= 600 && floor < 5; month += 1) {
-    const f = PLANNED_FLOORS[floor]
-    const perPerson = f.people ? f.cap / f.people : 0
-    sb = Math.min(sb * 0.985 + f.gain, f.cap + (floor > 1 ? FOUNDER_SB : 0))
-    const need = floor === 1 ? 0 : Math.min(f.people, Math.ceil(Math.max(0, sb - FOUNDER_SB) / perPerson))
-    if (need > people) { cash -= (need - people) * 30_000; people = need }
-    const capacity = floor === 1 ? f.cap : FOUNDER_SB + people * perPerson
-    let profit = Math.min(sb, capacity) * f.price - f.rent - f.other - people * f.salary
-    if (floor >= 2 && profit > 0) profit *= 0.78
-    cash += profit
-    if (f.gate && sb >= f.gate.sb && cash >= f.gate.cash) { cash -= f.gate.move; floor += 1; arrive[floor] = month }
+  say(`month 120: team morale p10/med/p90 ${spread(moodsAt120, 1)}/100 (n=${moodsAt120.length})`)
+  for (const [month, values] of snapshots) {
+    const med = (pick: (row: typeof values[number]) => number) => quantile(values.map(pick), 0.5)
+    say(`month ${month}: n=${values.length} median floor ${med((r) => r.level)}, cash ${(med((r) => r.cash) / 100).toFixed(0)} TL, revenue ${(med((r) => r.income) / 100).toFixed(0)} TL, net ${(med((r) => r.net) / 100).toFixed(0)} TL`)
   }
-  return arrive
-}
-
-it('planned economy pace (informational)', () => {
-  const arrive = plannedArrivals()
-  // Real days, given how many game months a player lets flow a day (the 12-hour offline cap included).
-  const day = (month: number, perDay: number) => (FIRST_MONTHS_HOURS.reduce((a, b) => a + b, 0) + Math.max(0, month - FIRST_MONTHS_HOURS.length)) / perDay
-  for (const level of [2, 3, 4, 5]) {
-    const m = arrive[level]
-    say(`planned: floor ${level} in game month ${m ?? '-'}` + (m ? `, real day ${[24, 18, 12].map((p) => day(m, p).toFixed(1)).join(' / ')} (24 / 18 / 12 months a day)` : ''))
-  }
+  expect(bankrupt.map((row) => row.bankruptAt), 'smart bot bankruptcy months').toEqual([])
 })

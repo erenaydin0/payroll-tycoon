@@ -14,23 +14,23 @@ export function monthName(month: number): string {
 export interface CalendarNote {
   title: string
   text: string
-  capacity: number // capacity points lost this month (negative)
+  capacityPercent: number // percentage of monthly capacity lost (negative)
   risk: number // error-risk points added this month (recalculated files mean more slips)
 }
 
 const NOTES: Record<number, CalendarNote> = {
-  0: { title: 'Asgari ücret güncellemesi', text: 'Yılbaşında tüm bordrolar yeni tutarlarla yeniden hesaplanıyor.', capacity: -6, risk: 3 },
-  6: { title: 'Temmuz ara zammı', text: 'Ara dönem güncellemesi bordroları yeniden açtırıyor.', capacity: -3, risk: 2 },
-  11: { title: 'Yıl sonu kapanışı', text: 'İkramiye, izin ve kıdem hesapları bordroya biniyor.', capacity: -2, risk: 2 },
+  0: { title: 'Asgari ücret güncellemesi', text: 'Yılbaşında tüm bordrolar yeni tutarlarla yeniden hesaplanıyor.', capacityPercent: -6, risk: 3 },
+  6: { title: 'Temmuz ara zammı', text: 'Ara dönem güncellemesi bordroları yeniden açtırıyor.', capacityPercent: -3, risk: 2 },
+  11: { title: 'Yıl sonu kapanışı', text: 'İkramiye, izin ve kıdem hesapları bordroya biniyor.', capacityPercent: -2, risk: 2 },
 }
 
 export function calendarNote(month: number): CalendarNote | null {
   return NOTES[(((month - 1) % 12) + 12) % 12] ?? null
 }
 
-/** Capacity points (zero or negative) the calendar takes from a month. */
+/** Capacity percentage (zero or negative) the calendar takes from a month. */
 export function calendarMod(month: number): number {
-  return calendarNote(month)?.capacity ?? 0
+  return calendarNote(month)?.capacityPercent ?? 0
 }
 
 /** The busy months that add error risk, by name: "Ocak, Temmuz, Aralık". */

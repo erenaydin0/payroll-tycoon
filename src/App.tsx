@@ -20,7 +20,7 @@ import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { RestoreList, type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
-import { tl } from './format'
+import { countText, tl, tlShort } from './format'
 import { OFFICE_NAMES, TEKIN_SALARY, catalogEntry, isBankrupt } from './portfolio'
 import {
   createInitialState,
@@ -84,7 +84,7 @@ function CashAmount({ cash }: { cash: number }) {
   }, [cash])
   return (
     <strong aria-hidden="true" className={bump ? (bump.delta > 0 ? 'is-up' : 'is-down') : ''}>
-      {tl(cash)}
+      {tlShort(cash)}
       {bump && <em key={bump.id} className={`cash-float${bump.delta < 0 ? ' is-neg' : ''}`}>{bump.delta > 0 ? '+' : '−'}{tl(Math.abs(bump.delta))}</em>}
     </strong>
   )
@@ -422,7 +422,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
         <div className="top-title"><strong>{state.profile?.companyName ?? 'Payroll Tycoon'}</strong><small>{topLabel}</small></div>
         <button type="button" className="cash-pill" onClick={() => { if (!onboarding) goTab('finance') }} aria-label={`Kasa ${tl(state.cash)}${pending !== 0 ? `, bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}` : ''}. İşletme finansı`}>
           <CoinIcon />
-          <span><CashAmount cash={state.cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tl(Math.abs(pending))}</small>}</span>
+          <span><CashAmount cash={state.cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tlShort(Math.abs(pending))}</small>}</span>
         </button>
         {!onboarding && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={tab === 'profile'} onClick={() => goTab(tab === 'profile' ? 'office' : 'profile')}><ProfileIcon /></button>}
       </header>
@@ -474,7 +474,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
             {state.feedback?.code === 'EVENT_RESOLVED' && <p className="event-body">{state.feedback.message}</p>}
             <ul className="payroll-notice-list">
               {payrollNotice.map(({ id, from, to }) => (
-                <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{from} → <b>{to} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${Math.abs(to - from)} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{Math.abs(to - from)}</span></li>
+                <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{countText(from)} → <b>{countText(to)} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${countText(Math.abs(to - from))} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{countText(Math.abs(to - from))}</span></li>
               ))}
             </ul>
             <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_PAYROLL_NOTICE' })}>Anladım</button>
@@ -572,11 +572,11 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
             <div className="sheet-body">
               <section className="sheet-section">
                 {movedIn === 2
-                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar henüz yok; Ekip sekmesinden önce bir masa alın, sonra aynı yerden ilk elemanınızı işe alabilirsiniz. Beni de oradan işe alırsanız çaylar benden.” (aylık {tl(TEKIN_SALARY)})</p>
+                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Ekip sekmesinden ilk elemanınızı işe alabilirsiniz. Beni de oradan işe alırsanız çaylar benden.” (aylık {tl(TEKIN_SALARY)})</p>
                   : movedIn === 3
                   ? (pf?.tekin
-                    ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört masalık yer var, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
-                    : <p>Cam duvarlı yeni ofiste dört masalık yer var. Büyük müşteriler artık kapını çalacak. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)
+                    ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Artık daha geniş bir yerimiz var, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>
+                    : <p>Cam duvarlı yeni ofiste daha geniş bir yer var. Büyük müşteriler artık kapını çalacak. Çay için Tekir Abi'yi Ekip sekmesinden aylık {tl(TEKIN_SALARY)} maaşla işe alabilirsin.</p>)
                   : movedIn === 5
                   ? <p>Genel Merkez’de Ekip sekmesinden departman yöneticileri atayabilirsin. Yazılım ofisine sahnenin yanındaki oklarla geçebilirsin.</p>
                   : (pf?.tekin

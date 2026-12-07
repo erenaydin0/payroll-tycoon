@@ -5,7 +5,7 @@ import { FOUNDER_ARCHETYPE_IDS } from '../management'
 import { LOOK_V2_KEYS, isLookIndex } from '../look'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
 import { NO_PREPAYMENT_CASH, PREPAY_MONTHS } from '../portfolio/prepayment'
-import { catalogEntry, clientPayrollMax } from '../portfolio/catalog'
+import { catalogEntry, clientPayrollMax, payrollRange } from '../portfolio/catalog'
 import { isContractAnniversary } from '../portfolio/renewal'
 import { validatePortfolio } from '../portfolio/validate'
 
@@ -129,7 +129,7 @@ export function validateGameState(value: unknown): GameStateValidation {
     if (!hasPortfolio || !Array.isArray(changes) || changes.length === 0 || !changes.every((change) => {
       if (!isPlainObject(change) || !hasExactKeys(change, ['id', 'from', 'to']) || typeof change.id !== 'string') return false
       const entry = catalogEntry(change.id)
-      return !!entry && [change.from, change.to].every((count) => isInt(count) && count > 0 && count <= clientPayrollMax(entry)) && change.from !== change.to
+      return !!entry && [change.from, change.to].every((count) => isInt(count) && count >= payrollRange(entry).min && count <= clientPayrollMax(entry)) && change.from !== change.to
     }) || new Set(changes.map((change) => change.id)).size !== changes.length) return invalid('Bordro değişikliği bildirimi geçersiz.')
   }
 
@@ -178,7 +178,7 @@ export function validateGameState(value: unknown): GameStateValidation {
         return invalid('Ay raporu kasa tutarlarıyla uyuşmuyor.')
       }
     }
-    return { ok: true, state: { ...value, portfolio: pf } as unknown as GameState } // pf carries defaulted fields (e.g. stories)
+    return { ok: true, state: { ...value, portfolio: pf } as unknown as GameState }
   }
 
   if (

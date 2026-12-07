@@ -1,12 +1,13 @@
+import { sbText } from '../format'
 /** The work assignment board: who looks after which client this month. */
 import { nameOf, portfolioUpdater } from './shared'
 import { rejected, type GameAction, type GameState } from './state'
 import { autoAssign } from '../portfolio/autoAssign'
-import { FOUNDER_ID, boardOpen, canShare, clientSpecialty, manualAssignments } from '../portfolio/board'
+import { FOUNDER_ID, JOINT_WORKLOAD, boardOpen, canShare, clientSpecialty, manualAssignments } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
 import { isSpecialtyId } from '../portfolio/specialty'
 
-export type BoardAction = Extract<GameAction, { type: 'SET_DEPARTMENT' | 'SWAP_SEATS' | 'ASSIGN_CLIENT' | 'AUTO_ASSIGN' | 'CLEAR_ASSIGN' }>
+export type BoardAction = Extract<GameAction, { type: 'SET_DEPARTMENT' | 'ASSIGN_CLIENT' | 'AUTO_ASSIGN' | 'CLEAR_ASSIGN' }>
 
 export function boardActions(state: GameState, pf: Portfolio, action: BoardAction): GameState {
   const update = portfolioUpdater(state)
@@ -24,15 +25,6 @@ export function boardActions(state: GameState, pf: Portfolio, action: BoardActio
       return update({ ...pf, departments }, 'info', 'DEPARTMENT_SET', 'Departman planı güncellendi.')
     }
 
-    case 'SWAP_SEATS': {
-      const a = pf.employees.findIndex((e) => e.id === action.personId)
-      const b = pf.employees.findIndex((e) => e.id === action.otherId)
-      if (a < 0 || b < 0 || a === b) return rejected(state, 'UNKNOWN_EMPLOYEE', 'İki farklı çalışan seç.')
-      const employees = [...pf.employees]
-      ;[employees[a], employees[b]] = [employees[b], employees[a]]
-      return update({ ...pf, employees }, 'info', 'SEATS_SWAPPED', 'Masa yerleri değiştirildi.')
-    }
-
     case 'ASSIGN_CLIENT': {
       const client = pf.clients.find((c) => c.id === action.clientId)
       if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde değil.')
@@ -45,8 +37,12 @@ export function boardActions(state: GameState, pf: Portfolio, action: BoardActio
       const person = action.personId === FOUNDER_ID ? null : pf.employees.find((e) => e.id === action.personId)
       if (action.personId !== FOUNDER_ID && !person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
       const partner = action.partnerId
-      if (partner !== undefined && (!canShare(client) || partner === action.personId || (partner !== FOUNDER_ID && !pf.employees.some((e) => e.id === partner)))) {
-        return rejected(state, 'BAD_PARTNER', '50+ puanlık dosya için ekipten iki farklı kişi seç.')
+      if (partner !== undefined) {
+        const previous = next[action.clientId]
+        const keepingPartner = Array.isArray(previous) && previous.includes(partner)
+        if ((!canShare(client) && !keepingPartner) || partner === action.personId || (partner !== FOUNDER_ID && !pf.employees.some((e) => e.id === partner))) {
+          return rejected(state, 'BAD_PARTNER', `${sbText(JOINT_WORKLOAD)} ve üzeri dosyalar için ekipten iki farklı kişi seç.`)
+        }
       }
       next[action.clientId] = partner === undefined ? action.personId : [action.personId, partner]
       return update({ ...pf, assign: next }, 'info', 'ASSIGNED', partner ? `${nameOf(action.clientId)} iki kişiye paylaştırıldı.` : `${nameOf(action.clientId)} artık ${person ? person.name : 'sende'}.`)

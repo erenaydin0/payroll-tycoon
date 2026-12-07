@@ -1,3 +1,5 @@
+import { countText, tl } from './format'
+import { roundSb } from './economy'
 import { effect, type DecisionEffect } from './decisionImpact'
 import { refundablePrepayment } from './portfolio/prepayment'
 /**
@@ -19,9 +21,11 @@ import {
   coolingOff,
 } from './portfolio'
 import { clampReputation, minReputationFor, offerLimitFor } from './shop'
-import { STORY_CHAPTERS, STORY_IDS, WEEK_MOD_MAX, WEEK_MOD_MIN, type PendingEvent, type StoryId } from './events'
+import { STORY_CHAPTERS, STORY_IDS, revenueShare, WEEK_MOD_MAX, WEEK_MOD_MIN, type PendingEvent, type StoryId } from './events'
 
-const money = (minor: number): string => `${Math.round(Math.abs(minor) / 100).toLocaleString('tr-TR')} TL`
+const money = (minor: number): string => tl(Math.abs(minor))
+const storyMoney = (level: Portfolio['level'], amount: number) =>
+  Math.sign(amount) * Math.max(Math.abs(amount), revenueShare(level, 5))
 
 /** Share (percent) of drawn event cards that become a story chapter when one is due. */
 export const STORY_SHARE_PERCENT = 40
@@ -35,7 +39,7 @@ export interface StoryFx {
   payrollTarget?: number // branch expansion increases the roster to this headcount
   payrolls?: number // more payrolls (workload follows)
   reputation?: number
-  weekMod?: number // signed capacity points for this week
+  weekMod?: number // signed sb for this week
   offer?: readonly string[] // catalog ids, first eligible one joins the offer list
   leave?: boolean // the client leaves
 }
@@ -127,7 +131,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Fırında toplu fiyat', delay: 3,
               body: 'İki şube iyi gidiyor. Usta hesap yapmış: “Bu kadar bordroya biraz toplu indirim yapsanız, olmaz mı?”',
               choices: [
-                c('Küçük indirim ver', 'Küçük bir indirim yaptın; usta “Şerefine bir tepsi poğaça” dedi.', { money: -40_000, loyalty: 10 }),
+                c('Küçük indirim ver', 'Küçük bir indirim yaptın; usta “Şerefine bir tepsi poğaça” dedi.', { money: -200_000, loyalty: 10 }),
                 c('Fiyatı koru', 'Usta “Hesap hesaptır” diyerek geri çekildi ama biraz küstü.', { loyalty: -5 }),
               ],
             }
@@ -135,7 +139,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Rakip ofis kapıda', delay: 3,
               body: 'Mavi Fırın’a başka bir ofis “biz daha ucuza yaparız” demiş. Usta bunu çay bardağının yanına koydu.',
               choices: [
-                c('Fiyatta esnek ol', 'Küçük bir indirimle usta ikna oldu, yine dostsunuz.', { money: -30_000, loyalty: 8 }),
+                c('Fiyatta esnek ol', 'Küçük bir indirimle usta ikna oldu, yine dostsunuz.', { money: -150_000, loyalty: 8 }),
                 c('Fiyatı koru', 'Usta başını salladı ama rakibin kartvizitini cebine koydu.', { loyalty: -6 }),
               ],
             }
@@ -153,7 +157,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Fırıncı kırgın', delay: 0,
             body: 'Mavi Fırın’ın ustası yan masada başka bir ofisin kartını çevirip duruyor. Bir şey söylemiyor, hepsi bu.',
             choices: [
-              c('Gönlünü al', 'Bir pasta ısmarlayıp gönlünü aldın; usta yumuşadı.', { money: -50_000, loyalty: 14 }),
+              c('Gönlünü al', 'Bir pasta ısmarlayıp gönlünü aldın; usta yumuşadı.', { money: -200_000, loyalty: 14 }),
               c('Yolun açık olsun', 'Mavi Fırın başka bir ofise geçti. Ofiste kısa bir sessizlik oldu.', { leave: true }),
             ],
           }
@@ -170,7 +174,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Yine yeni liste', delay: 2,
           body: 'Mert Usta bordro listesini bu ay üçüncü kez değiştirdi: “Ahmet çıktı, Kemal girdi, bir de yeni çırak var.” Telefon çalarken ofisin içi nefes nefese.',
           choices: [
-            c('Sabırla baştan hazırla', 'Listeyi baştan yazdın; Mert Usta “Sağ ol evladım” dedi.', { weekMod: -2, loyalty: 6 }),
+            c('Sabırla baştan hazırla', 'Listeyi baştan yazdın; Mert Usta “Sağ ol evladım” dedi.', { weekMod: -10, loyalty: 6 }),
             c('Son değişiklik tarihi koy', 'Mert Usta homurdandı ama tarihi deftere yazdı.', { loyalty: -6 }),
           ],
         }
@@ -181,7 +185,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Not defteri', delay: 3,
               body: 'Mert Usta bu sefer cep telefonuna aldığı notları getirdi: “Her şey burada, ama sırası biraz karışık.”',
               choices: [
-                c('Birlikte düzenle', 'Notları yan yana oturup düzenlediniz; usta ilk kez “planlı” görünüyor.', { weekMod: -2, loyalty: 5 }),
+                c('Birlikte düzenle', 'Notları yan yana oturup düzenlediniz; usta ilk kez “planlı” görünüyor.', { weekMod: -10, loyalty: 5 }),
                 c('Ek hizmet bedeli iste', 'Ek hizmet bedelini yazdın; usta “Haklısın” deyip kabul etti.', { raise: 8, loyalty: -4 }),
               ],
             }
@@ -189,7 +193,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
               title: 'Fatura itirazı', delay: 3,
               body: 'Mert Usta tarihe uymadı, şimdi düzeltme faturası için kapıda: “Ben ne bileyim, siz bilirsiniz!”',
               choices: [
-                c('Yine de yardım et', 'Düzeltmeyi yaptın; Mert Usta utanıp bir çay ısmarladı.', { weekMod: -2, loyalty: 8 }),
+                c('Yine de yardım et', 'Düzeltmeyi yaptın; Mert Usta utanıp bir çay ısmarladı.', { weekMod: -10, loyalty: 8 }),
                 c('Kuralı hatırlat', 'Kuralı hatırlattın; usta somurttu.', { loyalty: -6 }),
               ],
             }
@@ -200,7 +204,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             body: 'Mert Usta defterini düzene sokmuş! “Evladım, sayende rahatladım. Nalbur esnafına da senden bahsettim.”',
             choices: [
               c('Tavsiyeyi değerlendir', 'Usta bir meslektaşını yönlendirdi.', { offer: ['kustas'], reputation: 3 }),
-              c('Teşekkür et, lokum al', 'Bir kutu lokumla ayrıldın; usta dükkânda seni övüyor.', { money: 15_000, loyalty: 4 }),
+              c('Teşekkür et, lokum al', 'Bir kutu lokumla ayrıldın; usta dükkânda seni övüyor.', { money: 75_000, loyalty: 4 }),
             ],
           }
         : {
@@ -223,7 +227,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Selin Hanım’ın acelesi', delay: 3,
           body: 'Deniz Kafe’nin İK sorumlusu Selin Hanım koşarak geldi: “Hafta sonu işe girenlerin bildirgesi bugün lazım, yoksa ceza yeriz!”',
           choices: [
-            c('Hemen çıkar', 'Bildirgeyi bir solukta çıkardın; Selin Hanım “Meleksin” dedi.', { weekMod: -2, loyalty: 5 }),
+            c('Hemen çıkar', 'Bildirgeyi bir solukta çıkardın; Selin Hanım “Meleksin” dedi.', { weekMod: -10, loyalty: 5 }),
             c('Plana uy, yarın yetişir', 'Bildirge ertesi gün yetişti; Selin Hanım hafifçe soğuk.', { loyalty: -3 }),
           ],
         }
@@ -241,7 +245,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Yeni İK, yeni sorular', delay: 0,
             body: 'Selin Hanım şirketten ayrıldı. Yeni yönetici her şeyi sorguluyor: “Bu ofisle neden çalışıyoruz, kıyaslayabilir miyiz?”',
             choices: [
-              c('Sunum yap', 'Bir sunum hazırladın; yeni yönetici ikna oldu.', { weekMod: -2, loyalty: 6 }),
+              c('Sunum yap', 'Bir sunum hazırladın; yeni yönetici ikna oldu.', { weekMod: -10, loyalty: 6 }),
               c('Bekle gör', 'Beklediniz; yeni yönetici pek ikna olmadı.', { loyalty: -5 }),
             ],
           }
@@ -267,7 +271,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Holding bordroyu birleştiriyor', delay: 0,
             body: 'Holding muhasebesi araya girdi: “Bordroyu tek elden istiyoruz; iki şube daha var, onları da alır mısınız?”',
             choices: [
-              c('Şubeleri de üstlen', 'İki şube de sana geçti; iş yükü ve ücret arttı.', { payrolls: 4, raise: 5, weekMod: -2 }),
+              c('Şubeleri de üstlen', 'İki şube de sana geçti; iş yükü ve ücret arttı.', { payrolls: 4, raise: 5, weekMod: -10 }),
               c('Mevcut kapsamda kal', 'Kapsamı büyütmedin; holding bunu not etti.', { loyalty: -3 }),
             ],
           }
@@ -275,7 +279,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Standart fiyat dayatması', delay: 0,
             body: 'Holdingin satın alma müdürü “fiyatları standartlaştırıyoruz” diyor ve küçük bir indirim bekliyor.',
             choices: [
-              c('İndirimi kabul et', 'Küçük indirimi kabul ettin; satın alma müdürü gülümsedi.', { money: -50_000, loyalty: 8 }),
+              c('İndirimi kabul et', 'Küçük indirimi kabul ettin; satın alma müdürü gülümsedi.', { money: -600_000, loyalty: 8 }),
               c('Hayır de', 'Hayır dedin; satın alma müdürü “Düşüneceğiz” diye not aldı.', { loyalty: -10 }),
             ],
           }
@@ -292,7 +296,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Yaz sezonu açıldı', delay: 4,
           body: 'Sahil Pansiyon’un sahibi güneş gözlüğüyle geldi: “Sezon başlıyor, on mevsimlik eleman alacağım. Bordrosunu da sen yaparsın, değil mi?”',
           choices: [
-            c('Mevsimlik bordroyu al', 'Mevsimlik elemanların bordrosu geldi; ofiste kum kokusu.', { payrolls: 3, raise: 5, weekMod: -2 }),
+            c('Mevsimlik bordroyu al', 'Mevsimlik elemanların bordrosu geldi; ofiste kum kokusu.', { payrolls: 3, raise: 5, weekMod: -10 }),
             c('Yalnızca kadrolular', 'Mevsimlikleri almadın; pansiyoncu “anladım” dedi ama kaşları çatıldı.', { loyalty: -3 }),
           ],
         }
@@ -302,7 +306,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Sezon bitti', delay: 3,
           body: 'Sezon kapandı, odalar boş. Pansiyoncu cebini yokluyor: “Bu ayın ücretini iki parçaya bölsek?”',
           choices: [
-            c('Taksitlendir', 'Taksitlendirdin; pansiyoncu gözleri dolarak teşekkür etti.', { money: -30_000, loyalty: 10 }),
+            c('Taksitlendir', 'Taksitlendirdin; pansiyoncu gözleri dolarak teşekkür etti.', { money: -150_000, loyalty: 10 }),
             c('Tam ödeme iste', 'Tam ödeme istedin; pansiyoncu bir iç çekti.', { loyalty: -6 }),
           ],
         }
@@ -320,7 +324,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Pansiyoncu hâlâ dargın', delay: 0,
             body: 'Pansiyoncu tam ödeme isteğini unutmamış: “Zor günümde bir indirim yapmadın.” Kapıda bir tatlı kutusu var ama mesaj soğuk.',
             choices: [
-              c('Gönlünü al', 'Küçük bir iyilikle gönlünü aldın.', { money: -30_000, loyalty: 10 }),
+              c('Gönlünü al', 'Küçük bir iyilikle gönlünü aldın.', { money: -150_000, loyalty: 10 }),
               c('Sen bilirsin', 'Sessiz kaldın; pansiyoncu da.', { loyalty: -4 }),
             ],
           }
@@ -336,7 +340,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Kuaför vitrini', delay: 3,
           body: 'Yıldız Kuaför’ün sahibi vitrine “Bordromuzu emin ellere emanet ettik” yazdırmak istiyor, altında senin ofisinin adı.',
           choices: [
-            c('Olur, tabela asılsın', 'Tabela asıldı; mahalle sakinleri ofisin adını okumaya başladı.', { money: -20_000, reputation: 3 }),
+            c('Olur, tabela asılsın', 'Tabela asıldı; mahalle sakinleri ofisin adını okumaya başladı.', { money: -100_000, reputation: 3 }),
             c('Tevazu göster', 'Tabelaya gerek yok dedin; kuaför bu alçakgönüllülüğe bayıldı.', { loyalty: 4 }),
           ],
         }
@@ -354,7 +358,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Evrak yığını', delay: 0,
             body: 'Kuaför bu kez bir kutu dolusu evrakla geldi, hepsi “acil” diye işaretli. Saç spreyi kokan bir yığın.',
             choices: [
-              c('Hepsini sırala', 'Yığını sıraladın; kuaför “Saçımı bile sen yapsan” dedi.', { weekMod: -2, loyalty: 6 }),
+              c('Hepsini sırala', 'Yığını sıraladın; kuaför “Saçımı bile sen yapsan” dedi.', { weekMod: -10, loyalty: 6 }),
               c('Randevu ver', 'Randevu verdin; kuaför kaşını kaldırdı.', { loyalty: -3 }),
             ],
           }
@@ -370,7 +374,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
           title: 'Kurum denetimi', delay: 2,
           body: 'Lale Eczanesi’ne denetçiler gelecek. Eczacı soluk soluğa: “Bordro evraklarım tam mı, yoksa yarım mı? Bir bakar mısın?”',
           choices: [
-            c('Gece yarısına kadar hazırla', 'Evrakları gece yarısına kadar hazırladın; eczacı “Çayı ben ısmarlarım” dedi.', { weekMod: -3, loyalty: 8 }),
+            c('Gece yarısına kadar hazırla', 'Evrakları gece yarısına kadar hazırladın; eczacı “Çayı ben ısmarlarım” dedi.', { weekMod: -15, loyalty: 8 }),
             c('Eczacı kendi hazırlasın', 'Eczacı evrakları kendi halletmeye çalıştı; sinirleri gergin.', { loyalty: -5 }),
           ],
         }
@@ -380,7 +384,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Denetim tertemiz', delay: 0,
             body: 'Denetim tertemiz geçti. Eczacı bir kutu lokum ve bir zarf uzatıyor: “Prim, hakkın.”',
             choices: [
-              c('Zarfı kabul et', 'Primi aldın; eczacı hâlâ gülümsüyor.', { money: 80_000 }),
+              c('Zarfı kabul et', 'Primi aldın; eczacı hâlâ gülümsüyor.', { money: 400_000 }),
               c('Tavsiye mektubu iste', 'Eczacı sana övgü dolu bir tavsiye mektubu yazdı.', { reputation: 3, loyalty: 4 }),
             ],
           }
@@ -388,7 +392,7 @@ export const STORIES: Record<StoryId, StoryDef> = {
             title: 'Denetimde eksik çıktı', delay: 0,
             body: 'Denetçiler eksik evrak buldu, ceza kapıda. Eczacı mahcup: “Ne olacak şimdi, bir çaresi var mı?”',
             choices: [
-              c('Yine de yardım et', 'Cezayı hafifletecek evrakı hazırladın; eczacı borçlu hissediyor.', { money: -40_000, loyalty: 8 }),
+              c('Yine de yardım et', 'Cezayı hafifletecek evrakı hazırladın; eczacı borçlu hissediyor.', { money: -200_000, loyalty: 8 }),
               c('Biz uyarmıştık', 'Haklıydın ama eczacı bu sözü unutmayacak.', { loyalty: -10 }),
             ],
           }
@@ -449,13 +453,13 @@ function chapterOf(ev: PendingEvent, pf: Portfolio): StoryChapter | null {
 }
 
 /** Effect lines shown under a choice, in the same style as the other cards. */
-export function storyEffectLines(fx: StoryFx, refund = 0): DecisionEffect[] {
+export function storyEffectLines(fx: StoryFx, refund = 0, level: Portfolio['level'] = 1): DecisionEffect[] {
   const lines: DecisionEffect[] = []
-  if (fx.money) lines.push(effect('cash', fx.money > 0 ? 'gain' : 'loss', `${fx.money > 0 ? '+' : '−'}${money(fx.money)} (ay sonunda)`))
+  if (fx.money) lines.push(effect('cash', fx.money > 0 ? 'gain' : 'loss', `${fx.money > 0 ? '+' : '−'}${money(storyMoney(level, fx.money))} (ay sonunda)`))
   if (fx.loyalty) lines.push(effect('morale', fx.loyalty > 0 ? 'gain' : 'loss', `Müşteri memnuniyeti ${fx.loyalty > 0 ? '+' : '−'}${Math.abs(fx.loyalty)}`))
   if (fx.raise) lines.push(effect('cash', 'gain', `Aylık ücret +%${fx.raise}`))
-  if (fx.payrollTarget) lines.push(effect('payroll', 'caution', `Bordro sayısı ${fx.payrollTarget} kişiye çıkar`))
-  if (fx.payrolls) lines.push(effect('payroll', 'caution', `Bordro sayısı +${fx.payrolls}`))
+  if (fx.payrollTarget) lines.push(effect('payroll', 'caution', `Bordro sayısı ${countText(fx.payrollTarget)} kişiye çıkar`))
+  if (fx.payrolls) lines.push(effect('payroll', 'caution', `Bordro sayısı +${countText(fx.payrolls)}`))
   if (fx.reputation) lines.push(effect('reputation', fx.reputation > 0 ? 'gain' : 'loss', `İtibar ${fx.reputation > 0 ? '+' : '−'}${Math.abs(fx.reputation)}`))
   if (fx.offer) lines.push(effect('people', 'caution', 'Teklif listesine yeni bir müşteri düşebilir'))
   if (fx.leave) {
@@ -484,8 +488,8 @@ export function describeStory(ev: PendingEvent, pf: Portfolio): StoryView | null
     tag: `Hikâye · ${ev.story.chapter}/${STORY_CHAPTERS[ev.story.id]}`,
     clientName: catalogEntry(STORIES[ev.story.id].clientId)?.name ?? '',
     choices: [
-      { id: 'a', label: a.label, effects: storyEffectLines(a.fx, refund) },
-      { id: 'b', label: b.label, effects: storyEffectLines(b.fx, refund) },
+      { id: 'a', label: a.label, effects: storyEffectLines(a.fx, refund, pf.level) },
+      { id: 'b', label: b.label, effects: storyEffectLines(b.fx, refund, pf.level) },
     ],
   }
 }
@@ -526,12 +530,12 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
       if (client.id !== target) return client
       const entry = catalogEntry(client.id)!
       const payrolls = fx.payrollTarget ? Math.max(client.payrolls, Math.min(clientPayrollMax(entry), fx.payrollTarget))
-        : fx.payrolls ? Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls) : client.payrolls
+        : fx.payrolls ? Math.max(client.payrolls, Math.min(payrollRange(entry).max, client.payrolls + fx.payrolls)) : client.payrolls
       const extraWork = workloadFor(entry, payrolls) - workloadFor(entry, client.payrolls)
       return {
         ...client,
         payrolls,
-        remaining: client.settled ? client.remaining : client.remaining + extraWork,
+        remaining: client.settled ? client.remaining : Math.max(0, roundSb(client.remaining + extraWork)),
         raise: Math.min(MAX_RAISE, client.raise + (fx.raise ?? 0)),
         loyalty: Math.max(0, Math.min(100, client.loyalty + (fx.loyalty ?? 0))),
       }
@@ -558,10 +562,10 @@ export function resolveStory(pf: Portfolio, ev: PendingEvent, choice: 'a' | 'b',
       clients,
       offerIds,
       reputation,
-      weekMod: fx.weekMod ? Math.max(WEEK_MOD_MIN, Math.min(WEEK_MOD_MAX, pf.weekMod + fx.weekMod)) : pf.weekMod,
+      weekMod: present && fx.weekMod ? Math.max(WEEK_MOD_MIN, Math.min(WEEK_MOD_MAX, pf.weekMod + fx.weekMod)) : pf.weekMod,
       stories: { ...pf.stories, [story.id]: progress },
     },
-    money: present ? fx.money ?? 0 : 0,
+    money: present && fx.money ? storyMoney(pf.level, fx.money) : 0,
     message,
     kind: fx.leave ? 'warning' : good ? 'success' : 'info',
   }

@@ -1,14 +1,15 @@
+import { LEVEL_CAPACITY, grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { FILING_CAPACITY_PERCENT } from './calendar'
 import { TEA_BREAK_MORALE } from './crew'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
 import { anniversaryHeadline, finaleDue, finaleSummary } from './finale'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
-import { RIVAL_ATTACK_INTERVAL, restoreRivalFirms, rivalFirms } from './rivals'
+import { RIVAL_ATTACK_INTERVAL, RIVAL_VALUE_CAPACITY, restoreRivalFirms, rivalFirms } from './rivals'
 import {
   applyWeek, assignmentTeams, autoAssign, boardLoads, catalogEntry, clientRisk, clientTalentBonus,
-  closeMonth, effectiveCapacity, journeyStats, newClient, nextEmployees, protectedCrisisLoss,
-  startMonth, teamErrorRate, validatePortfolio, weekBudget, weekPlan, type Employee, type Portfolio,
+  closeMonth, effectiveCapacity, journeyStats, newClient, protectedCrisisLoss,
+  startMonth, validatePortfolio, weekBudget, weekPlan, type Employee, type Portfolio,
 } from './portfolio'
 
 const big = 'kos-holding'
@@ -19,11 +20,11 @@ function headquarters(): GameState {
   const state = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const pf = state.portfolio!
   const employees: Employee[] = pf.candidates.map((candidate, i) => ({
-    ...candidate, archetype: 'expert', capacity: 42, salary: 175_000, specialty: 'corporate', level: 4 - i, tenure: 12, trainings: 0, trait: 'cheerful', morale: 60, gear: { computer: 'new' as const, pieces: {} },
+    ...candidate, archetype: i < 2 ? 'expert' : 'steady', capacity: LEVEL_CAPACITY[3 - i], salary: grossSalary(4 - i), specialty: 'corporate', level: 4 - i, tenure: 12, trainings: 0, trait: 'cheerful', morale: 60, gear: { computer: 'new' as const, pieces: {} },
   }))
   return {
     ...state,
-    portfolio: { ...pf, level: 5, clients: [client(big), client('karakoy-gulluoglan')], employees, desks: 2, offerIds: [] },
+    portfolio: { ...pf, level: 5, clients: [client(big), client('karakoy-gulluoglan')], employees, offerIds: [] },
   }
 }
 
@@ -42,13 +43,13 @@ describe('office strategy', () => {
     expect(assignmentTeams(fired.portfolio!).get(big)).toEqual([specialist.id])
   })
 
-  it('automatically schedules old and new portfolios by deadline in the live week and forecast', () => {
+  it('rejects the legacy schedule and automatically schedules portfolios by deadline in the live week and forecast', () => {
     expect(FILING_CAPACITY_PERCENT).toBe(95)
     const original = headquarters().portfolio!
     const legacy = { ...original, clients: original.clients.map((c) => c.id === big ? { ...c, plannedWeek: 3 } : c) }
     const loaded = validatePortfolio(JSON.parse(JSON.stringify(legacy)))
-    expect(loaded).toEqual({ ok: true, portfolio: original })
-    const pf = loaded.ok ? loaded.portfolio : original
+    expect(loaded.ok).toBe(false)
+    const pf = original
     const rows = weekPlan(pf)
     expect(rows[0].deliveries.find((row) => row.clientId === 'karakoy-gulluoglan')?.completed).toBe(true)
     expect(rows[0].deliveries.find((row) => row.clientId === big)?.points).toBeGreaterThan(0)
@@ -76,13 +77,10 @@ describe('office strategy', () => {
     expect(fired.portfolio?.departments).toEqual({})
   })
 
-  it('applies desk leadership, personality, crisis protection, client care and the holding audit shield', () => {
+  it('applies crisis protection, client care and the holding audit shield', () => {
     const state = headquarters()
     const [leader, expert, junior] = state.portfolio!.employees
     const pf: Portfolio = { ...state.portfolio!, employees: [leader, expert, { ...junior, archetype: 'junior', tenure: 0, level: 1, trait: 'fast' }], assign: { [big]: leader.id } }
-    const switched = gameReducer({ ...state, portfolio: pf }, { type: 'SWAP_SEATS', personId: expert.id, otherId: junior.id }).portfolio!
-    expect(teamErrorRate(switched)).toBeLessThan(teamErrorRate(pf))
-    expect(nextEmployees(pf, false, 80)[0].morale).toBe(nextEmployees(switched, false, 80)[0].morale + 2)
     expect(protectedCrisisLoss(pf, 4)).toBeLessThan(4)
     expect(clientTalentBonus(pf, big)).toBe(1)
     expect(clientRisk({ ...pf, goksel: true }, big, 20)).toBe(clientRisk(pf, big, 20) - 6)
@@ -104,7 +102,7 @@ describe('career milestones', () => {
     const service = resolveEvent({ ...high, event }, 'b', 24)!
     const departure = resolveEvent({ ...high, event }, 'c', 24)!
     expect(discount.portfolio.eventNet).toBe(-event.amount)
-    expect(service.portfolio.weekMod).toBe(-4)
+    expect(service.portfolio.weekMod).toBe(-RIVAL_VALUE_CAPACITY)
     expect(rivalFirms(departure.portfolio.late).kartal.clients).toBe(restoreRivalFirms(high.late, high.seed, 24).kartal.clients + 1)
     expect(closeMonth(departure.portfolio, 24, 2_000_000).report.departed).toContain(big)
     expect(validatePortfolio(departure.portfolio).ok).toBe(true)
@@ -131,8 +129,8 @@ describe('career milestones', () => {
 
   it('keeps career statistics beyond the rolling reports and advances the final report into endless play', () => {
     const base = headquarters()
-    const pf = { ...base.portfolio!, clients: [client(coffee)], level: 1 as const, employees: [], desks: 0 }
-    let state = { ...base, month: 108, cash: 50_000_000, monthStartingCash: 50_000_000, portfolio: pf }
+    const pf = { ...base.portfolio!, clients: [client(coffee)], level: 1 as const, employees: [] }
+    let state = { ...base, month: 108, cash: 250_000_000, monthStartingCash: 250_000_000, portfolio: pf }
     for (let month = 108; month <= 120; month += 1) {
       for (let week = 1; week <= 4; week += 1) {
         if (state.portfolio?.event) state = gameReducer(state, { type: 'RESOLVE_EVENT', choice: 'a' }) as typeof state

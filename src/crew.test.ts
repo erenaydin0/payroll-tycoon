@@ -1,3 +1,4 @@
+import { LEVEL_CAPACITY, grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { gameReducer, createInitialState, validateGameState, type GameAction, type GameState } from './game'
 import { MORALE_START, TEA_PLANS, TRAITS, TRAIT_IDS, clampMorale, moraleErrorShift, moraleFactorPercent, moraleShift } from './crew'
@@ -11,7 +12,7 @@ function start(level: 2 | 3 = 2): GameState {
   return { ...s, cash: s.cash + 20_000_000, monthStartingCash: s.monthStartingCash + 20_000_000, portfolio: { ...createPortfolio(5, s.month, s.cash), level } }
 }
 
-const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
+const person = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: MORALE_START, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const team = (s: GameState, ...people: Employee[]): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: people } })
 
 describe('morale', () => {
@@ -87,7 +88,7 @@ describe('tea breaks', () => {
     const tea = run(hired, { type: 'SET_TEA', level: 2 })
     expect(tea.portfolio!.tea).toBe(2)
     expect(tea.cash).toBe(hired.cash - TEA_PLANS[2].cost)
-    expect(capacityOf(tea.portfolio!)).toBe(before - TEA_PLANS[2].capacity)
+    expect(capacityOf(tea.portfolio!)).toBe(Math.floor(before * (100 - TEA_PLANS[2].capacityPercent) / 100))
     expect(validateGameState(tea).ok).toBe(true)
     expect(run(tea, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('TEA_SET')
     expect(run(hired, { type: 'SET_TEA', level: 9 }).feedback?.code).toBe('BAD_TEA')
@@ -112,7 +113,7 @@ describe('events change moods', () => {
 
 describe('levels, visits and the yearly intern', () => {
   it('promotion needs time, mood and room to grow, and a yes lifts level, pay, capacity and mood', async () => {
-    const { eligibleForPromotion, monthsToPromotion, MAX_LEVEL, PROMOTION_CAPACITY } = await import('./crew')
+    const { eligibleForPromotion, monthsToPromotion, MAX_LEVEL } = await import('./crew')
     const fresh = person({ tenure: 2 })
     expect(eligibleForPromotion(fresh, 2)).toBe(false)
     expect(monthsToPromotion(fresh, 2)).toBe(10)
@@ -122,7 +123,7 @@ describe('levels, visits and the yearly intern', () => {
     expect(eligibleForPromotion(ready, 4)).toBe(true)
     expect(eligibleForPromotion(ready, 5)).toBe(false)
     expect(eligibleForPromotion({ ...ready, level: MAX_LEVEL, tenure: 99 }, 2)).toBe(false)
-    const pf = { ...team(start(), ready).portfolio!, event: { id: 'promotion' as const, clientId: null, employeeId: 'e1', amount: 135_000 } }
+    const pf = { ...team(start(), ready).portfolio!, event: { id: 'promotion' as const, clientId: null, employeeId: 'e1', amount: grossSalary(ready.level + 1) } }
     const out = resolveEvent(pf, 'a', 5)!.portfolio.employees[0]
     expect(out.level).toBe(ready.level + 1)
     expect(out.promotedAtTenure).toBe(12)
@@ -130,15 +131,15 @@ describe('levels, visits and the yearly intern', () => {
     expect(eligibleForPromotion({ ...out, tenure: 24 }, 2)).toBe(true)
     const outdated = { ...pf, employees: [fresh] }
     expect(resolveEvent(outdated, 'a', 5)!.portfolio.employees[0].level).toBe(fresh.level)
-    expect(out.salary).toBe(135_000)
-    expect(out.capacity).toBe(ready.capacity + PROMOTION_CAPACITY)
+    expect(out.salary).toBe(grossSalary(out.level))
+    expect(out.capacity).toBe(ready.capacity + LEVEL_CAPACITY[ready.level] - LEVEL_CAPACITY[ready.level - 1])
     expect(out.morale).toBeGreaterThan(ready.morale)
     expect(resolveEvent(pf, 'b', 5)!.portfolio.employees[0].morale).toBeLessThan(ready.morale)
     expect(validateGameState({ ...start(), portfolio: { ...pf, event: null, employees: [out] } }).ok).toBe(true)
   })
 
   it('every promotion makes a person a little less error-prone', () => {
-    const pf = { ...createPortfolio(1, 3, 0), level: 2 as const, desks: 1 }
+    const pf = { ...createPortfolio(1, 3, 0), level: 2 as const }
     const base = person({ level: 2 })
     expect(employeeErrorRate({ ...base, level: 3 }, false)).toBeLessThan(employeeErrorRate(base, false))
     expect(pf.level).toBe(2)
@@ -217,12 +218,12 @@ describe('mentoring', () => {
     expect(pairs.has('k')).toBe(false)
     expect(mentorships([master, person({ id: 'm2', level: 5 }), junior, mid]).size).toBe(2)
 
-    const pf = { ...createPortfolio(1, 3, 0), level: 3 as const, desks: 3 }
+    const pf = { ...createPortfolio(1, 3, 0), level: 3 as const }
     const plain = { ...pf, employees: [person({ id: 'j', level: 1 }), person({ id: 'k', level: 3 })] }
     const taught = { ...pf, employees: [master, junior, mid] }
     expect(employeeCapacity(taught, junior)).toBe(employeeCapacity(plain, plain.employees[0]) + MENTEE_CAPACITY)
-    expect(employeeCapacity(taught, master)).toBe(34 - MENTOR_CAPACITY)
-    expect(employeeCapacity(taught, mid)).toBe(34)
+    expect(employeeCapacity(taught, master)).toBe(master.capacity - MENTOR_CAPACITY)
+    expect(employeeCapacity(taught, mid)).toBe(mid.capacity)
     const steady = person({ level: 2, tenure: 0 })
     expect(employeeErrorRate(steady, false, true)).toBe(employeeErrorRate(steady, false) - MENTEE_ERROR)
     const mentoredRisk = employeeErrorRate(steady, false, true)
@@ -232,7 +233,7 @@ describe('mentoring', () => {
 
   it('the student gets a little morale every month', async () => {
     const { MENTEE_MORALE } = await import('./crew')
-    const base = { ...createPortfolio(1, 3, 0), level: 3 as const, desks: 2 }
+    const base = { ...createPortfolio(1, 3, 0), level: 3 as const }
     const taught = { ...base, employees: [person({ id: 'm', level: 5 }), person({ id: 'j', level: 1 })] }
     const lone = { ...base, employees: [person({ id: 'j', level: 1 })] }
     expect(nextEmployees(taught, false, 60)[1].morale).toBe(nextEmployees(lone, false, 60)[0].morale + MENTEE_MORALE)

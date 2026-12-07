@@ -1,35 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { LAYOUT, depthOf, pixelOffset } from './layout'
-import { SEATS, deskPieces } from './portfolio'
 
 describe('office layouts', () => {
-  it('every office has a seat for each allowed employee', () => {
-    expect(LAYOUT[1].seats).toHaveLength(SEATS[1])
-    expect(LAYOUT[2].seats).toHaveLength(SEATS[2])
-    expect(LAYOUT[3].seats).toHaveLength(SEATS[3])
-    expect(LAYOUT[4].seats).toHaveLength(SEATS[4])
-  })
-
-  it('seats that pair up for a shared desk sit next to each other along u', () => {
-    for (const level of [2, 3, 4] as const) {
-      const seats = LAYOUT[level].seats
-      for (let i = 0; i + 1 < seats.length; i += 2) {
-        expect(seats[i + 1].dv).toBe(seats[i].dv)
-        expect(seats[i + 1].du - seats[i].du).toBeCloseTo(1.7)
-      }
-    }
-  })
-
-  it('shared desks always start on a pair boundary', () => {
-    for (let employees = 0; employees <= 4; employees += 1) {
-      for (let desks = Math.ceil(employees / 2); desks <= 4; desks += 1) {
-        let seat = 0
-        for (const piece of deskPieces(employees, desks)) {
-          if (piece.span === 2) expect(seat % 2).toBe(0)
-          seat += piece.span
-        }
-      }
-    }
+  it('has a fixed number of drawn seats per office', () => {
+    expect(Object.values(LAYOUT).map((layout) => layout.seats.length)).toEqual([0, 2, 4, 6])
   })
 
   it('the top floor seats Goksel Bey and the founder apart from the team', () => {

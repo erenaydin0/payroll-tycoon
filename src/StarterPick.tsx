@@ -1,5 +1,5 @@
 import { STARTER_IDS, type GameAction, type GameState } from './game'
-import { tl } from './format'
+import { countText, tl } from './format'
 import { catalogEntry, feeFor } from './portfolio'
 import { BackIcon } from './icons'
 
@@ -18,7 +18,7 @@ export default function StarterPick({ state, dispatch, onClose }: { state: GameS
           return (
             <button key={id} type="button" role="radio" className="starter" aria-checked={state.client.name === entry.name} onClick={() => dispatch({ type: 'SET_STARTER', catalogId: id })}>
               <strong>{entry.name} <small>· {entry.sector}</small></strong>
-              <small>{entry.payrolls} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small>
+              <small>{countText(entry.payrolls)} bordro · {tl(feeFor(entry, entry.payrolls))}/ay · ödeme günü {entry.deadline}. hafta</small>
             </button>
           )
         })}

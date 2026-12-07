@@ -4,7 +4,8 @@ import type { Look } from '../look'
 import type { ModuleId } from '../dev'
 import type { EventChoice } from '../events'
 import type { SpecialtyId } from '../portfolio/specialty'
-import { catalogEntry } from '../portfolio/catalog'
+import { MINIMUM_WAGE, FOUNDER_DRAW, OFFICES } from '../economy'
+import { catalogEntry, feeFor } from '../portfolio/catalog'
 import type { Portfolio } from '../portfolio/model'
 import type { PayrollChange } from '../portfolio/month'
 import type { RenewalChoice } from '../portfolio/renewal'
@@ -22,10 +23,11 @@ export const CLIENT = {
   name: 'Mavi Fırın',
 } as const
 
-export const INVOICE_AMOUNT = 150_000
-export const MONTHLY_RENT = 35_000
-export const FOUNDER_MONTHLY_EXPENSE = 45_000
-export const STARTING_CASH = 500_000
+const defaultClient = catalogEntry('mavi-firin')!
+export const INVOICE_AMOUNT = feeFor(defaultClient, defaultClient.payrolls)
+export const MONTHLY_RENT = OFFICES[1].rent
+export const FOUNDER_MONTHLY_EXPENSE = FOUNDER_DRAW[1]
+export const STARTING_CASH = 42_000_000
 
 export const PAYROLL_EMPLOYEE_NAME = 'Mavi Fırın Çalışanı'
 
@@ -35,10 +37,10 @@ export const starterClient = (catalogId: string) => ({ id: `client-${catalogId}`
 export const starterCatalogId = (clientId: string) => clientId.replace(/^client-/, '')
 
 export const PAYROLL_WORKSHEET = {
-  basePay: 300_000,
-  bonus: 25_000,
-  deductions: 40_000,
-  net: 285_000,
+  basePay: MINIMUM_WAGE,
+  bonus: 275_000,
+  deductions: 440_000,
+  net: MINIMUM_WAGE + 275_000 - 440_000,
 } as const
 
 export type FeedbackKind = 'info' | 'success' | 'warning' | 'error'
@@ -159,6 +161,8 @@ export type GameAction =
   | { type: 'ACCEPT_OFFER'; offerId: string }
   | { type: 'OFFER_PREPAYMENT'; clientId: string }
   | { type: 'DROP_CLIENT'; clientId: string }
+  | { type: 'SET_PROGRAM'; on: boolean }
+  | { type: 'HIRE_BULK'; level: number; count: number; computer?: ComputerId }
   | { type: 'HIRE_EMPLOYEE'; candidateId: string; computer?: ComputerId } // computer omitted: 'none'
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
   | { type: 'UPGRADE_OFFICE' }
@@ -166,7 +170,6 @@ export type GameAction =
   | { type: 'BUY_PIECE'; person: string; piece: PieceId } // person: 'founder' or an employee id
   | { type: 'BUY_COMPUTER'; person: string; computer: 'used' | 'new' }
   | { type: 'COMPLETE_GEAR'; person?: string } // omitted: the whole team and the founder
-  | { type: 'BUY_DESK' }
   | { type: 'TRAIN'; target: string; course?: Course } // 'founder' or an employee id
   | { type: 'HAPPY_HOUR' }
   | { type: 'BUY_DECOR'; decorId: DecorId }
@@ -191,7 +194,6 @@ export type GameAction =
   | { type: 'RENEW_CONTRACT'; clientId: string; choice: RenewalChoice }
   | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
   | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
-  | { type: 'SWAP_SEATS'; personId: string; otherId: string }
   | { type: 'AUTO_ASSIGN' }
   | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }

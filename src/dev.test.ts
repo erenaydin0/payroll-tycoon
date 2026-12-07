@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PERKS } from './shop'
+import { LICENCE, OFFICES, OWN_PROGRAM_MULTIPLIER, MODULE_CAPACITY_PERCENT } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { capacityOf, createPortfolio, salaryTotal, teamErrorRate, upgradeStatus, UPGRADES } from './portfolio'
+import { capacityOf, createPortfolio, licenceTotal, startMonth, salaryTotal, teamErrorRate, upgradeStatus } from './portfolio'
 import {
   DEV_MAX,
   MODULES,
@@ -9,7 +9,7 @@ import {
   moduleTotals,
   DEV_PROMOTION_MONTHS,
   NO_DEV,
-  PROGRAM_CAPACITY,
+  devMaintenance,
   PROGRAM_COST,
   PROGRAM_ERROR,
   PROGRAM_MAINTENANCE,
@@ -25,7 +25,7 @@ import {
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
-function hq(cash = 50_000_000): GameState {
+function hq(cash = PROGRAM_COST * 2): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: { ...createPortfolio(9, s.month, s.cash), level: 5 } }
 }
@@ -42,7 +42,7 @@ describe('level 5: software office', () => {
     const s = hq()
     const status = upgradeStatus({ ...s.portfolio!, level: 4 }, 1_000_000)
     expect(status.target).toBe(5)
-    expect(status.spec).toEqual(UPGRADES[5])
+    expect(status.spec).toEqual(OFFICES[5])
     expect(status.ready).toBe(false)
     expect(upgradeStatus(s.portfolio!, 99_999_999).target).toBeNull()
   })
@@ -74,15 +74,19 @@ describe('level 5: software office', () => {
     expect(dev.points).toBe(PROGRAM_POINTS)
   })
 
-  it('a finished program adds capacity, cuts errors, costs upkeep and replaces the bought software', () => {
-    const s = hq()
-    const base = s.portfolio!
+  it('a finished program doubles capacity, cuts errors and replaces the subscription', () => {
+    const base = hq().portfolio!
     const done = { ...base, dev: { ...NO_DEV, points: PROGRAM_POINTS, started: true } }
-    expect(capacityOf(done) - capacityOf(base)).toBe(PROGRAM_CAPACITY)
-    expect(teamErrorRate(base) - teamErrorRate(done)).toBeGreaterThanOrEqual(Math.min(PROGRAM_ERROR, teamErrorRate(base) - 1))
-    expect(salaryTotal(done)).toBe(PROGRAM_MAINTENANCE)
-    const owned = { ...base, perks: ['software' as const] }
-    expect(capacityOf({ ...owned, dev: done.dev }) - capacityOf(owned)).toBe(PROGRAM_CAPACITY - PERKS.software.capacity)
+    expect(capacityOf(done)).toBe(capacityOf(base) * OWN_PROGRAM_MULTIPLIER)
+    expect(teamErrorRate(base) - teamErrorRate(done)).toBe(Math.min(PROGRAM_ERROR, teamErrorRate(base) - 1))
+    expect(salaryTotal(done)).toBe(0)
+    expect(licenceTotal(done)).toBe(LICENCE.excel / 2)
+    expect(devMaintenance(done.dev)).toBe(PROGRAM_MAINTENANCE)
+
+    const compiling = { ...base, program: true, dev: { ...done.dev, points: PROGRAM_POINTS - 1, team: [{ id: 'd', name: 'Dev', level: 1, tenure: 0 }] } }
+    const next = startMonth(compiling, 3, 0).portfolio
+    expect(programDone(next.dev)).toBe(true)
+    expect(next.program).toBe(false)
   })
 
   it('programmers move up a level after long service and more points shorten the project', () => {
@@ -118,7 +122,7 @@ describe('level 5: software office', () => {
     expect(dev.modules).toEqual(['leave'])
     const base = { ...s.portfolio!, dev: { ...s.portfolio!.dev, module: null, modules: [] } }
     const withModule = { ...base, dev }
-    expect(capacityOf(withModule) - capacityOf(base)).toBe(MODULES.leave.capacity)
+    expect(capacityOf(withModule) - capacityOf(base)).toBe(capacityOf(base) * MODULE_CAPACITY_PERCENT / 100)
     expect(moduleTotals({ modules: ['mobile', 'portal'] }).licence).toBe(MODULES.mobile.licence)
     expect(devLicence({ ...NO_DEV, points: PROGRAM_POINTS, modules: ['mobile'] })).toBeGreaterThan(devLicence({ ...NO_DEV, points: PROGRAM_POINTS }))
     expect(validateGameState(JSON.parse(JSON.stringify({ ...s, portfolio: withModule }))).ok).toBe(true)

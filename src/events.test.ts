@@ -1,3 +1,4 @@
+import { countText, goalTl, sbText } from './format'
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
@@ -6,8 +7,8 @@ import {
   type GameAction,
   type GameState,
 } from './game'
-import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, type PendingEvent } from './events'
-import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, OUTAGE_REPAIR_COST } from './eventRules'
+import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, goalCashTarget, goalRewardFor, revenueShare, type PendingEvent } from './events'
+import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
 import {
   closeMonth,
   createPortfolio,
@@ -46,7 +47,7 @@ function base(): Portfolio {
     employees: [emp()],
     history: [
       {
-        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, moveCost: 0, expenses: 145_000,
+        month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 145_000,
         eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
       },
     ],
@@ -87,6 +88,15 @@ describe('error rate and experience', () => {
 })
 
 describe('goals', () => {
+  it('rounds cash targets upward and displays Turkish whole sb and grouped counts', () => {
+    const target = goalCashTarget(4, 5_564_744_100)
+    expect(target).toBe(5_610_000_000)
+    expect(goalTl(target)).toBe('56.100.000 TL')
+    expect(sbText(31_518.84)).toBe('31.519 sb')
+    expect(countText(2_624)).toBe('2.624')
+    expect(goalRewardFor(4, 'cash')).toBe(8_910_000)
+  })
+
   it('draws three distinct goals deterministically', () => {
     const a = goalsFor(3, 4, 2, 1_000_000)
     expect(goalsFor(3, 4, 2, 1_000_000)).toEqual(a)
@@ -185,6 +195,22 @@ describe('event cards', () => {
     expect(declined.portfolio.weekMod).toBe(0)
   })
 
+  it('scales a floor-four idea cost and crisis loss with office size', () => {
+    const small = base()
+    const large = { ...small, level: 4 as const, employees: Array.from({ length: 70 }, (_, i) => emp({ id: `e${i}`, capacity: 180 })) }
+    const crisis = event('outage')
+    const resolveCrisis = (pf: Portfolio) => resolveEvent({ ...pf, event: crisis }, 'b', 3)!.portfolio
+    expect(resolveCrisis(large).weekMod).toBeLessThan(10 * resolveCrisis(small).weekMod)
+
+    const idea = Array.from({ length: 200 }, (_, seed) => rollEvent({ ...large, seed }, 3, 2))
+      .find((card) => card?.id === 'idea')!
+    expect(idea.amount).toBe(revenueShare(4, 10))
+    const accepted = resolveEvent({ ...large, event: idea }, 'a', 3)!
+    expect(accepted.portfolio.eventNet).toBe(-idea.amount)
+    expect(accepted.portfolio.weekMod).toBeGreaterThan(15)
+    expect(accepted.message).toContain(`+${sbText(accepted.portfolio.weekMod)}`)
+  })
+
   it('collection, rush and tea cards', () => {
     const pf = base()
     const col = event('collection', { clientId: 'mavi-firin', amount: 150_000 })
@@ -192,15 +218,15 @@ describe('event cards', () => {
     let fixed = 0
     for (let seed = 0; seed < 400; seed += 1) {
       const out = resolveEvent({ ...pf, seed, event: col }, 'a', 3)!
-      expect([-30_000, -105_000]).toContain(out.money)
-      if (out.money === -30_000) fixed += 1
+      expect([-LEGAL_COST, -LEGAL_COST - 75_000]).toContain(out.money)
+      if (out.money === -LEGAL_COST) fixed += 1
     }
     expect(fixed / 400).toBeGreaterThan(0.45)
     expect(fixed / 400).toBeLessThan(0.65)
 
     const rush = event('rush', { amount: 4 })
     const worked = resolveEvent({ ...pf, event: rush }, 'a', 3)!
-    expect([worked.money, worked.portfolio.weekMod, worked.portfolio.riskBoost]).toEqual([-40_000, 4, 5])
+    expect([worked.money, worked.portfolio.weekMod, worked.portfolio.riskBoost]).toEqual([-RUSH_COST, 4, 5])
     expect(resolveEvent({ ...pf, event: rush }, 'b', 3)!.money).toBe(0)
 
     const tea = event('tea')

@@ -1,3 +1,6 @@
+import { countText, sbText, tl as money } from './format'
+import { LEVEL_CAPACITY, grossSalary } from './economy'
+import { TRAITS } from './crew'
 import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
 import { effect, type DecisionEffect } from './decisionImpact'
@@ -12,12 +15,10 @@ import { pruneBoard } from './portfolio/board'
  * deterministic from the save's seed.
  */
 import {
-  ARCHETYPES,
   CLIENT_CATALOG,
   catalogEntry,
   clientFee,
   clientSpecialty,
-  candidateRange,
   capacityOf,
   weekCapacityBudget,
   workloadFor,
@@ -35,25 +36,24 @@ import {
 import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILES, RIVAL_VALUE_CAPACITY, marketPressure, restoreRivalFirms, rivalFirms } from './rivals'
 import { isContractAnniversary } from './portfolio/renewal'
 import { PIECE_IDS, minReputationFor, pieceState } from './shop'
-import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_CAPACITY, PROMOTION_ERROR, PROMOTION_MORALE, PROMOTION_RAISE_PERCENT, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
+import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, INTERN_PAY, PROMOTION_ERROR, PROMOTION_MORALE, TALENTS, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
 import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
-import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
+import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, revenueShare, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type EventId, type PendingEvent } from './events'
 
-const money = (minor: number): string => `${Math.round(minor / 100).toLocaleString('tr-TR')} TL`
 const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
 
-export const OUTAGE_REPAIR_COST = 80_000
-export const LEGAL_COST = 30_000
+export const OUTAGE_REPAIR_COST = 300_000
+export const LEGAL_COST = 120_000
 export const LEGAL_SUCCESS_PERCENT = 55
 export const COLLECTION_LOSS_PERCENT = 50
 export const COMPROMISE_LOSS_PERCENT = 25
-export const RUSH_CAPACITY_GAIN = 4
+const RUSH_CAPACITY_PERCENT = 12
 export const RUSH_RISK = 5
-export const RUSH_COST = 40_000
-const URGENT_CAPACITY_LOSS = 4
+export const RUSH_COST = 150_000
+const URGENT_CAPACITY_PERCENT = 10
 const URGENT_RISK = 8
 const SICK_RISK = 6
-const OUTAGE_WAIT_LOSS = 3
+const OUTAGE_WAIT_PERCENT = 8
 const OUTAGE_WAIT_RISK = 3
 export const RIVAL_LOSS_PERCENT = 35
 export const RIVAL_LOSS_PERCENT_AFTER_LATE = 60
@@ -63,16 +63,27 @@ export const URGENT_REFUSE_SATISFACTION = -8
 export const RIVAL_DISCOUNT_SATISFACTION = 5
 export const RIVAL_REFUSE_SATISFACTION = -8
 export const LEGAL_SATISFACTION = -10
-export const VISIT_HOSTING_COST = 50_000
+export const VISIT_HOSTING_COST = 180_000
 export const VISIT_HOSTING_BONUS = 15
 /** Hosting always adds this on top of the impression, so paying is worth it even when the office already looks great. */
 export const VISIT_HOSTING_LOYALTY = 5
 export const VISIT_HOSTING_REPUTATION = 1
-export const BIRTHDAY_COST = 50_000
-export const BIRTHDAY_CAPACITY = 2
-export const IDEA_COST = 80_000
-export const IDEA_CAPACITY = 3
+export const BIRTHDAY_COST = 200_000
+const BIRTHDAY_CAPACITY = 10
+export const IDEA_COST = 300_000
+const IDEA_CAPACITY_MIN = 15
+const IDEA_CAPACITY_PERCENT = 5
 const WEDDING_RISK = 5
+
+// Larger offices host larger clients and pay for more involved technical work.
+const eventCost = (pf: Portfolio, minimum: number, basisPoints: number) => Math.max(minimum, revenueShare(pf.level, basisPoints))
+const outageRepairCost = (pf: Portfolio) => eventCost(pf, OUTAGE_REPAIR_COST, 5)
+const rushCost = (pf: Portfolio) => eventCost(pf, RUSH_COST, 10)
+const weeklyShare = (pf: Portfolio, percent: number) =>
+  Math.round(weekCapacityBudget({ ...pf, weekMod: 0 }) * percent / 100)
+const legalCost = (amount: number) => Math.max(LEGAL_COST, Math.round(amount * 0.04))
+const visitHostingCost = (client: Portfolio['clients'][number]) =>
+  Math.max(VISIT_HOSTING_COST, Math.round(clientFee(client) * 0.01))
 
 export function rivalLossPercent(pf: Portfolio, clientId: string | null): number {
   const client = pf.clients.find((c) => c.id === clientId)
@@ -108,7 +119,7 @@ function internSeason(month: number): string {
 export function rollEvent(pf: Portfolio, month: number, week: number): PendingEvent | null {
   if (pf.event !== null) return null
   if (pf.history.length < 1 || pf.eventsThisMonth >= MAX_EVENTS_PER_MONTH) return null
-  if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }
+  if (month === 4 && week === 1) return { id: 'outage', clientId: null, employeeId: null, amount: outageRepairCost(pf) }
   if (week < 1 || week > 4) return null
   const canTarget = (client: Portfolio['clients'][number]) => !client.settled && client.renewedAt !== month && (week !== 1 || !isContractAnniversary(client, month))
   if (pf.level >= 4 && week === 1 && month - (pf.rivalOfferMonth ?? 0) >= RIVAL_ATTACK_INTERVAL) {
@@ -131,13 +142,14 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     return { id: 'intern', clientId: null, employeeId: null, amount: INTERN_PAY }
   }
   if (week === 3 && pf.level >= 2 && pf.clients.length > 0 && isVisitMonth(pf.seed, month)) {
-    return { id: 'visit', clientId: pf.clients[Math.floor(rand() * pf.clients.length)].id, employeeId: null, amount: VISIT_HOSTING_COST }
+    const client = pf.clients[Math.floor(rand() * pf.clients.length)]
+    return { id: 'visit', clientId: client.id, employeeId: null, amount: visitHostingCost(client) }
   }
   if (week === 4 && month - (pf.lastTransferMonth ?? 0) >= TRANSFER_COOLDOWN) {
     const transfer = mulberry32((pf.seed * 113 + month * 12007) >>> 0)
     if (transfer() * 100 < TRANSFER_CHANCE) {
       const eligible = pf.employees.filter((employee) => employee.tenure >= TRANSFER_MIN_TENURE && employee.level >= 2 &&
-        Math.round(employee.salary * 1.2) <= candidateRange(employee.archetype).salMax * 2)
+        Math.round(employee.salary * 1.2) <= grossSalary(employee.level, TRAITS[employee.trait].salaryPercent) * 2)
       const person = eligible[Math.floor(transfer() * eligible.length)]
       if (person) {
         const rivalId = transfer() < 0.5 ? 'kartal' as const : undefined
@@ -173,23 +185,23 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (pf.employees.length > 0) {
     options.push(() => {
       const e = pick(pf.employees)
-      return { id: 'sick', clientId: null, employeeId: e.id, amount: Math.max(2, Math.round(employeeCapacity(pf, e) / 4)) }
+      return { id: 'sick', clientId: null, employeeId: e.id, amount: Math.round(employeeCapacity(pf, e) / 4) }
     })
     options.push(() => {
       const e = pick(pf.employees)
-      return { id: 'wedding', clientId: null, employeeId: e.id, amount: Math.max(2, Math.round(employeeCapacity(pf, e) / 4)) }
+      return { id: 'wedding', clientId: null, employeeId: e.id, amount: Math.round(employeeCapacity(pf, e) / 4) }
     })
-    options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: BIRTHDAY_COST }))
-    options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: IDEA_COST }))
+    options.push(() => ({ id: 'birthday', clientId: null, employeeId: pick(pf.employees).id, amount: eventCost(pf, BIRTHDAY_COST, 5) }))
+    options.push(() => ({ id: 'idea', clientId: null, employeeId: pick(pf.employees).id, amount: eventCost(pf, IDEA_COST, 10) }))
     const mentees = mentorships(pf.employees)
     const ready = pf.employees.filter((e) => eligibleForPromotion(e, employeeErrorRate(e, false, mentees.has(e.id))))
     if (ready.length > 0) {
       options.push(() => {
         const e = pick(ready)
-        return { id: 'promotion', clientId: null, employeeId: e.id, amount: Math.round((e.salary * (100 + PROMOTION_RAISE_PERCENT)) / 100 / 5_000) * 5_000 }
+        return { id: 'promotion', clientId: null, employeeId: e.id, amount: grossSalary(e.level + 1, TRAITS[e.trait].salaryPercent) }
       })
     }
-    const raisable = pf.employees.filter((e) => e.salary <= ARCHETYPES[e.archetype].salary * 1.3)
+    const raisable = pf.employees.filter((e) => e.salary <= grossSalary(e.level, TRAITS[e.trait].salaryPercent) * 1.3)
     if (raisable.length > 0) {
       options.push(() => {
         const e = pick(raisable)
@@ -197,8 +209,8 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
       })
     }
   }
-  options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: OUTAGE_REPAIR_COST }))
-  options.push(() => ({ id: 'rush', clientId: null, employeeId: null, amount: RUSH_CAPACITY_GAIN }))
+  options.push(() => ({ id: 'outage', clientId: null, employeeId: null, amount: outageRepairCost(pf) }))
+  options.push(() => ({ id: 'rush', clientId: null, employeeId: null, amount: Math.max(20, weeklyShare({ ...pf, week }, RUSH_CAPACITY_PERCENT)) }))
   const paidClients = pf.clients.filter((c) => c.settled && c.paid > 0 && !activePrepayment(pf, c.id))
   if (paidClients.length > 0) {
     options.push(() => {
@@ -248,7 +260,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
     const result = resolveEvent({ ...pf, event: ev }, choice, month ?? (pf.history.at(-1)?.month ?? 0) + 1)
     const after = result ? measure(result.portfolio) : before
     const label = period === 'week' ? 'Bu hafta kapasite' : 'Aylık kapasite'
-    return effect('capacity', after > before ? 'gain' : after < before ? 'loss' : 'neutral', `${label} ${before} → ${after} puan`)
+    return effect('capacity', after > before ? 'gain' : after < before ? 'loss' : 'neutral', `${label} ${countText(before)} → ${sbText(after)}`)
   }
 
   switch (ev.id) {
@@ -366,7 +378,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Tahsilat sorunu',
         body: `${client?.name} ödediği tutarın bankada geri çevrildiğini söylüyor. Para ${money(ev.amount)}.`,
         choices: [
-          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(LEGAL_COST)} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'loss', `Müşteri memnuniyeti −${Math.abs(LEGAL_SATISFACTION)} (sonuç ne olursa olsun)`)] },
+          { id: 'a', label: 'Hukuki takip', effects: [effect('cash', 'loss', `−${money(legalCost(ev.amount))} masraf (ay sonunda)`), effect('risk', 'caution', `%${LEGAL_SUCCESS_PERCENT} ihtimalle sorun çözülür`), effect('cash', 'caution', `Aksi halde ayrıca −${money(Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000)}`), effect('morale', 'loss', `Müşteri memnuniyeti −${Math.abs(LEGAL_SATISFACTION)} (sonuç ne olursa olsun)`)] },
           { id: 'b', label: 'Anlaşmaya razı ol', effects: [effect('cash', 'loss', `−${money(Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000)} (kesin)`)] },
         ],
       }
@@ -376,7 +388,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         title: 'Bayram öncesi yoğunluk',
         body: 'Müşteriler bayramdan önce bordroların hazır olmasını istiyor; ofis telefonları susmuyor.',
         choices: [
-          { id: 'a', label: 'Fazla mesai yap', effects: [capacityAfter('a'), effect('cash', 'loss', `−${money(RUSH_COST)} mesai (ay sonunda)`), riskAfter(RUSH_RISK)] },
+          { id: 'a', label: 'Fazla mesai yap', effects: [capacityAfter('a'), effect('cash', 'loss', `−${money(rushCost(pf))} mesai (ay sonunda)`), riskAfter(RUSH_RISK)] },
           { id: 'b', label: 'Normal mesaide kal', effects: [effect('status', 'neutral', 'Değişiklik yok')] },
         ],
       }
@@ -492,9 +504,9 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
   }
   const boost = (extra: number) => Math.min(RISK_BOOST_MAX, pf.riskBoost + extra)
   const mod = (loss: number) => Math.max(WEEK_MOD_MIN, pf.weekMod - loss)
-  const crisis = (points: number) => {
-    const weekMod = mod(protectedCrisisLoss(pf, points))
-    return { weekMod, crisisLoss: pf.weekMod - weekMod }
+  const crisis = (percent: number) => {
+    const weekMod = mod(protectedCrisisLoss(pf, weeklyShare(pf, percent)))
+    return { weekMod, crisisLoss: Math.min(pf.weekMod - weekMod, Math.max(0, -weekMod)) }
   }
   const client = ev.clientId ? catalogEntry(ev.clientId) : undefined
   const person = pf.employees.find((e) => e.id === ev.employeeId)
@@ -516,17 +528,17 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
         : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id) }, -person.salary, `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
     case 'urgent':
       return choice === 'a'
-        ? finish({ ...crisis(URGENT_CAPACITY_LOSS), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
+        ? finish({ ...crisis(URGENT_CAPACITY_PERCENT), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')
         : finish({ clients: moodClient(ev.clientId, URGENT_REFUSE_SATISFACTION) }, 0, `Acil işi geri çevirdin; ${client?.name} biraz bozuldu.`, 'warning')
     case 'sick':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
-        ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${ev.amount}.`, 'info')
+        ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${sbText(ev.amount)}.`, 'info')
         : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
     case 'outage':
       return choice === 'a'
-        ? finish({}, -OUTAGE_REPAIR_COST, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(OUTAGE_REPAIR_COST)}).` : `Teknik servis bilgisayarı onardı (−${money(OUTAGE_REPAIR_COST)}).`, 'info')
-        : finish({ ...crisis(OUTAGE_WAIT_LOSS), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+        ? finish({}, -ev.amount, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(ev.amount)}).` : `Teknik servis bilgisayarı onardı (−${money(ev.amount)}).`, 'info')
+        : finish({ ...crisis(OUTAGE_WAIT_PERCENT), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
     case 'rival-attack': {
       const target = pf.clients.find((c) => c.id === ev.clientId && !c.settled)
       const rivalOfferMonth = month
@@ -567,18 +579,19 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return finish({ clients: [...pf.clients, newClient(client, month, pf.founderArchetype === 'sales')], offerIds: pf.offerIds.filter((id) => id !== client.id) }, ev.amount, `${client.name} portföye eklendi (+${money(ev.amount)} imza primi). ${client.deadline}. hafta teslim.`, 'success')
     }
     case 'collection': {
+      const cost = legalCost(ev.amount)
       if (!client) return finish({}, 0, 'Tahsilat sorunu kendiliğinden çözüldü.', 'info')
       if (choice === 'b') {
         const loss = Math.round((ev.amount * COMPROMISE_LOSS_PERCENT) / 100 / 1_000) * 1_000
         return finish({}, -loss, `${client.name} ile anlaşıldı (−${money(loss)}).`, 'warning')
       }
-      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -LEGAL_COST, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(LEGAL_COST)} masraf).`, 'success')
+      if (roll(LEGAL_SUCCESS_PERCENT)) return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -cost, `Hukuki takip işe yaradı: ${client.name} ödemeyi tamamladı (−${money(cost)} masraf).`, 'success')
       const loss = Math.round((ev.amount * COLLECTION_LOSS_PERCENT) / 100 / 1_000) * 1_000
-      return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -(LEGAL_COST + loss), `Takip sonuç vermedi: −${money(LEGAL_COST + loss)}.`, 'warning')
+      return finish({ clients: moodClient(ev.clientId, LEGAL_SATISFACTION) }, -(cost + loss), `Takip sonuç vermedi: −${money(cost + loss)}.`, 'warning')
     }
     case 'rush':
       return choice === 'a'
-        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + ev.amount), riskBoost: boost(RUSH_RISK) }, -RUSH_COST, `Fazla mesai yapıldı (−${money(RUSH_COST)}). Bu hafta kapasite arttı, hata riski yükseldi.`, 'info')
+        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + ev.amount), riskBoost: boost(RUSH_RISK) }, -rushCost(pf), `Fazla mesai yapıldı (−${money(rushCost(pf))}). Bu hafta kapasite arttı, hata riski yükseldi.`, 'info')
         : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
     case 'tea':
       return choice === 'a'
@@ -587,18 +600,20 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
     case 'wedding':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
-        ? finish({ weekMod: mod(ev.amount), employees: moodOf(person?.id, 10) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${ev.amount}; ekip bu karara sevindi.`, 'info')
+        ? finish({ weekMod: mod(ev.amount), employees: moodOf(person?.id, 10) }, 0, `${person?.name} düğün iznine çıktı. Bu hafta kapasite −${sbText(ev.amount)}; ekip bu karara sevindi.`, 'info')
         : finish({ riskBoost: boost(WEDDING_RISK), employees: moodOf(person?.id, -8) }, 0, `${person?.name} küs çalışıyor. Hata riski arttı.`, 'warning')
     case 'birthday':
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       return choice === 'a'
         ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + BIRTHDAY_CAPACITY), employees: moodOf(person?.id, 8) }, -ev.amount, `${person?.name} pastayı görünce çok sevindi (−${money(ev.amount)}). Bu hafta ekip daha hızlı.`, 'success')
         : finish({}, 0, `${person?.name} yaş gününü sessizce geçirdi.`, 'info')
-    case 'idea':
+    case 'idea': {
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
-      return choice === 'a'
-        ? finish({ weekMod: Math.min(WEEK_MOD_MAX, pf.weekMod + IDEA_CAPACITY), employees: moodOf(person?.id, 6) }, -ev.amount, `${person?.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${IDEA_CAPACITY}.`, 'success')
-        : finish({}, 0, 'Fikir rafa kalktı.', 'info')
+      if (choice === 'b') return finish({}, 0, 'Fikir rafa kalktı.', 'info')
+      const gain = Math.max(IDEA_CAPACITY_MIN, weeklyShare(pf, IDEA_CAPACITY_PERCENT))
+      const weekMod = Math.min(WEEK_MOD_MAX, pf.weekMod + gain)
+      return finish({ weekMod, employees: moodOf(person.id, 6) }, -ev.amount, `${person.name}'in fikri işe yaradı (−${money(ev.amount)}). Bu hafta kapasite +${sbText(weekMod - pf.weekMod)}.`, 'success')
+    }
     case 'visit': {
       const hosted = choice === 'a'
       const band = impressionBand(officeImpression(pf) + (hosted ? VISIT_HOSTING_BONUS : 0))
@@ -615,7 +630,8 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (!eligibleForPromotion(person, employeeErrorRate(person, false, mentorships(pf.employees).has(person.id)))) return finish({}, 0, 'Terfi koşulları henüz tamamlanmadı.', 'info')
       if (choice === 'a') {
-        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary: ev.amount, capacity: e.capacity + PROMOTION_CAPACITY, morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(ev.amount)}.`, 'success')
+        const salary = grossSalary(person.level + 1, TRAITS[person.trait].salaryPercent)
+        return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary, capacity: e.capacity + LEVEL_CAPACITY[e.level] - LEVEL_CAPACITY[e.level - 1], morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(salary)}.`, 'success')
       }
       return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')
     }

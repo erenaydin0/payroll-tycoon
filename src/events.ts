@@ -3,6 +3,7 @@
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
 import { hasKeys, isInt, isPlainObject } from './guards'
+import type { OfficeLevel } from './portfolio/model'
 import { isRivalId, type RivalId } from './rivals'
 
 export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt'] as const
@@ -14,7 +15,7 @@ export interface PendingEvent {
   id: EventId
   clientId: string | null
   employeeId: string | null
-  /** Money (kuruş) or capacity points the card is about, fixed when the card is drawn. */
+  /** Money (kuruş) or capacity in sb the card is about, fixed when the card is drawn. */
   amount: number
   /** Set on (and only on) 'story' cards: which story chain and which chapter (1-based) the card tells. */
   story?: { id: StoryId; chapter: number }
@@ -61,8 +62,8 @@ export function isValidStories(value: unknown): value is Record<string, StoryPro
 export const MAX_EVENTS_PER_MONTH = 1
 export const EVENT_CHANCE_PERCENT = 30
 export const MONTH_START_CHANCE_PERCENT = 20 // the month-start agenda card
-export const WEEK_MOD_MIN = -60
-export const WEEK_MOD_MAX = 12
+export const WEEK_MOD_MIN = -20_000
+export const WEEK_MOD_MAX = 20_000
 export const RISK_BOOST_MAX = 40
 
 export const GOAL_IDS = ['ontime', 'load', 'cash', 'clients', 'noerror'] as const
@@ -71,21 +72,32 @@ export type GoalId = (typeof GOAL_IDS)[number]
 export interface PortfolioGoal {
   id: GoalId
   target: number // cash target (kuruş) or client count; 0 when unused
+  reward?: number // amount fixed when the goal is issued (garage amount when omitted)
 }
 
 export interface GoalResult extends PortfolioGoal {
   met: boolean
 }
 
-export const GOAL_REWARD: Record<GoalId, number> = {
-  ontime: 20_000,
-  load: 15_000,
-  cash: 20_000,
-  clients: 30_000,
-  noerror: 15_000,
+// Full office turnover at the reference prices in the economy plan.
+const TYPICAL_REVENUE: Record<OfficeLevel, number> = {
+  1: 6_000_000, 2: 61_500_000, 3: 276_000_000, 4: 891_000_000, 5: 3_960_000_000,
 }
 
-export const GOAL_CASH_STEP = 300_000
+export function revenueShare(level: OfficeLevel, basisPoints: number): number {
+  return Math.round(TYPICAL_REVENUE[level] * basisPoints / 1_000_000) * 100
+}
+
+const GOAL_REWARD_POINTS: Record<GoalId, number> = { ontime: 100, load: 75, cash: 100, clients: 150, noerror: 75 }
+export const goalRewardFor = (level: OfficeLevel, id: GoalId): number => revenueShare(level, GOAL_REWARD_POINTS[id])
+export const GOAL_REWARD = Object.fromEntries(GOAL_IDS.map((id) => [id, goalRewardFor(1, id)])) as Record<GoalId, number>
+export const goalReward = (goal: PortfolioGoal): number => goal.reward ?? GOAL_REWARD[goal.id]
+export const goalCashStep = (level: OfficeLevel): number => revenueShare(level, 500)
+export function goalCashTarget(level: OfficeLevel, cash: number): number {
+  const target = Math.max(0, cash) + goalCashStep(level)
+  const unit = 10 ** (Math.floor(Math.log10(target)) - 2)
+  return Math.ceil(target / unit) * unit
+}
 export const GOALS_PER_MONTH = 3
 
 export function isPendingEvent(value: unknown): value is PendingEvent {
@@ -99,7 +111,6 @@ export function isPendingEvent(value: unknown): value is PendingEvent {
     (value.employeeId === null || typeof value.employeeId === 'string') &&
     isInt(value.amount) &&
     value.amount >= 0 &&
-    value.amount < 100_000_000 &&
     (value.id === 'story') === (value.story !== undefined) &&
     (value.story === undefined ||
       (isPlainObject(value.story) && Object.keys(value.story).length === 2 && isStoryId(value.story.id) && isInt(value.story.chapter) &&
@@ -110,15 +121,17 @@ export function isPendingEvent(value: unknown): value is PendingEvent {
 export function isPortfolioGoal(value: unknown): value is PortfolioGoal {
   return (
     isPlainObject(value) &&
-    Object.keys(value).length === 2 &&
+    hasKeys(value, ['id', 'target'], ['reward']) &&
     typeof value.id === 'string' &&
     (GOAL_IDS as readonly string[]).includes(value.id) &&
     isInt(value.target) &&
-    value.target >= 0
+    value.target >= 0 &&
+    (value.reward === undefined || ([2, 3, 4, 5] as const).some((level) => value.reward === goalRewardFor(level, value.id as GoalId)))
   )
 }
 
 export function isGoalResult(value: unknown): value is GoalResult {
-  return isPlainObject(value) && Object.keys(value).length === 3 && typeof value.met === 'boolean' &&
-    isPortfolioGoal({ id: value.id, target: value.target })
+  if (!isPlainObject(value) || typeof value.met !== 'boolean') return false
+  const { met: _met, ...goal } = value
+  return isPortfolioGoal(goal)
 }

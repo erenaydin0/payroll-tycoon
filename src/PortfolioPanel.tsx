@@ -2,14 +2,14 @@ import { ImpactLabel } from './ImpactLabels'
 import { activePrepayment } from './portfolio/prepayment'
 import { anniversaryHeadline } from './finale'
 import { type GameAction, type GameState } from './game'
-import { percentOf, signedTl, tl } from './format'
+import { countText, goalTl, sbText, percentOf, signedTl, tl } from './format'
 import { officeLoad } from './loadView'
 import './screens/finance.css'
 import './monthClose.css'
 import { useEffect, useState } from 'react'
 import { sfx } from './sound'
 import HelpButton from './HelpButton'
-import { GOAL_REWARD, type PortfolioGoal } from './events'
+import { goalReward, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import { calendarNote, calendarRisk, FILING_CAPACITY_PERCENT, FILING_WEEK, isYearEnd, monthName, riskyMonthNames, yearSummary } from './calendar'
 import { BUSY_LOAD_PERCENT } from './portfolio'
@@ -57,12 +57,12 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
   return (
     <>
       {calendarNote(state.month) && (
-        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite {calendarNote(state.month)!.capacity}, hata riski +{calendarNote(state.month)!.risk}.</small>{onCalendar && <button type="button" className="chip" onClick={onCalendar}>Takvim ayrıntıları ›</button>}</div>
+        <div className="calendar-card" role="note"><strong>{monthName(state.month)}: {calendarNote(state.month)!.title}</strong><small>{calendarNote(state.month)!.text} Bu ay kapasite −%{Math.abs(calendarNote(state.month)!.capacityPercent)}, hata riski +{calendarNote(state.month)!.risk}.</small>{onCalendar && <button type="button" className="chip" onClick={onCalendar}>Takvim ayrıntıları ›</button>}</div>
       )}
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
-        <small>İş {workload} · Kapasite {capacity}{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
+        <small>İş {sbText(workload)} · Kapasite {sbText(capacity)}{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
         <div className={`risk-row risk-${riskBand(risk)}`}>
           <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){calendarRisk(state.month) > 0 ? ` · +${calendarRisk(state.month)} takvim` : ''}{pf.riskBoost > calendarRisk(state.month) ? ` · +${pf.riskBoost - calendarRisk(state.month)} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
@@ -84,14 +84,14 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
               <span className="week-due" style={{ width: `${(row.due / scale) * 100}%` }} />
               <i className="week-cap" style={{ left: `${(row.budget / scale) * 100}%` }} />
             </div>
-            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
+            <small>{row.due > 0 ? `${sbText(row.due)} teslim` : 'teslim yok'} · kap. {sbText(row.budget)}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
             {(busy || assigned.length > 0) && <div className="week-names decision-inline">
               {busy && <ImpactLabel kind="schedule" tone="caution" text={row.risk ? 'Gecikme riski' : 'Yoğun hafta'} />}
               {assigned.map((delivery) => {
                 const name = catalogEntry(delivery.clientId)?.name ?? delivery.clientId
                 const recordedLate = pf.clients.some((client) => client.id === delivery.clientId && client.late)
                 return <ImpactLabel key={delivery.clientId} kind={recordedLate ? 'risk' : 'schedule'} tone={recordedLate ? 'loss' : delivery.late || delivery.alreadyLate ? 'caution' : 'neutral'}
-                  text={`${name} ${delivery.points} puan${recordedLate ? ' · gecikti' : delivery.late || delivery.alreadyLate ? ' · gecikme riski' : delivery.completed ? ' · teslim bekleniyor' : ''}`} />
+                  text={`${name} ${sbText(delivery.points)}${recordedLate ? ' · gecikti' : delivery.late || delivery.alreadyLate ? ' · gecikme riski' : delivery.completed ? ' · teslim bekleniyor' : ''}`} />
               })}
             </div>}
 
@@ -116,7 +116,7 @@ export function GoalsList({ state }: { state: GameState }) {
           <li key={goal.id} className={`goal goal-${live}`}>
             <GoalMark state={live === 'ok' ? 'ok' : live === 'fail' ? 'fail' : 'open'} />
             <span className="goal-text">{goalText(goal)}</span>
-            <b className="goal-reward">+{tl(GOAL_REWARD[goal.id])}</b>
+            <b className="goal-reward">+{tl(goalReward(goal))}</b>
           </li>
         )
       })}
@@ -132,7 +132,7 @@ export function goalsHolding(state: GameState): { holding: number; total: number
 }
 
 /** The rest of the month under the payments: costs, the result against last month, reputation and year-end notes. */
-/** The month's result from running the office: the net before one-off spending (desks, gear, moves, courses), which is an investment, not a loss. */
+/** The month's result from running the office: the net before one-off spending (gear, moves, courses), which is an investment, not a loss. */
 function operating(report: { net: number; moveCost: number }): number {
   return report.net + report.moveCost
 }
@@ -154,7 +154,10 @@ function MonthCosts({ state }: { state: GameState }) {
     report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,
     { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
-    report.salary > 0 ? { label: 'Çalışan maaşları', note: '', value: -report.salary } : null,
+    { label: 'Maaşlar (brüt)', note: '', value: -report.salary },
+    { label: 'SGK işveren payı', note: '', value: -report.sgk },
+    { label: 'Lisanslar', note: '', value: -report.licences },
+    report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   const diff = prev ? operating(report) - operating(prev) : 0
@@ -175,7 +178,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">
-              <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
+              <span>Yatırım ve tek seferlik harcamalar<small> · ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
             </li>}
             {!!report.prepayment?.received && <li className="mc-row"><span>Peşin tahsilat</span><b>{signedTl(report.prepayment.received)}</b></li>}
@@ -208,8 +211,8 @@ export function goalText(goal: PortfolioGoal): string {
   switch (goal.id) {
     case 'ontime': return 'Tüm teslimler ödeme gününe yetişsin'
     case 'load': return `Doluluk %${BUSY_LOAD_PERCENT}–100 arasında olsun`
-    case 'cash': return `Ay sonu kasan ${tl(goal.target)} olsun`
-    case 'clients': return `Ay sonunda en az ${goal.target} müşterin olsun`
+    case 'cash': return `Ay sonu kasan ${goalTl(goal.target)} olsun`
+    case 'clients': return `Ay sonunda en az ${countText(goal.target)} müşterin olsun`
     case 'noerror': return 'Hata telafisi ödemeden bitir'
   }
 }
@@ -345,7 +348,7 @@ export function MonthClose({ state, animate = true }: { state: GameState; animat
               <li key={goal.id} className={`goal goal-${goal.met ? 'ok' : 'fail'}`}>
                 <GoalMark state={goal.met ? 'ok' : 'fail'} />
                 <span className="goal-text">{goalText(goal)}</span>
-                <b className="goal-reward">{goal.met ? `+${tl(GOAL_REWARD[goal.id])}` : '—'}</b>
+                <b className="goal-reward">{goal.met ? `+${tl(goalReward(goal))}` : '—'}</b>
               </li>
             ))}
           </ul>

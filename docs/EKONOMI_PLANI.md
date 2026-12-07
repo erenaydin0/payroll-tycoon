@@ -1,0 +1,365 @@
+# Yeni ölçek ekonomisi (E1): uygulama planı
+
+Kaynak: `docs/MOBIL_GECIS.md` bölüm 4.3–4.6, 4.9 ve 4.14 (ekipman fiyatları için 4.7).
+
+## Neden sıradaki adım bu
+- Dokümandaki v1.0 listesinin ilk maddesi ekonomidir.
+- Zaman, teşvikler, krediler, Kaşe ve pazarlık masası bu ölçeğin sayılarına göre ayarlanacak. Önce ölçek oturmalı.
+- Karakter oluşturucu v2 ve kişiye bağlı ekipman bitti. Ekipman fiyatları şimdilik eski ölçekte; bu adımla dokümandaki değerlerine geçer.
+
+Ekonominin tamamı tek seferde yapılmaz. Bu plan yalnızca **E1**'i anlatır:
+
+| Aşama | İçerik | Doküman |
+|---|---|---|
+| **E1 · Yeni ölçek** (bu plan) | Standart bordro (sb) birimi ve gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, lisanslar, metrekareyle kişi sınırı ve kira, masaların kalkması, ekipmanın yeni fiyatları, temiz kayıt | 4.3–4.7, 4.9 |
+| E2 · Takvim ve vergiler | Enflasyon yolu, Ocak'ta asgari ücret ve maaş artışı, kurumlar vergisi, gerçek kıdem tazminatı, yıllık izin | 4.10–4.11 |
+| E3 · Teşvikler | Finans ekranında Teşvikler paneli: 2. ve 3. katın teşvikleri | 4.12 |
+| E4 · Kredi ve bina | Esnek hesap, KOBİ kredisi, KOSGEB, kredi notu, faiz dönemi, 4. ve 5. katta bina | 4.15, 4.8 |
+| E5 · Harcama yerleri | Yan haklar, sertifikalar, pazarlama bütçesi, belgeler, fırsat kartları | 4.13 |
+| Sonra · Zaman | Kendiliğinden akan aylar, talimatlar, çevrimdışı akış, Dönüş özeti | 2 |
+
+## E1'in kapsamı dışında
+- **Fiyat artışı:** Asgari ücret E1'de sabit, 33.030 TL brüt. Bugünkü maliyet endeksi (her 3 ayda %5) aynen kalır. Gerçek enflasyon yolu E2'de gelir.
+- **Vergi, teşvik, kredi ve bina** sonraki aşamalarda gelir.
+- **Takım modeli:** 4. kattan itibaren lider ve üyelerden oluşan takımlar bu adımda yok. Ayrıntısı aşağıda, "Kalabalık ekip".
+- **Ay sonu akışı** bugünkü gibi kalır: ay başında karar verilir, butonla ay kapanır.
+
+## Oyun kuralları
+
+### 1. Para ve tek kaynak
+- Bütün ölçek sayıları yeni bir `src/economy.ts` dosyasında durur. Para birimi bugünkü gibi **kuruş**tur.
+- Asgari ücret 33.030 TL brüttür. SGK işveren payı %21,75'tir.
+
+### 2. İş birimi: standart bordro (sb)
+- `PortfolioClient.payrolls` artık müşterinin **gerçek çalışan sayısıdır** (2 ile 30.000 arası).
+- İş yükü: `sb = çalışan sayısı × büyüklük çarpanı × sektör karmaşıklığı`.
+- Ücret: `sb × 500 TL × (1 + yıl sonu zammı)`. Her sb yaklaşık 500 TL getirir.
+- Büyüklük bantları:
+
+| Büyüklük | Çalışan | sb çarpanı | Açıldığı kat |
+|---|---|---|---|
+| Mikro | 2–9 | 1,3 | 1 |
+| Küçük | 10–49 | 1,1 | 1 |
+| Orta | 50–249 | 1,0 | 2 |
+| Büyük | 250–999 | 0,8 | 3 |
+| Kurumsal | 1.000–4.999 | 0,7 | 4 |
+| Dev | 5.000–30.000 | 0,6 | 5 |
+
+- **Katalog:** Dokümandaki tablodaki firmalar oradaki yeni büyüklükleri alır. Tabloda olmayanlar aynı katın bandına yerleştirilir. Bir firmanın `minLevel` değeri bandından gelir.
+- Çalışan sayısının oynaması, sözleşme yenileme ve yıl sonu zammı bugünkü kurallarla, yüzde olarak sürer.
+- Müşteri sayısı bir hedef değil. Her katta her büyüklükte müşteri teklif gelebilir; hangisini alacağını oyuncu değerlendirir. Büyümeyi ekibin kapasitesi sınırlar. Üst katların bandında, o katın dolu ofisini dolduracak kadar müşteri bulunur. (7 Aralık 2026 kararı, önceki hedef "aynı anda 10–25 müşteri" idi.)
+
+### 3. Kapasite ve maaş: seviyeye bağlı
+Bugünkü seviye ve unvanlar aynen kullanılır (`LEVEL_TITLES`: Asistan, Uzman, Kıdemli, Takım lideri, Usta).
+
+| Seviye | Brüt maaş | Kapasite (sb/ay) |
+|---|---|---|
+| 1 Asistan | 1,0 × asgari ücret | 100 |
+| 2 Uzman | 2,0 × asgari ücret | 180 |
+| 3 Kıdemli | 2,8 × asgari ücret | 260 |
+| 4 Takım lideri | 3,6 × asgari ücret | 300 |
+| 5 Usta | 4,5 × asgari ücret | 380 |
+
+- **Aday türleri** ayrı bir tür olarak kalır ve başlangıç seviyesini belirler (`START_LEVEL`). Türün kişiliği küçük bir çarpandır:
+  - Yeni mezun 2. ve 4. ayda büyür.
+  - Yorulan çalışan yoğunlukta düşer.
+  - Adaylar arasında kapasite ±%10 oynar.
+- **Kişilik** maaşı ±%10 oynatır; örneğin Hırslı %10 daha pahalıdır.
+- **Terfi** bugünkü kuralla olur. Terfiyle kişi bir üst seviyenin maaşına ve kapasitesine geçer. Bugünkü +%12 zam ve +3 kapasite kuralının yerini bu alır.
+- **`Employee.salary` brüt maaştır.** Ay sonu raporu iki satır gösterir: "Maaşlar" ve "SGK işveren payı". E3'teki prim indirimi doğrudan ikinci satıra uygulanacak.
+- **Kurucu:**
+  - Garajda 120 sb kapasiteyle çalışır.
+  - Geçimi kata göre: 30.000 / 60.000 / 100.000 / 180.000 / 300.000 TL. Bunlar başlangıç değerleridir; botlarla ayarlanır.
+- **Tekir Abi** asgari ücretle, **Köksal Bey** 250.000 TL brüt maaşla çalışır.
+
+### 4. Lisanslar
+- **Excel:** Kurucu dahil kişi başı aylık 500 TL. Kapasite çarpanı 1,0.
+- **Basit Bordro Programı:**
+  - Bugün 3. katta tek seferlik alınıyor ve +8 kapasite veriyor.
+  - Yeni hâli 2. katta açılır, aylık aboneliktir: kişi başı 4.500 TL, Excel lisansı da sürer.
+  - Kapasiteyi ×1,5 yapar; hata payını bugünkü gibi −1 düşürür.
+  - Oyuncu aboneliği açıp kapatabilir.
+- **Kendi programımız (5. kat):** Bugünkü geliştirme sistemi kullanılır. Bitince kapasite ×2,0 olur, her modül %5 daha ekler, lisans yarıya iner.
+
+### 5. Ofisler: kişi sınırı ve kira
+- **Masa satın alma kalkar.** `Portfolio.desks`, `SEATS`, `TEAM_CAP` ve `BUY_DESK` kaldırılır. Kişi sınırı ofisin alanından gelir.
+
+| Kat | Alan | Kişi sınırı | Aylık kira | Taşınma bedeli | Taşınma şartı |
+|---|---|---|---|---|---|
+| 1 Garaj | — | yalnız kurucu | 3.000 TL | — | — |
+| 2 Küçük ofis | 60 m² | 5 | 40.000 TL | 150.000 TL | 8 müşteri, 250.000 TL kasa, 35 itibar, gecikmesiz ay |
+| 3 Modern ofis | 250 m² | 20 | 300.000 TL | 1,5 milyon TL | 1.200 sb iş, 4 milyon TL kasa, 50 itibar |
+| 4 Yönetim katı | 700 m² | 60 | 1,68 milyon TL | 8 milyon TL | 5.000 sb, 25 milyon TL, 70 itibar |
+| 5 Genel merkez | 2.500 m² | 200 | 6 milyon TL | 30 milyon TL | 15.000 sb, 120 milyon TL, 85 itibar |
+
+- **Paylaşımlı masa ("hot desk"):** 3. kattan itibaren kişi sınırının %20 fazlasına kadar işe alım yapılabilir. Bu durumda herkes −%5 kapasiteyle çalışır. Bugünkü iki kişilik masa paylaşımının yerini alır.
+- Taşınma şartlarındaki kasa tutarları oyunun takvimini belirler. Botlarla ayarlanır (aşağıda, "Ölçüm kapısı").
+
+### 6. Kalabalık ekip
+3. katta 20, 4. katta 60, 5. katta 200 kişi çalışabilir. Bugünkü sahne ve ekip ekranı ise en fazla 12 kişiye göre yapılmış. E1'de şöyle çözülür:
+- **Ofis sahnesi:** Odanın çizimi kadar kişi masasında görünür (bugün 3. katta 8, 4. ve 5. katta 12). Kalanlar için bir "+N kişi" etiketi çıkar. Daha büyük oda çizimleri v1.1'deki katmanlı odayla gelir.
+- **Ekip ekranı:**
+  - 20 kişiye kadar bugünkü kartlar kullanılır.
+  - Daha kalabalık ekip unvana göre gruplanmış, katlanır, kısa bir listede gösterilir. Her kişiye dokununca kartı açılır.
+- **Toplu işe alım (3. kattan itibaren):** "Aynı seviyeden N kişi al" tek onayla yapılır; bilgisayar seçimi de içindedir. Adaylar tohumdan belirlenimci üretilir.
+- **Ertelenen:** Dokümandaki takım modeli (lider ve üyeleri, ortalama değerler) ayrı bir adımda gelir. İlk oyuncuların 4. kata varması günler süreceği için acelesi yok.
+
+### 7. Ekipman fiyatları
+Dokümandaki değerlere geçilir:
+
+| Parça | Fiyat |
+|---|---|
+| İkinci el dizüstü | 15.000 TL (tamir 3.000 TL) |
+| Yeni dizüstü | 30.000 TL |
+| Klavye seti | 3.500 TL |
+| İkinci monitör | 15.000 TL |
+| Kulaklık | 9.000 TL |
+| Ergonomik koltuk | 18.000 TL |
+| Ayakta masa | 25.000 TL |
+
+Uzmanda kendini ödeme süreleri ölçülür ve plana yazılır.
+
+### 8. Diğer TL tutarları
+Eğitim, kampanya, sigorta, çay planı, Happy Hour, olay kartları, hedef bonusları, şube, rakip, stajyer, başarım eşikleri, şirket değeri ve benzeri bütün tutarlar yeni ölçeğe çevrilir. Her biri rolüne göre çevrilir:
+- **Maaşa bağlı olanlar** (eğitim, tazminat) maaştan hesaplandığı için kendiliğinden ölçeklenir.
+- **Ciroya bağlı olanlar** (hedef bonusu, olay kazancı) o katın tipik cirosuna oranlanır.
+- **Sabit harcamalar** geri dönüş süresi kuralına göre konur (bölüm 4.14).
+
+Her tutarın eski ve yeni değeri bu planın "Sonuç" bölümüne bir tablo olarak yazılır.
+
+## Kayıt: temiz başlangıç
+Oyunun henüz oyuncusu yok, bu yüzden eski kayıtlar yeni ölçeğe çevrilmez.
+- Kayıt sürümü 2 olur.
+- Sürümü 1 olan bir kayıt, geri dönüş noktası ya da yedek yüklenmez: oyun temiz bir kayıtla, şirket kurma ekranından başlar.
+- Göç kodu yazılmaz. Ekipman adımında eklenen `migrateGear` da kaldırılır.
+
+## Ölçüm kapısı
+E1, şunlar sağlanmadan bitmiş sayılmaz:
+- **Marj:** Her katta tam dolu ofisin vergi öncesi marjı, dokümandaki tabloya botlarda ±5 puan tutar: %44 · %25 · %24 · %13 · %37. 5. kattaki değer kendi programımızla ölçülür.
+- **Batmama:** Akıllı oynayan bot 40 tohumda batmaz.
+- **Kat varış ayları:** Ölçülür ve plana yazılır. Hedef yaklaşık 16 / 60 / 112 / 235. Bu süreleri kasa şartları belirler; zaman aşamasında kesinleşir. 5. kata varmak için botlar 180 yerine 260 ay oynar.
+- **Geri dönüş:** Ekipman 3–7 ayda, program aboneliği 12–24 ayda kendini öder.
+- **Testler:** `npx tsc --noEmit` temiz, `npx vitest run` geçer. Sürümü 1 olan bir kaydın temiz oyuna döndüğü test edilir.
+- **Ekran:** 390 px telefon ekranında şunların ekran görüntüleri alınır:
+  - milyonlu tutarlar ("1,68 mn TL" gibi)
+  - 20 kişilik ekip listesi ve toplu işe alım
+  - taşınma kartında sb ve alan
+  - ay sonu raporundaki maaş, SGK ve lisans satırları
+  - ofiste "+N kişi" etiketi
+
+## Ortak arayüz (bütün ajanlar buna uyar)
+
+```ts
+// src/economy.ts (yeni)
+export const MINIMUM_WAGE = 3_303_000            // kuruş, 2026 brüt
+export const SGK_EMPLOYER_PERCENT = 21.75
+export const SB_FEE = 50_000                      // kuruş / sb
+export type SizeId = 'micro' | 'small' | 'medium' | 'large' | 'corporate' | 'giant'
+export const SIZE_BANDS: Record<SizeId, { label: string; min: number; max: number; sb: number; level: OfficeLevel }>
+export function sizeOf(payrolls: number): SizeId
+export function workloadSb(entry: CatalogClient, payrolls: number): number
+export function clientFee(entry: CatalogClient, payrolls: number, raise?: number): number
+export const LEVEL_PAY = [1.0, 2.0, 2.8, 3.6, 4.5]   // × asgari ücret
+export const LEVEL_CAPACITY = [100, 180, 260, 300, 380]
+export function grossSalary(level: number, traitPercent?: number): number
+export function employerCost(gross: number): number  // brüt + %21,75
+export const FOUNDER_CAPACITY = 120
+export const FOUNDER_DRAW: Record<OfficeLevel, number>
+export const OFFICES: Record<OfficeLevel, { area: number; people: number; rent: number; moveCost: number; terms: { clients?: number; sb?: number; cash: number; reputation: number } }>
+export const HOT_DESK = { fromLevel: 3, extraPercent: 20, capacityPercent: -5 }
+export const LICENCE = { excel: 50_000, program: 450_000 }  // kuruş / kişi / ay
+export function headcountLimit(level: OfficeLevel): number  // hot desk dahil
+
+// src/portfolio/model.ts
+Portfolio.desks                        // kalkar
+Portfolio.program: boolean             // Basit Bordro Programı aboneliği açık mı
+PortfolioReport.salary                 // brüt maaşlar
+PortfolioReport.sgk                    // SGK işveren payı
+PortfolioReport.licences               // Excel + program
+
+// src/game/state.ts (GameAction)
+| { type: 'BUY_DESK' }                                                    // kalkar
+| { type: 'SET_PROGRAM'; on: boolean }                                    // abonelik
+| { type: 'HIRE_BULK'; level: number; count: number; computer?: ComputerId } // 3. kattan itibaren
+
+// src/save.ts
+SAVE_VERSION = 2 // sürümü 1 olan kayıt yüklenmez, temiz oyun başlar
+```
+
+## İş bölümü
+Bu adım önceki ekipman işinden daha bağımlı olduğu için iki dalga hâlinde yürür. Ajanlar Codex'tir: mantık işleri GPT-6.2-Sol, arayüz GPT-6.1-Terra.
+
+| Ajan | Kapsam | Dosyalar | Ne zaman |
+|---|---|---|---|
+| A · Çekirdek (Sol, yüksek) | `economy.ts`; katalog büyüklükleri; sb iş yükü ve ücret; seviyeye bağlı maaş ve kapasite; kurucu, Tekir Abi ve Köksal Bey; lisanslar ve program aboneliği; kişi sınırı, paylaşımlı masa, taşınma şartları; masaların kaldırılması; `HIRE_BULK`; rapor satırları; doğrulama; testler. Arayüzü derlenir hâlde tutacak kadar sadeleştirir. | `economy.ts`, `portfolio/*`, `game/*`, `shop.ts` (ekipman fiyatları), `crew.ts` | 1. dalga, tek başına |
+| B · Arayüz (Terra, orta) | Milyonlu tutar biçimi; kalabalık ekip listesi ve toplu işe alım; taşınma kartı (sb, alan, kişi sınırı); rapor satırları; program aboneliği; ofiste "+N kişi"; ekipman sayfasında yeni fiyatlar. 390 px'de ekran görüntüsü. | `format.ts`, `screens/*`, `HomeScreen.tsx`, `OfficeScene.tsx`, `UpgradeCard.tsx`, CSS | 2. dalga |
+| D · Denge (Sol, yüksek) | Botlar (seviye karışımı, lisans, program, toplu alım, 260 ay); diğer TL tutarlarının çevrilmesi; ölçüm kapısı; `economy.report.ts`; vaat testleri. | `balanceBot.ts`, `balance*.ts`, `economy.report.ts`, `events.ts`, `eventRules.ts`, `achievements.ts`, `finale.ts`, `branch.ts`, `rivals.ts`, `lateGame.ts`, `dev.ts`, `management.ts`, `promises.test.ts` | 2. dalga |
+
+Kurallar:
+- Her ajan işini `npx tsc --noEmit` temiz ve `npx vitest run` geçer hâlde bitirir.
+- Codex'in korumalı modu git kayıtlarına yazamadığı için ajanlar commit etmez; commit'leri ben atarım. Hiçbir şey pushlanmaz.
+- Ajanların kopyaları `ekonomi-olcek` dalından açılır; `node_modules` kopyaya klonlanır.
+- İkinci dalgada B ve D farklı dosyalara dokunur. Kayıt sürümünü 2'ye çıkarmayı ve birleştirmeyi ben yaparım.
+
+## Sonuç
+
+### Ölçüm kapısı
+
+`npm run balance` varsayılan olarak 40 tohumla (5, 42, …, 1.448) 260 ay oynatır. Varış ayı, taşınma işleminin yapıldığı oyun ayıdır. Yüzdelikler varan tohumlar üzerinden hesaplanır ve en yakın aya yuvarlanır.
+
+**Tam dolu ofiste vergi öncesi marj.** 4.9'daki varsayımla, 2026 başlangıç fiyatlarında nominal kapasitenin tamamı 500 TL/sb'den satılır. Farklı adaylarla 40 ekip kurulur. Giderleri oyunun ay kapanışı hesaplar. Tablo kira, brüt maaş, SGK, lisans, kurucu, destek personeli ve varsa kendi programının bakımını içerir. Tek seferlik işlemler, hata ve gecikmeler ile dış lisans geliri hariçtir.
+
+| Kat | Hedef | p10 / medyan / p90 | Medyan farkı |
+|---|---:|---:|---:|
+| 1 Garaj | %44 | %44,17 / %44,17 / %44,17 | +0,17 puan |
+| 2 Küçük ofis | %25 | %20,66 / %25,24 / %29,52 | +0,24 puan |
+| 3 Modern ofis | %24 | %23,62 / %26,08 / %27,65 | +2,08 puan |
+| 4 Yönetim katı | %13 | %12,76 / %13,71 / %14,95 | +0,71 puan |
+| 5 Genel merkez, kendi programı | %37 | %36,83 / %37,17 / %37,85 | +0,17 puan |
+
+| Varış | Hedef ay | p10 / medyan / p90 | Varan tohum |
+|---|---:|---:|---:|
+| 2 Küçük ofis | 16 | 15 / 17 / 19 | 40/40 |
+| 3 Modern ofis | 60 | 52 / 57 / 68 | 40/40 |
+| 4 Yönetim katı | 112 | 95 / 102 / 119 | 40/40 |
+| 5 Genel merkez | 235 | 183 / 196 / 233 | 32/40 |
+
+**İflas:** Akıllı bot 40 tohumun hiçbirinde batmadı. 32 tohum kendi programını tamamladı. 5. kat varış medyanı hedefin 39 ay önünde. Sekiz tohum 260 ay içinde eşiği aşamadı. Endeksli kira ve kurucu gideri, 4. katta düşük kârla ilerleyen ofislerin kasa birikimini yavaşlatıyor.
+
+Canlı oynanışta, ekip doluyken ve nominal kapasitenin en az %85'i sözleşmeliyken işletme marjı medyanları sırasıyla %29,64 / %26,83 / %24,87 / %15,60 / %34,53. Bu hesap geç teslimi, hata bedelini ve endeksli giderleri içerir. Tek seferlik giderleri, hedefleri ve olay gelirlerini dışarıda bırakır. Garajda tüm kapasite her ay satılamadığı ve kira ile geçim gideri endekslendiği için gerçekleşen marj, 2026 referans marjından düşük kaldı.
+
+| Yatırım | Ölçülen geri dönüş |
+|---|---:|
+| Klavye / monitör | 3,89 / 4,17 ay |
+| Kulaklık / koltuk | 5,00 / 6,67 ay |
+| İkinci el / yeni dizüstü | 0,24 / 0,48 ay |
+| Ayakta masa | Moral etkisi, doğrudan parasal geri dönüş yok |
+| Basit Bordro Programı | Kişi başına ayda 9 ek sb ile başa baş |
+| Kendi programımız | 18,88 ay. 5 ay geliştirme ve 13,88 ay işletme |
+| Şube açılışı | Tam dolulukta yaklaşık 57–67 ay, şehir ve sezona göre |
+
+Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı. Dizüstü, bilgisayarsız çalışmanın %30 kapasitesinden %100'e çıkardığı için öngörülen 3–7 aylık aralığın altında kalıyor. Abonelik aylık gider ve kapasiteyi hemen artırıyor. Bu nedenle başa baş eşiği aylık ölçülüyor ve 12–24 aylık yatırım hedefi kendi programının geliştirme bedeli, SGK dahil yazılımcı maaşları, lisans tasarrufu, dış lisans geliri ve bakımı üzerinden sınanıyor.
+
+120. ayda 40 tohumun ekip moralinin p10 / medyan / p90 değerleri 73,7 / 75,1 / 76,7. Denge testi, yönetimli politikayı 120 aya kadar oynatıp hem dönem boyunca hem son ayda moralin 60–85 bandında kalmasını sınar.
+
+### E1 sonrası düzeltmeler
+
+- Köksal Bey +40 sb, stajyer +185 sb, Sistemci kurucu +20 sb, yeni mezun 2. ve 4. ayda +15 sb, Otomasyon / Excel ve eğitim kampı +10 sb kazandırır. Titiz, Hızlı ve Hırslı özellikleri sırasıyla −10, +15 ve +5 sb. Mentorluk alana +10 sb, verene −10 sb. Ortak atama eşiği 250 sb.
+- Happy Hour aylık kapasiteye %3 ekler. Çay planları %1 ve %2, Tekir Abi’nin ikinci hafta molası o haftanın %3’ü kadar kapasite düşürür. Ocak, Temmuz ve Aralık kesintileri aylık kapasitenin %6, %3 ve %2’si. Acil iş ve arıza, korumasız haftalık kapasitenin %10’u ve %8’i. Yoğun ve çok yoğun mesai ekip kapasitesine %12 ve %25 ekler.
+- Hikâye işleri haftalık 10–15 sb, rakip teklifine ek kontrol 20 sb gerektirir. Bayram mesaisi haftalık kapasiteye %12 (en az 20 sb), çalışan fikri %5 (en az 15 sb) ekler. Bazı kartların sabit asgari tutarı kat cirosuna göre büyür. Hikâyelerdeki tutarlar en az kat cirosunun %0,05’i kadar olur.
+- Neşeli çalışanların aylık moral katkısı kişi başına 1 puanla sınırlı. Moral her ay 65 tabanına yaklaşır, teslimat, mesai, çay ve ekipman bunun üzerine etki eder. %5 kapasite katkısı 65 moralde başlar. Yönetimli bot ekibin ortalama morali en az 60 iken 4. kattan itibaren yoğun mesaiyi kullanır ve kasa elverdiğinde 3. kattan itibaren Happy Hour düzenler.
+- Kasa hedefleri üç anlamlı basamağa yukarı yuvarlanır. Hedef kartı ve ay raporu aynı ödülü gösterir. Ekranlarda sb, kişi ve bordro sayıları ile alanlar Türkçe biçimde, tam sayı olarak gösterilir. Toplu işe alımda unvan kartları işveren maliyetini ve taban kapasiteyi gösterir. Kişi sayısı boş yer ve dizüstü bütçesiyle sınırlıdır.
+
+### E1 açıkları (7 Aralık 2026)
+
+**İflas: 2. kata 35 itibar şartı.** Yönetimli bot politikası 200 tohumda 60 ay oynatıldı. Olaylarda hep ilk seçeneği seçen oyuncu 58/200 oyunda batıyordu (medyan 25. ay). Botun kendi seçimleriyle bu sayı 5/200, hep ikinci seçenekle 1/200 idi. Zincir şöyleydi: Tavsiye, hikâye, bayram mesaisi ve acil bordro kartlarında "Kabul et" garajın takvimini taşırıyor, gecikmeler itibarı 0'a indiriyordu. Oyuncu yine de taşınıyordu, çünkü 2. katın itibar şartı 0'dı. Düşük itibarla yalnızca küçük müşteriler geldi, tek çalışanlı ofis başa başta takıldı ve olaylar kasayı eksiye itti. 2. kata taşınmaya 35 itibar şartı eklendi.
+
+| Oyuncu | 2. kata çıkan, şart yok → 35 | Batan, şart yok → 35 |
+|---|---|---|
+| Bot | 200 → 200 (15 / 17 / 19. ay) | 5 → 0 |
+| Hep ilk seçenek | 200 → 190 (medyan 18 → 20. ay) | 58 → 0 |
+| Hep ikinci seçenek | 200 → 200 | 1 → 0 |
+| Temkinli / yatırımcı | 200 → 200 | 2–4 → 0 |
+| Aşırı yükleyen (kapasitenin %140'ı) | 129 → 0, garajda kalır | 129 → 0 |
+
+**Katalog büyüdü.** Bir katın bütün müşterileri, o katın dolu ofisini doldurmaya yetmiyordu: 2. kat 1.698 sb'ye karşı ~1.900, 3. kat 6.946'ya karşı ~9.200, 5. kat 202.428'e karşı ~216.000. Açık alt katların küçük müşterileriyle kapanıyor, müşteri sayısı 25'i geçiyordu. 2. kat müşterileri 90–175, 3. kat müşterileri 520–710 çalışana çıktı. Bu aralıklar, aylık %70–140 oynamada müşteriyi kendi bandında tutar. 5. kat müşterileri 10.500–27.000 çalışana çıktı. 2. kata 7, 3. kata 10 yeni yerel firma eklendi.
+
+| Kat | Müşteri | Bant toplamı | Tipik müşteri | 25'ten fazla müşteriyle geçen ay |
+|---|---|---|---|---|
+| 2 | 15 → 22 | 1.698 → 3.208 sb | 94 → 150 sb | %31 → %11 |
+| 3 | 15 → 25 | 6.946 → 14.575 sb | 456 → 595 sb | %80 → %49 |
+| 5 | 30 | 202.428 → 366.618 sb | 6.162 → 12.450 sb | %56 → %12, medyan 26 → 23 müşteri |
+
+Ölçüm kapısı değişmedi: Varış ayları 17 / 57 / 104 / 192 (önce 17 / 57 / 102 / 196), 5. kata varan 31/40 (önce 32/40), akıllı botta iflas yok. 5. kat canlı işletme marjı medyanı %34,53'ten %40,97'ye çıktı, çünkü ofis büyük müşterilerle daha dolu çalışıyor.
+
+**Müşteri sayısı hedef değil.** "26–27 müşteri" ölçümü oyunun değil, dengeleme botunun kendi 25 müşteri sınırının sonucuydu. Bot bu sınıra gelince kapasite ve kasa el verse bile yeni müşteri ve çalışan almıyordu. Sınır kaldırıldı. Bot artık ekibin teslim edebileceği her teklifi alıyor ve kasa elverdiğinde bunun için işe alım yapıyor. Medyan müşteri sayısı 2. katta 32, 3. katta 50.
+
+**İtibar, ücret payına göre.** Sınır kalkınca 4. kata varan oyun 40'tan 33'e, 5. kata varan 32'den 27'ye düştü. Neden: hatalı her müşteri −2, geciken her müşteri −3 itibardı. 23 kişilik, hiç gecikmeyen bir ofis 55 küçük müşteride her ay 5–10 ufak hata yapıyor, itibarı 0'a iniyor ve 4. katın 70 itibar şartını tutamıyordu. Kural değişti (`reputationDelta`, `src/shop.ts`): Geciken ya da hatalı müşterilerin cezası, bu müşterilerin sayısı ile ayın ücretlerindeki paylarının 10 katından küçük olanıyla hesaplanır. Ceza en az 1 puandır. 10 eşit müşterili ofiste sonuç eskisiyle aynıdır. Kalabalık ofiste küçük müşterilerin hataları az, büyük bir müşterinin hatası tam ceza getirir.
+
+| Ölçüm (40 tohum) | E1 sonu | Bot sınırı kalkınca | + ücret payına göre itibar |
+|---|---|---|---|
+| 4. kata varan | 40/40 | 33/40 | 40/40 (91 / 100 / 108. ay) |
+| 5. kata varan | 32/40 | 27/40 | 39/40 (173 / 197 / 231. ay) |
+| Kendi programını bitiren | 32/40 | 27/40 | 39/40 |
+| Canlı marj, 2 / 3 / 4 / 5. kat (medyan) | %26,8 / 24,9 / 15,6 / 34,5 | %27,6 / 26,2 / 16,5 / 40,8 | %27,8 / 25,9 / 16,0 / 40,3 |
+
+2. ve 3. kata varış 17. ve 56. ay. Akıllı botta iflas yok. 120. ayda ekip morali medyanı 75,3. 35 itibar şartı yeni kuralla da gerekli: Şart olmadan hep ilk seçeneği seçen oyuncu 200 oyunun 41'inde batıyor, şartla hiç batmıyor.
+
+**Testler:** `balance.test.ts` dosyasına 100 tohumluk üç koruma eklendi. Olaylarda hep ilk ya da hep ikinci seçeneği seçen oyuncu 60 ayda batmaz. Hep ilk seçenekte oyunların en az %90'ı 2. kata çıkar, aşırı yükleyen batmaz. Üçü de 35 itibar şartı kaldırılınca kırılıyor. `shop.test.ts` ücret payına göre itibar kuralını sınar. Moral testinin süre sınırı 120 saniye oldu; 120 aylık oyunlar sınırsız botla ~30 saniye sürüyor. Özenli ve yatırımcı botun kasa karşılaştırması 40 yerine 100 tohumla ölçülüyor. 40 tohumda 24. ay oranı 0,95 sınırının iki yanında oynuyordu (100 tohumda 1,04–1,08). `play` ve `playOnce` olay seçim tarzını parametre olarak alıyor (`EventAnswer`).
+
+### Tutar değişiklikleri
+
+Tutarlar TL cinsinden. Birden fazla değer varsa sıra ilk sütunda belirtiliyor. Taşınma ücretleri ve ekipman parça fiyatları çekirdek ekonomiden geliyor.
+
+| Başlangıç, taşınma ve eşikler | Eski | Yeni |
+|---|---:|---:|
+| Başlangıç kasası | 5.000 | 420.000 |
+| 2 / 3 / 4 / 5. kata taşınmada kasa şartı | 250.000 / 4 mn / 25 mn / 120 mn | 580.000 / 9,3 mn / 59 mn / 350 mn |
+| 4. kat kurucu gideri | 180.000 | 160.000 |
+| İlk sözleşme örnek faturası, Mavi Fırın | 1.500 | 6.600 |
+| Sözleşme öncesi kira / kurucu gideri tahmini | 350 / 450 | 3.000 / 30.000, garaj tutarları |
+| Örnek bordro brüt / prim / kesinti / net | 3.000 / 250 / 400 / 2.850 | 33.030 / 2.750 / 4.400 / 31.380 |
+| Kasa / büyük müşteri başarımı | 100.000 / 8.000 | 4 mn / 250.000 |
+| Final kasa eşikleri, 5 / 10 / 15 puan | 50.000 / 250.000 / 1 mn | 2 mn / 10 mn / 40 mn |
+
+| Aylık hedef ödülleri | Eski | Yeni, 1 → 5. kat |
+|---|---:|---|
+| Zamanında teslim / kasa hedefi | 200 / 200 | 600 / 6.150 / 27.600 / 89.100 / 396.000 |
+| Doluluk / hatasızlık | 150 / 150 | 450 / 4.613 / 20.700 / 66.825 / 297.000 |
+| Yeni müşteri | 300 | 900 / 9.225 / 41.400 / 133.650 / 594.000 |
+| Hedef için gerekli kasa artışı | 3.000 | 3.000 / 30.750 / 138.000 / 445.500 / 1,98 mn |
+
+| Ekip, mağaza ve olaylar | Eski | Yeni |
+|---|---:|---:|
+| Satış köşesi | 30.000 | 360.000 |
+| Kurucu eğitimi, kurs sırasıyla çarpılan taban | 1.000 | 9.000 |
+| Happy Hour | 1.000 | 2.750 |
+| Sık çay molası / çay saati | 300 / 600 | 1.500 / 3.000 |
+| Aylık stajyer brüt ücreti | 600 | 9.909, asgari ücretin %30'u |
+| Aylık sigorta primi, müşteri başı | 40 | 250 |
+| İdari ceza alt / üst sınırı | 2.500 / 15.000 | 10.000 / 300.000 |
+| Saksı / diploma / kupa | 1.500 / 3.000 / 6.000 | 9.000 / 24.000 / 60.000 |
+| Olayda teknik servis | 800 | En az 3.000 veya kat cirosunun %0,05'i |
+| Olayda hukuk takibi | 300 | En az 1.200 veya tahsilatın %4'ü |
+| Bayram mesaisi | 400 | En az 1.500 veya kat cirosunun %0,10’u |
+| Müşteri ziyareti | 500 | En az 1.800 veya müşterinin ücretinin %1'i |
+| Doğum günü / çalışan fikri | 500 / 800 | En az 2.000 / 3.000 veya kat cirosunun %0,05’i / %0,10’u |
+| Mavi Fırın hikâyesi, indirim / esneklik / gönül alma | −400 / −300 / −500 | −2.000 / −1.500 / −2.000 |
+| Hikâye, lokum / market indirimi | +150 / −500 | +750 / −6.000 |
+| Pansiyon hikâyesi, taksit / gönül alma | −300 / −300 | −1.500 / −1.500 |
+| Hikâye, kuaför tabelası / eczane primi / evrak yardımı | −200 / +800 / −400 | −1.000 / +4.000 / −2.000 |
+
+| İleri kat harcaması veya gelir kalemi | Eski | Yeni |
+|---|---:|---:|
+| Yılbaşı partisi / takım gezisi / eğitim kampı | 30.000 / 80.000 / 120.000 | 90.000 / 300.000 / 850.000 |
+| İK Zirvesi / New HR Summit / GPA / CHRO Summit | 150.000 / 200.000 / 400.000 / 300.000 | 600.000 / 1,3 mn / 3,3 mn / 2,4 mn |
+| Müşteri bağlılık kampanyası | 50.000 | 450.000 |
+| Yazılımcı brüt maaşları, seviye 1 → 5 | 1.800 / 2.600 / 3.600 / 4.800 / 6.400 | 33.030 / 66.060 / 99.090 / 132.120 / 165.150 |
+| Kendi programı başlangıç / aylık lisans geliri / aylık bakım | 25.000 / 10.000 / 1.500 | 32 mn / 1,8 mn / 300.000 |
+| İzin / Fazla Mesai / Portal / Mobil / Asistan modülleri | 15.000 / 20.000 / 30.000 / 40.000 / 60.000 | 1,6 mn / 2,1 mn / 3 mn / 7,8 mn / 6,3 mn |
+| Mobil modülü aylık lisans geliri | 5.000 | 550.000 |
+| Portal / Mobil / Asistan aylık bakımı | 1.000 / 1.000 / 2.000 | 50.000 / 50.000 / 100.000 |
+| Şube açılışı | 300.000 | 18 mn |
+| Şube çalışan gideri, müşteri başı | 3.000 | 80.428,05, uzman maaşı + SGK |
+| Şube yöneticisi brüt, seviye 1 → 5 | 3.600 / 4.800 / 6.400 / 8.000 / 10.000 | 66.060 / 92.484 / 118.908 / 145.332 / 181.665 |
+| Şube sorunları, personel / şikâyet / denetim | 40.000 / 30.000 / 50.000 | 175.000 / 130.000 / 220.000 |
+| İzmir, müşteri ücreti / kira | 9.000 / 40.000 | 145.000 / 300.000 |
+| Ankara, müşteri ücreti / kira | 8.500 / 45.000 | 138.000 / 350.000 |
+| Bursa, müşteri ücreti / kira | 8.000 / 30.000 | 149.000 / 240.000 |
+| Antalya, müşteri ücreti / kira | 10.000 / 50.000 | 155.000 / 400.000 |
+| Gaziantep, müşteri ücreti / kira | 7.000 / 25.000 | 129.000 / 200.000 |
+
+| Rakip şirketlerin ekonomisi | Eski | Yeni |
+|---|---:|---:|
+| Başlangıç kasası ve rakip sırasına göre fark | 5.000 + sıra × 300 | 420.000 + sıra × 15.000 |
+| Ofis kirası, 1 → 5. kat | 350 / 1.000 / 3.000 / 6.000 / 10.000 | 3.000 / 40.000 / 300.000 / 1,68 mn / 6 mn |
+| Kurucunun aylık gideri, 1 → 5. kat | 1.100 | 30.000 / 60.000 / 100.000 / 160.000 / 300.000 |
+| Müşteri geliri, iş birimi başı | 170 | 500 TL/sb, 12 ayda %10 zamla en çok 650 |
+| Çalışan gideri, 2. kattan itibaren | 1.200 | 112.599,27 SGK dahil, ayrıca geçerli lisans |
+| İşe giriş bedeli / çalışan başı kasa payı | 8.000–18.000 / 4.000 | 30.000 dizüstü / bir aylık işveren maliyeti |
+| 2 / 3 / 4 / 5. kata taşınmada kasa | 25.000 / 80.000 / 150.000 / 250.000 | 319.000 / 5,115 mn / 32,45 mn / 192,5 mn |
+| 2 / 3 / 4 / 5. kat taşınma bedeli | 6.000 / 25.000 / 60.000 / 100.000 | 150.000 / 1,5 mn / 8 mn / 30 mn |
+
+Peşin ödeme indirimi, sözleşme yenilemesi, maaşa bağlı çalışan eğitimi ve tazminat, tahsilat kaybı, acil iş ve rakip indirimi mevcut yüzdelerle yeni ücretten hesaplanıyor. Şirket değerlemesi de yeni kasayı ve aylık kârı kullanıyor. Stajyer kapasitesi ilk E1 sürümündeki 35 sb’den 185 sb’ye çıktı. İlk aday listesinde asistan, uzman ve kıdemli adayı yer alıyor. Teklif listesinde o katın müşterileri öne çıkıyor ve taşınırken teklif listesi yenileniyor. Bot yaz izinlerini dağıtıyor, yükün karşılayabildiği aboneliği seçiyor ve 3. kattan itibaren toplu işe alım kullanıyor.
+
+Taşınma eşikleri bordro, kira ve ekipman için başlangıç işletme sermayesi bırakacak ve varış aylarını hedefe yaklaştıracak şekilde ayarlandı. Kısa testte eski «iki yıl içinde ikinci ofis» ölçütü, ikinci ofis için 13–19. ay medyan aralığına çevrildi. Batmama testi ilk taşınma ve hemen sonraki maaş ödemelerini kapsıyor. 260 aylık ölçüm ayrı raporda çalışıyor.

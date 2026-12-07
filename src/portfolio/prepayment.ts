@@ -1,3 +1,4 @@
+import { SB_FEE, SIZE_BANDS } from '../economy'
 import { catalogEntry, clientFee, clientPayrollMax, feeFor, payrollRange } from './catalog'
 import { MAX_RAISE, type Portfolio, type PortfolioClient } from './model'
 
@@ -54,11 +55,16 @@ export function prepaymentUnavailable(pf: Portfolio, client: PortfolioClient, mo
 export function validPrepaymentFee(id: string, baseFee: number): boolean {
   const entry = catalogEntry(id)
   if (!entry) return false
-  for (let count = payrollRange(entry).min; count <= clientPayrollMax(entry); count += 1) {
+  const { min } = payrollRange(entry)
+  const max = clientPayrollMax(entry)
+  for (const band of Object.values(SIZE_BANDS)) {
+    const low = Math.max(min, band.min)
+    const high = Math.min(max, band.max)
+    if (low > high) continue
     for (let raise = 0; raise <= MAX_RAISE; raise += 1) {
-      const fee = feeFor(entry, count, raise)
-      if (fee === baseFee) return true
-      if (fee > baseFee) break
+      const perHead = entry.complexity * band.sb * SB_FEE * (100 + raise) / 1000
+      const count = Math.round(baseFee / perHead)
+      if (count >= low && count <= high && feeFor(entry, count, raise) === baseFee) return true
     }
   }
   return false

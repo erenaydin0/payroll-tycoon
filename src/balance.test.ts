@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { median, playOnce, policies, type Policy } from './balanceBot'
 
 describe('economy guard rails', () => {
-  const seeds = Array.from({ length: 60 }, (_, i) => i * 53 + 11)
+  const seeds = Array.from({ length: 40 }, (_, i) => i * 37 + 5)
 
-  it('investing play reaches the second office for most players within two years, but rarely in half a year', () => {
-    const early = seeds.filter((seed) => { const r = playOnce(policies.investor, seed, 6); return r.level2At > 0 }).length
-    const late = seeds.filter((seed) => playOnce(policies.investor, seed, 24).level2At > 0).length
-    expect(early).toBeLessThan(seeds.length * 0.4)
-    expect(late).toBeGreaterThan(seeds.length * 0.6)
+  it('investing play reaches the small office around month 16', () => {
+    const arrivals = seeds.map((seed) => playOnce(policies.investor, seed, 24).level2At)
+    expect(arrivals.filter((month) => month > 0)).toHaveLength(seeds.length)
+    expect(median(arrivals)).toBeGreaterThanOrEqual(13)
+    expect(median(arrivals)).toBeLessThanOrEqual(19)
+    expect(Math.min(...arrivals)).toBeGreaterThan(8)
   })
 
-  it('the modern office is a long-term goal, not a first-year purchase', () => {
-    const early = seeds.filter((seed) => playOnce(policies.investor, seed, 12).level3At > 0).length
-    expect(early).toBeLessThan(seeds.length * 0.05)
+  it('the modern office is still ahead after two years', () => {
+    expect(seeds.every((seed) => playOnce(policies.investor, seed, 24).level3At === 0)).toBe(true)
   })
 
   it('doing nothing stays poor compared with working the portfolio', () => {
@@ -22,23 +22,27 @@ describe('economy guard rails', () => {
     expect(med(policies.careful)).toBeGreaterThan(med(policies.idle))
   })
 
-  it('nobody goes bankrupt by playing sensibly', () => {
-    for (const seed of seeds) expect(playOnce(policies.investor, seed, 24).low).toBeGreaterThan(-500_000)
+  it('sensible play survives the first move and its first payrolls', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 30).bankrupt, `seed ${seed}`).toBe(false)
   })
 })
 
 describe('people and client guard rails', () => {
-  const seeds = Array.from({ length: 60 }, (_, i) => i * 53 + 11)
+  const seeds = Array.from({ length: 40 }, (_, i) => i * 37 + 5)
   const sample = (policy: Policy, months: number) => seeds.map((seed) => playOnce(policy, seed, months))
 
   it('morale neither collapses nor saturates for normal play', () => {
-    for (const policy of [policies.investor, policies.managed]) {
-      const moods = sample(policy, 24).filter((r) => r.mood >= 0).map((r) => r.mood)
+    const scenarios = [[policies.investor, 24], [policies.managed, 24], [policies.managed, 120]] as const
+    for (const [policy, months] of scenarios) {
+      const moods = sample(policy, months).filter((r) => r.endingMood >= 0)
       expect(moods.length).toBeGreaterThan(seeds.length / 2)
-      expect(median(moods)).toBeGreaterThan(40)
-      expect(median(moods)).toBeLessThan(90)
+      expect(median(moods.map((r) => r.mood))).toBeGreaterThanOrEqual(60)
+      expect(median(moods.map((r) => r.mood))).toBeLessThanOrEqual(85)
+      expect(median(moods.map((r) => r.endingMood))).toBeGreaterThanOrEqual(60)
+      expect(median(moods.map((r) => r.endingMood))).toBeLessThanOrEqual(85)
+      expect(Math.max(...moods.map((r) => r.endingMood))).toBeLessThan(90)
     }
-  })
+  }, 120_000)
 
   it('overloading the team costs reputation compared with sensible play', () => {
     // Reputation saturates at 100 within two years now, so compare after one year.
@@ -46,8 +50,10 @@ describe('people and client guard rails', () => {
   })
 
   it('looking after people and clients pays: raises land and cash does not fall behind', () => {
-    const managed = sample(policies.managed, 24)
-    const investor = sample(policies.investor, 24)
+    // 100 seeds: with 40 the 24-month cash medians of the two styles swing by several percent.
+    const wide = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
+    const managed = wide.map((seed) => playOnce(policies.managed, seed, 24))
+    const investor = wide.map((seed) => playOnce(policies.investor, seed, 24))
     expect(managed.reduce((n, r) => n + r.raise, 0) / managed.length).toBeGreaterThan(5)
     expect(median(managed.map((r) => r.cash))).toBeGreaterThan(median(investor.map((r) => r.cash)) * 0.95)
   })
@@ -57,4 +63,25 @@ describe('people and client guard rails', () => {
     expect(offers).toBeGreaterThan(1)
     expect(offers).toBeLessThan(5)
   })
+})
+
+describe('careless play guard rails', () => {
+  // A player who always taps the same button on event cards, or keeps overbooking, must not be pushed into bankruptcy.
+  const seeds = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
+
+  it('always taking the first choice on event cards does not go bankrupt', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'a').bankrupt, `seed ${seed}`).toBe(false)
+  }, 60_000)
+
+  it('always taking the second choice on event cards does not go bankrupt', () => {
+    for (const seed of seeds) expect(playOnce(policies.managed, seed, 60, 'b').bankrupt, `seed ${seed}`).toBe(false)
+  }, 60_000)
+
+  it('the move to the small office waits for a reputation the bigger clients accept', () => {
+    // Moving with a crashed reputation left only small clients and a one-person team that could not pay its way.
+    const rows = seeds.map((seed) => playOnce(policies.managed, seed, 60, 'a'))
+    expect(rows.filter((r) => r.level2At > 0).length).toBeGreaterThanOrEqual(seeds.length * 0.9)
+    const overbooked = seeds.slice(0, 40).map((seed) => playOnce(policies.grinder, seed, 60))
+    for (const r of overbooked) expect(r.bankrupt).toBe(false)
+  }, 60_000)
 })
