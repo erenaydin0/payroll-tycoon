@@ -11,6 +11,7 @@ import { INTERN_PATH, LAYOUT, depthOf, offsetFromDoor, pixelOffset, type InternL
 import { CANVAS, sceneFit, type ArtLevel, type SceneFit } from './sceneFit'
 import { CAST, DOOR_FEET_Y, WALKER_X, type FloorCast, type SeatedCast } from './cast'
 import { firstName, insideWindow, placeTags, tagWidth } from './sceneTags'
+import { NameTag, tagVars } from './NameTag'
 import { useElementSize } from './useElementSize'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
 
@@ -99,7 +100,7 @@ function Tags({ level, name, mood, tag }: Pick<Person, 'level' | 'name' | 'mood'
   const at = (dx: number, dy: number) => ({ left: px(HEAD_ORIGIN[level].x + dx), top: px(HEAD_ORIGIN[level].y + dy) })
   return (
     <>
-      {name && <span className="name-tag" style={at(8 + (tag?.dx ?? 0), -3 + (tag?.dy ?? 0))}>{firstName(name)}</span>}
+      {name && <NameTag style={at(8 + (tag?.dx ?? 0), -3 + (tag?.dy ?? 0))}>{firstName(name)}</NameTag>}
       {mood && <span className={`mood-bubble mood-${mood}`} style={at(21 + (tag?.moodDx ?? 0), -8)} role="img" aria-label={mood === 'low' ? 'Morali düşük' : 'Morali yüksek'}>{mood === 'low' ? '😟' : '😊'}</span>}
     </>
   )
@@ -203,7 +204,7 @@ function FloorFigure({ member, level, p, fit, onActivate }: { member: FloorCast;
       <div className="office-scene__layer office-scene__figure-flip" style={{ transformOrigin: `${px(feet.x)} ${px(feet.y)}` }}>
         <Frames name={`${p}${member.sprite}`} />
       </div>
-      <span className="name-tag" style={{ left: px(feet.x + dx), top: px(feet.y + 12) }}>{member.name}</span>
+      <NameTag style={{ left: px(feet.x + dx), top: px(feet.y + 12) }}>{member.name}</NameTag>
       {onActivate && <button type="button" className="scene-hotspot" style={{ left: px(feet.x + 6), top: px(feet.y - 22) }} aria-label={`${member.name} ayrıntılarını aç`} onClick={() => onActivate(member.personId)}></button>}
     </div>
   )
@@ -306,7 +307,7 @@ export default function OfficeScene({
       aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
       <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
-        <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
+        <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, ...tagVars(fit.w * scale, dpr), width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
         <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
@@ -365,7 +366,7 @@ export default function OfficeScene({
                 <div className="office-scene__layer office-scene__intern-flip" style={{ transformOrigin: `${px(WALKER_X)} ${px(feetY)}` }}>
                   <Frames name={`${p}Intern`} />
                 </div>
-                <span className="name-tag" style={{ left: px(WALKER_X + tagDx), top: px(feetY + 12) }}>Stajyer</span>
+                <NameTag style={{ left: px(WALKER_X + tagDx), top: px(feetY + 12) }}>Stajyer</NameTag>
                 {onPersonActivate && <button type="button" className="scene-hotspot" style={{ left: px(WALKER_X + 1), top: px(feetY - 17) }} aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}></button>}
               </div>
             )

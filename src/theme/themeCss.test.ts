@@ -52,6 +52,7 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ['text-soft', 'surface', 4.5], ['text-soft', 'cream', 4.5], ['text-muted', 'surface', 4.5], ['text-muted', 'cream', 4.5],
   ['slate', 'cream', 4.5], ['slate', 'surface', 4.5], ['cream', 'slate', 4.5],
   ['on-accent', 'bad', 4.5], ['ok', 'surface', 4.5], ['bad', 'bad-soft', 4.5], ['bad', 'cream', 4.5],
+  ['tag-text', 'tag-bg', 4.5], // name tags in the office scene
   ['blue-48', 'surface-warm', 3],
 ]
 

@@ -178,8 +178,8 @@
   .office-scene__frame-b { opacity: 0; }
 }
 
-/* Name tags: small, grey and translucent so they never hide the scene. */
-.name-tag { position: absolute; z-index: 4; transform: translate(-50%, -100%); padding: 0 .35em; border-radius: calc(3px * var(--k, 1)); background: var(--grey-45-a55); color: var(--on-accent); font-size: calc(var(--k, 1) * clamp(7px, 2.5cqw, 10px)); font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+/* Name tags: small and dark-on-light (tag tokens, AA contrast in every theme); metrics are whole device pixels (NameTag.tsx). */
+.name-tag { position: absolute; z-index: 4; transform: translateY(-100%); box-sizing: border-box; padding: 0 var(--tp, .35em); border-radius: var(--tr, 3px); background: var(--tag-bg); color: var(--tag-text); font-size: var(--tf, 9px); line-height: var(--tlh, 12px); font-weight: 700; text-align: center; white-space: nowrap; pointer-events: none; }
 
 /* The intern: idle in the aisle most of the time, now and then a short walk to help someone (about 48 s per cycle). */
 .office-scene__intern { animation: scene-intern 48s steps(var(--walk-steps, 1)) infinite; }
