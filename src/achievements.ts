@@ -32,9 +32,9 @@ const cleanRun = (history: readonly PortfolioReport[], months: number) =>
 const FIRST_PLAYED_MONTH = 2
 
 export const ACH_CLIENTS = 5
-export const ACH_CASH = 10_000_000
+export const ACH_CASH = 400_000_000
 export const ACH_REPUTATION = 85
-export const ACH_BIG_FEE = 800_000
+export const ACH_BIG_FEE = 25_000_000
 export const ACH_FULL_SETS_FEW = 5
 export const ACH_FULL_SETS_ALL_MIN = 3 // "everyone" counts only from a team this big
 

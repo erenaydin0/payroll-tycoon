@@ -1,8 +1,9 @@
 /** Fixes from the December 2026 general review: each test fails on the code before the fix. */
+import { OFFICES } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { saveGame, type SaveStorage } from './save'
-import { catalogEntry, clientFee, createPortfolio, newClient, nominalLoadPercent, validatePortfolio, type Portfolio, type PortfolioReport } from './portfolio'
+import { catalogEntry, clientFee, createPortfolio, newClient, nominalLoadPercent, upgradeStatus, validatePortfolio, type Portfolio, type PortfolioReport } from './portfolio'
 import { STORIES, rollStory } from './stories'
 import { resolveEvent } from './eventRules'
 import { ACHIEVEMENTS } from './achievements'
@@ -36,14 +37,16 @@ describe('general review fixes', () => {
   })
 
   it('a prepayment advance does not count toward the office move', () => {
-    const ids = ['mavi-firin', 'deniz-kafe', 'kuzey-market', 'simit-sarnici', 'cicek-atolyesi']
+    const ids = ['mavi-firin', 'deniz-kafe', 'kuzey-market', 'simit-sarnici', 'cicek-atolyesi', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']
     const clients = ids.map((id) => ({ ...newClient(catalogEntry(id)!, 2), loyalty: id === 'kuzey-market' ? 90 : 60 }))
     const line = (c: (typeof clients)[number]) => ({ clientId: c.id, payrolls: c.payrolls, fee: clientFee(c), done: 1, paid: clientFee(c), late: false, penalty: 0 })
     const pf: Portfolio = { ...createPortfolio(5, 8, 0), clients, offerIds: [], history: [{ month: 7, lines: clients.map(line), departed: [] } as unknown as PortfolioReport] }
-    const cash = 2_500_000 - 1
+    const threshold = OFFICES[2].terms.cash
+    expect(upgradeStatus(pf, threshold).ready).toBe(true)
+    const cash = threshold - 1
     const state = { month: 8, phase: 'week', cash, monthStartingCash: cash, portfolio: pf } as unknown as GameState
     const advanced = gameReducer(state, { type: 'OFFER_PREPAYMENT', clientId: 'kuzey-market' })
-    expect(advanced.cash).toBeGreaterThan(2_500_000)
+    expect(advanced.cash).toBeGreaterThan(threshold)
     expect(gameReducer(advanced, { type: 'UPGRADE_OFFICE' }).feedback?.code).toBe('UPGRADE_NOT_READY')
   })
 

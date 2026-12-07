@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
 import { forecast } from './forecast'
-import { TRANSFER_COOLDOWN } from './management'
+import { INSURANCE_PREMIUM_PER_CLIENT, TRANSFER_COOLDOWN, insurancePremium } from './management'
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
@@ -74,9 +74,9 @@ describe('personnel and financial management', () => {
     const bare = closeMonth({ ...portfolio, seed }, 25, 0).report
     const covered = closeMonth({ ...portfolio, seed, insured: true }, 25, 0).report
     expect(covered.penalty).toBe(bare.penalty)
-    expect(covered.insurance?.premium).toBe(4_000)
+    expect(covered.insurance?.premium).toBe(INSURANCE_PREMIUM_PER_CLIENT)
     expect(covered.insurance?.covered).toBe(Math.round(covered.insurance!.fine * 0.8))
-    expect(covered.net - bare.net).toBe(covered.insurance!.covered - 4_000)
+    expect(covered.net - bare.net).toBe(covered.insurance!.covered - INSURANCE_PREMIUM_PER_CLIENT)
   })
 
   it('charges for reported clients, including departures, and rejects legacy premiums in new reports', () => {
@@ -88,11 +88,11 @@ describe('personnel and financial management', () => {
       clients: [...state.portfolio.clients, departing],
       offerIds: state.portfolio.offerIds.filter((id) => id !== departing.id),
     }
-    expect(forecast({ ...state, portfolio }).premium).toBe(8_000)
+    expect(forecast({ ...state, portfolio }).premium).toBe(insurancePremium(2))
     const { report, survivors } = closeMonth(portfolio, state.month, state.cash)
     expect(report.departed).toContain(departing.id)
     expect(survivors).toHaveLength(1)
-    expect(report.insurance?.premium).toBe(8_000)
+    expect(report.insurance?.premium).toBe(insurancePremium(2))
     expect(validatePortfolio({ ...portfolio, history: [report] }).ok).toBe(true)
 
     for (const [premium, valid] of [[18_000, false], [4_000, false]] as const) {

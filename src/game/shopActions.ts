@@ -1,12 +1,13 @@
+import { averageLoyalty, offersFor } from '../portfolio/catalog'
 import { OFFICES, PROGRAM_LEVEL } from '../economy'
 import { programDone } from '../dev'
 /** Office purchases: moving, perks, gear, decor and late-game spending. */
 import { monthName } from '../calendar'
 import { charge, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
-import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
+import { applyToTeam, fairBonus, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
-import { OFFICE_NAMES_TO, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { OFFICE_NAMES_TO, coolingOff, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
 import { FOUNDER_ID } from '../portfolio/board'
 import { founderGearView } from '../portfolio/capacity'
@@ -38,8 +39,11 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const cash = safeSubtract(state.cash, spec.moveCost)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const level = status.target!
+      const unavailable = [...pf.clients.map((client) => client.id), ...coolingOff(pf, state.month)]
+      // A move opens the new floor's market immediately; keep the existing monthly offer limit.
+      const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month))
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.moveCost } },
+        { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.moveCost } },
         'success',
         'OFFICE_UPGRADED',
         `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.moveCost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,

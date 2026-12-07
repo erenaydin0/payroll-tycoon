@@ -3,6 +3,8 @@
  * and Tekir Abi's tea breaks. Pure data and helpers.
  */
 
+import { MINIMUM_WAGE } from './economy'
+
 export const TRAIT_IDS = ['meticulous', 'fast', 'steady', 'ambitious', 'cheerful'] as const
 export type TraitId = (typeof TRAIT_IDS)[number]
 
@@ -73,8 +75,8 @@ export interface TeaPlan {
 
 export const TEA_PLANS: readonly TeaPlan[] = [
   { label: 'Normal çay', cost: 0, capacity: 0, morale: 0 },
-  { label: 'Sık çay molası', cost: 30_000, capacity: 2, morale: 2 },
-  { label: 'Çay saati', cost: 60_000, capacity: 4, morale: 4 },
+  { label: 'Sık çay molası', cost: 150_000, capacity: 2, morale: 2 },
+  { label: 'Çay saati', cost: 300_000, capacity: 4, morale: 4 },
 ]
 export const MAX_TEA = TEA_PLANS.length - 1
 
@@ -135,8 +137,8 @@ export function eligibleForPromotion(employee: PromotionProgress & { morale: num
 
 // ---------------------------------------------------------------- yearly intern (from the modern office on)
 export const INTERN_MONTHS = 3
-export const INTERN_PAY = 60_000 // kuruş per month
-export const INTERN_CAPACITY = 4
+export const INTERN_PAY = Math.round(MINIMUM_WAGE * 0.3) // kuruş per month
+export const INTERN_CAPACITY = 35
 export const INTERN_MIN_LEVEL = 3
 
 /**

@@ -23,7 +23,7 @@ export interface Perk {
 export const SOFTWARE_ERROR = 1
 
 export const PERKS: Record<PerkId, Perk> = {
-  sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
+  sales: { id: 'sales', label: 'Satış köşesi', cost: 36_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
@@ -172,12 +172,12 @@ export function isValidPersonGear(value: unknown, month: number): value is Perso
   return Object.entries(pieces).every(([id, at]) => (PIECE_IDS as readonly string[]).includes(id) && bought(at))
 }
 
-export const HAPPY_HOUR_COST = 100_000
+export const HAPPY_HOUR_COST = 275_000
 export const HAPPY_HOUR_POINTS = 3
 export const MAX_TRAININGS = 3
 export const TRAINING_ERROR_STEP = 2 // error-rate points removed per course
 export const TRAINING_CAPACITY = 2 // permanent capacity points gained per course
-export const FOUNDER_COURSE_COST = 100_000 // × (courses taken + 1)
+export const FOUNDER_COURSE_COST = 900_000 // × (courses taken + 1)
 export const FOUNDER_COURSE_WEEK_LOSS = FOUNDER_CAPACITY / 4 // the founder is away for a week: all of their weekly capacity
 
 export const REPUTATION_START = 12
@@ -262,9 +262,9 @@ export interface Decor {
 export const DECOR_REPUTATION_GAIN = 3
 
 export const DECOR: Record<DecorId, Decor> = {
-  plant: { id: 'plant', label: 'Saksı çiçeği', cost: 150_000, reputation: 20, blurb: 'Gelen müşteri ilk izlenimi yeşilden alır.' },
-  frame: { id: 'frame', label: 'Çerçeveli diploma', cost: 300_000, reputation: 35, blurb: 'Duvarda güven veren bir çerçeve.' },
-  trophy: { id: 'trophy', label: 'Yılın bordrocusu kupası', cost: 600_000, reputation: 50, blurb: 'Rafa kimse sormadan kupa konmaz.' },
+  plant: { id: 'plant', label: 'Saksı çiçeği', cost: 900_000, reputation: 20, blurb: 'Gelen müşteri ilk izlenimi yeşilden alır.' },
+  frame: { id: 'frame', label: 'Çerçeveli diploma', cost: 2_400_000, reputation: 35, blurb: 'Duvarda güven veren bir çerçeve.' },
+  trophy: { id: 'trophy', label: 'Yılın bordrocusu kupası', cost: 6_000_000, reputation: 50, blurb: 'Rafa kimse sormadan kupa konmaz.' },
 }
 
 export function isValidDecorList(value: unknown): value is DecorId[] {

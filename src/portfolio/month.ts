@@ -5,24 +5,24 @@ import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, devMaintenance, moduleTotals, programDone } from '../dev'
-import { GOALS_PER_MONTH, GOAL_CASH_STEP, GOAL_REWARD, type GoalResult, type PortfolioGoal } from '../events'
-import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, summerStart, type FounderArchetype } from '../management'
+import { GOALS_PER_MONTH, goalCashStep, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
+import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { brokenLaptops, capacityOf, errorPenalty, errorRisk, errorRoll, licenceTotal, salaryTotal, utilizationPercent, workloadOf } from './capacity'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
-import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
+import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, candidatesFor, indexed, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
 import { COMPUTERS, REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
-export function goalsFor(seed: number, month: number, clientCount: number, cash: number): PortfolioGoal[] {
+export function goalsFor(seed: number, month: number, clientCount: number, cash: number, level: OfficeLevel = 1): PortfolioGoal[] {
   const pool: PortfolioGoal[] = [
     { id: 'ontime', target: 0 },
     { id: 'load', target: 0 },
-    { id: 'cash', target: Math.max(0, cash) + GOAL_CASH_STEP },
+    { id: 'cash', target: Math.max(0, cash) + goalCashStep(level) },
     { id: 'noerror', target: 0 },
   ]
   pool.push({ id: 'clients', target: clientCount + 1 })
@@ -31,7 +31,7 @@ export function goalsFor(seed: number, month: number, clientCount: number, cash:
     const j = Math.floor(rand() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  return pool.slice(0, GOALS_PER_MONTH)
+  return pool.slice(0, GOALS_PER_MONTH).map((goal) => level === 1 ? goal : { ...goal, reward: goalRewardFor(level, goal.id) })
 }
 
 export function createPortfolio(seed: number, month: number, cash: number, firstClientId = 'mavi-firin', founderArchetype?: FounderArchetype): Portfolio {
@@ -140,7 +140,7 @@ export function closeMonth(
   const maintenance = devMaintenance(portfolio.dev)
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
-    ? Math.min(1_500_000, Math.max(250_000, penalty * 3)) : 0
+    ? regulatoryFine(penalty) : 0
   const premium = portfolio.insured ? insurancePremium(lines.length) : 0
   const covered = portfolio.insured ? Math.round(fine * INSURANCE_COVERAGE / 100) : 0
   const broken = brokenLaptops(portfolio, month)
@@ -160,7 +160,7 @@ export function closeMonth(
       goal.id === 'clients' ? survivors.length >= goal.target :
       lines.length > 0 && penalty === 0,
   }))
-  const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? GOAL_REWARD[goal.id] : 0), 0)
+  const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
   const net = income + extra + goalBonus - penalty - expenses - fine + covered
   return {
     survivors,
@@ -328,7 +328,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       eventsThisMonth: 0,
       rivalDepartures: [],
       otherDepartures: undefined,
-      goals: goalsFor(portfolio.seed, month, clients.length, cash),
+      goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
     },
   }
 }

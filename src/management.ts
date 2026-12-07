@@ -28,9 +28,15 @@ export const FOUNDER_ARCHETYPES = {
 export type FounderArchetype = keyof typeof FOUNDER_ARCHETYPES
 export const FOUNDER_ARCHETYPE_IDS = Object.keys(FOUNDER_ARCHETYPES) as FounderArchetype[]
 
-export const INSURANCE_PREMIUM_PER_CLIENT = 4_000
+export const INSURANCE_PREMIUM_PER_CLIENT = 25_000
 export const INSURANCE_COVERAGE = 80
 export const FINE_CHANCE = 3
+export const FINE_MIN = 1_000_000
+export const FINE_MAX = 30_000_000
+
+export function regulatoryFine(errorPenalties: number): number {
+  return Math.min(FINE_MAX, Math.max(FINE_MIN, errorPenalties * 3))
+}
 
 export function insurancePremium(clientCount: number): number {
   return clientCount * INSURANCE_PREMIUM_PER_CLIENT

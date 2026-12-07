@@ -3,18 +3,20 @@
  * project and programmers shorten it. Pure data and helpers; money is integer kuruş.
  */
 
+import { MINIMUM_WAGE } from './economy'
+
 export const DEV_MAX = 6
 export const DEV_MAX_LEVEL = 5
 export const DEV_TITLES = ['', 'Stajyer yazılımcı', 'Yazılımcı', 'Kıdemli yazılımcı', 'Teknik lider', 'Mimar'] as const
-export const DEV_SALARY = [0, 180_000, 260_000, 360_000, 480_000, 640_000] as const // per month, by level
+export const DEV_SALARY = [0, 1, 2, 3, 4, 5].map((multiple) => multiple * MINIMUM_WAGE) // per month, by level
 export const DEV_POINTS = [0, 2, 4, 6, 9, 12] as const // project points a programmer adds each month, by level
 export const DEV_PROMOTION_MONTHS = 12 // tenure that earns the next level
 
 export const PROGRAM_POINTS = 90
-export const PROGRAM_COST = 2_500_000 // one-off start fee for the project
+export const PROGRAM_COST = 3_200_000_000 // one-off start fee for the project
 export const PROGRAM_ERROR = 3 // error-rate points removed
-export const PROGRAM_LICENCE = 1_000_000 // monthly income from licensing the program to other payroll offices
-export const PROGRAM_MAINTENANCE = 150_000 // monthly licence and server bill once it runs
+export const PROGRAM_LICENCE = 180_000_000 // monthly income from licensing the program to other payroll offices
+export const PROGRAM_MAINTENANCE = 30_000_000 // monthly licence and server bill once it runs
 
 export const MODULE_IDS = ['leave', 'overtime', 'portal', 'mobile', 'assistant'] as const
 export type ModuleId = (typeof MODULE_IDS)[number]
@@ -32,11 +34,11 @@ export interface ModuleSpec {
 
 /** Follow-up projects, started one at a time once the payroll program runs. */
 export const MODULES: Record<ModuleId, ModuleSpec> = {
-  leave: { label: 'İzin Modülü', blurb: 'Yıllık izin, rapor ve mazeret günleri bordroya kendiliğinden işlenir.', cost: 1_500_000, points: 60, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
-  overtime: { label: 'Fazla Mesai Modülü', blurb: 'Fazla mesai saatleri ve zamlı ödemeler elle hesaplanmaz.', cost: 2_000_000, points: 70, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
-  portal: { label: 'Müşteri Portalı', blurb: 'Müşteriler bordro durumunu kendileri izler: memnuniyet her ay biraz artar.', cost: 3_000_000, points: 80, error: 0, licence: 0, loyalty: 1, maintenance: 100_000 },
-  mobile: { label: 'Mobil Uygulama', blurb: 'Çalışanlar bordrosunu telefondan görür; lisans geliri artar.', cost: 4_000_000, points: 100, error: 0, licence: 500_000, loyalty: 0, maintenance: 100_000 },
-  assistant: { label: 'Yapay Zeka Asistanı', blurb: 'Bordro kontrollerinin büyük kısmını sizin yerinize yapar.', cost: 6_000_000, points: 140, error: 2, licence: 0, loyalty: 0, maintenance: 200_000 },
+  leave: { label: 'İzin Modülü', blurb: 'Yıllık izin, rapor ve mazeret günleri bordroya kendiliğinden işlenir.', cost: 160_000_000, points: 60, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
+  overtime: { label: 'Fazla Mesai Modülü', blurb: 'Fazla mesai saatleri ve zamlı ödemeler elle hesaplanmaz.', cost: 210_000_000, points: 70, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
+  portal: { label: 'Müşteri Portalı', blurb: 'Müşteriler bordro durumunu kendileri izler: memnuniyet her ay biraz artar.', cost: 300_000_000, points: 80, error: 0, licence: 0, loyalty: 1, maintenance: 5_000_000 },
+  mobile: { label: 'Mobil Uygulama', blurb: 'Çalışanlar bordrosunu telefondan görür; lisans geliri artar.', cost: 780_000_000, points: 100, error: 0, licence: 55_000_000, loyalty: 0, maintenance: 5_000_000 },
+  assistant: { label: 'Yapay Zeka Asistanı', blurb: 'Bordro kontrollerinin büyük kısmını sizin yerinize yapar.', cost: 630_000_000, points: 140, error: 2, licence: 0, loyalty: 0, maintenance: 10_000_000 },
 }
 
 export interface Dev {
