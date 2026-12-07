@@ -13,7 +13,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 birleşti; D2 arayüz sürüyor) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
-| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler birleşti; reklam yerleri, paketler, VIP ve Kaşe dükkânı D1'den sonra) |
+| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler birleşti; G1b mağaza çekirdeği sürüyor) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
 Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
@@ -280,4 +280,5 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Doğrulama (orkestratör): `tsc` temiz, 639 test, derleme (ana paket 619,2 kB), 360 px ana ekran ve ay raporu görüntülerine bakıldı.
   - Kapatılan: 2. kat 430@3'te oda uçlarının ~4,5 çizim pikseli kırpılması tasarım gereği (`VIEW[2].minW` 252); tamamını göstermek sahneyi %20 küçültürdü, değişiklik yapılmadı.
   - Açık: "Çok yoğun mesai" tempo yuvasına sığmıyor (D2'ye kısa etiket olarak verildi); `home-stage__box` iki koşuda bir kez ~8 px taştı, üst çip satırından şüpheleniliyor (D2 bakıyor, H2'de tekrar); boş yıldız "☆" 1,6 karşıtlık (bilerek soluk); ay raporunda "Yatırım ve tek seferlik harc…" 360 px'te kesiliyor (C4b).
+- 8 Aralık 2026: **G1b** (Opus, `mv1/g1b-store-core`) başladı, plandaki sıranın (F1 sonrası) önüne alındı: F1'e bağımlılığı yok, D1 cüzdanına bağımlıydı ve o birleşti. Kapsam: ürün kataloğu (Kaşe paketleri, başlangıç paketi, kalıcı VIP), satın alma akışı (makbuz başına tek ödeme, yarım kalan işlem açılışta tamamlanır, geri yükleme), VIP'in oyun kaydından hesaba taşınması (yeni oyun satın almayı kaybettirmesin), ödüllü reklam akışı (`watchAd`: sınır ve kilit reklamdan önce denetlenir, ödül yalnızca sağlayıcı "kazanıldı" deyince), rıza için bağlantı noktası. Gerçek SDK, anahtar ya da kimlik yok; hepsi sahte sağlayıcılarla sınanır. Ekranlar G2'de.
 
