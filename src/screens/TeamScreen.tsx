@@ -1,3 +1,4 @@
+import { decisionLock, NEXT_WEEK_NOTE } from '../game/timeView'
 import { severancePay } from '../economy'
 import { HOT_DESK, LEVEL_CAPACITY, OFFICES, employerCost, headcountLimit } from '../economy'
 import { ImpactLabel } from '../ImpactLabels'
@@ -395,6 +396,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               <div className="client-actions">
                 <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
                 <button type="button" className="chip chip-solid" disabled={full || !canDecide(state)} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{hirePrice(pf, state.month, computer) > 0 ? ` · ${tl(hirePrice(pf, state.month, computer))}` : ''}</button>
+                <small>{NEXT_WEEK_NOTE}</small>
               </div>
             </article>
           )
@@ -436,7 +438,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
   const monthly = hires.reduce((sum, candidate) => sum + employerCost(candidate.salary), 0)
   const cost = hirePrice(pf, state.month, computer, count)
   const reason = slots === 0 ? 'Ofiste boş yer yok.'
-    : !canDecide(state) ? 'İşe alım yeni ay başlayınca yapılabilir.'
+    : !canDecide(state) ? (decisionLock(state) ?? '')
       : state.cash < 0 ? 'Kasa eksi bakiyede.'
         : count === 0 ? 'Bilgisayarlar için kasa yetmiyor.' : ''
 

@@ -1,3 +1,4 @@
+import { decisionLock } from './game/timeView'
 import { headcountLimit } from './economy'
 import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
@@ -36,7 +37,7 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
         {target === 2 && <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>}
       </ul>
       <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın</button>
-      {!open && <small>Taşınma yalnızca ayın 1. haftasında yapılır.</small>}
+      {!open && <small>{decisionLock(state)}</small>}
       <DecisionImpacts effects={[
         effect('cash', 'loss', `−${tl(moveCost)} taşınma gideri`),
         effect('cash', 'loss', `−${tl(rentIncrease)}/ay ek kira`),

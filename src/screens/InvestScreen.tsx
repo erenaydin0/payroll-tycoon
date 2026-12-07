@@ -1,3 +1,4 @@
+import { decisionLock, MONTH_CLOSING_NOTE } from '../game/timeView'
 import { PROGRAM_LEVEL, PROGRAM_MULTIPLIER } from '../economy'
 import { programDone } from '../dev'
 import { effect } from '../decisionImpact'
@@ -62,7 +63,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
   return (
     <div className="screen">
       <header className="screen-head"><h2>Yatırım</h2><HelpButton title="Yatırım"><p>Kasadaki para boşta durmasın: kalıcı ekipman kapasiteyi artırır, eğitim hata payını düşürür ve kapasite kazandırır. Hepsi istediğin an yapılır, etkisi içinde bulunduğun haftadan başlar ve tek seferlik gider olarak ay raporuna yazılır.</p><p>Ekipman ve dekor fiyatları her üç ayda enflasyonun bir kısmı kadar artar; kira ve maaşlar Ocak'ta yükselir. Erken yatırım daha ucuza gelir.</p></HelpButton></header>
-      {!open && <p className="screen-note">Yatırımlar yeni ay başlayınca yapılabilir.</p>}
+      {!open && <p className="screen-note">{decisionLock(state)}</p>}
       <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 
       {tab === 'team' && <>
@@ -186,7 +187,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
   const [choosing, setChoosing] = useState(false)
   const [selected, setSelected] = useState<Course | null>(null)
   const done = taken >= MAX_TRAININGS
-  const unavailable = done ? 'Tüm kurs hakları kullanıldı.' : !open ? 'Eğitim yeni ay başlayınca planlanabilir.' : cash < cost ? 'Kasa bu eğitim için yetersiz.' : ''
+  const unavailable = done ? 'Tüm kurs hakları kullanıldı.' : !open ? MONTH_CLOSING_NOTE : cash < cost ? 'Kasa bu eğitim için yetersiz.' : ''
   return <>
     <button type="button" className="client-row training-row" onClick={() => { setSelected(null); setChoosing(true) }}>
       <ItemTile icon={icon} />

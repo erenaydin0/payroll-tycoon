@@ -1,3 +1,4 @@
+import { decisionLock, NEXT_WEEK_NOTE } from '../game/timeView'
 import { CheckIcon, FinanceIcon, HeartIcon, ShieldIcon } from '../icons'
 import { sbText } from '../format'
 import { OVERTIME_PLANS } from '../crew'
@@ -13,7 +14,7 @@ export default function OvertimePicker({ state, dispatch, close }: { state: Game
   const normalRisk = errorRisk(normal)
   return (
     <div className="overtime-picker">
-      <p className="sheet-note">{open ? 'Etkiler normal tempoya göre gösteriliyor. Ay sonunda, bu ay çalışılan en yoğun tempo hesaba katılır.' : 'Tempo yeni ay başlayınca seçilebilir.'}</p>
+      <p className="sheet-note">{open ? `${NEXT_WEEK_NOTE}. Etkiler normal tempoya göre gösteriliyor; ay sonunda bu ay çalışılan en yoğun tempo hesaba katılır.` : decisionLock(state)}</p>
       <div className="overtime-options" role="group" aria-label="Mesai seçenekleri">
         {OVERTIME_PLANS.map((plan, level) => {
           const view = { ...pf, overtime: level }

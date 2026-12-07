@@ -14,9 +14,12 @@ import { awayBonus } from './summary'
 export const NEXT_WEEK_NOTE = 'Sıradaki haftadan geçerli'
 
 /** Why decisions are closed right now (null: open). Only the step-mode month report and the time before the contract. */
+/** The reason when a view only knows its gate is shut (it has no state at hand). */
+export const MONTH_CLOSING_NOTE = 'Ay kapanışı sürerken karar verilmez.'
+
 export function decisionLock(state: Pick<GameState, 'portfolio' | 'phase'>): string | null {
   if (canDecide(state)) return null
-  return state.portfolio ? 'Ay kapanışı sürerken karar verilmez.' : 'İlk sözleşmeyi imzalayınca açılır.'
+  return state.portfolio ? MONTH_CLOSING_NOTE : 'İlk sözleşmeyi imzalayınca açılır.'
 }
 
 /** "12 dk", "1 sa 5 dk", "40 sn": a duration for the screen. */
