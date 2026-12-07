@@ -9,7 +9,7 @@ const KIND_ROWS: { kind: NotificationKind; title: string; text: string }[] = [
   { kind: 'closing', title: 'Ofis kapanmadan bir saat önce', text: 'Ofis bir saat sonra kapanacaksa, o ana kadar ne kadar çalıştığını söyler.' },
   { kind: 'summary', title: 'Ofis kapanınca', text: 'Yokluğunun sonucunu söyler: kaç ay geçti, ne kadar kazandın.' },
   { kind: 'trouble', title: 'Bir sorun olursa', text: 'Sen yokken şirket yeniden yapılandırılırsa ya da bir müşteri ayrılırsa.' },
-  { kind: 'milestone', title: 'Önemli bir an olursa', text: 'Yıl kapanınca ya da yeni ofise taşınma şartları tamamlanınca.' },
+  { kind: 'milestone', title: 'Taşınma şartları tamamlanınca', text: 'Yeni ofise taşınma şartları sen yokken sağlanırsa.' },
 ]
 
 const PERMISSION_TEXT: Record<NotificationPermission, string> = {

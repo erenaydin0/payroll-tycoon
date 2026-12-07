@@ -50,6 +50,9 @@ function playUntilMonth(state: GameState, month: number, from: number): { state:
   return { state: s, at }
 }
 
+/** The device offset that makes `at` 09:30 local, so closing (20:30) and summary (21:30) are not in the quiet hours. */
+const daytime = (at: number) => () => ((9.5 * HOUR_MS - (at % DAY_MS) + DAY_MS) % DAY_MS) / MINUTE_MS
+
 describe('planner: when nothing is planned', () => {
   it('master off, or every kind off, plans nothing', () => {
     const s = settled()
@@ -157,20 +160,20 @@ describe('planner: the kinds', () => {
     expect(plan[0].body).toContain('borç taksitlendi')
   })
 
-  it('milestone: the December close, at the moment that month closes', () => {
-    const { state, at } = playUntilMonth(settled(), 11, NOW)
-    const plan = planNotifications(state, at, only('milestone'))
-    expect(plan).toHaveLength(1)
-    const { after } = replay(state, at, at + 12 * HOUR_MS)
-    const december = after.portfolio!.history.find((report) => report.month === 12)!
-    expect(december).toBeDefined()
-    expect(plan[0]).toMatchObject({ id: NOTIFICATION_IDS.milestone, title: '1. yıl kapandı' })
-    // Month 11 is running; December (month 12) closes one month later, when the next month begins. The player is
-    // in the day (offset chosen), so the time is the real close: the replay's month 13 starts exactly then.
-    const real = planNotifications(state, at, only('milestone'), () => ((12 * HOUR_MS - (at % DAY_MS) + DAY_MS) % DAY_MS) / MINUTE_MS)
-    const closes = tick(gameReducer(state, { type: 'APP_PAUSE', now: at }), real[0].at)
-    expect(closes.month).toBe(13)
-    expect(tick(gameReducer(state, { type: 'APP_PAUSE', now: at }), real[0].at - 1).month).toBe(12)
+  it('a plain 12-hour absence plans exactly closing and summary; a year-end close alone is no milestone', () => {
+    // Month 11 is running, so December closes inside the absence; seeds without trouble plan only closing + summary.
+    let checked = 0
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { state, at } = playUntilMonth(settled(seed), 11, NOW)
+      const offset = daytime(at)
+      const milestone = planNotifications(state, at, only('milestone'), offset)
+      // Only a floor-terms flip can be a milestone; the December close inside this absence never is.
+      for (const item of milestone) expect(item.title).toBe('Taşınma şartları tamam')
+      if (milestone.length > 0 || planNotifications(state, at, only('trouble'), offset).length > 0) continue
+      expect(new Set(kinds(planNotifications(state, at, ALL, offset)))).toEqual(new Set(['closing', 'summary']))
+      checked += 1
+    }
+    expect(checked).toBeGreaterThan(0)
   })
 
   it('milestone: the first month close that meets the next floor’s terms', () => {
@@ -184,30 +187,30 @@ describe('planner: the kinds', () => {
     expect(plan).toHaveLength(1)
     expect(plan[0].title).toBe('Taşınma şartları tamam')
     expect(plan[0].body).toContain('Küçük bordro ofisi')
-    // Two month closes in (the second one), long before the December close.
+    // Two month closes in (the second one).
     expect(plan[0].at).toBe(NOW + 2 * HOUR_MS)
-    // Already ready when leaving: nothing new to tell, so the December close is what remains.
+    // Already ready when leaving: nothing new to tell, so no milestone at all (nor a December one).
     const already = planNotifications({ ...base, cash: 900_000_000, monthStartingCash: 900_000_000, portfolio: full }, NOW, only('milestone'))
-    expect(already.every((item) => item.title !== 'Taşınma şartları tamam')).toBe(true)
+    expect(already).toEqual([])
   })
 })
 
 describe('planner: the cap, the priority and the ids', () => {
-  /** The device offset that makes `at` 09:30 local, so closing (20:30) and summary (21:30) are not in the quiet hours. */
-  const daytime = (at: number) => () => ((9.5 * HOUR_MS - (at % DAY_MS) + DAY_MS) % DAY_MS) / MINUTE_MS
-
-  /** A state whose 12-hour absence holds all four kinds. */
+  /** A state whose 12-hour absence holds all four kinds: a client leaves and the next floor's terms become true. */
   function everything() {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      for (const month of [5, 11, 17]) {
-        const { state, at } = playUntilMonth(settled(seed), month, NOW)
-        const offset = daytime(at)
-        const plan = planNotifications(state, at, ALL, offset)
-        const calm = planNotifications(state, at, { ...ALL, trouble: false }, offset)
-        if (new Set(kinds(plan)).size === 3 && byKind(plan, 'trouble') && byKind(calm, 'summary')) return { state, at, plan, calm, offset }
-      }
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const base = settled(seed)
+      const pf = base.portfolio!
+      const catalog = CLIENT_CATALOG.filter((entry) => entry.minLevel === 1 && !pf.clients.some((client) => client.id === entry.id))
+      const full = { ...pf, clients: [...pf.clients, ...catalog.slice(0, Math.max(0, 8 - pf.clients.length)).map((entry) => newClient(entry, base.month))] }
+      const state = { ...base, cash: 60_000_000, monthStartingCash: 60_000_000, portfolio: full }
+      const at = NOW
+      const offset = daytime(at)
+      const plan = planNotifications(state, at, ALL, offset)
+      const calm = planNotifications(state, at, { ...ALL, trouble: false }, offset)
+      if (new Set(kinds(plan)).size === 3 && byKind(plan, 'trouble') && byKind(plan, 'milestone') && byKind(calm, 'summary')) return { state, at, plan, calm, offset }
     }
-    throw new Error('no state with trouble and a milestone found')
+    throw new Error('no state with trouble and a floor milestone found')
   }
 
   it('at most three, in the priority trouble, milestone, closing, summary', () => {

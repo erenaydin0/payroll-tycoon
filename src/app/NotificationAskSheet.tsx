@@ -22,7 +22,7 @@ export default function NotificationAskSheet({ onClose }: { onClose: () => void 
         <li><strong>Ofis kapanmadan bir saat önce.</strong> O ana kadar ne kadar çalıştığını söylerim.</li>
         <li><strong>Ofis kapanınca.</strong> Yokluğunun sonucunu: kaç ay geçti, ne kadar kazandın.</li>
         <li><strong>Bir sorun olursa.</strong> Şirket yeniden yapılandırılırsa ya da bir müşteri ayrılırsa.</li>
-        <li><strong>Önemli bir an olursa.</strong> Yıl kapanırsa ya da yeni ofise taşınma şartları tamamlanırsa.</li>
+        <li><strong>Taşınma şartları tamamlanınca.</strong> Yeni ofise taşınma şartları sen yokken sağlanırsa.</li>
       </ul>
       <p className="sheet-note">Gece 22:00 ile sabah 09:00 arası bildirim göndermem. Her tür için ayrı anahtar var; hepsini Profil, Bildirimler bölümünden kapatabilirsin.</p>
     </Sheet>
