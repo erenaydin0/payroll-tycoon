@@ -34,7 +34,7 @@
 .attention-chip.is-tip b { background: var(--frost); }
 
 /* The feed chip and its unread badge. */
-.feed-chip { position: relative; padding: 0 9px; }
+.feed-chip { position: relative; min-width: 44px; justify-content: center; padding: 0 9px; }
 .feed-badge { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 99px; background: var(--bad); color: var(--on-accent); font-size: 12px; font-weight: 900; line-height: 1; }
 
 /* The feed sheet. */
