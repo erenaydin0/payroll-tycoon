@@ -43,11 +43,12 @@ type Props = {
   feed: FeedState
   onFeedRead: () => void
   onWaiting: (kind: Waiting['kind']) => void // the player taps a waiting decision
+  onAsk?: (() => void) | null // the notification question (a quiet chip); null when it must not be asked
   request: { sheet: HomeSheet; n: number } // another screen asks the office to open a sheet (the month report, the feed)
 }
 
 /** The office view and its shared footer. Office details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request, onAsk }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<HomeSheet>(null)
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
@@ -86,7 +87,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         overlay={closed ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
         chips={pf && !closed && <>
           <SceneChips pf={pf} news={news} goals={goals} notes={notes} unread={unreadCount(feed)} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} onFeed={() => setSheet('feed')} />
-          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} onMore={() => setSheet('feed')} upcoming={upcomingNote ? { title: upcomingNote.title, percent: Math.abs(upcomingNote.capacityPercent) } : null} onUpcoming={() => setSheet('details')} />
+          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} onMore={() => setSheet('feed')} upcoming={upcomingNote ? { title: upcomingNote.title, percent: Math.abs(upcomingNote.capacityPercent) } : null} onUpcoming={() => setSheet('details')} onAsk={onAsk} />
         </>}
       />
 

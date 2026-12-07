@@ -25,13 +25,14 @@ export type { Lifecycle } from './lifecycle'
 export type { BarContent, SystemBars } from './systemBars'
 export type { AdResult, Ads } from './ads'
 export type { Notifications, NotificationPermission, ScheduledNotification } from './notifications'
+import type { ScheduledNotification } from './notifications'
 export type { BuyResult, Product, Purchases, Receipt } from './purchases'
 export { STORAGE_PREFIX, StorageWriteError } from './storage'
 
 declare global {
   interface Window {
     /** Dev server only. */
-    __platformTest?: { ads: Ads; purchases: Purchases; notifications: Notifications; setTestCatalogue: (products: Product[]) => void }
+    __platformTest?: { ads: Ads; purchases: Purchases; notifications: Notifications; pendingNotifications: () => ScheduledNotification[]; setTestCatalogue: (products: Product[]) => void }
   }
 }
 
@@ -129,6 +130,7 @@ export const purchases: Purchases = {
 /** True in `npm run dev` and in builds made with VITE_STORE_MODE=test; a constant, so production drops the test code. */
 const TEST_STORE: boolean = import.meta.env.DEV || import.meta.env.VITE_STORE_MODE === 'test'
 
+let pendingNotifications: () => ScheduledNotification[] = () => []
 let testCatalogue: Product[] = []
 /** Sets the products the test store sells. Ignored by every other provider. */
 export function setTestCatalogue(products: Product[]): void { testCatalogue = products }
@@ -143,6 +145,12 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
     registered: { ads: Object.keys(ADS_ADAPTERS), purchases: Object.keys(PURCHASE_ADAPTERS) },
   })
   if (native) notificationsImpl = native.notifications
+  // Dev server and test builds only: `?notifications=test` swaps in in-memory notifications that start as 'prompt'.
+  if (TEST_STORE && !native && new URLSearchParams(window.location.search).get('notifications') === 'test') {
+    const test = (await import('./testNotifications')).createTestNotifications()
+    notificationsImpl = test.notifications
+    pendingNotifications = test.pending
+  }
   // The import sits behind the constant flag: with TEST_STORE false the bundler removes it and the test chunk.
   const test = TEST_STORE && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
     ? (await import('./testProviders')).createTestProviders(document, storage, () => testCatalogue)
@@ -159,7 +167,7 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
   purchasesImpl = await pick(choice.purchases, PURCHASE_ADAPTERS, test?.purchases, noPurchases)
   if (import.meta.env.DEV) {
     // Dev server only: lets a browser script drive the test ad and the test purchase sheet (see docs/dev/MOBIL.md).
-    window.__platformTest = { ads, purchases, notifications, setTestCatalogue }
+    window.__platformTest = { ads, purchases, notifications, pendingNotifications: () => pendingNotifications(), setTestCatalogue }
   }
 }
 
