@@ -50,10 +50,10 @@ const WAITING_TEXT: Record<Waiting['kind'], (count: number) => string> = {
  * What waits for an answer, with the time left before the default applies. A badge on the scene; time never opens
  * the card, the player does by tapping.
  */
-export function WaitingChips({ state, now, speed, active, onOpen }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void }) {
+export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void }) {
   const at = useNow(now, active)
   const waiting = waitingDecisions(state, at, speed)
-  if (waiting.length === 0) return null
+  if (waiting.length === 0 && tips === 0) return null
   return (
     <div className="scene-attention" role="group" aria-label="Bekleyen kararlar">
       {waiting.map((item) => (
@@ -63,6 +63,13 @@ export function WaitingChips({ state, now, speed, active, onOpen }: { state: Gam
           <b aria-hidden="true">Aç ›</b>
         </button>
       ))}
+      {tips > 0 && (
+        <button type="button" className="attention-chip is-tip" onClick={onTips}>
+          <i aria-hidden="true">?</i>
+          <span><strong>{tips === 1 ? 'Yeni bir ipucu var' : `${tips} yeni ipucu var`}</strong></span>
+          <b aria-hidden="true">Oku ›</b>
+        </button>
+      )}
     </div>
   )
 }

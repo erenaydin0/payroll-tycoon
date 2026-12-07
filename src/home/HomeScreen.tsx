@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import TutorialPanel from '../TutorialPanel'
-import CoachModal from '../Tips'
-import { coachTips } from '../coach'
+import CoachModal, { unseenTipCount } from '../Tips'
+import { coachTips, isQuietTip } from '../coach'
 import { goalsHolding, loadSummary } from '../PortfolioPanel'
 import { OVERTIME_PLANS } from '../crew'
 import { boardOpen } from '../portfolio'
@@ -51,6 +51,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   const pf = state.portfolio
   const [sheet, setSheet] = useState<HomeSheet>(null)
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
+  const [quietTips, setQuietTips] = useState(false)
   const { closing, animateReport } = useMonthClose(active, state, setSheet)
   const { moods, pings } = useSceneReactions(pf)
 
@@ -65,6 +66,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   // The month is closed but its report is not on screen yet (close animation, or the first frame after a reload): moving on is not allowed.
   const reportPending = state.phase === 'monthReport' && sheet !== 'report'
   const notes = homeNotes(state, go)
+  const tips = coachTips(state)
+  const waitingTips = tips.filter(isQuietTip)
   return <>
     <main className="home" hidden={!active}>
       {pf && summary && <MonthStrip state={state} closing={closing} onOpen={() => setSheet('details')} now={now} speed={speed} active={active} />}
@@ -81,13 +84,13 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         overlay={state.clock && officeClosed(state.clock) ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
         chips={pf && <>
           <SceneChips pf={pf} news={news} goals={goals} notes={notes} unread={unreadCount(feed)} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} onFeed={() => setSheet('feed')} />
-          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} />
+          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} />
         </>}
       />
 
       {active && <>
         <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
-        <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
+        <CoachModal tips={quietTips ? tips : tips.filter((tip) => !isQuietTip(tip))} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} />
       </>}
     </main>
     <footer className={active ? 'home-dock' : undefined}>

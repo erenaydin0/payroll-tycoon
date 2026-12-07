@@ -29,6 +29,10 @@
 .attention-chip small { font-size: 13px; font-weight: 700; color: var(--text-muted); line-height: 1.2; }
 .attention-chip b { flex: none; padding: 5px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--navy); font-size: 13px; }
 
+.attention-chip.is-tip { border-color: var(--slate); min-height: 44px; }
+.attention-chip.is-tip i { background: var(--slate); }
+.attention-chip.is-tip b { background: var(--frost); }
+
 /* The feed chip and its unread badge. */
 .feed-chip { position: relative; padding: 0 9px; }
 .feed-badge { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 99px; background: var(--bad); color: var(--on-accent); font-size: 12px; font-weight: 900; line-height: 1; }

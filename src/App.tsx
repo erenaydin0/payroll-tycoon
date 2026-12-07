@@ -1,3 +1,4 @@
+import { officeClosed } from './game/clock'
 import { useCallback, useEffect, useMemo, useReducer, useState, type ReactElement } from 'react'
 import { usePreloadNextOffice } from './preloadOffice'
 import { forecast } from './forecast'
@@ -70,7 +71,10 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const readFeed = useCallback(() => dispatch({ type: 'FEED_READ' }), [])
 
   // Payroll count changes are told by the feed; the core's notice has done its job.
-  useEffect(() => { if (state.payrollNotice) dispatch({ type: 'ACK_PAYROLL_NOTICE' }) }, [state.payrollNotice])
+  // Acknowledged by the app itself, but never while the office is closed: the core counts any non-clock action as the
+  // player being present, and this one is not the player.
+  const closed = !!state.clock && officeClosed(state.clock)
+  useEffect(() => { if (state.payrollNotice && !closed) dispatch({ type: 'ACK_PAYROLL_NOTICE' }) }, [state.payrollNotice, closed])
 
   const flows = useSaveFlows({
     state, dispatch, save,
@@ -176,7 +180,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       {!onboarding && !pf && state.phase === 'offer' && picking && <Lazy><StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} /></Lazy>}
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
-      {away && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
+      {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
 
       {restructured && <Lazy><RestructureDialog notice={restructured} dispatch={dispatch} /></Lazy>}
 

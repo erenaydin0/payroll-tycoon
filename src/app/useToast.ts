@@ -23,6 +23,8 @@ export function useToast(state: GameState, announce: FeedItem | null) {
   useEffect(() => {
     if (state.feedback === lastFeedback.current) return
     lastFeedback.current = state.feedback
+    // What the office decided while the player was away is told by the return summary, not by the last message of it.
+    if (state.away) { setToast(null); return }
     if (!state.feedback || SILENT.has(state.feedback.code)) { if (state.feedback?.code === 'WEEK_DONE') sfx('stamp'); setToast(null); return }
     setToast(state.feedback)
     if (state.feedback.code !== 'MONTH_CLOSED') sfx(state.feedback.kind === 'error' ? 'bad' : state.feedback.kind === 'success' ? 'coin' : 'tap')

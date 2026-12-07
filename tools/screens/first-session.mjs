@@ -1,0 +1,239 @@
+// The first session, end to end, on a fresh game: company name, first client, month 1 closing by itself with the
+// celebration (no tap), months 2 and 3, the coffee break, the hour-long months after that; then a simulated long
+// absence (background, return, return summary, standing orders) and the 12-hour closed office.
+// Time is Playwright's fake clock (page.clock): `runFor` plays the page's own timers, `fastForward` jumps a gap
+// (an absence). `--real` instead waits the real 3 minutes of the first month and stops after its close.
+// Usage: node tools/screens/first-session.mjs [--real]
+//   SCREENS_OUT=<dir>   where the screenshots go (default shots/first-session)
+//   SCREENS_WIDTH=390   phone width
+//   SCREENS_THEME=gece  play it in another theme
+//   SCREENS_URL=<url>   use a running dev server instead of starting one
+// Exit code 1 on any failed check or page error.
+import { spawn } from 'node:child_process'
+import { mkdirSync, rmSync } from 'node:fs'
+import { chromium } from '@playwright/test'
+
+const REAL = process.argv.includes('--real')
+const PORT = Number(process.env.SCREENS_PORT ?? 5183)
+const OUT = process.env.SCREENS_OUT ?? 'shots/first-session'
+const WIDTH = Number(process.env.SCREENS_WIDTH ?? 390)
+const THEME = process.env.SCREENS_THEME ?? ''
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+
+let server = null
+let base = process.env.SCREENS_URL
+if (!base) {
+  base = `http://localhost:${PORT}`
+  server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
+  process.on('exit', () => server.kill())
+  await new Promise((resolve, reject) => {
+    let log = ''
+    const timer = setTimeout(() => reject(new Error(`vite did not start:\n${log}`)), 30000)
+    server.stdout.on('data', (d) => { log += String(d); if (String(d).includes('Local')) { clearTimeout(timer); resolve() } })
+    server.stderr.on('data', (d) => { log += String(d) })
+  })
+}
+
+rmSync(OUT, { recursive: true, force: true })
+mkdirSync(OUT, { recursive: true })
+const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
+const context = await browser.newContext({ viewport: { width: WIDTH, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const page = await context.newPage()
+const failures = []
+const fail = (message) => { failures.push(message); console.log(`FAIL  ${message}`) }
+const check = (condition, message) => { if (!condition) fail(message); else console.log(`ok    ${message}`) }
+page.on('pageerror', (error) => fail(`page error: ${error.message}`))
+
+let shots = 0
+const beat = async (name) => {
+  shots += 1
+  await page.screenshot({ path: `${OUT}/${String(shots).padStart(2, '0')}-${name}.png` })
+  console.log(`shot  ${String(shots).padStart(2, '0')}-${name}`)
+}
+const game = () => page.evaluate(() => { const s = window.GAME.state; return { month: s.month, week: s.portfolio?.week, level: s.portfolio?.level, cash: s.cash, weekMs: s.clock?.weekMs, closesAt: s.clock?.closesAt, lastTickAt: s.clock?.lastTickAt, away: !!s.away, orders: s.orders } })
+const dialogs = () => page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').count()
+const settle = (ms = 60) => page.waitForTimeout(ms)
+// React reveals a lazily loaded view after a short timer of its own: on a stopped fake clock that timer needs a nudge.
+const reveal = async () => { if (!REAL) await page.clock.runFor(400); await settle(150) }
+
+// The page's own timers run on the fake clock; React renders on real time, so each step yields a moment.
+async function advance(ms, { step = 5 * SECOND, each } = {}) {
+  for (let left = ms; left > 0; left -= step) {
+    await page.clock.runFor(Math.min(step, left))
+    await settle()
+    if (each) await each()
+  }
+}
+const noModals = (where) => async () => { const n = await dialogs(); if (n > 0) fail(`a dialog opened by itself ${where} (${n})`) }
+
+async function setVisible(visible) {
+  await page.evaluate((v) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') })
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, visible)
+  await settle(150)
+}
+
+if (!REAL) await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+await page.goto(base)
+await page.waitForSelector('.wizard')
+await beat('wizard-welcome')
+
+// --- the contract ---
+await page.getByRole('button', { name: 'Başla', exact: true }).click()
+const inputs = page.locator('.wizard input')
+await inputs.nth(0).fill('Aydın Bordro')
+await inputs.nth(1).fill('Eren')
+await beat('wizard-names')
+await page.locator('.wizard-foot .primary-button').click() // names
+await page.locator('.wizard-foot .primary-button').click() // character
+await page.locator('.wizard-foot .primary-button').click() // background: opens the office
+await page.getByRole('button', { name: 'İlk müşteriyi seç' }).click()
+await page.waitForSelector('.starter-list')
+await beat('first-client')
+await page.locator('.task-footer .primary-button').click()
+const signedAt = Date.now()
+await settle(400)
+// The opening tips follow the player's own contract; skip them like a player in a hurry would.
+const skip = page.locator('.coach-skip')
+if (await skip.count()) { await beat('opening-tip'); await skip.click() }
+for (let i = 0; i < 8 && (await page.locator('.coach-backdrop').count()); i += 1) { await page.locator('.coach-card .primary-button').click(); await settle(100) }
+// From here the fake clock stands still until the script moves it: the run is the same on any machine.
+if (!REAL) await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 4 * SECOND)
+let g = await game()
+check(g.month === 2 && g.weekMs === 3 * MINUTE / 4, `month 2 starts with a 3-minute month (week ${g.weekMs} ms)`)
+await beat('month-1-start')
+check((await dialogs()) === 0, 'no dialog after the contract')
+check((await page.locator('.month-strip-head').innerText()).includes('Ay sonuna'), 'the month strip says how long the month still runs')
+
+if (REAL) {
+  // One real-speed run of the first month: nothing is tapped; the card must appear at about 3 minutes.
+  let seen = null
+  while (!seen && Date.now() - signedAt < 4 * MINUTE) {
+    await page.waitForTimeout(2000)
+    if (await page.locator('.close-banner').count()) seen = Date.now() - signedAt
+    const n = await dialogs(); if (n > 0) fail('a dialog opened by itself during the real-speed month')
+  }
+  console.log(`close card after ${Math.round((seen ?? 0) / 1000)} s of real time`)
+  check(seen !== null && seen >= 170 * SECOND && seen <= 200 * SECOND, 'the first month closed at about 3 minutes of real time with the celebration, no tap')
+  await beat('real-speed-month-1-closed')
+  await browser.close()
+  server?.kill()
+  process.exit(failures.length ? 1 : 0)
+}
+
+// --- month 1 closes by itself (3 minutes) ---
+await advance(90 * SECOND, { each: noModals('in month 1') })
+await beat('month-1-midway')
+await advance(80 * SECOND, { step: 5 * SECOND })
+// Close in on the moment in one-second steps, so the card (it stays 9 s) is still there when it is checked.
+for (let i = 0; i < 30 && (await game()).month < 3; i += 1) { await page.clock.runFor(SECOND); await settle(80) }
+g = await game()
+check(g.month === 3, `month 1 closed on its own at ~3 minutes (now month ${g.month})`)
+check((await page.locator('.close-banner').count()) === 1, 'the close card with the figures appeared by itself')
+check((await dialogs()) === 0, 'the close was a card, not a dialog')
+await beat('month-1-closed')
+await page.getByRole('button', { name: 'Raporu gör' }).click()
+await reveal()
+await page.waitForSelector('.sheet-full')
+await beat('month-report')
+await page.locator('.sheet-actions .primary-button').click()
+await settle(200)
+
+// --- coffee break (garage) ---
+const week = (await game()).week
+await page.getByRole('button', { name: /Kahve molası/ }).click()
+await settle(200)
+g = await game()
+check(g.week !== week, `the coffee break moved the clock a week (week ${week} -> ${g.week})`)
+await beat('coffee-break')
+
+// --- months 2 and 3 close by themselves, nothing modal in between ---
+let announced = false
+await advance(6 * MINUTE, {
+  step: 15 * SECOND,
+  each: async () => {
+    await noModals('while months 2 and 3 ran')()
+    if (!announced && (await page.locator('.attention-chip').count())) { announced = true; await beat('waiting-badge') }
+  },
+})
+g = await game()
+if (g.month < 4) await advance(10 * MINUTE, { step: 15 * SECOND, each: noModals('in month 2') })
+g = await game()
+check(g.month >= 4, `month 2 closed on its own (month ${g.month})`)
+await beat('month-2-closed')
+await advance(14 * MINUTE, { step: 15 * SECOND, each: noModals('in month 3') })
+g = await game()
+check(g.month >= 5, `month 3 closed on its own (month ${g.month})`)
+check(g.weekMs === 15 * MINUTE, `after month 3 a month lasts an hour (week ${g.weekMs / MINUTE} min)`)
+await beat('month-3-closed')
+
+// --- the feed ---
+await page.getByRole('button', { name: /Gelişmeler/ }).click()
+await reveal()
+await page.waitForSelector('.feed-list')
+check((await page.locator('.feed-item').count()) >= 3, 'the feed lists what happened')
+await beat('feed')
+await page.keyboard.press('Escape')
+await settle(200)
+
+// --- an absence of five hours, through the real lifecycle events ---
+const before = await game()
+await setVisible(false)
+await page.clock.fastForward(5 * HOUR)
+await setVisible(true)
+await reveal()
+await page.waitForSelector('.away-summary', { timeout: 8000 }).catch(async () => fail(`no return summary: ${JSON.stringify(await game())}`))
+g = await game()
+check(g.month >= before.month + 5, `five hours away closed five months (month ${before.month} -> ${g.month})`)
+check((await page.locator('.away-hero').count()) === 1, 'the return summary shows the big number first')
+check((await page.getByRole('button', { name: /2× al/ }).count()) === 0, 'no 2× offer in the garage (no ads on floor 1)')
+check((await page.locator('.away-closed').count()) === 0, 'the office had not closed after five hours')
+await beat('return-summary')
+await page.getByRole('button', { name: 'Talimatları düzenle' }).click()
+await reveal()
+await page.waitForSelector('.order-row')
+await beat('orders')
+const orderSwitch = page.getByRole('switch', { name: 'Mesai' })
+const wasOn = (await orderSwitch.getAttribute('aria-checked')) === 'true'
+await orderSwitch.click()
+await settle(100)
+check((await page.evaluate(() => window.GAME.state.orders.overtime)) === !wasOn, 'a switch sends SET_ORDERS at once')
+await page.getByRole('button', { name: 'En çok iş yükü: azalt' }).click()
+await settle(100)
+check((await game()).orders.maxLoad === 80, 'the stepper changes the threshold by 5')
+await page.locator('.sheet-head .sheet-close').click()
+await settle(200)
+await page.getByRole('button', { name: 'Ofise dön' }).click()
+await settle(200)
+check((await dialogs()) === 0 && !(await game()).away, 'the summary is acknowledged and gone')
+
+// --- the office left open for 13 hours closes by itself ---
+// The page stays open and visible: its timer fires once at the end of the jump and records the closing.
+await page.clock.fastForward(13 * HOUR)
+await advance(3 * SECOND, { step: SECOND })
+await page.waitForSelector('.office-closed', { timeout: 5000 }).catch(() => fail('the closed-office sign did not appear'))
+check((await page.locator('.office-closed').count()) === 1, 'the office shows "Ofis kapalı" after 12 hours without a tap')
+await beat('office-closed')
+await page.getByRole('button', { name: 'Ofisi aç' }).click()
+await settle(300)
+check((await page.locator('.office-closed').count()) === 0, 'one tap opens the office again')
+await beat('office-reopened')
+
+// --- an absence longer than the limit says so on return ---
+await setVisible(false)
+await page.clock.fastForward(20 * HOUR)
+await setVisible(true)
+await reveal()
+await page.waitForSelector('.away-summary')
+check((await page.locator('.away-closed').count()) === 1, 'after 20 hours away the summary says the office closed')
+await beat('return-after-closed')
+
+console.log(failures.length ? `\n${failures.length} problem(s)` : '\nFirst session passed.')
+await browser.close()
+server?.kill()
+process.exit(failures.length ? 1 : 0)

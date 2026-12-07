@@ -72,7 +72,7 @@ export function PixelLoader({ label = 'Yükleniyor' }: { label?: string }) {
   )
 }
 
-/** A lazy view inside the loader. */
-export function Lazy({ children, fallback = <PixelLoader /> }: { children: ReactNode; fallback?: ReactNode }) {
+/** A lazy view; dialogs show nothing while they load, the tabs pass a PixelLoader. */
+export function Lazy({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
   return <Suspense fallback={fallback}>{children}</Suspense>
 }
