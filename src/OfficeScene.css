@@ -5,19 +5,22 @@
 }
 
 /*
- * Integer-scaled stage (sceneFit.ts): its width and height are the visible canvas window times --s, a whole number
- * set inline, and the canvas inside is offset by whole canvas pixels. Whatever is left of the box is margin.
+ * Device-pixel-scaled stage (sceneFit.ts): its width and height are the visible canvas window times --s (CSS pixels per
+ * canvas pixel; a whole number of device pixels) set inline, and the canvas inside is offset by whole canvas pixels.
+ * Whatever is left of the box is margin, snapped to whole device pixels.
  */
 .office-scene__stage {
   container-type: inline-size;
   position: relative;
-  margin-inline: auto;
-  overflow: hidden;
+  overflow: hidden; /* margin-left is set inline (sceneFit offset): the stage sits on a whole device pixel */
   isolation: isolate;
   border-radius: 14px;
   background: var(--cream);
 }
 
+/* The art is laid out in device pixels and shrunk by 1/dpr (OfficeScene.tsx); --k is the dpr, so text and tap targets inside keep their CSS size. */
+.office-scene__art { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+.office-scene__art .mood-bubble { font-size: calc(14px * var(--k, 1)); filter: drop-shadow(0 calc(1px * var(--k, 1)) 0 var(--surface)); }
 .office-scene__canvas { position: absolute; }
 
 .office-scene__layer {
@@ -99,9 +102,9 @@
   z-index: 9;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: calc(44px * var(--k, 1));
+  height: calc(44px * var(--k, 1));
+  min-height: calc(44px * var(--k, 1));
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -112,7 +115,7 @@
   pointer-events: auto;
   transform: translate(-50%, -50%); /* left/top are the centre of the person, in canvas pixels */
 }
-.scene-hotspot:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.scene-hotspot:focus-visible { outline: calc(3px * var(--k, 1)) solid var(--coral); outline-offset: calc(2px * var(--k, 1)); }
 .office-scene__delivery-marker {
   position: absolute;
   z-index: 7;
@@ -176,7 +179,7 @@
 }
 
 /* Name tags: small, grey and translucent so they never hide the scene. */
-.name-tag { position: absolute; z-index: 4; transform: translate(-50%, -100%); padding: 0 .35em; border-radius: 3px; background: var(--grey-45-a55); color: var(--on-accent); font-size: clamp(7px, 2.5cqw, 10px); font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.name-tag { position: absolute; z-index: 4; transform: translate(-50%, -100%); padding: 0 .35em; border-radius: calc(3px * var(--k, 1)); background: var(--grey-45-a55); color: var(--on-accent); font-size: calc(var(--k, 1) * clamp(7px, 2.5cqw, 10px)); font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
 
 /* The intern: idle in the aisle most of the time, now and then a short walk to help someone (about 48 s per cycle). */
 .office-scene__intern { animation: scene-intern 48s steps(var(--walk-steps, 1)) infinite; }

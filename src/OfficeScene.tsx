@@ -1,7 +1,7 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { SceneImg, TintedLayer, type Tint } from './recolor'
 import { lookTints } from './lookTint'
@@ -12,6 +12,7 @@ import { CANVAS, sceneFit, type ArtLevel, type SceneFit } from './sceneFit'
 import { CAST, DOOR_FEET_Y, WALKER_X, type FloorCast, type SeatedCast } from './cast'
 import { firstName, insideWindow, placeTags, tagWidth } from './sceneTags'
 import { useElementSize } from './useElementSize'
+import { useDevicePixelRatio } from './useDevicePixelRatio'
 
 export type FounderLook = Look
 export type ScenePieceId = 'keyboard' | 'monitor' | 'headset' | 'chair' | 'standing'
@@ -73,8 +74,11 @@ const Frames = ({ name, period }: { name: string; period?: string }) => (
 const FLOOR_PREFIX: Record<ArtLevel, string> = { 1: '', 2: 'S2_', 3: 'S3_', 4: 'S4_', 5: 'S7_' }
 
 /**
- * Every in-scene position is a whole number of canvas pixels; the stage sets `--s` (screen pixels per canvas
- * pixel, a whole number) and CSS multiplies, so nothing lands between screen pixels.
+ * Every in-scene position is a whole number of canvas pixels times `--s`. The art (`.office-scene__art`) is laid out in
+ * DEVICE pixels: `--s` there is the whole device scale, so every length is an integer, and the wrapper is shrunk by
+ * `scale(1 / dpr)` to fit the CSS layout. Fractional CSS lengths (1.333 px per art pixel) are truncated to 1/64 px by
+ * the layout engine and make the raster sample one stored pixel column twice somewhere in the picture; integer device
+ * lengths under a pure scale do not. Outside the art (week-result bubbles) `--s` is the CSS scale.
  */
 const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)}px)`
 
@@ -242,8 +246,27 @@ export default function OfficeScene({
   // The software and branch offices are drawn on floor 4's canvas; the main office has its own art on every floor.
   const level: ArtLevel = teamView ? 4 : officeLevel
   const [box, size] = useElementSize<HTMLElement>()
-  const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight)
+  const dpr = useDevicePixelRatio()
+  const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight, dpr)
   const { scale } = fit
+  // Whatever sits above or beside the scene (centring, text heights) may leave the stage between device pixels; a relative
+  // nudge of less than one device pixel puts its corner back on the grid (measured after layout, every render).
+  const stage = useRef<HTMLDivElement>(null)
+  const [nudge, setNudge] = useState({ x: 0, y: 0 })
+  useLayoutEffect(() => {
+    const rect = stage.current?.getBoundingClientRect()
+    if (!rect) return
+    // Layout keeps 1/64 CSS px (0.05 device px at DPR 3), which the painter absorbs; a larger gap is a real offset. The two
+    // thresholds make the nudge stable: it is added from 0.15 device px and dropped only below 0.05.
+    const back = (measured: number, applied: number) => {
+      const raw = measured - applied
+      const gap = Math.round(raw * dpr) - raw * dpr
+      return Math.abs(gap) < (applied === 0 ? 0.15 : 0.05) ? 0 : gap / dpr
+    }
+    const next = { x: back(rect.left, nudge.x), y: back(rect.top, nudge.y) }
+    // a change under 1/50 CSS px is layout rounding (1/64), not a new position: keeping it stops the effect from chasing itself
+    if (Math.abs(next.x - nudge.x) > 0.02 || Math.abs(next.y - nudge.y) > 0.02) setNudge(next)
+  })
   const celebrating = !teamView && level >= 2 && happyHour
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -282,8 +305,9 @@ export default function OfficeScene({
       className="office-scene"
       aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
-      <div className={`office-scene__stage${completed ? ' is-done' : ''}`} style={{ '--s': scale, width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
-        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * scale, top: -fit.y * scale, width: CANVAS[level].w * scale, height: CANVAS[level].h * scale }}>
+      <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
+        <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
+        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
@@ -346,6 +370,7 @@ export default function OfficeScene({
               </div>
             )
           })()}
+        </div>
         </div>
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: px((p.x / 100) * fit.w), top: px((p.y / 100) * fit.h) }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}

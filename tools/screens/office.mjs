@@ -1,17 +1,29 @@
 // Clean office-scene shots (no notices, cards or sheets) for checking the pixel grid, one per floor and width.
 // Usage: node tools/screens/office.mjs [out folder]   (default shots/office); needs no running server.
-// THEME=gece (a src/theme/themes.ts id) shoots under that palette theme; WIDTHS=390 limits the widths. A profile screen shot is added when THEME is set.
+// THEME=gece (a src/theme/themes.ts id) shoots under that palette theme. A profile screen shot is added when THEME is set.
+// Devices are WIDTHxHEIGHT@DPR (DEVICES="390x844@3,412x915@2.625"; default: iPhone 390@3, small iPhone 360@3, Android 412@2.625, 390@2).
+// EXTRA_CSS=".home-stage__box{padding-top:50.5px}" injects a stylesheet (to prove the stage snaps back onto the device grid).
+// WIDTHS=360,390 (with SCREENS_DPR, default 2, and SCREENS_HEIGHT, default 740) is the older way to ask for plain widths.
+// Besides the picture, each shot checks that the stage and the room image sit on whole device pixels (getBoundingClientRect x dpr),
+// that name tags stay inside the stage and that the stage clears the month strip and the bottom nav. Problems are printed as ALIGN/TAG/OVERLAP lines and the exit code is 1.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5198)
 const OUT = process.argv[2] ?? 'shots/office'
-const WIDTHS = (process.env.WIDTHS ?? '360,390,430').split(',').map(Number)
+const DEVICES = (process.env.WIDTHS
+  ? process.env.WIDTHS.split(',').map((w) => ({ width: Number(w), height: Number(process.env.SCREENS_HEIGHT ?? 740), dpr: Number(process.env.SCREENS_DPR ?? 2) }))
+  : (process.env.DEVICES ?? '390x844@3,360x780@3,412x915@2.625,390x844@2').split(',').map((d) => {
+    const [, width, height, dpr] = d.match(/^(\d+)x(\d+)@([\d.]+)$/) ?? []
+    return { width: Number(width), height: Number(height), dpr: Number(dpr) }
+  }))
+// Alignment tolerance (in the page): layout keeps lengths in 1/64 CSS px; an edge is a sum of up to four such lengths (offset, nudge, size, container): 4/64 x dpr
+let failed = false
 const THEME = process.env.THEME
 // Months played by the screenshot bot to reach each floor (tools/screens/scenario.ts).
-// floor5 is the headquarters' main office drawn from the floor 4 save (the debug page's &level=5; the rules still see floor 4).
-const FLOORS = [{ name: 'floor1', months: 3 }, { name: 'floor2', months: 20, tekir: true }, { name: 'floor4', months: 90 }, { name: 'floor5', months: 90, level: 5 }]
+// floor3 and floor5 are drawn from the floor 4 save (the debug page's &level=N; the rules still see floor 4).
+const FLOORS = [{ name: 'floor1', months: 3 }, { name: 'floor2', months: 20, tekir: true }, { name: 'floor3', months: 90, level: 3 }, { name: 'floor4', months: 90 }, { name: 'floor5', months: 90, level: 5 }]
 const ONLY = process.env.FLOORS?.split(',') // FLOORS=floor2,floor5 limits the floors
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
@@ -23,10 +35,14 @@ await new Promise((resolve, reject) => {
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
 mkdirSync(OUT, { recursive: true })
 for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
-  for (const width of WIDTHS) {
-    const context = await browser.newContext({ viewport: { width, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  for (const { width, height, dpr } of DEVICES) {
+    const tag = `${width}-dpr${dpr}`
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
+    page.on('console', (m) => { if (m.text().startsWith('nudge')) console.log(m.text()) })
+    page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
     if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
+    if (process.env.EXTRA_CSS) await page.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => { const el = document.createElement('style'); el.textContent = css; document.head.append(el) }), process.env.EXTRA_CSS)
     await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off${floor.level ? `&level=${floor.level}` : ''}`)
     await page.waitForTimeout(500)
     // Clear month-start cards and renewals through the dev GAME hook so the office is bare.
@@ -54,21 +70,48 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     const fit = await page.evaluate(() => {
       const stage = document.querySelector('.home-stage .office-scene__stage')
       if (!stage) return null
+      const dpr = window.devicePixelRatio
+      const tolerance = (4 / 64) * dpr + 0.005 // see the note above DEVICES
       const r = stage.getBoundingClientRect()
-      return { scale: getComputedStyle(stage).getPropertyValue('--s'), width: r.width, height: r.height, left: r.left }
+      const off = (v) => Math.abs(v * dpr - Math.round(v * dpr))
+      const problems = []
+      // Every edge of the stage and of one sprite per kind must be a whole device pixel.
+      const edges = (name, el) => {
+        const b = el.getBoundingClientRect()
+        for (const [k, v] of [['left', b.left], ['top', b.top], ['right', b.right], ['bottom', b.bottom]]) if (off(v) > tolerance) problems.push(`ALIGN ${name}.${k} = ${(v * dpr).toFixed(3)} device px`)
+      }
+      edges('stage', stage)
+      const layers = [...stage.querySelectorAll('img.office-scene__layer')]
+      if (layers[0]) edges('room', layers[0])
+      const sprite = layers.find((img) => /Desk_|Laptop_|Chair/.test(img.src))
+      if (sprite) edges('sprite', sprite)
+      for (const t of stage.querySelectorAll('.name-tag')) {
+        const b = t.getBoundingClientRect()
+        if (b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.top < r.top - 0.5) problems.push(`TAG "${t.textContent}" outside the stage (${b.left.toFixed(1)}..${b.right.toFixed(1)} vs ${r.left.toFixed(1)}..${r.right.toFixed(1)})`)
+      }
+      for (const sel of ['.month-strip', '.bottom-nav']) {
+        const el = document.querySelector(sel)
+        if (!el) continue
+        const b = el.getBoundingClientRect()
+        if (b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) problems.push(`OVERLAP stage and ${sel}`)
+      }
+      const scene = stage.closest('.office-scene')?.getBoundingClientRect()
+      return { dpr, deviceScale: Number(stage.dataset.deviceScale), cssWidth: r.width, share: scene ? r.width / scene.width : null, screenShare: r.width / window.innerWidth, left: r.left, top: r.top, problems }
     })
-    console.log(`${floor.name}@${width}: ${JSON.stringify(fit)}`)
-    await page.screenshot({ path: `${OUT}/${floor.name}-${width}.png` })
+    console.log(`${floor.name}@${tag}: ${JSON.stringify({ ...fit, problems: undefined })}`)
+    if (process.env.DUMP) console.log((await page.evaluate(() => [...document.querySelectorAll('.office-scene__stage img.office-scene__layer')].map((img) => { const b = img.getBoundingClientRect(); const d = window.devicePixelRatio; return `${(img.src.split('PT_PIX_')[1] ?? 'blob').slice(0, 24).padEnd(24)} x ${(b.left * d).toFixed(3)} y ${(b.top * d).toFixed(3)} w ${(b.width * d).toFixed(3)} h ${(b.height * d).toFixed(3)}` }))).join('\n'))
+    for (const problem of fit?.problems ?? []) { console.log(`  ${problem}`); failed = true }
+    await page.screenshot({ path: `${OUT}/${floor.name}-${tag}.png` })
     if (THEME && floor.name === 'floor2') {
       await page.getByRole('button', { name: 'Profil' }).click()
       await page.waitForTimeout(400)
-      await page.screenshot({ path: `${OUT}/profile-${width}.png` })
+      await page.screenshot({ path: `${OUT}/profile-${tag}.png` })
       await page.locator('.screen').evaluate((el) => { el.scrollTop = el.scrollHeight })
       await page.waitForTimeout(200)
-      await page.screenshot({ path: `${OUT}/profile-end-${width}.png` })
+      await page.screenshot({ path: `${OUT}/profile-end-${tag}.png` })
     }
     await context.close()
   }
 }
 await browser.close()
-process.exit(0)
+process.exit(failed ? 1 : 0)
