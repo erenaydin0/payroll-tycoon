@@ -1,0 +1,143 @@
+# Uygulama planı: ekonomi ve mobil geçiş
+
+Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya işi aşamalara böler, kimin yapacağını, bağımlılıkları ve kabul ölçütlerini söyler, alınan kararları ve plandan sapmaları kaydeder. Orkestratör her birleştirmeden sonra günceller.
+
+## Durum
+
+| Aşama | İçerik | Durum |
+|---|---|---|
+| 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
+| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sırada |
+| B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bekliyor |
+| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bekliyor |
+| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
+| E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
+| F | Fırsatlar ve pazarlık masası | Bekliyor |
+| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bekliyor |
+| H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
+
+Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
+
+## Kapsam
+
+**Yapılacak (v1.0):** `MOBIL_GECIS.md` bölüm 13'teki 1.0 listesinin tamamı ve `EKONOMI_PLANI.md` içindeki E2–E5 aşamaları.
+
+**Bu çalışmada yapılmayacak:** `MOBIL_GECIS.md` bölüm 13'ün kendisinin 1.1, 1.2 ve 1.3 sürümlerine bıraktığı maddeler (fuar standı, ihaleler, rakipten müşteri kapma, satış ekibi, katmanlı odalar, alternatif ofisler, mevsimlik süsler, şube ağı, rakip satın alma, Teknopark, Ar-Ge merkezi, bölgesel teşvik, hizmet ihracatı, hesap ve bulut kaydı). Gerekçe: plan bunları yayın sonrasına sıralıyor ve bir kısmı sunucu ister. Durum alanları bunlara yer açacak biçimde tasarlanır.
+
+## Keşif özeti (7 Aralık 2026)
+
+- **Bitmiş:** E1 ölçek ekonomisi ve açıkları, karakter yaratıcı v2, aylık oynanış, iş dağıtım tahtası, şube, yazılım ofisi, geç oyun harcamaları, beş rakip firma, 13 başarım.
+- **Yok:** enflasyon, vergi, gerçek tazminat, yıllık izin hakkı, teşvikler, kredi, bina, yan haklar ve belgeler, gerçek zamanlı saat, talimatlar, dönüş özeti, yeniden yapılandırma, sıralama ve yıllık tören, Kaşe, başarım dizileri, çalışan kartları, yeni karakterler, pazarlık masası, temalar, Capacitor, reklam, satın alma, bildirim.
+- **Hatalı ya da riskli:** sahne kesirli ölçekleniyor (pixel titremesi); yazı tipi ağdan geliyor; 5. kat ana görünümü 4. katın çizimini kullanıyor; adlı karakterlerin kendi çizimi yok; 44 px altı dokunma hedefleri var; arka plana geçerken kayıt boşaltılmıyor; yedek dışa aktarma yerel pakette çalışmaz; ay kapanış formülü ve tazminat dört yerde kopya; "yalnızca ay başında" kapısı ~25 arayüz noktasında tekrar ediyor; `App.tsx` ve `HomeScreen.tsx` çok büyük.
+- **Makine:** Xcode 27 ve iOS 27 simülatörleri var. Java, Android SDK ve CocoaPods yok. Capacitor iOS projesi Swift Package Manager ile kurulur.
+
+## Çalışma düzeni
+
+- Orkestratör kod yazmaz; görev verir, dönüşü inceler (farkı okur, `tsc`, `vitest`, `build`, gerekirse `balance` ve ekran görüntüsü), eksikse geri gönderir, birleştirir, bu dosyayı günceller.
+- Her yazan ajan kendi çalışma kopyasında (worktree) `mv1/<görev>` dalında çalışır ve commit atar. Aynı anda çalışan ajanların dosya alanları ayrıdır.
+- **Opus:** çekirdek kurallar, durum ve kayıt, zaman, denge, yeniden düzenleme, zor hatalar. **Sonnet:** ekranlar, bileşenler, çizim üretimi, testler, küçük düzeltmeler.
+- Çekirdek zinciri sıralıdır (aynı dosyalara dokunur): A1 → B1 → C1 → C2 → C3 → D1 → E1 → F1 → H1. Her çekirdek görevin arayüzü, çekirdek birleştikten sonra bir Sonnet ajanına verilir ve bir sonraki çekirdek görevle paralel yürür.
+- Her görev `docs/dev/TEST_STRATEJISI.md` "Bitti tanımı"nı sağlar.
+
+## Görevler
+
+### Aşama A: Temeller (dördü paralel)
+
+| No | Görev | Ajan | Alan | Kabul |
+|---|---|---|---|---|
+| A1 | **E2 takvim ve vergiler.** Ay gideri ve tazminat tek kaynağa iner. Tohumlu enflasyon yolu; Ocak'ta asgari ücret ve bütün maaşlar artar; Temmuz ara zammı olay kartı; kira yılda bir; `PRICE_STEP` endeksi kalkar; 2. kattan itibaren kârlı aylarda %22 kurumlar vergisi; tazminat çalışılan her yıl için bir brüt; yılda 14 gün izin hakkı; müşteri ücretleri Ocak pazarlığı ve yenilemeyle yetişir; bot ve ölçüm kapısı. | Opus | `src/economy.ts`, `src/portfolio/*`, `src/game/*`, kural dosyaları, `balanceBot.ts`, testler. Ekranlarda yalnızca derlenmesi ve yeni satırların görünmesi için en küçük değişiklik | Ölçüm kapısı; yeni kurallar testli; `SAVE_VERSION` 3 |
+| A2 | **Arayüz temeli.** `App.tsx` ve `HomeScreen.tsx` bölünür (açılış, kayıt akışı, bildirim, pencereler ayrı); sahne tam sayı ölçekle çizilir; yazı tipi pakete gömülür; 44 px altı hedefler büyür; yatay ve masaüstü CSS'i silinir; renkler değişkenlere toplanır (tema hazırlığı); arka planda animasyon durur. Kural değişmez. | Opus | `src/App.tsx`, `src/HomeScreen.tsx`, `src/OfficeScene.*`, `src/styles.css`, `index.html`, yeni `src/app/*` | Ekranlar öncekiyle aynı işlevde; 360/390/430 görüntüleri; sahne ızgarası eşit; testler geçiyor |
+| A3 | **Platform katmanı ve Capacitor iskeleti.** `src/platform/` (saklama: açılışta oku, eşzamanlı önbellek, arkadan yaz; yaşam döngüsü; titreşim; yedek paylaşma); ses, müzik ve ipucu anahtarları aynı saklamaya; arka plana geçerken boşaltma; Capacitor çekirdeği, iOS (SPM) ve Android projeleri; yerelde servis çalışanı yok; iOS simülatöründe açılış denemesi. | Opus | `src/platform/*`, `src/storage.ts`, `src/main.tsx`, `src/sound.ts`, `src/music.ts`, `src/Tips.tsx`, `capacitor.config.ts`, `ios/`, `android/`, `package.json` | Tarayıcıda davranış aynı; simülatörde oyun açılıyor, kapatıp açınca kayıt duruyor; testler geçiyor |
+| A4 | **Çizim hattı ve eksik çizimler.** Üreteçte 5. kat ana ofisi; adlı karakter sprite'ları (Tekir, Köksal, Nermin, Cem, Elif, Derya; ikişer kare); 1024 px uygulama simgesi ve açılış görseli; envanter belgesi. Kod bağlama sonraki görevde. | Sonnet | `tools/pixel/*`, `public/assets/*`, `public/icons/*`, `docs/ART_ASSETS_v0.2_PIXEL.md` | Önizlemeler incelendi; palet ve tuval kurallarına uygun; `manifest.json` güncel; mevcut dosyalar bozulmadı |
+
+### Aşama B: Zaman
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| B1 | **Saat çekirdeği.** `clock`, `TICK`, haftalık adım; garajın ilk üç ayı 3/5/10 dakika; "yalnızca ay başında" kapıları kalkar, kararlar sıradaki haftadan geçerli; `orders` (talimatlar) ve olay kartlarında bir oyun haftası sonra varsayılan seçim; kapalıyken en çok 12 saat akış (VIP 24), sonra "kapalı"; dönüş özeti verisi; saat geri alınırsa yok say; iflas yerine yeniden yapılandırma; kahve molası ve hızlandırma kancaları; tatil modu; 10 yıllık final kalkar. Botlar adım eylemleriyle oynamayı sürdürür. | Opus | A1, A2, A3 | Sahte saatle testler; bot sonuçları zaman değişikliğinden etkilenmez (aynı tohum, aynı sonuç ya da gerekçeli fark); `SAVE_VERSION` artar |
+| B2 | **Zaman arayüzü.** "Ayı çalış" düğmesi kalkar; canlı ay ve hafta göstergesi; Talimatlar ekranı; Dönüş özeti; yeniden yapılandırma penceresi; kahve molası; "ofis kapalı" durumu; ay başı kapısının arayüz kopyaları tek seçiciye iner. | Sonnet | B1 | 360/390/430 görüntüleri; ilk 15 dakikada üç ay kapanışı senaryosu |
+
+### Aşama C: Ekonominin kalanı
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| C1 | **E3 teşvikler.** Çalışana yaş, cinsiyet, engellilik alanları; aday havuzu güvenceleri; `incentiveStatus(portfolio, month)`; 2. kat teşvikleri (2 puan prim indirimi ve dört şartı, kadın ve genç istihdamı); 3. kat (engelli kotası ve cezası, İŞKUR stajyeri, asgari ücret desteği, ilave istihdam, KOSGEB girişi). | Opus | B1 | Testler; ölçüm kapısı |
+| C2 | **E5 harcama yerleri.** Yan haklar (yemek kartı, sağlık sigortası, servis), sertifikalar, aylık pazarlama bütçesi, itibar yatırımları, KVKK ve ISO 27001 belgeleri, altı ayda bir fırsat kartı. Geri dönüş süreleri kurala uygun. | Opus | C1 | Testler; geri dönüş ölçümü; ölçüm kapısı |
+| C3 | **E4 kredi ve bina.** KMH, KOBİ kredisi, yatırım kredisi, KOSGEB; kredi notu 0–1.900; faiz olayları; talimatlar ("KMH kullan", "erken kapat"); 4. ve 5. katta bina satın alma. | Opus | C2 | Testler; binalı ve binasız bot karşılaştırması (ilk iki yıl yavaş, 5. yılda önde, 5. kata en çok 12 ay farkla) |
+| C4 | **Ekonomi arayüzü.** Finans ekranında vergi ve enflasyon satırları, Teşvikler paneli (ilerleme çubukları), Krediler paneli, yan haklar ve belgeler, bina satın alma. C1–C3 birleştikçe parça parça. | Sonnet | C1–C3 | Ekran görüntüleri |
+
+### Aşama D: Hedefler ve Kaşe
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| D1 | **Çekirdek.** Şirket değeri seçicisi; beş rakiple sektör sıralaması; her Aralık "Yılın Bordrocusu" töreni; `finale.ts` ve unvanlar kalkar; Kaşe cüzdanı ayrı anahtarda (yeni oyun, yedek ve geri yüklemeden etkilenmez); ~63 başarım kademeli diziler hâlinde, mevcut 13 başarım ilk kademeler. | Opus | C3 | Testler; reklam izleyen oyuncunun bir ayda 150–250 Kaşe kazandığı ölçüm |
+| D2 | **Arayüz.** Sıralama ve şirket değeri, tören, başarım ekranı, Kaşe göstergesi. | Sonnet | D1 | Ekran görüntüleri |
+
+### Aşama E: İnsanlar
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| E1 | **Çekirdek.** Çalışan kartı (altı yetenek, uzmanlık, nadirlik, ~40 özellik, gizli özellik); kat kat açılma; aday kaynakları (aylık havuz, yeniden ilan, Kaşe ile yenileme ve acıma sayacı, kelle avcısı, çalışan yaratma); rakip teklifi ve istifa riski; karakterler (Tekir Abi Kaşe ile, Köksal Bey güncellemesi ve vekillik, Nermin Hanım, Cem, Elif, Derya Hanım). `goksel` → `koksal`, `Tekin` → `Tekir`. | Opus | D1 | Testler; nadirlik dağılımı ölçümü; ölçüm kapısı |
+| E2 | **Arayüz.** Çalışan kartı, işe alım ekranı, karakter kartları, sahnede adlı karakter sprite'ları ve 5. kat odası (A4 çizimleri bağlanır). | Sonnet | E1, A4 | Ekran görüntüleri |
+
+### Aşama F: Müşteri kazanma
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| F1 | **Çekirdek.** Teklifler bir oyun ayı açık kalan fırsata döner; `negotiate(seed, client, deck, moves)` saf işlevi (kişilik, gizli bütçe, sabır, ikna çubuğu, beş kartlık el, itirazlar); yeni müşteri, Ocak zammı ve yenilemede kullanılır; oyuncu yokken ortalama sonuç (liste −%5); botun pazarlık politikası. | Opus | E1 | Testler; ölçüm kapısı |
+| F2 | **Arayüz.** Fırsat hunisi ve pazarlık masası ekranı. | Sonnet | F1 | Ekran görüntüleri; tek elle oynanabilir |
+
+### Aşama G: Mağaza katmanı
+
+| No | Görev | Ajan | Bağımlı | Kabul |
+|---|---|---|---|---|
+| G1 | **Sağlayıcılar.** `src/platform/` içinde ödüllü reklam, satın alma ve yerel bildirim arayüzleri; sahte sağlayıcılar; reklam noktaları ve günlük sınırlar çekirdekte; paketler ve VIP; makbuz geri yükleme akışı; bildirim zamanlaması (ay kapandı, teklif bekliyor, ofis kapanmak üzere). | Opus | F1 | Testler; sahte sağlayıcıyla uçtan uca akış |
+| G2 | **Mağaza ve ayarlar arayüzü, palet temaları.** Kaşe mağazası, VIP, reklam düğmeleri, bildirim izinleri, `recolor.tsx` ile palet temaları. | Sonnet | G1 | Ekran görüntüleri |
+
+### Aşama H: Kapanış
+
+| No | Görev | Ajan | Kabul |
+|---|---|---|---|
+| H1 | Son denge turu ve `EKONOMI_PLANI.md` sonuç tabloları | Opus | Ölçüm kapısının tamamı |
+| H2 | Mobil doğrulama: bütün ekranlar 360/375/390/430; iOS simülatöründe baştan sona oyun; arka plan ve dönüş; açılış süresi ve paket boyutu | Sonnet | `docs/dev/MOBIL.md` kontrol listesi |
+| H3 | Temizlik: ölü kod, kopyalar, kullanılmayan çizimler; `MIMARI.md` borç listesi | Opus | `tsc`, `vitest`, `build` |
+| H4 | Belgeler: `CLAUDE.md`, alt dokümanlar, mağaza hazırlık listesi (`docs/MAGAZA_HAZIRLIK.md`) | Orkestratör | — |
+
+## Kararlar
+
+| No | Karar | Gerekçe |
+|---|---|---|
+| K1 | Arayüz sıfırdan yazılmaz; bölünür ve genişletilir. | Keşif: düzen zaten mobil öncelikli, güvenli alan ve `dvh` doğru kullanılıyor. Sorunlar yerel (ölçekleme, büyük dosyalar, küçük hedefler). |
+| K2 | Çizimler depodaki Python üreteciyle sürer; dış araç ve hazır paket yok. | Bağımlılık yok, lisans sorunu yok, biçem tutarlı, her şey yeniden üretilebilir. |
+| K3 | Sahne tam sayı ölçekle çizilir; kalan alan kenar payı olur. | Kesirli ölçek piksel ızgarasını bozuyor. |
+| K4 | Saklama: açılışta oku, bellekten eşzamanlı oku, arkadan yaz. | Capacitor Preferences eşzamansız; çağıranların tamamı eşzamanlı. Bu yol çekirdeği değiştirmez. |
+| K5 | Zaman aşaması, kalan ekonomi aşamalarından önce yapılır. | Sonraki bütün mekanikler (teşvik, kredi, fırsat) bir kez ve son tur modeli üzerine kurulur; "ay başında" kapısına göre yazılıp yeniden yazılmaz. |
+| K6 | Reklam ve satın alma, arayüzlerin arkasında sahte sağlayıcıyla teslim edilir. | Gerçek sağlayıcı hesap, kimlik ve mağaza ürünü ister; bunlar kullanıcının işidir. |
+| K7 | Android projesi üretilir ama bu makinede derlenmez. | JDK ve Android SDK yok; kurulum lisans onayı ister. Doğrulama iOS simülatörü ve Playwright mobil öykünmesiyle yapılır. |
+| K8 | Sunucu saati eşlemesi yapılmaz; saat güvenliği yerelde kalır (geri alınan saat yok sayılır, ileri sıçrama 12 saatle sınırlı). | Depoda sunucu yok; plan hesap ve bulutu 1.3'e bırakıyor. |
+| K9 | Ajanlar worktree'de çalışır; ana kopya yalnızca birleştirme ve doğrulama içindir. | Paralel ajanların yarım işleri birbirinin derlemesini bozmasın. |
+
+## Plandan sapmalar
+
+| No | Plan | Yapılan | Gerekçe |
+|---|---|---|---|
+| S1 | `EKONOMI_PLANI.md`: ekonomi bitince Zaman | Zaman, E2'den hemen sonra | K5 |
+| S2 | `MOBIL_GECIS.md` 12: saat sunucuyla eşlenir | Yerel saat güvenliği | K8 |
+| S3 | `MOBIL_GECIS.md` 13: Google Play önce | Doğrulama iOS simülatöründe; Android derlemesi kullanıcıya | K7 |
+
+Yeni sapmalar buraya eklenir.
+
+## Para kazanma
+
+Plandaki model korunur: tek seferlik paketler, isteğe bağlı ödüllü reklam, VIP. Uygulanırken gözetilen sınırlar:
+- Zorunlu reklam (geçiş reklamı, afiş) yok. Reklam her zaman oyuncunun bastığı bir düğmedir ve günlük sınırı vardır. Garajda reklam teklif edilmez.
+- Kaşe ile TL satın alınmaz; oyunun ekonomisi parayla aşılmaz. Kaşe zaman, kolaylık, kozmetik ve karakter açar.
+- Sandık ve şans kutusu yok. Aday yenilemede olasılıklar ve acıma sayacı ekranda açıkça yazılır.
+- Sahte sayaç, sahte indirim, kaybetme korkusuna oynayan bildirim yok. Bildirimler yalnızca oyuncunun açtığı olaylar içindir.
+- Satın alınan her şey makbuzla geri yüklenir.
+
+Araştırma gerekirse bulgular bu bölüme eklenir.
+
+## Günlük
+
+- 7 Aralık 2026: Keşif bitti, kurallar ve plan yazıldı, `mobil-v1` dalı açıldı.

@@ -8,3 +8,6 @@ screenshots-*/
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Claude Code local files
+.claude/

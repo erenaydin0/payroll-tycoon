@@ -1,0 +1,31 @@
+# Pixel art kuralları
+
+Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki üreteçle üretilir; dış görsel dosyası ve dış araç kullanılmaz.
+
+## Üretim hattı
+- Üreteç: `tools/pixel/generate_assets.py` ve `tools/pixel/pixlib.py`. Yalnızca Python standart kitaplığı (kendi PNG yazıcısı var; PIL gerekmez).
+- Çalıştırma: `python3 tools/pixel/generate_assets.py [çıktı klasörü] [ölçek]`. `PREVIEW=...` birleşik önizleme yazar.
+- Çıktı: `public/assets/PT_PIX_*_v001.png` ve `public/assets/manifest.json`.
+- Akış: önce kaba yer tutucu (doğru boyut ve konumda düz renkli biçim) → oyunda yerine oturduğu doğrulanır → ayrıntı ve gölge eklenir. Dosya adı ve boyut aşamalar arasında değişmez; böylece kod yeniden yazılmaz.
+- Yeni çizim eklendiğinde `docs/ART_ASSETS_v0.2_PIXEL.md` envanteri güncellenir.
+
+## Biçem
+- 2:1 izometrik görünüm, ışık sol üstten. Dış çizgi koyu lacivert `#1A2838`.
+- Sınırlı palet: kat başına en çok ~32 renk; ten, saç ve giysi renkleri `recolor.tsx` içindeki kaynak renklerle birebir aynı olmalı (çalışma zamanında boyanıyor).
+- Kenar yumuşatma (anti-aliasing), yarı saydam piksel ve renk geçişi yok. Saydamlık ya 0 ya 255.
+- Kat tuvalleri: 1. kat 240×160, 2. kat 290×188, 3. kat 346×220, 4. kat ve üstü 390×238. Bir katın bütün katmanları aynı tuval boyutundadır ve üst üste biner.
+- Karakter animasyonu kare tabanlıdır (`_a`, `_b` kareleri ya da yatay sprite şeridi); kareler arası geçiş `steps()` ile yapılır.
+
+## Ölçekleme: keskinlik şart
+- Her sprite `image-rendering: pixelated` ile çizilir.
+- **Yalnızca tam sayı katları** (1×, 2×, 3×...). Sahne genişliği `floor(kullanılabilir genişlik / tuval genişliği)` katı olarak hesaplanır; kalan boşluk kenar payıdır ya da arka plan rengiyle dolar.
+- Yüzde genişlik, kesirli `transform: scale` ve yarım piksele düşen konum yok. Sahne içi konumlar tuval pikseli cinsinden verilir ve tam sayı ölçekle çarpılır.
+- Hareket (nefes, yürüme) tam piksel adımlarıyla yapılır.
+- DPR 2 ve 3 ekranlarda ölçek CSS pikseli üzerinden tam sayı kaldığı sürece cihaz pikselinde de tam sayıdır.
+
+## Adlandırma
+`PT_PIX_<Kat ya da küme>_<Parça>_<değişke>_v001.png`. Adlı karakterler oyundaki adlarıyla: `Tekir`, `Koksal`, `Nermin`, `Cem`, `Elif`, `Derya`.
+
+## Doğrulama
+- Üretilen her yeni parçanın 4× önizlemesine bakılır (görüntü dosyası açılıp incelenir).
+- Oyunda 360 ve 390 px ekran görüntüsünde sahne piksel ızgarası eşit mi (titreme, bulanıklık yok mu) kontrol edilir.
