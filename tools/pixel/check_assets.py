@@ -16,7 +16,7 @@ import sys
 import zlib
 
 # Canvas of each floor prefix, in art pixels. '' is the first floor, whose room file is PT_PIX_Room_S1.
-CANVAS = {'S1_': (240, 160), 'S2_': (290, 188), 'S3_': (346, 220), 'S4_': (390, 238), 'S5_': (390, 238), 'S6_': (390, 238), 'S7_': (390, 238)}
+CANVAS = {'S1_': (240, 182), 'S2_': (290, 210), 'S3_': (346, 242), 'S4_': (390, 260), 'S5_': (390, 260), 'S6_': (390, 260), 'S7_': (390, 260)}   # wall height 64 adds 22 rows (WALL in generate_assets.py)
 SMALL = {'OvertimeCup': (11, 13), 'Bust_': (40, 48)}
 # Files drawn before the opaque-only rule: they carry one translucent shadow colour. New files must not.
 LEGACY_ALPHA = {'PT_PIX_OvertimeCup_v001.png', 'PT_PIX_S2_Decor_HappyHour_v001.png', 'PT_PIX_S4_Decor_HappyHour_v001.png'}

@@ -3,10 +3,36 @@
  * `npm run themes` writes the file, and a test fails when the committed file is out of date.
  */
 import { THEMES, type Theme } from './themes'
-import { formatLike, parseColour, tone, type Tone } from './tone'
+import { ensureContrast, formatLike, parseColour, tone, type Tone } from './tone'
 
-/** Status and signal colours keep their hue (red stays red); every other colour follows the theme's tone. */
-const STATUS_TOKEN = /^--(ok|warn|bad|red|green|olive|violet|coral|sage|on-accent)\b/
+/**
+ * Status and signal colours keep their hue (red stays red); every other colour follows the theme's tone. `orange-35-2` is
+ * the month button's amber "tight" state: pulled toward a green theme's hue it would read as "go" (olive), toward a blue one as danger (coral).
+ */
+const STATUS_TOKEN = /^--(ok|warn|bad|red|green|olive|violet|coral|sage|on-accent|orange-35-2)\b/
+
+/**
+ * Shadows and scrims (translucent black or ink). A dark theme inverts the luminance of every neutral, which would turn
+ * a modal's dimming into a light haze and its shadows into glows; these keep their own luminance there.
+ */
+const SCRIM_TOKEN = /^--(black|grey-0|blue-16)-a\d+$/
+
+/**
+ * Colour pairs that miss WCAG AA in the default palette (by 0.0 to 0.5: 4.04 for the gold hearts, 4.25 for the muted
+ * text). The default theme keeps its look, so they stay as they are there; every other theme lifts the named token
+ * until it holds against all the colours it sits on. `min` is 4.5 for text and 3 for icons and fills that carry meaning.
+ * Add a pair here when the contrast scan (`CONTRAST=1 npm run screens`) finds one that fails in every theme.
+ */
+export const FLOORS: readonly { token: string; against: readonly string[]; min: number }[] = [
+  { token: 'orange-45-2', against: ['surface'], min: 4.5 }, // "bu ay" loss on the cash pill
+  { token: 'orange-41', against: ['surface'], min: 4.5 }, // medium loyalty hearts
+  { token: 'blue-46', against: ['cream'], min: 4.5 }, // count notes beside headings
+  { token: 'blue-48', against: ['surface', 'surface-warm', 'cream'], min: 4.5 }, // muted captions, bottom nav labels
+  { token: 'badge-text', against: ['coral'], min: 4.5 }, // the count on the tab and nav badges
+  { token: 'ok', against: ['ok-soft'], min: 4.5 }, // "matches" tags on the board
+  { token: 'amber-48', against: ['surface'], min: 3 }, // star ratings
+  { token: 'warn', against: ['on-accent', 'green-96', 'surface'], min: 3 }, // gold stars and the warning fill
+]
 
 export interface ColourToken { name: string; value: string }
 
@@ -27,9 +53,19 @@ export function themeTokens(theme: Theme, tokens: readonly ColourToken[]): Recor
     const exact = theme.ui?.tokens?.[name.slice(2)]
     if (!theme.ui) { out[name] = value; continue }
     if (exact) { out[name] = exact; continue }
-    const spec: Tone = STATUS_TOKEN.test(name) ? { ...theme.ui.neutral, to: 0, keep: 1, sat: theme.ui.accentSat } : theme.ui.neutral
+    const neutral: Tone = SCRIM_TOKEN.test(name) && typeof theme.ui.neutral.luminance === 'number' ? { ...theme.ui.neutral, luminance: 'keep' } : theme.ui.neutral
+    const spec: Tone = STATUS_TOKEN.test(name) ? { ...neutral, to: 0, keep: 1, sat: theme.ui.accentSat } : neutral
     const colour = parseColour(value)!
     out[name] = formatLike(value, { rgb: tone(colour.rgb, spec), alpha: colour.alpha })
+  }
+  if (theme.ui) {
+    for (const { token, against, min } of FLOORS) {
+      const name = `--${token}`
+      if (theme.ui.tokens?.[token] || out[name] === undefined) continue
+      const colour = parseColour(out[name])!
+      const lifted = ensureContrast(colour.rgb, against.map((other) => parseColour(out[`--${other}`])!.rgb), min)
+      out[name] = formatLike(out[name], { rgb: lifted, alpha: colour.alpha })
+    }
   }
   return out
 }

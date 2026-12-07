@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { storage } from '../platform'
+import { storage, systemBars } from '../platform'
 import { isThemeUnlocked, ownedThemeIds } from './ownership'
-import { DEFAULT_THEME_ID, themeById, type ThemeId } from './themes'
+import { DEFAULT_THEME_ID, isDarkTheme, themeById, type ThemeId } from './themes'
 import './themes.css'
 
 /** The chosen theme lives under its own key, apart from the game save, so a new game or a restore never touches it. */
@@ -23,6 +23,7 @@ function show(id: ThemeId): void {
   if (theme.id === DEFAULT_THEME_ID) root.removeAttribute('data-theme')
   else root.setAttribute('data-theme', theme.id)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.themeColor)
+  systemBars.setContent(isDarkTheme(theme) ? 'light' : 'dark') // icons that contrast with the bar
   current = theme.id
   listeners.forEach((listener) => listener())
 }
