@@ -35,8 +35,9 @@ Kaşe hesaba bağlı ikinci para birimidir; oyun kaydında değil cüzdanda duru
 - **Fiyatlar tek yerde**: `src/account/prices.ts` (`KASE_ITEMS`, temalar `THEME_KASE`); ayı bitirme ve tatil tutarı `src/game/clock.ts` (`FINISH_KASE_PER_WEEK` = 1, `VACATION_KASE` = 60). Henüz yapılmamış ürünler tabloda `available: false` ve `needs` notuyla durur, satılmaz.
 - **Kazanma**:
   - başarım kademesi başına 3 ya da 5 (her kademe bir kez);
-  - Yılın Bordrocusu sırasına göre 15 / 12 / 10 / 8 / 6 / 5 (`CEREMONY_KASE`), oyun yılı numarası başına bir kez;
+  - Yılın Bordrocusu sırasına göre 15 / 12 / 10 / 8 / 6 / 5 (`CEREMONY_KASE`), **yerel hafta başına en çok bir kez** (karar S9; hafta pazartesi başlar, daha iyi sıra yalnızca farkı alır). Gerçek günde yaklaşık iki tören olduğu için tören başına ödeme ayda 450–900 Kaşe ederdi;
   - Kaşe veren ödüllü reklam başına 1 (`src/account/placements.ts`: hafta atlama, çay molası, banka avansı), yerel gün başına en çok 6 (`KASE_ADS_PER_DAY`). Dönüş özetindeki 2× yalnızca TL verir.
+- **Ölçülen gelir** (bot, 8 tohum; 12 / 18 / 24 oyun ayı bir gerçek gün): ilk ay hafif oyuncu 219, reklam izleyen ücretsiz oyuncu 335 (bugünkü 4 reklam) ile 393 (6 reklam), VIP 393. İkinci ay (tek seferlik başarımlar bitince) 60 / 180 / 240 / 240. Hedef: reklam izleyen ücretsiz oyuncunun yerleşik ayı 150–250.
 - **Garajda reklam yok** (yer başına `minLevel` 2).
 - Ödeme ile oyun değişikliği aynı adımdadır (`accountReducer`): bakiye yetmezse ya da oyun reddederse hiçbir şey değişmez.
 

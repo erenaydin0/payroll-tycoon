@@ -79,6 +79,19 @@ export function localDay(now: number, utcOffsetMinutes = 0): number {
   return Math.floor((now + utcOffsetMinutes * MINUTE_MS) / DAY_MS)
 }
 
+/** Local day 0 (1 January 1970) was a Thursday: shifting by 3 makes local weeks start on Monday. */
+const WEEK_SHIFT_DAYS = 3
+
+/** The local calendar week of `now`, weeks starting on Monday 00:00 local time (same offset rule as localDay). */
+export function localWeek(now: number, utcOffsetMinutes = 0): number {
+  return Math.floor((localDay(now, utcOffsetMinutes) + WEEK_SHIFT_DAYS) / 7)
+}
+
+/** The epoch ms when local week `week` starts (Monday 00:00 local time). */
+export function localWeekStart(week: number, utcOffsetMinutes = 0): number {
+  return (week * 7 - WEEK_SHIFT_DAYS) * DAY_MS - utcOffsetMinutes * MINUTE_MS
+}
+
 /** Today's ad counters: a new local day starts them again; a day earlier than the stored one counts as the same day. */
 export function adsToday(clock: Clock, day: number): Clock['ads'] {
   return day > clock.ads.day ? { day, skips: 0, bonus: false } : clock.ads

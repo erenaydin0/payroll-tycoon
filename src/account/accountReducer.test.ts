@@ -5,13 +5,14 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameState } from '../game'
 import { startClock } from '../game/clockActions'
-import { AD_SKIPS_PER_DAY, HOUR_MS, MINUTE_MS, OPENING_MONTHS_MS, VACATION_KASE, finishCost } from '../game/clock'
+import { AD_SKIPS_PER_DAY, HOUR_MS, MINUTE_MS, OPENING_MONTHS_MS, VACATION_KASE, finishCost, localWeek, localWeekStart } from '../game/clock'
 import { createPortfolio } from '../portfolio'
 import { ceremonyKase } from '../goals/ceremony'
 import { ACHIEVEMENTS } from './achievements'
 import { accountReducer, initAccount, type Account, type AccountAction } from './accountReducer'
 import { goalFacts } from './facts'
 import { KASE_ADS_PER_DAY } from './placements'
+import { ceremonyKaseWeek } from './selectors'
 import { themeItemId } from './prices'
 import { emptyWallet, walletReducer, type Wallet } from './wallet'
 
@@ -152,6 +153,43 @@ describe('achievements and ceremonies from the game', () => {
     expect(later.wallet.earned).toBe(account.wallet.earned)
     // Loading the same game again pays nothing twice.
     expect(run(later, { type: 'LOAD_STATE', state: game }).wallet.earned).toBe(account.wallet.earned)
+  })
+
+  it('ceremony Kaşe: once per local week, best rank of the step, difference for a better rank later', () => {
+    // VIP keeps the office open 24 hours: one away TICK holds two Decembers.
+    const vip = gameReducer(begin(11), { type: 'SET_VIP', on: true })
+    let account = run(initAccount(vip, emptyWallet()), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 23 * HOUR_MS, utcOffset: 180 })
+    const held = account.game.career!.ceremonies
+    expect(held.length).toBeGreaterThanOrEqual(2)
+    const best = Math.min(...held.map((c) => c.rank))
+    const week = localWeek(T0 + 23 * HOUR_MS, 180)
+    expect(account.wallet.ceremony).toEqual({ week, kase: ceremonyKase(best) })
+    expect(ceremonyKaseWeek(account.wallet, T0 + 23 * HOUR_MS, 180)).toMatchObject({ taken: true, paid: ceremonyKase(best), nextWeekAt: localWeekStart(week + 1, 180) })
+    // A new game in the same week: its first ceremony pays only what a better rank adds.
+    account = run(account, { type: 'LOAD_STATE', state: begin(5) })
+    const before = account.wallet
+    account = run(account, { type: 'APP_PAUSE', now: T0 + 24 * HOUR_MS }, { type: 'TICK', now: T0 + 36 * HOUR_MS - 1000, utcOffset: 180 })
+    const rank = account.game.career!.ceremonies[0].rank
+    expect(account.wallet.earned - before.earned - tierKase(account.awarded)).toBe(Math.max(0, ceremonyKase(rank) - ceremonyKase(best)))
+    expect(account.wallet.ceremony.kase).toBe(Math.max(ceremonyKase(rank), ceremonyKase(best)))
+  })
+
+  it('ceremony Kaşe: the next week pays again, a clock set back does not, step mode pays nothing', () => {
+    const away = (wallet: Wallet) => run(initAccount(begin(11), wallet), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 12 * HOUR_MS, utcOffset: 180 })
+    const week = localWeek(T0 + 12 * HOUR_MS, 180)
+    const full = (w: number) => ({ ...funded(15), ceremony: { week: w, kase: 15 } })
+    const fresh = away(emptyWallet())
+    const rank = fresh.game.career!.ceremonies[0].rank
+    expect(away(full(week - 1)).wallet.ceremony).toEqual({ week, kase: ceremonyKase(rank) }) // last week's payment does not count
+    expect(away(full(week + 1)).wallet.ceremony).toEqual({ week: week + 1, kase: 15 }) // clock set back: same (later) week, paid
+    expect(away(full(week)).wallet.earned).toBe(15 + tierKase(away(full(week)).awarded))
+    // Step mode: a December closes with NEXT_MONTH (no `now`), no ceremony Kaşe.
+    let account = initAccount(gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' }), emptyWallet())
+    while (!account.game.career?.ceremonies.length) {
+      account = run(account, account.game.phase === 'monthReport' ? { type: 'NEXT_MONTH' } : { type: 'WORK_WEEK' })
+      if (account.game.portfolio?.event) account = run(account, { type: 'RESOLVE_EVENT', choice: 'a' })
+    }
+    expect(account.wallet.ceremony).toEqual({ week: -1, kase: 0 })
   })
 
   it('a tier passed and lost again (a broken streak) still counts', () => {

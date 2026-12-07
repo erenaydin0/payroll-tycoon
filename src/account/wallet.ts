@@ -5,9 +5,11 @@
  * Invariant: `balance === earned − spent`, every number a non-negative safe integer, so a negative balance cannot be
  * represented (the validator refuses it) and a spend above the balance is refused by the reducer.
  *
- * Ceremony rule: Kaşe for the "Yılın Bordrocusu" ceremony is paid per year number of a company (1st year, 2nd year…),
- * at most the reward of the best rank ever reached in that year number, across every game of the account. A restored
- * or replayed year, or the same year in a new game, pays only the difference to a better rank, never twice.
+ * Ceremony rule (decision S9): Kaşe for the "Yılın Bordrocusu" ceremony is paid at most once per LOCAL WEEK (weeks
+ * start on Monday, `localWeek`), whatever game or company year it comes from: the reward of the best rank held that
+ * week. A better rank later in the same week pays only the difference; a week earlier than the stored one (the clock
+ * set back) counts as the same week. The amounts stay 15/12/10/8/6/5; the weekly cap keeps the faucet near the design
+ * month (about 2 ceremonies a real day would otherwise pay 450–900 Kaşe a month).
  */
 import { CEREMONY_KASE, ceremonyKase } from '../goals/ceremony'
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
@@ -15,7 +17,7 @@ import { ACHIEVEMENT_IDS, achievementById } from './achievements'
 import { AD_PLACEMENTS, KASE_ADS_PER_DAY, KASE_PER_AD, type AdPlacementId } from './placements'
 import { isUnlockId, kaseItem } from './prices'
 
-export const WALLET_VERSION = 1 as const
+export const WALLET_VERSION = 2 as const
 
 export interface Wallet {
   version: typeof WALLET_VERSION
@@ -23,20 +25,20 @@ export interface Wallet {
   earned: number // lifetime
   spent: number // lifetime
   achievements: Record<string, number> // earned achievement id -> when (epoch ms; 0 when the time was unknown)
-  ceremonies: Record<string, number> // company year number -> Kaşe already paid for that year number
+  ceremony: { week: number; kase: number } // the local week of the last ceremony payment and the Kaşe paid in it
   owned: string[] // unlocks bought or granted (KASE_ITEMS ids of kind 'unlock')
   ads: { day: number; kase: number } // the local day number and the Kaşe-paying ads rewarded on it
 }
 
 export function emptyWallet(): Wallet {
-  return { version: WALLET_VERSION, balance: 0, earned: 0, spent: 0, achievements: {}, ceremonies: {}, owned: [], ads: { day: -1, kase: 0 } }
+  return { version: WALLET_VERSION, balance: 0, earned: 0, spent: 0, achievements: {}, ceremony: { week: -1, kase: 0 }, owned: [], ads: { day: -1, kase: 0 } }
 }
 
 export type SpendReason = 'speed-up' | 'service' | 'unlock'
 
 export type WalletAction =
   | { type: 'EARN'; reason: 'achievement'; id: string; now: number }
-  | { type: 'EARN'; reason: 'ceremony'; year: number; rank: number }
+  | { type: 'EARN'; reason: 'ceremony'; rank: number; week: number }
   | { type: 'EARN'; reason: 'ad'; placement: AdPlacementId; day: number }
   | { type: 'EARN'; reason: 'purchase'; amount: number; ref: string } // store packages (the purchase layer, G1)
   | { type: 'SPEND'; reason: SpendReason; itemId: string; amount: number }
@@ -46,6 +48,11 @@ export interface WalletRefusal { code: string; message: string }
 export type WalletResult = { ok: true; wallet: Wallet; amount: number } | { ok: false; wallet: Wallet; refusal: WalletRefusal }
 
 const refuse = (wallet: Wallet, code: string, message: string): WalletResult => ({ ok: false, wallet, refusal: { code, message } })
+
+/** Ceremony Kaşe already paid in local week `week` (an earlier week than the stored one counts as the same week). */
+export function ceremonyKaseThisWeek(wallet: Wallet, week: number): number {
+  return week > wallet.ceremony.week ? 0 : wallet.ceremony.kase
+}
 
 /** The Kaşe-paying ads already rewarded on local day `day` (an earlier day than the stored one counts as the same day). */
 export function adKaseToday(wallet: Wallet, day: number): number {
@@ -70,11 +77,11 @@ export function walletReducer(wallet: Wallet, action: WalletAction): WalletResul
           return credit(wallet, tier.kase, { achievements: { ...wallet.achievements, [action.id]: Math.max(0, Math.trunc(action.now)) } })
         }
         case 'ceremony': {
-          if (!isInt(action.year) || action.year < 1 || !isInt(action.rank) || action.rank < 1) return refuse(wallet, 'BAD_CEREMONY', 'Tören bilgisi geçersiz.')
-          const paid = wallet.ceremonies[action.year] ?? 0
+          if (!isInt(action.rank) || action.rank < 1 || !isInt(action.week) || action.week < 0) return refuse(wallet, 'BAD_CEREMONY', 'Tören bilgisi geçersiz.')
+          const paid = ceremonyKaseThisWeek(wallet, action.week)
           const due = ceremonyKase(action.rank) - paid
-          if (due <= 0) return refuse(wallet, 'CEREMONY_PAID', 'Bu yılın töreni için Kaşe zaten ödendi.')
-          return credit(wallet, due, { ceremonies: { ...wallet.ceremonies, [action.year]: paid + due } })
+          if (due <= 0) return refuse(wallet, 'CEREMONY_PAID', 'Bu haftanın tören Kaşesi alındı.')
+          return credit(wallet, due, { ceremony: { week: Math.max(action.week, wallet.ceremony.week), kase: paid + due } })
         }
         case 'ad': {
           const placement = AD_PLACEMENTS[action.placement]
@@ -113,17 +120,17 @@ export function walletReducer(wallet: Wallet, action: WalletAction): WalletResul
   return refuse(wallet, 'UNKNOWN_ACTION', 'Geçersiz cüzdan işlemi.')
 }
 
-const WALLET_KEYS = ['version', 'balance', 'earned', 'spent', 'achievements', 'ceremonies', 'owned', 'ads'] as const
+const WALLET_KEYS = ['version', 'balance', 'earned', 'spent', 'achievements', 'ceremony', 'owned', 'ads'] as const
 const nonNegative = (value: unknown): value is number => isInt(value) && value >= 0
 
 /** Strict: unknown fields, unknown ids, broken arithmetic and impossible counters are refused. Null when valid. */
 export function walletProblem(value: unknown): string | null {
   if (!isPlainObject(value) || !hasExactKeys(value, WALLET_KEYS)) return 'Cüzdan yapısı geçersiz.'
   if (value.version !== WALLET_VERSION) return `Desteklenmeyen cüzdan sürümü (${String(value.version)}).`
-  const { balance, earned, spent, achievements, ceremonies, owned, ads } = value
+  const { balance, earned, spent, achievements, ceremony, owned, ads } = value
   if (!nonNegative(balance) || !nonNegative(earned) || !nonNegative(spent) || earned - spent !== balance) return 'Kaşe bakiyesi tutarsız.'
   if (!isPlainObject(achievements) || !Object.entries(achievements).every(([id, at]) => ACHIEVEMENT_IDS.has(id) && nonNegative(at))) return 'Başarım listesi geçersiz.'
-  if (!isPlainObject(ceremonies) || !Object.entries(ceremonies).every(([year, paid]) => /^[1-9]\d{0,5}$/.test(year) && isInt(paid) && paid > 0 && paid <= CEREMONY_KASE[0])) return 'Tören ödemeleri geçersiz.'
+  if (!isPlainObject(ceremony) || !hasExactKeys(ceremony, ['week', 'kase']) || !isInt(ceremony.week) || ceremony.week < -1 || !nonNegative(ceremony.kase) || ceremony.kase > CEREMONY_KASE[0] || (ceremony.week === -1 && ceremony.kase > 0)) return 'Tören ödemesi geçersiz.'
   if (!Array.isArray(owned) || !owned.every(isUnlockId) || new Set(owned).size !== owned.length) return 'Açılan ürünler geçersiz.'
   if (!isPlainObject(ads) || !hasExactKeys(ads, ['day', 'kase']) || !isInt(ads.day) || ads.day < -1 || !nonNegative(ads.kase) || ads.kase > KASE_ADS_PER_DAY) return 'Reklam sayacı geçersiz.'
   return null

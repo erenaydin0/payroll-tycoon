@@ -3,8 +3,8 @@
  * company value. Screens compute nothing themselves; every number they show comes from here.
  */
 import type { GameState } from '../game'
-import { finishCost, localDay } from '../game/clock'
-import { CEREMONY_TITLES, type CeremonyResult } from '../goals/ceremony'
+import { finishCost, localDay, localWeek, localWeekStart } from '../game/clock'
+import { CEREMONY_KASE, CEREMONY_TITLES, type CeremonyResult } from '../goals/ceremony'
 import { unseenCeremony } from '../goals/career'
 import { leagueTable, type LeagueRow } from '../goals/league'
 import { RIVAL_PROFILES } from '../rivals'
@@ -13,7 +13,7 @@ import { ACHIEVEMENT_SERIES } from './achievements'
 import { goalFacts } from './facts'
 import { KASE_ADS_PER_DAY } from './placements'
 import { KASE_ITEMS, type KaseItemKind } from './prices'
-import { adKaseToday, type Wallet } from './wallet'
+import { adKaseToday, ceremonyKaseThisWeek, type Wallet } from './wallet'
 
 export const HIDDEN_NAME = 'Gizli başarım'
 export const HIDDEN_TEXT = 'Kazanınca açılır.'
@@ -30,6 +30,22 @@ export function walletSummary(wallet: Wallet, now: number, utcOffset = 0): Walle
   const used = adKaseToday(wallet, localDay(now, utcOffset))
   return { balance: wallet.balance, earned: wallet.earned, spent: wallet.spent, adKaseLeft: Math.max(0, KASE_ADS_PER_DAY - used), adKaseMax: KASE_ADS_PER_DAY }
 }
+
+/** This local week's ceremony Kaşe: taken once a ceremony paid in it ("Bu haftanın tören Kaşesi alındı"). */
+export interface CeremonyKaseWeek {
+  taken: boolean
+  paid: number // Kaşe already paid this week (a better rank later in the week pays the difference up to `max`)
+  max: number
+  nextWeekAt: number // epoch ms: Monday 00:00 local time, when the next paying week starts
+}
+
+export function ceremonyKaseWeek(wallet: Wallet, now: number, utcOffset = 0): CeremonyKaseWeek {
+  const week = localWeek(now, utcOffset)
+  const paid = ceremonyKaseThisWeek(wallet, week)
+  return { taken: paid > 0, paid, max: CEREMONY_KASE[0], nextWeekAt: localWeekStart(Math.max(week, wallet.ceremony.week) + 1, utcOffset) }
+}
+
+export const CEREMONY_KASE_TAKEN = 'Bu haftanın tören Kaşesi alındı.'
 
 export interface TierView {
   id: string
@@ -132,7 +148,7 @@ export interface CeremonyView {
   value: number
   title: string
   blurb: string
-  kase: number // the reward this rank earns (the account pays it once per year number)
+  kase: number // the reward this rank earns (the account pays ceremony Kaşe at most once per local week: ceremonyKaseWeek)
 }
 
 function ceremonyView(c: CeremonyResult, companyName: string): CeremonyView {

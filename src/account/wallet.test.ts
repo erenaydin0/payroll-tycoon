@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY_MS, MINUTE_MS, localDay } from '../game/clock'
+import { DAY_MS, MINUTE_MS, localDay, localWeek, localWeekStart } from '../game/clock'
 import { CEREMONY_KASE } from '../goals/ceremony'
 import { ACHIEVEMENTS } from './achievements'
 import { KASE_ADS_PER_DAY } from './placements'
@@ -27,15 +27,29 @@ describe('wallet reducer', () => {
     expect(code(w, { type: 'EARN', reason: 'achievement', id: 'rivals-1', now: 1 })).toBe('UNKNOWN_ACHIEVEMENT') // not built yet
   })
 
-  it('pays a ceremony year once, and only the difference to a better rank', () => {
-    let w = apply(emptyWallet(), { type: 'EARN', reason: 'ceremony', year: 1, rank: 3 })
-    expect(w.balance).toBe(CEREMONY_KASE[2])
-    expect(code(w, { type: 'EARN', reason: 'ceremony', year: 1, rank: 3 })).toBe('CEREMONY_PAID') // a replay, a restore, a new game
-    expect(code(w, { type: 'EARN', reason: 'ceremony', year: 1, rank: 5 })).toBe('CEREMONY_PAID')
-    w = apply(w, { type: 'EARN', reason: 'ceremony', year: 1, rank: 1 })
-    expect([w.balance, w.ceremonies[1]]).toEqual([CEREMONY_KASE[0], CEREMONY_KASE[0]])
-    w = apply(w, { type: 'EARN', reason: 'ceremony', year: 2, rank: 6 })
-    expect(w.balance).toBe(CEREMONY_KASE[0] + CEREMONY_KASE[5])
+  it('pays ceremony Kaşe once per local week: the best rank, a better rank later pays the difference', () => {
+    const week = localWeek(Date.UTC(2026, 11, 8, 12), 180)
+    let w = apply(emptyWallet(), { type: 'EARN', reason: 'ceremony', rank: 3, week })
+    expect([w.balance, w.ceremony]).toEqual([CEREMONY_KASE[2], { week, kase: CEREMONY_KASE[2] }])
+    expect(code(w, { type: 'EARN', reason: 'ceremony', rank: 3, week })).toBe('CEREMONY_PAID') // a second ceremony that week
+    expect(code(w, { type: 'EARN', reason: 'ceremony', rank: 5, week })).toBe('CEREMONY_PAID')
+    expect(code(w, { type: 'EARN', reason: 'ceremony', rank: 1, week: week - 1 })).toBe('OK') // clock set back: same week, difference only
+    w = apply(w, { type: 'EARN', reason: 'ceremony', rank: 1, week: week - 1 })
+    expect([w.balance, w.ceremony]).toEqual([CEREMONY_KASE[0], { week, kase: CEREMONY_KASE[0] }])
+    expect(code(w, { type: 'EARN', reason: 'ceremony', rank: 1, week })).toBe('CEREMONY_PAID')
+    w = apply(w, { type: 'EARN', reason: 'ceremony', rank: 6, week: week + 1 }) // the next week pays again
+    expect([w.balance, w.ceremony]).toEqual([CEREMONY_KASE[0] + CEREMONY_KASE[5], { week: week + 1, kase: CEREMONY_KASE[5] }])
+    expect(code(w, { type: 'EARN', reason: 'ceremony', rank: 0, week })).toBe('BAD_CEREMONY')
+  })
+
+  it('local weeks start on Monday 00:00 local time', () => {
+    const offset = 180
+    const sundayLate = Date.UTC(2026, 11, 6, 20, 59) // Sunday 23:59 in Türkiye
+    const mondayEarly = sundayLate + 2 * MINUTE_MS
+    expect(localWeek(mondayEarly, offset)).toBe(localWeek(sundayLate, offset) + 1)
+    expect(localWeek(Date.UTC(2026, 11, 13, 20, 59), offset)).toBe(localWeek(mondayEarly, offset)) // next Sunday 23:59
+    expect(localWeekStart(localWeek(mondayEarly, offset), offset)).toBe(Date.UTC(2026, 11, 6, 21, 0))
+    expect(localWeek(Date.UTC(2026, 11, 6, 22, 0), 0)).toBe(localWeek(sundayLate, offset)) // UTC still Sunday
   })
 
   it('pays at most six Kaşe-paying ads a local day; the next local day starts again', () => {
@@ -100,7 +114,7 @@ describe('wallet reducer', () => {
 })
 
 describe('wallet validator', () => {
-  const good = (): Wallet => apply(apply(funded(200), { type: 'EARN', reason: 'ceremony', year: 3, rank: 2 }), { type: 'EARN', reason: 'achievement', id: 'floor-1', now: 5 })
+  const good = (): Wallet => apply(apply(funded(200), { type: 'EARN', reason: 'ceremony', rank: 2, week: 2900 }), { type: 'EARN', reason: 'achievement', id: 'floor-1', now: 5 })
 
   it('accepts what the reducer makes and survives JSON', () => {
     expect(walletProblem(JSON.parse(JSON.stringify(good())))).toBeNull()
@@ -110,13 +124,16 @@ describe('wallet validator', () => {
     const cases: [string, (w: Record<string, unknown>) => void][] = [
       ['extra field', (w) => { w.cash = 1 }],
       ['missing field', (w) => { delete w.ads }],
-      ['version', (w) => { w.version = 2 }],
+      ['version', (w) => { w.version = 1 }],
       ['negative balance', (w) => { w.balance = -1; w.spent = (w.earned as number) + 1 }],
       ['balance not earned − spent', (w) => { w.balance = (w.balance as number) + 1 }],
       ['fractional', (w) => { w.balance = 0.5 }],
       ['unknown achievement', (w) => { w.achievements = { nope: 1 } }],
-      ['ceremony year', (w) => { w.ceremonies = { 0: 5 } }],
-      ['ceremony amount', (w) => { w.ceremonies = { 1: 16 } }],
+      ['ceremony week', (w) => { w.ceremony = { week: -2, kase: 0 } }],
+      ['ceremony amount', (w) => { w.ceremony = { week: 3, kase: 16 } }],
+      ['ceremony paid before any week', (w) => { w.ceremony = { week: -1, kase: 5 } }],
+      ['ceremony extra key', (w) => { w.ceremony = { week: 3, kase: 5, year: 1 } }],
+      ['old per-year ledger', (w) => { delete w.ceremony; w.ceremonies = {} }],
       ['owned service', (w) => { w.owned = ['finish-month'] }],
       ['owned twice', (w) => { w.owned = ['theme:gece', 'theme:gece'] }],
       ['ads over the cap', (w) => { w.ads = { day: 4, kase: KASE_ADS_PER_DAY + 1 } }],

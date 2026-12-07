@@ -7,14 +7,16 @@
  *   action with the amount, and only a game success debits the wallet.
  * - `AD_REWARD`: the screen reports a rewarded ad (or a VIP skip); the placement's game reward runs, then 1 Kaşe when
  *   the placement pays Kaşe and the account's daily cap allows it.
- * - After every step the account collects what the game earned: Kaşe for ceremonies not yet paid for their year
- *   number, and achievements newly satisfied (each once). This reads records the game keeps at month close, so it
+ * - After every step the account collects what the game earned: ceremony Kaşe for the ceremonies held in this step
+ *   (the best rank among them, at most once per local week, see wallet.ts), and achievements newly satisfied (each
+ *   once). Ceremony Kaşe needs the real time of the step: an action without `now` (step mode, LOAD_STATE) pays none. This reads records the game keeps at month close, so it
  *   is cheap, and a long `TICK` cannot skip a tier.
  * Bots and step-mode tests keep calling `gameReducer` directly; the account layer is not needed to play.
  */
 import { gameReducer, type GameAction, type GameState } from '../game'
 import type { AppAction } from '../app/boot'
-import { DAY_MS, HOUR_MS, MINUTE_MS, VACATION_KASE, VACATION_MAX_DAYS, finishCost, localDay, officeClosed } from '../game/clock'
+import { DAY_MS, HOUR_MS, MINUTE_MS, VACATION_KASE, VACATION_MAX_DAYS, finishCost, localDay, localWeek, officeClosed } from '../game/clock'
+import type { CeremonyResult } from '../goals/ceremony'
 import { achievementById, newAchievements } from './achievements'
 import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
@@ -38,8 +40,8 @@ export interface Account {
 
 export type AccountAction =
   | AppAction
-  | { type: 'BUY_FINISH_MONTH'; now: number }
-  | { type: 'BUY_VACATION'; now: number }
+  | { type: 'BUY_FINISH_MONTH'; now: number; utcOffset?: number }
+  | { type: 'BUY_VACATION'; now: number; utcOffset?: number }
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
 
@@ -54,12 +56,23 @@ const refuse = (account: Account, code: string, message: string): Account => ({ 
 
 const actionNow = (action: AccountAction, game: GameState): number => ('now' in action && typeof action.now === 'number' ? action.now : game.clock?.lastTickAt ?? 0)
 
+const actionOffset = (action: AccountAction): number => ('utcOffset' in action && typeof action.utcOffset === 'number' ? action.utcOffset : 0)
+
+const ceremonyKey = (c: CeremonyResult) => `${c.year}:${c.month}`
+
+/** Ceremonies recorded by this step (not the history the state already held). */
+export function newCeremonies(before: GameState, after: GameState): CeremonyResult[] {
+  const list = after.career?.ceremonies ?? []
+  if (after.career === before.career || list.length === 0) return []
+  const known = new Set((before.career?.ceremonies ?? []).map(ceremonyKey))
+  return list.filter((c) => !known.has(ceremonyKey(c)))
+}
+
 /** The player watched a month close at NIGHT_OWL_HOUR local time: the app was in front, the office open. */
 function watchedNightClose(before: GameState, after: GameState, action: AccountAction): boolean {
   if (!('now' in action) || typeof action.now !== 'number' || action.type === 'APP_RESUME') return false
   if (!before.clock || !after.clock || before.clock.away || after.clock.away || officeClosed(before.clock) || after.month <= before.month) return false
-  const offset = 'utcOffset' in action && typeof action.utcOffset === 'number' ? action.utcOffset : 0
-  const ms = action.now + offset * MINUTE_MS
+  const ms = action.now + actionOffset(action) * MINUTE_MS
   return Math.floor((((ms % DAY_MS) + DAY_MS) % DAY_MS) / HOUR_MS) === NIGHT_OWL_HOUR
 }
 
@@ -74,10 +87,10 @@ function collect(before: Account, game: GameState, start: Wallet, action: Accoun
     earnedText.push(text(result.amount))
     return true
   }
-  if (game.career && game.career !== before.game.career) {
-    for (const ceremony of game.career.ceremonies) {
-      earn({ type: 'EARN', reason: 'ceremony', year: ceremony.year, rank: ceremony.rank }, (amount) => `Yılın Bordrocusu ${ceremony.year}. yıl: +${amount} Kaşe`)
-    }
+  const held = 'now' in action && typeof action.now === 'number' ? newCeremonies(before.game, game) : []
+  if (held.length > 0 && 'now' in action && typeof action.now === 'number') {
+    const best = held.reduce((top, c) => (c.rank < top.rank ? c : top))
+    earn({ type: 'EARN', reason: 'ceremony', rank: best.rank, week: localWeek(action.now, actionOffset(action)) }, (amount) => `Yılın Bordrocusu ${best.year}. yıl: +${amount} Kaşe`)
   }
   const awarded: string[] = []
   const nightOwl = watchedNightClose(before.game, game, action)
@@ -98,25 +111,27 @@ function collect(before: Account, game: GameState, start: Wallet, action: Accoun
 
 const running = (game: GameState) => !!game.clock && !!game.portfolio && game.phase === 'week'
 
-function buyFinishMonth(account: Account, now: number): Account {
-  const ticked = gameReducer(account.game, { type: 'TICK', now })
+function buyFinishMonth(account: Account, action: Extract<AccountAction, { type: 'BUY_FINISH_MONTH' }>): Account {
+  const { now, utcOffset } = action
+  const ticked = gameReducer(account.game, { type: 'TICK', now, utcOffset })
   if (!running(ticked)) return refuse(account, 'INVALID_PHASE', 'Saat henüz çalışmıyor.')
   const cost = finishCost(ticked.portfolio!)
   if (account.wallet.balance < cost) return refuse(account, 'NOT_ENOUGH_KASE', `Ayı bitirmek için ${cost} Kaşe gerekiyor; ${account.wallet.balance} Kaşe var.`)
   const next = gameReducer(ticked, { type: 'FINISH_MONTH', now, kase: cost })
-  if (next.feedback?.code !== 'MONTH_FINISHED') return collect(account, next, account.wallet, { type: 'TICK', now }, null)
+  if (next.feedback?.code !== 'MONTH_FINISHED') return collect(account, next, account.wallet, { type: 'TICK', now, utcOffset }, null)
   const paid = walletReducer(account.wallet, { type: 'SPEND', reason: 'speed-up', itemId: 'finish-month', amount: cost })
   if (!paid.ok) return refuse(account, paid.refusal.code, paid.refusal.message)
-  return collect(account, next, paid.wallet, { type: 'BUY_FINISH_MONTH', now }, { kind: 'success', code: 'KASE_SPENT', message: `${cost} Kaşe ödendi.` })
+  return collect(account, next, paid.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${cost} Kaşe ödendi.` })
 }
 
-function buyVacation(account: Account, now: number): Account {
+function buyVacation(account: Account, action: Extract<AccountAction, { type: 'BUY_VACATION' }>): Account {
+  const { now, utcOffset } = action
   if (account.wallet.balance < VACATION_KASE) return refuse(account, 'NOT_ENOUGH_KASE', `Tatil modu için ${VACATION_KASE} Kaşe gerekiyor; ${account.wallet.balance} Kaşe var.`)
   const next = gameReducer(account.game, { type: 'START_VACATION', now, days: VACATION_MAX_DAYS, kase: VACATION_KASE })
-  if (next.feedback?.code !== 'VACATION_STARTED') return collect(account, next, account.wallet, { type: 'TICK', now }, null)
+  if (next.feedback?.code !== 'VACATION_STARTED') return collect(account, next, account.wallet, { type: 'TICK', now, utcOffset }, null)
   const paid = walletReducer(account.wallet, { type: 'SPEND', reason: 'speed-up', itemId: 'vacation', amount: VACATION_KASE })
   if (!paid.ok) return refuse(account, paid.refusal.code, paid.refusal.message)
-  return collect(account, next, paid.wallet, { type: 'BUY_VACATION', now }, { kind: 'success', code: 'KASE_SPENT', message: `${VACATION_KASE} Kaşe ödendi.` })
+  return collect(account, next, paid.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${VACATION_KASE} Kaşe ödendi.` })
 }
 
 /** The game reward of each built placement and the feedback code that means it was given. */
@@ -151,8 +166,8 @@ function buyItem(account: Account, itemId: string): Account {
 
 export function accountReducer(account: Account, action: AccountAction): Account {
   switch (action.type) {
-    case 'BUY_FINISH_MONTH': return buyFinishMonth(account, action.now)
-    case 'BUY_VACATION': return buyVacation(account, action.now)
+    case 'BUY_FINISH_MONTH': return buyFinishMonth(account, action)
+    case 'BUY_VACATION': return buyVacation(account, action)
     case 'AD_REWARD': return adReward(account, action)
     case 'BUY_ITEM': return buyItem(account, action.itemId)
     case 'LOAD_STATE': return collect(account, action.state, account.wallet, action, null)
