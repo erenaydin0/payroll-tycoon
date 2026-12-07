@@ -5,8 +5,8 @@ import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { employeeCapacity } from '../portfolio/capacity'
-import { SEATS, TEAM_CAP, TEKIN_SALARY, WEEKS_PER_MONTH, type Portfolio } from '../portfolio/model'
-import { FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost } from '../shop'
+import { SEATS, TEAM_CAP, TEKIN_SALARY, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
 
 export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
@@ -23,15 +23,26 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       }
       const candidate = pf.candidates.find((item) => item.id === action.candidateId)
       if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
-      return update(
+      const computer = action.computer ?? 'none'
+      if (!COMPUTER_IDS.includes(computer)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir bilgisayar yok.')
+      const price = COMPUTERS[computer].cost
+      const spent = price > 0 ? charge(state, price) : state.cash
+      if (typeof spent !== 'number') return spent
+      const gear: PersonGear = computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} }
+      return withFeedback(
         {
-          ...pf,
-          employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1 }],
-          candidates: pf.candidates.filter((item) => item.id !== candidate.id),
+          ...state,
+          cash: spent,
+          portfolio: {
+            ...pf,
+            employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear }],
+            candidates: pf.candidates.filter((item) => item.id !== candidate.id),
+            oneOff: pf.oneOff + price,
+          },
         },
         'success',
         'EMPLOYEE_HIRED',
-        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${pf.employees.length + 1 > pf.desks ? 'İki kişi bir masayı paylaşıyor: paylaşanların kapasitesi %5 azalır.' : 'Kapasite arttı.'}`,
+        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${computer === 'none' ? 'Bilgisayarı yok: bilgisayar alınana kadar kapasitesinin yalnızca %30\'unu verir. ' : `${COMPUTERS[computer].label} alındı (${tl(price)}). `}${pf.employees.length + 1 > pf.desks ? 'İki kişi bir masayı paylaşıyor: paylaşanların kapasitesi %5 azalır.' : 'Kapasite arttı.'}`,
       )
     }
 

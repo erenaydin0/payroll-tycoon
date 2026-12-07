@@ -4,12 +4,12 @@
  */
 import { useState } from 'react'
 import './Gallery.css'
-import OfficeScene from './OfficeScene'
+import OfficeScene, { type SceneGear } from './OfficeScene'
 import Avatar from './Avatar'
 import SectorIcon, { BY_SECTOR } from './SectorIcon'
 import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFAULT_LOOK, FRAME_LABELS, GOKSEL_LOOK, HAIRSTYLES_BY_STYLE, HAIR_LABELS, OUTFIT_LABELS, PATTERN_LABELS, SCARF_LABELS, SKIN_LABELS, TOPS_BY_STYLE, employeeLook, hairstyleLabel, topLabel, type Look } from './look'
 import { CANDIDATE_NAMES, OFFICE_NAMES, SEATS, TEAM_CAP, type OfficeLevel } from './portfolio'
-import { DECOR_IDS, DESK_IDS, NO_GEAR, type Gear } from './shop'
+import { DECOR_IDS } from './shop'
 
 type Fill = 'empty' | 'half' | 'full'
 type Scene = { key: string; title: string; level: OfficeLevel; view?: 'payroll' | 'dev' | 'branch' }
@@ -28,15 +28,41 @@ function teamFor(level: OfficeLevel, fill: Fill) {
   return { people: PEOPLE.slice(0, count), desks }
 }
 
-function gearFor(gearLevel: number): Gear {
-  const gear = { ...NO_GEAR }
-  for (const id of DESK_IDS) gear[id] = gearLevel
-  return gear
+const ALL_PIECES: SceneGear['pieces'] = ['keyboard', 'monitor', 'headset', 'chair', 'standing']
+const GEAR_SETS: { key: string; label: string; gear: SceneGear }[] = [
+  { key: 'none', label: 'Bilgisayar yok', gear: { computer: 'none', pieces: [] } },
+  { key: 'used', label: 'İkinci el dizüstü', gear: { computer: 'used', pieces: [] } },
+  { key: 'new', label: 'Yeni dizüstü', gear: { computer: 'new', pieces: [] } },
+  { key: 'keyboard', label: 'Klavye ve mouse', gear: { computer: 'new', pieces: ['keyboard'] } },
+  { key: 'monitor', label: 'İkinci monitör', gear: { computer: 'new', pieces: ['monitor'] } },
+  { key: 'headset', label: 'Kulaklık', gear: { computer: 'new', pieces: ['headset'] } },
+  { key: 'chair', label: 'Ergonomik koltuk', gear: { computer: 'new', pieces: ['chair'] } },
+  { key: 'standing', label: 'Ayakta masa', gear: { computer: 'new', pieces: ['standing'] } },
+  { key: 'full', label: 'Tam set', gear: { computer: 'new', pieces: ALL_PIECES } },
+]
+const GEAR_CHOICES: Record<string, SceneGear | undefined> = {
+  unknown: undefined,
+  none: GEAR_SETS[0].gear,
+  used: { computer: 'used', pieces: ['keyboard', 'headset'] },
+  new: GEAR_SETS[2].gear,
+  full: GEAR_SETS[8].gear,
+}
+
+/** One desk cut out of the second floor's scene, at 1x or 2x, so every piece can be checked up close. */
+function GearDesk({ gear, zoom }: { gear: SceneGear; zoom: number }) {
+  const canvas = { w: 290, x: 112 - 56, y: 48 - 14 }
+  return (
+    <div className="gallery__gear-desk" style={{ width: 100 * zoom, height: 90 * zoom }}>
+      <div style={{ width: canvas.w * zoom, marginLeft: -canvas.x * zoom, marginTop: -canvas.y * zoom }}>
+        <OfficeScene progress={0.4} completed={false} month={12} level={2} founderName="Kurucu" employees={[]} employeeIds={[]} desks={0} founderGear={gear} caption={false} />
+      </div>
+    </div>
+  )
 }
 
 export default function Gallery() {
   const [fill, setFill] = useState<Fill>('full')
-  const [gear, setGear] = useState(2)
+  const [gear, setGear] = useState('full')
   const [extras, setExtras] = useState(true)
   const [happyHour, setHappyHour] = useState(false)
   const [progress, setProgress] = useState(0.6)
@@ -57,10 +83,12 @@ export default function Gallery() {
             </select>
           </label>
           <label>Ekipman
-            <select value={gear} onChange={(e) => setGear(Number(e.target.value))}>
-              <option value={0}>Yok</option>
-              <option value={1}>Koltuk</option>
-              <option value={2}>Koltuk + monitör</option>
+            <select value={gear} onChange={(e) => setGear(e.target.value)}>
+              <option value="unknown">Veri yok (yeni dizüstü)</option>
+              <option value="none">Bilgisayar yok</option>
+              <option value="used">İkinci el + klavye + kulaklık</option>
+              <option value="new">Yeni dizüstü</option>
+              <option value="full">Tam set</option>
             </select>
           </label>
           <label><input type="checkbox" checked={extras} onChange={(e) => setExtras(e.target.checked)} /> Süs, Tekir Abi, Köksal Bey, stajyer, satış köşesi, kahve</label>
@@ -90,7 +118,8 @@ export default function Gallery() {
                 employees={names}
                 employeeIds={people.map((p) => p.id)}
                 desks={desks}
-                gear={gearFor(gear)}
+                founderGear={GEAR_CHOICES[gear]}
+                employeeGear={names.map(() => GEAR_CHOICES[gear])}
                 decor={extras ? [...DECOR_IDS] : []}
                 sales={extras}
                 tekin={extras}
@@ -109,6 +138,17 @@ export default function Gallery() {
         })}
       </section>
 
+      <h2>Kişi başı ekipman</h2>
+      {([1, 2] as const).map((zoom) => (
+        <section className="gallery__row" key={zoom} data-gear-zoom={zoom}>
+          <h3>{zoom}× (ikinci kat masası)</h3>
+          <div className="gallery__strip">
+            {GEAR_SETS.map((set) => (
+              <figure key={set.key} className="gallery__portrait gallery__portrait--gear"><GearDesk gear={set.gear} zoom={zoom} /><figcaption>{set.label}</figcaption></figure>
+            ))}
+          </div>
+        </section>
+      ))}
       <h2>Karakterler</h2>
       {([false, true] as const).map((hires) => (
         <section key={String(hires)}>

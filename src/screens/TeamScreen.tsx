@@ -27,6 +27,7 @@ import {
   deskMate,
   founderErrorRate,
   salaryTotal,
+  portfolioMonth,
   SPECIALTIES,
   boardOpen,
   employeeSpecialty,
@@ -38,7 +39,7 @@ import UpgradeCard from '../UpgradeCard'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
 import { titleOf, INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, START_LEVEL, TALENTS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
-import { PEOPLE_PER_DESK, deskCost } from '../shop'
+import { COMPUTERS, PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
@@ -48,6 +49,8 @@ import BoardSheet, { boardSummary } from './BoardSheet'
 import { HOT_DESK_PERCENT, boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
 import { ShopRow } from './LateSection'
+import { ComputerChoice, GearMini, GearSection, TeamGearComplete, bestAffordableComputer, isFullSet } from './GearPanel'
+import type { ComputerId } from '../shop'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -113,12 +116,13 @@ export default function TeamScreen({ state, dispatch }: Props) {
           <span>İş / kapasite <HelpButton title="İş ve kapasite"><p>İlk sayı kişiye atanan iş yükünü, ikinci sayı kapasitesini gösterir. Atanmayan işler ve boş kapasite ortak havuzda buluşur.</p></HelpButton></span>
         </div>
       )}
+      <TeamGearComplete state={state} pf={pf} dispatch={dispatch} />
       <div className="row-list">
         <PersonRow
           avatar={state.profile ? <Avatar look={lookOf(state.profile)} scale={1} label={founderName} /> : null}
           name={founderName} tag="Sen"
           line={SPECIALTIES[founderSpecialty(pf)].label}
-          pf={pf} personId="founder" onOpen={() => setOpen('founder')}
+          pf={pf} personId="founder" gear onOpen={() => setOpen('founder')}
         />
         {pf.employees.map((employee) => (
           <PersonRow
@@ -128,7 +132,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             name={employee.name} stars={employee.level}
             line={SPECIALTIES[employeeSpecialty(employee)].label}
             morale={employee.morale}
-            pf={pf} personId={employee.id} onOpen={() => setOpen(employee.id)}
+            pf={pf} personId={employee.id} gear onOpen={() => setOpen(employee.id)}
           />
         ))}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
@@ -143,17 +147,18 @@ export default function TeamScreen({ state, dispatch }: Props) {
       {open && (
         <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
           {open === 'founder' && (
-            <StaffCard role={pf.founderArchetype ? FOUNDER_ARCHETYPES[pf.founderArchetype].label : 'Kurucu'} detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
+            <StaffCard gold={isFullSet(pf, 'founder')} role={pf.founderArchetype ? FOUNDER_ARCHETYPES[pf.founderArchetype].label : 'Kurucu'} detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
               <dl className="team-metrics">
                 <div><dt>Kapasite</dt><dd>{founderCapacity(pf)} puan</dd></div>
                 <div><dt>Hata payı</dt><dd>%{founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}</dd></div>
                 <div><dt>Eğitim</dt><dd>{pf.founderTrainings} kurs</dd></div>
               </dl>
               <WorkLoad pf={pf} personId="founder" />
+              <GearSection state={state} pf={pf} personId="founder" dispatch={dispatch} />
             </StaffCard>
           )}
           {pf.employees.filter((e) => e.id === open).map((employee) => (
-            <EmployeeCard key={employee.id} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onSwap={canEdit ? (otherId) => dispatch({ type: 'SWAP_SEATS', personId: employee.id, otherId }) : undefined} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
+            <EmployeeCard key={employee.id} state={state} dispatch={dispatch} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onSwap={canEdit ? (otherId) => dispatch({ type: 'SWAP_SEATS', personId: employee.id, otherId }) : undefined} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
           ))}
           {open === 'tekin' && (
             <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar tekin scale={1.25} label="Tekir Abi" />}>
@@ -246,8 +251,8 @@ function TeamSummary({ pf, canEdit, onBoard }: { pf: Portfolio; canEdit: boolean
 }
 
 /** One compact line per person, like the clients list: portrait, name, role, and their share of work on the board. */
-function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, side, onOpen }: {
-  id?: string; avatar: React.ReactNode; name: string; tag?: string; stars?: number; line: string; morale?: number
+function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, gear, side, onOpen }: {
+  gear?: boolean; id?: string; avatar: React.ReactNode; name: string; tag?: string; stars?: number; line: string; morale?: number
   pf?: Portfolio; personId?: string; side?: React.ReactNode; onOpen: () => void
 }) {
   // Working alone, the founder carries all of the month's open work: show the same figure as the office's "Bu ay" card.
@@ -255,11 +260,12 @@ function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, s
   const load = solo ? { used: solo.workLeft, capacity: solo.capacityLeft } : pf && personId ? boardLoads(pf).find((r) => r.person.id === personId) : undefined
   const pct = load && load.capacity > 0 ? Math.min(100, Math.round((load.used / load.capacity) * 100)) : 0
   return (
-    <button type="button" id={id} className="client-row person-row" onClick={onOpen}>
+    <button type="button" id={id} className={`client-row person-row${gear && pf && personId && isFullSet(pf, personId) ? ' gear-gold' : ''}`} onClick={onOpen}>
       <span className="row-avatar">{avatar}</span>
       <span className="client-row-main">
         <strong><span className="person-name">{name}</span>{tag && <span className="tag">{tag}</span>}{stars !== undefined && <span className="row-stars" aria-label={`Unvan ${titleOf(stars)}`}>{'★'.repeat(stars)}</span>}</strong>
         <small>{line}{morale !== undefined && <> · <span className={`loyalty-dot loyalty-${moraleBand(morale)}`} aria-label={`Moral ${morale}`}>♥ {morale}</span></>}</small>
+        {gear && pf && personId && <GearMini pf={pf} personId={personId} />}
       </span>
       <span className="client-row-side">
         {side ?? (load ? <span className={`row-status${load.used > load.capacity ? ' is-warn' : ''}`} title={`Atanan iş ${load.used} / kapasite ${load.capacity}`}><i style={{ width: `${pct}%` }} aria-hidden="true" />{load.used}/{load.capacity}</span> : null)}
@@ -269,9 +275,9 @@ function PersonRow({ id, avatar, name, tag, stars, line, morale, pf, personId, s
   )
 }
 
-function StaffCard({ avatar, role, detail, children }: { avatar?: ReactNode; role: string; detail?: string; children: ReactNode }) {
+function StaffCard({ gold, avatar, role, detail, children }: { gold?: boolean; avatar?: ReactNode; role: string; detail?: string; children: ReactNode }) {
   return (
-    <section className="team-card employee-profile" aria-label="Çalışan özeti">
+    <section className={`team-card employee-profile${gold ? ' gear-gold' : ''}`} aria-label="Çalışan özeti">
       <div className="employee-identity">
         {avatar}
         <div><strong>{role}</strong>{detail && <small>{detail}</small>}</div>
@@ -281,7 +287,7 @@ function StaffCard({ avatar, role, detail, children }: { avatar?: ReactNode; rol
   )
 }
 
-function EmployeeCard({ pf, employee, onFire, onSwap, onRestyle }: { pf: Portfolio; employee: Employee; onFire?: () => void; onSwap?: (otherId: string) => void; onRestyle?: () => void }) {
+function EmployeeCard({ state, dispatch, pf, employee, onFire, onSwap, onRestyle }: { state: GameState; dispatch: Props['dispatch']; pf: Portfolio; employee: Employee; onFire?: () => void; onSwap?: (otherId: string) => void; onRestyle?: () => void }) {
   const archetype = ARCHETYPES[employee.archetype]
   const trait = TRAITS[employee.trait]
   const mate = deskMate(pf, employee.id)
@@ -297,13 +303,14 @@ function EmployeeCard({ pf, employee, onFire, onSwap, onRestyle }: { pf: Portfol
   const legacyCourses = employee.trainings - studied.reduce((sum, course) => sum + (employee.courses?.[course] ?? 0), 0)
   const canShareDesk = sharedPeople(pf.employees.length, pf.desks) > 0
   return (
-    <StaffCard role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={lookFor(employee)} scale={1.25} label={employee.name} />}>
+    <StaffCard gold={isFullSet(pf, employee.id)} role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={lookFor(employee)} scale={1.25} label={employee.name} />}>
       <dl className="team-metrics detail-metrics">
         <DetailMetric label="Moral" icon={<HeartIcon />} tone={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</DetailMetric>
         <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{errorRate}</DetailMetric>
         <DetailMetric label="Aylık maaş" icon={<WalletIcon />}>{tl(employee.salary)}</DetailMetric>
       </dl>
       <WorkLoad pf={pf} personId={employee.id} />
+      <GearSection state={state} pf={pf} personId={employee.id} dispatch={dispatch} />
 
       {(employee.level < MAX_LEVEL || employee.promotedAtTenure !== undefined || employee.trainings > 0 || employee.leave) && <section className="detail-section" aria-label="Kariyer">
         <h3><MedalIcon />Kariyer</h3>
@@ -358,10 +365,13 @@ type Sort = 'capacity' | 'salary' | 'value'
 
 function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
   const [sort, setSort] = useState<Sort>('value')
+  const [pick, setPick] = useState<ComputerId | null>(null)
+  // The default is the best computer the cash allows; a pick the cash no longer covers falls back to it.
+  const computer = pick ?? bestAffordableComputer(state.cash)
   const full = pf.employees.length >= TEAM_CAP[pf.level]
   const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
   const candidates = pf.candidates.map((candidate) => {
-    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1 }
+    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear: computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} } }
     const hiringPlan = { ...pf, employees: [...pf.employees, employee] }
     return { employee, hiringPlan, capacity: employeeCapacity(hiringPlan, employee) }
   }).sort((a, b) => sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary'
@@ -384,6 +394,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
           <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
         ))}
       </div>
+      <ComputerChoice value={computer} cash={state.cash} onChange={setPick} />
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
       {noDesk && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
       {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {TEAM_CAP[pf.level]} çalışan ({SEATS[pf.level]} masada ikişer kişi). Birini işten çıkarıp yenisini alabilirsin.</p>}
@@ -410,7 +421,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               </dl>
               <div className="client-actions">
                 <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
-                <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id }); back() }}>İşe al</button>
+                <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{COMPUTERS[computer].cost > 0 ? ` · ${tl(COMPUTERS[computer].cost)}` : ''}</button>
               </div>
             </article>
           )

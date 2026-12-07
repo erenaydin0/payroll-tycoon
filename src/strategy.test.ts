@@ -19,7 +19,7 @@ function headquarters(): GameState {
   const state = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const pf = state.portfolio!
   const employees: Employee[] = pf.candidates.map((candidate, i) => ({
-    ...candidate, archetype: 'expert', capacity: 42, salary: 175_000, specialty: 'corporate', level: 4 - i, tenure: 12, trainings: 0, trait: 'cheerful', morale: 60,
+    ...candidate, archetype: 'expert', capacity: 42, salary: 175_000, specialty: 'corporate', level: 4 - i, tenure: 12, trainings: 0, trait: 'cheerful', morale: 60, gear: { computer: 'new' as const, pieces: {} },
   }))
   return {
     ...state,

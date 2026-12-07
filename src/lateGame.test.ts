@@ -5,7 +5,7 @@ import { LATE_ITEMS, NO_LATE, fairBonus, lateItem } from './lateGame'
 import { RIVAL_IDS, marketPressure, nextRivalFirms, rivalFirms, rivalLoss } from './rivals'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
-const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2 })
+const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2, gear: { computer: 'new' as const, pieces: {} } })
 
 function hq(level: OfficeLevel, cash = 90_000_000): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })

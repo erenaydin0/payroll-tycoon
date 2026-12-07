@@ -566,6 +566,46 @@
       "version": "v001"
     },
     {
+      "filename": "PT_PIX_S2_Laptop_Used_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S2_Laptop_New_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S2_Gear_Keyboard_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S2_Gear_Headset_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S2_Gear_Standing_v001.png",
+      "dimensions": {
+        "width": 290,
+        "height": 188
+      },
+      "version": "v001"
+    },
+    {
       "filename": "PT_PIX_S3_Blink_1_v001.png",
       "dimensions": {
         "width": 346,
@@ -1270,7 +1310,231 @@
       "version": "v001"
     },
     {
+      "filename": "PT_PIX_S3_Laptop_Used_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Laptop_New_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Gear_Keyboard_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Gear_Headset_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Gear_Standing_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Gear_HeadsetExec_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S3_Gear_StandingExec_v001.png",
+      "dimensions": {
+        "width": 346,
+        "height": 220
+      },
+      "version": "v001"
+    },
+    {
       "filename": "PT_PIX_S4_Decor_sales_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Laptop_Used_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Laptop_New_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Gear_Keyboard_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Gear_Headset_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Gear_Standing_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Gear_HeadsetExec_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S4_Gear_StandingExec_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Laptop_Used_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Laptop_New_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Gear_Keyboard_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Gear_Headset_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Gear_Standing_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Gear_HeadsetExec_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S5_Gear_StandingExec_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Laptop_Used_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Laptop_New_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Gear_Keyboard_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Gear_Headset_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Gear_Standing_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Gear_HeadsetExec_v001.png",
+      "dimensions": {
+        "width": 390,
+        "height": 238
+      },
+      "version": "v001"
+    },
+    {
+      "filename": "PT_PIX_S6_Gear_StandingExec_v001.png",
       "dimensions": {
         "width": 390,
         "height": 238

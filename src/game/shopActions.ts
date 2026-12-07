@@ -4,11 +4,24 @@ import { charge, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
-import { OFFICE_NAMES_TO, SEATS, type Portfolio } from '../portfolio/model'
+import { OFFICE_NAMES_TO, SEATS, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
-import { DECOR, DECOR_REPUTATION_GAIN, DESK_LABEL, GEAR_COST, GEAR_ITEMS, GEAR_LABEL, GEAR_LEVEL, PERKS, clampReputation, deskCost, desksOf, remainingDeskGear } from '../shop'
+import { FOUNDER_ID } from '../portfolio/board'
+import { founderGearView } from '../portfolio/capacity'
+import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEAR_LEVEL, PERKS, PIECES, PIECE_IDS, clampReputation, completeCost, computerState, deskCost, missingGear, pieceState, type PersonGear } from '../shop'
 
-export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_GEAR' | 'BUY_REMAINING_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
+export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_PIECE' | 'BUY_COMPUTER' | 'COMPLETE_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
+
+/** The person an equipment action is about: 'founder' or an employee id. */
+function personOf(pf: Portfolio, id: string): { name: string; gear: PersonGear } | null {
+  if (id === FOUNDER_ID) return { name: 'Kurucu', gear: pf.founderGear }
+  const employee = pf.employees.find((item) => item.id === id)
+  return employee ? { name: employee.name, gear: employee.gear } : null
+}
+
+function withGear(pf: Portfolio, id: string, gear: PersonGear): Portfolio {
+  return id === FOUNDER_ID ? { ...pf, founderGear: gear } : { ...pf, employees: pf.employees.map((e) => (e.id === id ? { ...e, gear } : e)) }
+}
 
 export function shopActions(state: GameState, pf: Portfolio, action: ShopAction): GameState {
   switch (action.type) {
@@ -60,36 +73,72 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       )
     }
 
-    case 'BUY_GEAR': {
-      if (!(GEAR_ITEMS as readonly string[]).includes(action.item)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
+    case 'BUY_PIECE': {
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
-      if (!desksOf(pf.desks).includes(action.desk)) return rejected(state, 'NO_SUCH_DESK', 'Bu ofiste böyle bir masa yok.')
-      const have = pf.gear[action.desk]
-      const want = action.item === 'ergo' ? 1 : 2
-      if (have >= want) return rejected(state, 'GEAR_OWNED', `${DESK_LABEL[action.desk]} için ${GEAR_LABEL[action.item]} zaten alındı.`)
-      if (have < want - 1) return rejected(state, 'GEAR_ORDER', `Önce ${GEAR_LABEL.ergo} almalısın.`)
-      const cost = GEAR_COST[action.item]
-      const spent = charge(state, cost)
+      if (!(PIECE_IDS as readonly string[]).includes(action.piece)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
+      const who = personOf(pf, action.person)
+      if (!who) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
+      const month = portfolioMonth(pf)
+      const piece = PIECES[action.piece]
+      const have = pieceState(who.gear, action.piece, month)
+      if (have === 'active') return rejected(state, 'GEAR_OWNED', `${who.name} için ${piece.label} zaten alındı.`)
+      const spent = charge(state, piece.cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, gear: { ...pf.gear, [action.desk]: want }, oneOff: pf.oneOff + cost } },
+        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, pieces: { ...who.gear.pieces, [action.piece]: month } }), oneOff: pf.oneOff + piece.cost } },
         'success',
         'GEAR_BOUGHT',
-        `${DESK_LABEL[action.desk]}: ${GEAR_LABEL[action.item]} alındı (${tl(cost)}).`,
+        `${who.name}: ${piece.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(piece.cost)}).`,
       )
     }
 
-    case 'BUY_REMAINING_GEAR': {
+    case 'BUY_COMPUTER': {
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
-      const { gear, count, cost } = remainingDeskGear(pf.gear, pf.desks)
-      if (count === 0) return rejected(state, 'GEAR_OWNED', 'Tüm masaların ekipmanı tamam.')
-      const spent = charge(state, cost)
+      if (action.computer !== 'used' && action.computer !== 'new') return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir bilgisayar yok.')
+      if (action.person === FOUNDER_ID) return rejected(state, 'FOUNDER_COMPUTER', 'Kurucunun bilgisayarı hep yeni sayılır; yenilemeye gerek yok.')
+      const who = personOf(pf, action.person)
+      if (!who) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
+      const month = portfolioMonth(pf)
+      const have = computerState(who.gear, month)
+      const computer = COMPUTERS[action.computer]
+      if (have === 'new' || (have === 'used' && action.computer === 'used')) return rejected(state, 'GEAR_OWNED', `${who.name} için ${have === 'new' ? 'yeni' : 'ikinci el'} dizüstü zaten var.`)
+      const spent = charge(state, computer.cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, gear, oneOff: pf.oneOff + cost } },
+        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, computer: action.computer, computerMonth: month }), oneOff: pf.oneOff + computer.cost } },
         'success',
         'GEAR_BOUGHT',
-        `${count} masanın ekipmanı tamamlandı (${tl(cost)}).`,
+        `${who.name}: ${computer.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(computer.cost)}).`,
+      )
+    }
+
+    case 'COMPLETE_GEAR': {
+      if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
+      const month = portfolioMonth(pf)
+      const everyone = action.person === undefined
+      const targets = everyone ? [FOUNDER_ID, ...pf.employees.map((e) => e.id)] : [action.person!]
+      const people = targets.map((id) => ({ id, who: personOf(pf, id) }))
+      if (people.some((entry) => !entry.who)) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
+      // The founder's computer always counts as new, so only their pieces can be missing.
+      const needs = people.map(({ id, who }) => ({ id, name: who!.name, gear: who!.gear, items: missingGear(id === FOUNDER_ID ? founderGearView(pf) : who!.gear, month) })).filter((entry) => entry.items.length > 0)
+      const all = needs.flatMap((entry) => entry.items)
+      if (all.length === 0) return rejected(state, 'GEAR_COMPLETE', everyone ? 'Herkesin ekipmanı tam.' : 'Bu kişinin ekipmanı zaten tam.')
+      const cost = completeCost(all)
+      const spent = charge(state, cost)
+      if (typeof spent !== 'number') return spent
+      let next: Portfolio = { ...pf, oneOff: pf.oneOff + cost }
+      for (const { id, gear: owned, items } of needs) {
+        let gear = owned
+        for (const { item } of items) gear = item === 'computer' ? { ...gear, computer: 'new', computerMonth: month } : { ...gear, pieces: { ...gear.pieces, [item]: month } }
+        next = withGear(next, id, gear)
+      }
+      return withFeedback(
+        { ...state, cash: spent, portfolio: next },
+        'success',
+        'GEAR_BOUGHT',
+        everyone
+          ? `Ekibin eksik ekipmanı tamamlandı: ${needs.length} kişiye ${all.length} parça, ${tl(cost)} (%${COMPLETE_DISCOUNT_PERCENT} indirimli).`
+          : `${needs[0].name}: eksik ekipman tamamlandı, ${all.length} parça ${tl(cost)} (%${COMPLETE_DISCOUNT_PERCENT} indirimli).`,
       )
     }
 

@@ -3,13 +3,13 @@
  * (balance.test.ts) and the long printed report (balance.report.ts, `npm run balance`) both play them.
  */
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, workloadFor } from './portfolio'
+import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, founderCapacity, workloadFor } from './portfolio'
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { marketPressure } from './rivals'
 import { pendingRenewals, renewalOffer } from './portfolio/renewal'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
-import { DESK_IDS, GEAR_COST, PEOPLE_PER_DESK, PERKS, PERK_IDS, deskCost, desksOf, founderCourseCost } from './shop'
+import { COMPUTERS, PIECES, PEOPLE_PER_DESK, PERKS, PERK_IDS, computerState, deskCost, founderCourseCost, recommendedItem, type ComputerId, type PersonGear } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -34,18 +34,33 @@ const week = (s: GameState): GameState => {
 
 export type Policy = (s: GameState) => GameAction[]
 
-/** Buys a desk when the team has outgrown them, then hires: a new hire needs a place to sit. */
+/** A used laptop when cash is tight, a new one when it is not; none when even a used one would eat the buffer. */
+const computerFor = (cash: number): ComputerId => cash >= COMPUTERS.new.cost + 1_000_000 ? 'new' : cash >= COMPUTERS.used.cost + 500_000 ? 'used' : 'none'
+
+/** Buys a desk when the team has outgrown them, then hires: a new hire needs a place to sit and a computer. */
 const staff = (s: GameState, pick: (c: NonNullable<GameState['portfolio']>['candidates'][number]) => number): GameAction[] => {
   const pf = s.portfolio!
-  if (pf.level < 2 || pf.employees.length >= SEATS[pf.level]) return []
-  const best = [...pf.candidates].sort((a, b) => pick(b) - pick(a))[0]
-  if (!best) return []
   const out: GameAction[] = []
-  if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
-    if (pf.desks >= SEATS[pf.level] || s.cash < deskCost(pf.desks) + 1_000_000) return []
-    out.push({ type: 'BUY_DESK' })
+  let cash = s.cash
+  if (pf.level >= 2) {
+    // People who came without a computer (or whose laptop wore out) get one as soon as cash allows.
+    for (const e of pf.employees) {
+      if (computerState(e.gear, s.month) !== 'missing' && computerState(e.gear, s.month) !== 'worn') continue
+      const computer = computerFor(cash)
+      if (computer === 'none') break
+      out.push({ type: 'BUY_COMPUTER', person: e.id, computer })
+      cash -= COMPUTERS[computer].cost
+    }
   }
-  out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id })
+  if (pf.level < 2 || pf.employees.length >= SEATS[pf.level]) return out
+  const best = [...pf.candidates].sort((a, b) => pick(b) - pick(a))[0]
+  if (!best) return out
+  if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
+    if (pf.desks >= SEATS[pf.level] || cash < deskCost(pf.desks) + 1_000_000) return out
+    out.push({ type: 'BUY_DESK' })
+    cash -= deskCost(pf.desks)
+  }
+  out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer: computerFor(cash) })
   return out
 }
 
@@ -67,10 +82,23 @@ const shop = (s: GameState, buffer: number): GameAction[] => {
   let cash = s.cash
   const buy = (action: GameAction, cost: number) => { if (cash >= cost + buffer) { out.push(action); cash -= cost } }
   if (pf.level >= 2) {
-    for (const desk of desksOf(pf.desks)) {
-      if (desk !== 'founder' && Math.min(pf.desks, pf.employees.length) < DESK_IDS.indexOf(desk)) continue
-      if (pf.gear[desk] < 1) buy({ type: 'BUY_GEAR', desk, item: 'ergo' }, GEAR_COST.ergo)
-      else if (pf.gear[desk] < 2) buy({ type: 'BUY_GEAR', desk, item: 'monitor' }, GEAR_COST.monitor)
+    // Piece by piece, whatever pays itself back fastest for each person while the cash (minus the buffer) lasts.
+    const people: { id: string; capacity: number; gear: PersonGear }[] = [{ id: 'founder', capacity: founderCapacity(pf), gear: pf.founderGear }, ...pf.employees.map((e) => ({ id: e.id, capacity: e.capacity, gear: e.gear }))]
+    for (const person of people) {
+      let gear = person.gear
+      for (let i = 0; i < 6; i += 1) {
+        const item = recommendedItem(gear, person.capacity, cash - buffer, s.month)
+        if (item === null) break
+        if (item === 'computer') {
+          if (person.id === 'founder') break
+          const computer = cash - buffer >= COMPUTERS.new.cost ? 'new' : 'used'
+          buy({ type: 'BUY_COMPUTER', person: person.id, computer }, COMPUTERS[computer].cost)
+          gear = { ...gear, computer, computerMonth: s.month }
+        } else {
+          buy({ type: 'BUY_PIECE', person: person.id, piece: item }, PIECES[item].cost)
+          gear = { ...gear, pieces: { ...gear.pieces, [item]: s.month } }
+        }
+      }
     }
   }
   for (const id of PERK_IDS) {

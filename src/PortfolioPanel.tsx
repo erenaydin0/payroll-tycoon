@@ -155,6 +155,7 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
     report.salary > 0 ? { label: 'Çalışan maaşları', note: '', value: -report.salary } : null,
+    report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   const diff = prev ? operating(report) - operating(prev) : 0
   return (
