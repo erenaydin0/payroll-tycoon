@@ -3,29 +3,13 @@
  * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
  */
 import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
-import { hireSlots, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
+import { policies } from '../../src/balanceBot'
 import { pendingRenewals, renewalOffer } from '../../src/portfolio/renewal'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
-function policy(s: GameState): GameAction[] {
-  const pf = s.portfolio!
-  const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }]
-  if (pf.level >= 2 && hireSlots(pf) > 0) {
-    const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
-    if (best) {
-      out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer: 'new' })
-    }
-  }
-  if (pf.level >= 2 && !pf.tekin && s.cash > 1_000_000) out.push({ type: 'HIRE_TEKIN' })
-  let load = pf.clients.reduce((n, c) => n + clientWorkload(c), 0)
-  const cap = capacityOf(pf)
-  for (const id of pf.offerIds) {
-    const w = workloadFor(catalogEntry(id)!, catalogEntry(id)!.payrolls)
-    if (load + w <= cap * 0.95) { out.push({ type: 'ACCEPT_OFFER', offerId: id }); load += w }
-  }
-  return out
-}
+/** The balance bot's managed player: hires by level, buys laptops, moves when the terms are met. */
+const policy = (s: GameState): GameAction[] => policies.managed(s)
 
 export type Stop = 'monthStart' | 'midMonth' | 'report'
 
@@ -58,7 +42,7 @@ export function scenario(months: number, stop: Stop = 'monthStart', seed?: numbe
   return s
 }
 
-/** The ten-year finale screen: a healthy month-60 report relabelled as month 120 (the scripted bot goes bankrupt in the late game). */
+/** The ten-year finale screen: a healthy month-60 report relabelled as month 120. */
 export function finaleFixture(): GameState {
   const s = scenario(60, 'report')
   const pf = s.portfolio!
