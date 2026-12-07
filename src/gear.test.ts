@@ -1,5 +1,4 @@
 import { grossSalary, LEVEL_CAPACITY } from './economy'
-import { migrateGear } from './portfolio/migrateGear'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { FOUNDER_CAPACITY, brokenLaptops, capacityOf, closeMonth, createPortfolio, employeeCapacity, laptopBroken, nextEmployees, teamErrorRate, validatePortfolio, type Employee, type Portfolio, type PortfolioReport } from './portfolio'
@@ -306,41 +305,10 @@ describe('hiring with a computer', () => {
 })
 
 describe('saves', () => {
-  /** A game saved before per-person equipment: desk levels in `gear`, employees without `gear`. */
-  function legacy(): Record<string, unknown> {
-    const s = office(5_000_000, [person('a'), person('b'), person('c')])
-    const clone = JSON.parse(JSON.stringify(s)) as { portfolio: Record<string, unknown> & { employees: Record<string, unknown>[] } }
-    delete clone.portfolio.founderGear
-    clone.portfolio.desks = 2
-    for (const e of clone.portfolio.employees) delete e.gear
-    clone.portfolio.gear = { founder: 1, d1: 2, d2: 1, d3: 0, d4: 0, d5: 0, d6: 0 }
-    return clone as unknown as Record<string, unknown>
-  }
-
-  it('rejects the legacy gear shape while preserving the existing gear conversion helper', () => {
-    const raw = legacy() as { portfolio: Record<string, unknown> }
-    expect(validateGameState(raw).ok).toBe(false)
-    const pf = migrateGear(raw.portfolio) as unknown as Portfolio
-    expect(pf.employees.map((e) => e.gear)).toEqual([
-      { computer: 'new', computerMonth: 2, pieces: { chair: 2, monitor: 2 } },
-      { computer: 'new', computerMonth: 2, pieces: { chair: 2, monitor: 2 } },
-      { computer: 'new', computerMonth: 2, pieces: { chair: 2 } },
-    ])
-    expect(pf.founderGear).toEqual({ computer: 'new', pieces: { chair: 2 } })
-  })
-
   it('validates the new per-person gear shape unchanged', () => {
     const plain = JSON.parse(JSON.stringify(office(0, [person('a', { ...NEW, computerMonth: 2, pieces: { keyboard: 2 } })]).portfolio)) as unknown
     const again = validatePortfolio(plain)
     expect(again.ok && again.portfolio.employees[0].gear).toEqual({ computer: 'new', computerMonth: 2, pieces: { keyboard: 2 } })
-  })
-
-  it('a legacy save with impossible desk gear is still rejected', () => {
-    const raw = legacy() as { portfolio: Record<string, unknown> }
-    raw.portfolio.gear = { founder: 3, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
-    expect(validateGameState(raw).ok).toBe(false)
-    raw.portfolio.gear = { founder: 0, d1: 1, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
-    expect(validateGameState({ ...raw, portfolio: { ...raw.portfolio, employees: [] } }).ok).toBe(false)
   })
 
   it('rejects bad per-person gear', () => {

@@ -26,34 +26,7 @@ export const PERKS: Record<PerkId, Perk> = {
   sales: { id: 'sales', label: 'Satış köşesi', cost: 3_000_000, level: 3, requires: null, capacity: 0, blurb: 'Her ay bir müşteri teklifi daha gelir.' },
 }
 
-// ---------------------------------------------------------------- legacy desk gear
-export const DESK_IDS = ['founder', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const
-export type DeskId = (typeof DESK_IDS)[number]
-
-/**
- * Legacy per-desk gear level (0 nothing, 1 chair, 2 chair and monitor). Equipment is per person now (PersonGear);
- * this type only survives for old saves (see migrateGear) and the office scene art until it moves to PersonGear.
- */
-export type Gear = Record<DeskId, number>
-export const NO_GEAR: Gear = { founder: 0, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 0 }
-
 export const GEAR_LEVEL = 2 // office level that opens equipment shopping
-
-
-/** Desk IDs present in an old save. */
-export function desksOf(owned: number): DeskId[] {
-  return DESK_IDS.slice(0, 1 + Math.max(0, Math.min(owned, DESK_IDS.length - 1)))
-}
-
-/** Old per-desk gear shape check; only used to decide whether a legacy save can be migrated. */
-export function isValidLegacyGear(value: unknown, ownedDesks: number): value is Gear {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const keys = Object.keys(value)
-  if (keys.length !== DESK_IDS.length || !DESK_IDS.every((id) => keys.includes(id))) return false
-  const gear = value as Record<string, unknown>
-  const open = desksOf(ownedDesks)
-  return DESK_IDS.every((id) => Number.isInteger(gear[id]) && (gear[id] as number) >= 0 && (gear[id] as number) <= 2 && ((gear[id] as number) === 0 || open.includes(id)))
-}
 
 // ---------------------------------------------------------------- per-person equipment
 export const PIECE_IDS = ['keyboard', 'monitor', 'headset', 'chair', 'standing'] as const
