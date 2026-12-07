@@ -2,7 +2,7 @@
 
 Everything here draws at logical (1x) resolution onto a pixelib.Canvas and has no dependency on the office
 scene globals, so generate_assets.py can place a figure on any floor canvas by giving its feet position and,
-for the high-resolution second floor, double the result with EPX.
+for the 2x and 3x sets, upscale the result (EPX, Scale3x) and redraw the eyes with fine_face.
 
 These people are never recoloured at runtime, so they use their own fixed palette (the Tekir Abi and intern
 sprites in generate_assets.py keep the shared one).
@@ -297,22 +297,38 @@ def derya(cv, x, y, frame):
     return cv
 
 
-def hires_face(cv, name, px, top):
-    """On a doubled (EPX) canvas, replace the 2x2 eye blocks of a standing figure with finer eyes that have a highlight.
-    px and top are the physical x centre and head top of the figure."""
+def fine_eyes(cv, r, eyes, skin, brow):
+    """On a canvas upscaled to r physical pixels per art pixel, replace the blocky 2x2 eyes with finer ones: each eye
+    block is cleared to skin and gets an r x r eye with a highlight on its upper right and a one-pixel brow above it,
+    shifted outward. eyes: the art-pixel top-left corners of the 2x2 eye blocks, left eye first. At r = 2 this is the
+    original 2x face of the second floor; r = 1 leaves the canvas alone."""
+    if r == 1:
+        return
+    inset = (2 * r - r) // 2
+    for i, (lx, ly) in enumerate(eyes):
+        bx, by = lx * r, ly * r
+        for dx in range(2 * r):
+            for dy in range(2 * r):
+                cv.put(bx + dx, by + dy, skin)
+        ex, ey = bx + inset, by + inset
+        for dx in range(r):
+            for dy in range(r):
+                cv.put(ex + dx, ey + dy, INK)
+        cv.put(ex + r - 1, ey, WHITE)
+        if brow is not None:
+            for x in (range(ex - 1, ex + r) if i == 0 else range(ex, ex + r + 1)):
+                cv.put(x, ey - 3, brow)
+
+
+# Head top of each standing figure above its feet (face() draws the eyes 6 rows below it); frame b bobs one row up.
+HEAD_TOP = {'Nermin': 44, 'Cem': 46, 'Elif': 44, 'Derya': 44}
+
+
+def fine_face(cv, r, name, x, y, frame):
+    """Finer eyes and brows for a standing figure on an upscaled canvas; x, y are its feet in art pixels."""
     p = PEOPLE[name]
-    for ex in (px - 6, px + 2):
-        for dx in range(4):
-            for dy in range(4):
-                cv.put(ex + dx, top + 12 + dy, p.skin)
-    for ex in (px - 5, px + 3):
-        for dx in (0, 1):
-            for dy in (1, 2):
-                cv.put(ex + dx, top + 12 + dy, INK)
-        cv.put(ex + 1, top + 13, WHITE)
-    for bx in (px - 6, px + 3):
-        for dx in range(3):
-            cv.put(bx + dx, top + 10, p.hair)
+    top = y - HEAD_TOP[name] - (1 if frame == 'b' else 0)
+    fine_eyes(cv, r, [(x - 3, top + 6), (x + 1, top + 6)], p.skin, p.hair)
 
 
 STANDING = {'Nermin': nermin, 'Cem': cem, 'Elif': elif_, 'Derya': derya}
