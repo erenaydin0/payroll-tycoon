@@ -15,7 +15,8 @@ const icons: Record<ImpactKind, typeof CheckIcon> = {
 }
 
 export function ImpactLabel({ kind, tone, text }: DecisionEffect) {
-  const Icon = icons[kind]
+  // A status line that warns of a loss must not carry the tick of a good outcome.
+  const Icon = kind === 'status' && tone === 'loss' ? WarningIcon : icons[kind]
   return <span className={`decision-impact impact-tone-${tone}`}><Icon /><span>{text}</span></span>
 }
 
