@@ -8,6 +8,8 @@ import { bootPlatform, isNative } from './platform'
 async function start() {
   // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
   await bootPlatform()
+  // Simulator persistence check only (VITE_NATIVE_PROBE=1 build); dropped from normal builds.
+  if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./nativeProbe')).runNativeProbe()
   const root = createRoot(document.getElementById('root')!)
   // Dev server only: ?gallery shows every office drawing, character and sector icon (see Gallery.tsx).
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('gallery')) {
