@@ -7,8 +7,8 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
-| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A2, A3, A4 bitti; A1 sürüyor) |
-| B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bekliyor |
+| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
+| B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Sürüyor (B1) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bekliyor |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
@@ -156,3 +156,5 @@ Araştırma gerekirse bulgular bu bölüme eklenir.
 - 7 Aralık 2026: E2a birleşti (437 test). 5. kat ana ofisi `S7_` çizimiyle; Tekir Abi `Tekir` sprite'larıyla (eski `Tekin` dosyaları silindi); Köksal Bey kendi sprite'ı ve büstüyle; ad etiketleri görünür pencereye sıkıştırılıyor (`src/sceneTags.ts`); ayakta duran yeni karakter eklemek `src/cast.ts` içinde bir satır. Açık: yazılım ve şube görünümleri hâlâ 4. kat çizimini kullanıyor; `?gallery` tarayıcıda açılıp bakılmadı.
 - 7 Aralık 2026: A6 (cihaz pikseline göre tam sayı ölçek, K11) başladı.
 - 7 Aralık 2026: A6 birleşti (443 test). Sahne ölçeği cihaz pikseline göre tam sayı (`max(ceil(dpr), min(floor(W·dpr/minW), floor(H·dpr/h)))`); çizim cihaz pikseli cinsinden yerleşir ve `scale(1/dpr)` ile gösterilir. 390 px, DPR 3'te 2. kat ekranın %70'inden %93'üne çıktı; 412 px, DPR 2,625'te bütün katlar %93–100. 2. kat (çift çözünürlük) yalnızca çift ölçek alır. Açık: ad etiketi metni kendi genişliğinin yarısı kadar kaydırıldığı için cihaz pikselleri arasına düşebiliyor (yalnızca metin); geliştirme galerisindeki `GearDesk` hizalanmadı.
+- 7 Aralık 2026: A1 ikinci teslimde kabul edildi ve birleşti (469 test). E2: tohumlu enflasyon yolu (`src/inflation.ts`), Ocak'ta asgari ücret ve maaşlar, Temmuz ara zammı kartı, %22 kurumlar vergisi (2. kattan), kıdeme göre tazminat, iki haftalık yıllık izin, mevduat faizi ve `policyRate` (`src/bank.ts`, S5), tek fiyat listesi (`src/prices.ts`; eylem ve etiket aynı işlevi çağırır), tek gider formülü (`src/portfolio/costs.ts`). `SAVE_VERSION` 3. Ölçüm (40 tohum): varış 18/60/120/202 (hedef 16/60/112/235), 5. kata 40/40, iflas 0, moral 76,6. Asıl yavaşlama nedeni bot hatasıydı: teklifleri ilk yıl ücretiyle değerleyip bu yılın maaşıyla karşılaştırıyordu. Reel taşınma şartları: 638 bin / 6,51 mn / 59 mn / 350 mn TL. Ücret gecikmesi ölçümü: Ocak'ta hiç reel zam istemeyen 40/40, müşterilerin yarısını unutan 38/40, hiç güncellemeyen 12/40 oyunda 5. kata varıyor; iflas yok, endeks maddesi eklenmedi. Açık: 5. katta canlı marj ~%60 (büyük kasanın faizi işletme gelirine sayılıyor; E4 kredilerle yeniden ölçülecek); 2. kata varış iki tepeli (12. ya da 18. ay, Ocak artışından önce yetişip yetişmemeye göre); yeni etiketlerin ekran görüntüsüne bakılmadı (C4'te).
+- 7 Aralık 2026: B1 (saat çekirdeği) ve A7 (yerel simge ve açılış görseli) başladı.
