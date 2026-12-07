@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { FILING_CAPACITY_PERCENT } from './calendar'
 import { TEA_BREAK_MORALE } from './crew'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
-import { anniversaryHeadline, finaleDue, finaleSummary } from './finale'
+import { anniversaryHeadline } from './calendar'
+import { companyValue } from './valuation'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
 import { RIVAL_ATTACK_INTERVAL, RIVAL_VALUE_CAPACITY, restoreRivalFirms, rivalFirms } from './rivals'
 import {
@@ -128,7 +129,7 @@ describe('career milestones', () => {
     }
   })
 
-  it('keeps career statistics beyond the rolling reports and advances the final report into endless play', () => {
+  it('keeps career statistics beyond the rolling reports and plays on past month 120', () => {
     const base = headquarters()
     const pf = { ...base.portfolio!, clients: [client(coffee)], level: 1 as const, employees: [] }
     let state = { ...base, month: 108, cash: 250_000_000, monthStartingCash: 250_000_000, portfolio: pf }
@@ -140,12 +141,11 @@ describe('career milestones', () => {
       if (month < 120) state = gameReducer({ ...state, portfolio: { ...state.portfolio, clients: state.portfolio.clients.map((c) => ({ ...c, loyalty: 100 })) } }, { type: 'NEXT_MONTH' }) as typeof state
     }
     expect(state.portfolio.history).toHaveLength(12)
-    expect(finaleDue(state)).toBe(true)
     expect(journeyStats(state.portfolio).longest).toEqual({ clientId: coffee, months: 119 })
     const { journey: _old, ...legacy } = state.portfolio
     expect(journeyStats(legacy).complete).toBe(false)
     expect(journeyStats(state.portfolio).payrolls).toBeGreaterThan(journeyStats(legacy).payrolls)
-    expect(finaleSummary(state, String)?.facts.some((fact) => fact.label === 'Tahmini şirket değerlemesi')).toBe(true)
+    expect(companyValue(state.portfolio, state.cash)).toBeGreaterThanOrEqual(state.cash)
     expect([12, 36, 60, 120].every((m) => anniversaryHeadline(m))).toBe(true)
     expect(gameReducer(state, { type: 'NEXT_MONTH' }).month).toBe(121)
   })
