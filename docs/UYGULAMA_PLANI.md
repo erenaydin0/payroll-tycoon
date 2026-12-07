@@ -13,7 +13,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
-| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bekliyor |
+| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a bildirimler) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
 Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
@@ -133,6 +133,7 @@ Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönder
 | S5 | Planda mevduat faizi yok; banka ilişkisi E4'te başlıyor | Kasadaki para politika faizine bağlı mevduat faizi kazanır (E2'ye çekildi) | Ölçüm: taşınma şartları her Ocak endeksleniyor, kasa ise hiçbir şey kazanmıyordu. Vergiyle birlikte 3→4. kat birikimi enflasyon tavanına takıldı (4. kata 181. ay, 5. kata 8/40). Faiz reel olarak hafif eksi kalır; para biriktirmek yatırımdan iyi olmaz |
 | S6 | Tasarım 4.13 "kurumsal ve dev müşteriler KVKK ve ISO 27001 belgelerini şart koşar" diyor. Belge şartı kesin kapı olarak uygulanmaz: belge isteyen teklif belgesiz de imzalanabilir, ama daha kötü koşulla (ücret indirimi ya da kayıp riski); belgeyle tam ücret geçerli olur. | "Müşteri sayısı hedef değildir, teklif süzgeci yok" kuralı (kullanıcı kararı): her katta her büyüklükte müşteri gelir, değerlendirmek oyuncuya kalır. |
 | S7 | D1, plandaki sıranın (C3 sonrası) önüne alındı ve C2 ile paralel yürüyor. | Kaşe TL satın almadığı için ölçüm kapısını etkilemez; cüzdan, başarım, lig ve tören yeni dosyalarda durur. Çekirdek zincirini sırayla beklemek toplam süreyi uzatıyordu. Çakışma riski `reducer.ts` ve `clockActions.ts` ile sınırlı; birleştirmeyi orkestratör yapar. |
+| S8 | "Ay kapandı" ve "teklif bekliyor" bildirimleri yok; yerine ofis kapanmak üzere, kapanış özeti, sorun (yeniden yapılandırma, müşteri kaybı) ve kilometre taşı (tören, taşınma şartı). Yoklukta en çok üç bildirim, sessiz saatler. | Bir ay bir saat sürüyor; ay başına bildirim saat başı bildirim demek. Teklifleri kalıcı talimatlar zaten imzalıyor. Para kazanma kararı: kaybetme korkusuna oynayan bildirim yok. |
 
 Yeni sapmalar buraya eklenir.
 
@@ -253,3 +254,4 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Garaj genişliği (önce → sonra): 390×740@2'de 196 → 294, 390×763@3 ve 360×740@3'te 261 → 327; 2. kat 272 → 363/360 (DPR 3).
   - Doğrulama (orkestratör): `tsc` temiz, 555 test, derleme (ana paket 584,6 kB), 360 px'te `first-session.mjs` geçti, kapanış kartı ve Hızlandır sayfası görüntülerine bakıldı.
   - Açık: 360 px'te "Normal tempo" iki satıra kırılıyor; `src/styles.css` içindeki `.clock-*` kuralları ölü (H3).
+- 8 Aralık 2026: **G1a** (Sonnet, `mv1/g1a-notifications`) başladı: yerel bildirim planlayıcısı (saf işlev; oyun belirlenimci olduğu için yokluğu ileri oynatıp gerçek sonucu yazar), dört tür (ofis kapanmak üzere, kapanış özeti, sorun, kilometre taşı), yoklukta en çok üç bildirim, 22:00–09:00 sessiz saat, izin sorusu 3. ay kapandıktan sonra kendiliğinden açılmayan bir çiple, Profil'de anahtarlar. Plandaki "ay kapandı" bildirimi uygulanmıyor: ay bir saat sürdüğü için saat başı bildirim olurdu (S8).
