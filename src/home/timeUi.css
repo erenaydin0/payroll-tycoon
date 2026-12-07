@@ -6,12 +6,12 @@
 .month-strip-head small { flex: 0 1 auto; min-width: 0; }
 
 /* The dock's action row: three slots of fixed height (tempo, last report, speed-ups), so the dock never changes size. */
-.month-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.month-actions > button { height: 48px; min-height: 48px; padding: 4px 6px; font-size: 13px; line-height: 1.15; overflow: hidden; }
+.home-bottom .month-actions > button { height: 48px; min-height: 48px; padding: 4px 3px; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
 .month-report { display: flex; align-items: center; justify-content: center; border: 1px solid var(--orange-75-2); border-radius: var(--radius-s); background: transparent; color: var(--dock-text); font-weight: 750; }
 .month-report:disabled { opacity: .55; }
 .month-speed { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; overflow: visible !important; border: 0; border-radius: var(--radius-s); background: var(--slate); color: var(--on-accent); font-weight: 800; }
-.month-speed svg { flex: none; width: 18px; height: 18px; }
+.month-speed svg { flex: none; width: 16px; height: 16px; }
+.month-tempo > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .month-speed.is-idle { background: transparent; border: 1px dashed var(--orange-75-2); color: var(--dock-muted); }
 .speed-badge { position: absolute; top: -7px; right: -5px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 99px; background: var(--coral); color: var(--badge-text); font-size: 12px; font-weight: 900; line-height: 1; }
 .month-speed.is-idle .speed-badge { background: var(--frost); color: var(--dock-muted); }
@@ -81,4 +81,4 @@
 
 /* A week column keeps its status line even when empty, so the strip is always the same height. */
 .month-strip-weeks .week-status-label { display: block; min-height: 20px; }
-.home-bottom .month-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-bottom .month-actions { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1.13fr) minmax(0, 1fr); }
