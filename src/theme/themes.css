@@ -22,7 +22,8 @@
   --bad-soft: #441804;
   --on-accent: #2c1717;
   --paper-a88: rgba(4, 28, 82, 0.88);
-  --grey-45-a55: rgba(214, 224, 242, 0.82);
+  --tag-bg: #cbd1e1;
+  --tag-text: #171d2a;
   --grey-50-a15: rgba(101, 122, 172, 0.15);
   --black-a8: rgba(254, 255, 255, 0.08);
   --orange-a18: rgba(156, 92, 30, 0.18);
@@ -235,7 +236,8 @@
   --bad-soft: #fdf1eb;
   --on-accent: #ffffff;
   --paper-a88: rgba(254, 249, 245, 0.88);
-  --grey-45-a55: rgba(120, 112, 104, 0.55);
+  --tag-bg: #463a2b;
+  --tag-text: #ffffff;
   --grey-50-a15: rgba(126, 126, 126, 0.15);
   --black-a8: rgba(0, 0, 0, 0.08);
   --orange-a18: rgba(201, 126, 50, 0.18);
@@ -448,7 +450,8 @@
   --bad-soft: #fff0e8;
   --on-accent: #ffffff;
   --paper-a88: rgba(239, 254, 243, 0.88);
-  --grey-45-a55: rgba(100, 118, 109, 0.55);
+  --tag-bg: #264134;
+  --tag-text: #ffffff;
   --grey-50-a15: rgba(126, 126, 126, 0.15);
   --black-a8: rgba(0, 0, 0, 0.08);
   --orange-a18: rgba(131, 153, 29, 0.18);
@@ -661,7 +664,8 @@
   --bad-soft: #fff0e8;
   --on-accent: #ffffff;
   --paper-a88: rgba(255, 249, 247, 0.88);
-  --grey-45-a55: rgba(130, 109, 110, 0.55);
+  --tag-bg: #5a3031;
+  --tag-text: #ffffff;
   --grey-50-a15: rgba(126, 126, 126, 0.15);
   --black-a8: rgba(0, 0, 0, 0.08);
   --orange-a18: rgba(225, 113, 39, 0.18);

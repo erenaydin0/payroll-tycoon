@@ -54,10 +54,15 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
         if (s.portfolio?.event) { window.GAME.dispatch({ type: 'RESOLVE_EVENT', choice: 'a' }); return false }
         return true
       })
-      const renew = page.locator('.event-choice', { hasText: 'Mevcut ücretle yenile' })
+      const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
       if (await renew.count()) { await renew.first().click(); await page.waitForTimeout(100); continue }
       if (done) break
       await page.waitForTimeout(100)
+    }
+    for (let i = 0; i < 3; i += 1) { // the renewal sheet can open a moment after the notices are gone
+      await page.waitForTimeout(300)
+      const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
+      if (await renew.count()) await renew.first().click()
     }
     for (const close of await page.locator('.sheet-close').all()) await close.click().catch(() => {})
     for (let i = 0; i < 4; i += 1) {
@@ -87,6 +92,7 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
       if (sprite) edges('sprite', sprite)
       for (const t of stage.querySelectorAll('.name-tag')) {
         const b = t.getBoundingClientRect()
+        edges(`tag "${t.textContent}"`, t) // box edges (and so the text box) on whole device pixels
         if (b.left < r.left - 0.5 || b.right > r.right + 0.5 || b.top < r.top - 0.5) problems.push(`TAG "${t.textContent}" outside the stage (${b.left.toFixed(1)}..${b.right.toFixed(1)} vs ${r.left.toFixed(1)}..${r.right.toFixed(1)})`)
       }
       for (const sel of ['.month-strip', '.bottom-nav']) {

@@ -160,7 +160,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     }
     // Contract renewals queue up at a month start (late game): keep one shot, then renew them all at the current fee.
     for (let i = 0; i < 20; i += 1) {
-      const renew = page.locator('.event-choice', { hasText: 'Mevcut ücretle yenile' })
+      const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
       if (!(await renew.count())) break
       if (i === 0) await shot('01e-renewal')
       await renew.first().click(); await page.waitForTimeout(150)

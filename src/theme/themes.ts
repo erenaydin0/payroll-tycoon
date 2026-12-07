@@ -44,8 +44,8 @@ export const THEMES: readonly Theme[] = [
   { id: 'varsayilan', name: 'Varsayılan', themeColor: '#f3eee5', swatch: ['#f3eee5', '#486a87', '#e59b74'], ui: null, scene: null },
   {
     id: 'gece', name: 'Gece', themeColor: '#1f293e', swatch: ['#1f293e', '#8695ba', '#e59b74'],
-    ui: { neutral: { to: 222, keep: 0, sat: 0.9, tint: 0.3, resist: 1, luminance: 0.012 }, accentSat: 0.9, tokens: { coral: '#e59b74', 'grey-45-a55': 'rgba(214, 224, 242, 0.82)' } },
-    scene: { tone: { to: 240, keep: 0.7, sat: 0.55, lo: 0.08, hi: 0.66 } },
+    ui: { neutral: { to: 222, keep: 0, sat: 0.9, tint: 0.3, resist: 1, luminance: 0.012 }, accentSat: 0.9, tokens: { coral: '#e59b74' } },
+    scene: { tone: { to: 225, keep: 0, sat: 0.6, lo: 0.08, hi: 0.66 } },
   },
   {
     id: 'sepya', name: 'Sepya', themeColor: '#f2eee8', swatch: ['#f2eee8', '#796249', '#daa081'],

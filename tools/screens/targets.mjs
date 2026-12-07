@@ -74,7 +74,7 @@ for (const width of [360, 390, 430]) {
       if (s.portfolio?.event) { window.GAME.dispatch({ type: 'RESOLVE_EVENT', choice: 'a' }); return false }
       return true
     })
-    const renew = page.locator('.event-choice', { hasText: 'Mevcut ücretle yenile' })
+    const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
     if (await renew.count()) { await check(page, `${width} renewal`); await renew.first().click(); await page.waitForTimeout(100); continue }
     if (done) break
     await page.waitForTimeout(100)
