@@ -18,10 +18,11 @@ Kaynak: `docs/MOBIL_GECIS.md` bölüm 4.7 (`mobil-ekonomi-gecisi` dalında). Bu 
 | İkinci monitör | Kapasite +%4 | ~4 ay |
 | Gürültü önleyici kulaklık | Kapasite +%2, hata payı −1 | ~5 ay |
 | Ergonomik koltuk | Kapasite +%3 | ~7 ay |
-| Ayakta çalışma masası | Moral +2 (her ay sonunda hedef morale eklenir) | doğrudan dönüş yok |
+| Ayakta çalışma masası | Moral +1 (her ay sonunda) | doğrudan dönüş yok |
 
 - Yüzdeler çalışanın kendi kapasitesine uygulanır (`employeeCapacity` içinde, moral çarpanından önce).
-- **Tam set:** yeni bilgisayar + beş parçanın hepsi yıpranmamışken: ek +%3 kapasite ve +3 moral. Kart çerçevesi altın olur.
+- **Tam set:** yeni bilgisayar + beş parçanın hepsi yıpranmamışken: ek +%3 kapasite ve ayda +1 moral. Kart çerçevesi altın olur.
+- **Moral neden küçük:** moral her ay üstüne eklenir (çay planları gibi). Dokümandaki +2/+3 tam setli herkesi kısa sürede %100'e dayıyordu; bot ölçümünde moral testi bozuldu.
 - **Yıpranma:** her parça (bilgisayar dahil) alındığı aydan **36 ay** sonra yıpranır; etkisi durur, tam set bonusu da durur. Aynı parça yeniden alınarak yenilenir.
 - **Eksikleri tamamla:** bir kişinin ya da bütün ekibin eksik ve yıpranmış parçalarını tek seferde %10 indirimle alır. İsteğe bağlıdır.
 - **Önerilen:** kasaya yeten parçalar içinden kendini en hızlı ödeyen parça.
@@ -90,3 +91,20 @@ Ofis sahnesi için: `OfficeScene` her kişi için `PersonGear` alır (`founderGe
 | D · Denge ve başarım | Bot ölçümü (geri dönüş 3–7 ay bandı), fiyat ayarı, "Tam donanım" başarım serisi (1 kişi, 5 kişi, bütün ekip tam set), ekonomi testleri. | `balance*.ts`, `achievements.ts`, `shop.ts` (yalnız fiyatlar) | A bitince (B ile aynı anda) |
 
 Her ajan: `npx tsc --noEmit` temiz ve `npx vitest run` geçer hâlde bitirir; kendi dalına commit eder, push etmez.
+
+## Sonuç (Aralık 2026)
+
+Fiyatlar bot ölçümüyle (40 tohum) ayarlandı; bir kapasite puanı simülasyonda ayda ~120 TL getiriyor.
+
+| Parça | Fiyat | Kendini ödeme (simülasyon) |
+|---|---|---|
+| İkinci el dizüstü | 900 TL (tamir 150 TL) | ilk ay |
+| Yeni dizüstü | 1.800 TL | ilk ay |
+| Klavye ve mouse seti | 150 TL | ~3 ay |
+| İkinci monitör | 650 TL | ~4 ay |
+| Gürültü önleyici kulaklık | 400 TL | ~4,5 ay |
+| Ergonomik koltuk | 850 TL | ~6 ay |
+| Ayakta çalışma masası | 1.500 TL | yalnız moral |
+
+Kat varışları (yönetilen bot, medyan ay): 3. kat 27 → 24, 4. kat 42 → 37, 5. kat 48 → 47. İflas artmadı.
+Başarımlar: Tam donanım (1 kişi), Donanımlı ekip (5 kişi), Eksiksiz ofis (herkes, en az 3 kişi).
