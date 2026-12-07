@@ -183,7 +183,7 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
         <dl className="gear-facts">
           <div><dt>Etki</dt><dd>{effectText(slot)}</dd></div>
           <div><dt>Fiyat</dt><dd>{tl(piece.cost)}</dd></div>
-          <div><dt>Geri dönüş</dt><dd>{slot === 'standing' ? 'Moral +2, doğrudan geri dönüşü yok' : payback ?? 'Kapasitesi olmayan kişide dönüş yok'}</dd></div>
+          <div><dt>Geri dönüş</dt><dd>{slot === 'standing' ? `Her ay moral +${PIECES.standing.morale}, doğrudan geri dönüşü yok` : payback ?? 'Kapasitesi olmayan kişide dönüş yok'}</dd></div>
           <div><dt>Durum</dt><dd className={st === 'worn' ? 'gear-worn-text' : ''}>{st === 'missing' ? 'Henüz yok' : st === 'worn' ? 'Yıprandı: etkisi durdu, tam set bonusu da gitti' : bought === undefined ? 'Var' : ageText(bought, month)}</dd></div>
         </dl>
         {st === 'active' && <small>Yıprandığında burada yenileyebilirsin.</small>}
