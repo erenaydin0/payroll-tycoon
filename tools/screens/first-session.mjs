@@ -5,7 +5,7 @@
 // (an absence). `--real` instead waits the real 3 minutes of the first month and stops after its close.
 // Usage: node tools/screens/first-session.mjs [--real]
 //   SCREENS_OUT=<dir>   where the screenshots go (default shots/first-session)
-//   SCREENS_WIDTH=390   phone width
+//   SCREENS_WIDTH=390 SCREENS_HEIGHT=740 SCREENS_DPR=2   the phone (390x763@3, 360x740@3 and 390x740@2 are the checked ones)
 //   SCREENS_THEME=gece  play it in another theme
 //   SCREENS_URL=<url>   use a running dev server instead of starting one
 // Exit code 1 on any failed check or page error.
@@ -17,6 +17,8 @@ const REAL = process.argv.includes('--real')
 const PORT = Number(process.env.SCREENS_PORT ?? 5183)
 const OUT = process.env.SCREENS_OUT ?? 'shots/first-session'
 const WIDTH = Number(process.env.SCREENS_WIDTH ?? 390)
+const HEIGHT = Number(process.env.SCREENS_HEIGHT ?? 740)
+const DPR = Number(process.env.SCREENS_DPR ?? 2)
 const THEME = process.env.SCREENS_THEME ?? ''
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -39,22 +41,48 @@ if (!base) {
 rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
-const context = await browser.newContext({ viewport: { width: WIDTH, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: DPR, isMobile: true, hasTouch: true })
 const page = await context.newPage()
 const failures = []
 const fail = (message) => { failures.push(message); console.log(`FAIL  ${message}`) }
 const check = (condition, message) => { if (!condition) fail(message); else console.log(`ok    ${message}`) }
 page.on('pageerror', (error) => fail(`page error: ${error.message}`))
 
+// The office picture must not change size with the game state: its device scale and its stage box depend on the
+// floor and the screen only. Every beat records them; any change on the same floor fails the run.
+const stageSeen = new Map() // level -> first { scale, rect }
+const stageNow = () => page.evaluate(() => {
+  const stage = document.querySelector('.office-scene__stage')
+  const box = document.querySelector('.home-stage')
+  if (!stage || !box || box.closest('[hidden]')) return null
+  const r = stage.getBoundingClientRect()
+  const b = box.getBoundingClientRect()
+  return { level: window.GAME.state.portfolio?.level ?? 0, scale: stage.dataset.deviceScale, scene: [Math.round(r.width), Math.round(r.height)], box: [Math.round(b.width), Math.round(b.height)] }
+})
+const scales = new Set()
+async function checkStage(name) {
+  const now = await stageNow()
+  if (process.env.DEBUG_STAGE) console.log("stage", name, JSON.stringify(now))
+  if (!now || now.level === 0) return
+  scales.add(`floor ${now.level}: scale ${now.scale}, scene ${now.scene.join('x')}, stage ${now.box.join('x')}`)
+  const first = stageSeen.get(now.level)
+  if (!first) { stageSeen.set(now.level, { ...now, at: name }); return }
+  if (first.scale !== now.scale || first.box.join() !== now.box.join() || first.scene.join() !== now.scene.join()) fail(`the office picture changed with the game state at "${name}": scale ${first.scale} -> ${now.scale}, scene ${first.scene.join('x')} -> ${now.scene.join('x')}, stage ${first.box.join('x')} -> ${now.box.join('x')} (first seen at "${first.at}")`)
+}
 let shots = 0
 const beat = async (name) => {
+  await checkStage(name)
   shots += 1
   await page.screenshot({ path: `${OUT}/${String(shots).padStart(2, '0')}-${name}.png` })
   console.log(`shot  ${String(shots).padStart(2, '0')}-${name}`)
 }
 const game = () => page.evaluate(() => { const s = window.GAME.state; return { month: s.month, week: s.portfolio?.week, level: s.portfolio?.level, cash: s.cash, weekMs: s.clock?.weekMs, closesAt: s.clock?.closesAt, lastTickAt: s.clock?.lastTickAt, away: !!s.away, orders: s.orders } })
 const dialogs = () => page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible').count()
-const settle = (ms = 60) => page.waitForTimeout(ms)
+// Waiting for the page to settle means waiting for frames, not for a number of milliseconds (with the fake clock, whose
+// requestAnimationFrame is faked too, the clock runs the frames).
+const frames = (count = 3) => (!REAL && fakeClockOn ? page.clock.runFor(16 * count) : page.evaluate((n) => new Promise((done) => { const step = (left) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1))); step(n) }), count))
+let fakeClockOn = false
+const settle = (ms = 60) => frames(ms >= 300 ? 12 : ms >= 150 ? 6 : 3)
 // React reveals a lazily loaded view after a short timer of its own: on a stopped fake clock that timer needs a nudge.
 const reveal = async () => { if (!REAL) await page.clock.runFor(400); await settle(150) }
 
@@ -77,7 +105,7 @@ async function setVisible(visible) {
   await settle(150)
 }
 
-if (!REAL) await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+if (!REAL) { await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') }); fakeClockOn = true }
 if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
 await page.goto(base)
 await page.waitForSelector('.wizard')
@@ -97,7 +125,8 @@ await page.waitForSelector('.starter-list')
 await beat('first-client')
 await page.locator('.task-footer .primary-button').click()
 const signedAt = Date.now()
-await settle(400)
+await page.waitForFunction(() => window.GAME?.state?.clock || document.querySelector('.coach-backdrop'))
+await settle(150)
 // The opening tips follow the player's own contract; skip them like a player in a hurry would.
 const skip = page.locator('.coach-skip')
 if (await skip.count()) { await beat('opening-tip'); await skip.click() }
@@ -146,7 +175,14 @@ await settle(200)
 
 // --- coffee break (garage) ---
 const week = (await game()).week
-await page.getByRole('button', { name: /Kahve molası/ }).click()
+const speedButton = page.getByRole('button', { name: /Hızlandır/ })
+check((await speedButton.count()) === 1, 'the dock has its Hızlandır slot')
+await speedButton.click()
+await reveal()
+await beat('speed-up-sheet')
+await page.locator('.speed-row', { hasText: 'Kahve molası' }).getByRole('button', { name: '1 hafta ileri' }).click()
+await settle(200)
+await page.locator('.sheet-head .sheet-close').click()
 await settle(200)
 g = await game()
 check(g.week !== week, `the coffee break moved the clock a week (week ${week} -> ${g.week})`)
@@ -204,7 +240,7 @@ await orderSwitch.click()
 await settle(100)
 check((await page.evaluate(() => window.GAME.state.orders.overtime)) === !wasOn, 'a switch sends SET_ORDERS at once')
 await page.getByRole('button', { name: 'En çok iş yükü: azalt' }).click()
-await settle(100)
+await page.waitForFunction(() => window.GAME.state.orders.maxLoad === 80, null, { timeout: 5000 }).catch(() => {})
 check((await game()).orders.maxLoad === 80, 'the stepper changes the threshold by 5')
 await page.locator('.sheet-head .sheet-close').click()
 await settle(200)
@@ -233,6 +269,7 @@ await page.waitForSelector('.away-summary')
 check((await page.locator('.away-closed').count()) === 1, 'after 20 hours away the summary says the office closed')
 await beat('return-after-closed')
 
+console.log(`\nScene per floor at ${WIDTH}x${HEIGHT}@${DPR}:\n  ${[...scales].join('\n  ')}`)
 console.log(failures.length ? `\n${failures.length} problem(s)` : '\nFirst session passed.')
 await browser.close()
 server?.kill()

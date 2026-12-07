@@ -19,6 +19,8 @@ const loaders = {
   restructure: () => import('./RestructureDialog'),
   moveIn: () => import('./MoveInDialog'),
   orders: () => import('../screens/OrdersSheet'),
+  notifications: () => import('../screens/NotificationsSheet'),
+  notificationAsk: () => import('./NotificationAskSheet'),
   saveDialogs: () => import('./SaveDialogs'),
   starter: () => import('../StarterPick'),
   wizard: () => import('../SetupWizard'),
@@ -36,6 +38,8 @@ export const AwaySummaryDialog = lazy(loaders.away)
 export const RestructureDialog = lazy(loaders.restructure)
 export const MoveInDialog = lazy(loaders.moveIn)
 export const OrdersSheet = lazy(loaders.orders)
+export const NotificationsSheet = lazy(loaders.notifications)
+export const NotificationAskSheet = lazy(loaders.notificationAsk)
 export const StarterPick = lazy(loaders.starter)
 export const SetupWizard = lazy(loaders.wizard)
 export const ImportDialog = lazy(() => loaders.saveDialogs().then((m) => ({ default: m.ImportDialog })))

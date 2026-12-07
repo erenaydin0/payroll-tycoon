@@ -9,9 +9,14 @@ import Dialog from './Dialog'
 import './away.css'
 
 const AD_PLACEMENT = 'away-bonus'
-const SHOWN_DECISIONS = 8
+const SHOWN_DECISIONS = 5
+const SHOWN_NAMES = 3
 
-const names = (ids: readonly string[]) => ids.map((id) => catalogEntry(id)?.name ?? id).join(', ')
+/** At most three names, then the count of the rest ("A, B, C ve 7 müşteri daha"). */
+const names = (ids: readonly string[]) => {
+  const all = ids.map((id) => catalogEntry(id)?.name ?? id)
+  return all.length <= SHOWN_NAMES ? all.join(', ') : `${all.slice(0, SHOWN_NAMES).join(', ')} ve ${all.length - SHOWN_NAMES} müşteri daha`
+}
 const utcOffset = () => -new Date().getTimezoneOffset()
 const clockText = (at: number) => new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -34,10 +39,12 @@ type Props = {
  */
 export default function AwaySummaryDialog({ state, summary, now, closedAt, dispatch, onOrders }: Props) {
   const [watching, setWatching] = useState(false)
+  const [all, setAll] = useState(false)
   const bonus = awayBonusOffer(state, now(), utcOffset())
   const canDouble = bonus > 0 && ads.isAvailable(AD_PLACEMENT)
-  const decisions = summary.decisions.slice(-SHOWN_DECISIONS).reverse()
-  const hidden = summary.decisions.length - decisions.length
+  const newest = [...summary.decisions].reverse()
+  const decisions = all ? newest : newest.slice(0, SHOWN_DECISIONS)
+  const hidden = newest.length - SHOWN_DECISIONS
   const double = async () => {
     setWatching(true)
     const result = await ads.show(AD_PLACEMENT)
@@ -64,12 +71,14 @@ export default function AwaySummaryDialog({ state, summary, now, closedAt, dispa
           <ul className="away-decisions">
             {decisions.map((d, i) => <li key={`${d.month}-${d.week}-${i}`}><small>{d.month}. ay {d.week}. hafta</small> {d.text}</li>)}
           </ul>
-          {hidden > 0 && <p className="screen-note">{countText(hidden)} karar daha Gelişmeler’de.</p>}
+          {hidden > 0 && <button type="button" className="link-button away-more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Daha az göster' : `Tümünü gör (${countText(hidden)} karar daha)`}</button>}
         </>}
         <button type="button" className="link-button away-orders" onClick={onOrders}>Talimatları düzenle</button>
-        {summary.bonus && <p className="screen-note">2× ödülü kasaya eklendi.</p>}
-        {canDouble && !summary.bonus && <button type="button" className="secondary-button" disabled={watching} onClick={() => { void double() }}>2× al (reklam) · + {tl(bonus)}</button>}
-        <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_AWAY_SUMMARY' })}>Ofise dön</button>
+        <div className="away-actions">
+          {summary.bonus && <p className="screen-note">2× ödülü kasaya eklendi.</p>}
+          {canDouble && !summary.bonus && <button type="button" className="secondary-button" disabled={watching} onClick={() => { void double() }}>2× al (reklam) · + {tl(bonus)}</button>}
+          <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_AWAY_SUMMARY' })}>Ofise dön</button>
+        </div>
       </div>
     </Dialog>
   )

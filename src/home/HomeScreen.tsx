@@ -3,7 +3,6 @@ import TutorialPanel from '../TutorialPanel'
 import CoachModal, { unseenTipCount } from '../Tips'
 import { coachTips, isQuietTip } from '../coach'
 import { goalsHolding, loadSummary } from '../PortfolioPanel'
-import { OVERTIME_PLANS } from '../crew'
 import { boardOpen } from '../portfolio'
 import type { TabId } from '../BottomNav'
 import type { GameAction, GameState } from '../game'
@@ -13,12 +12,13 @@ import { HomeSheets, Lazy } from '../app/lazy'
 import HomeStage from './HomeStage'
 import MonthStats, { monthLoadBand } from './MonthStats'
 import MonthStrip from './MonthStrip'
-import ClockActions from './ClockActions'
+import DockActions from './SpeedUps'
 import OfficeClosed from './OfficeClosed'
 import { WaitingChips } from './SceneChips'
 import type { FeedState } from '../app/feed'
 import { unreadCount } from '../app/feed'
 import { officeClosed } from '../game/clock'
+import { calendarNote } from '../calendar'
 import type { Waiting } from '../game/timeView'
 import { signableOffers } from '../screens/signable'
 import SceneChips from './SceneChips'
@@ -43,11 +43,12 @@ type Props = {
   feed: FeedState
   onFeedRead: () => void
   onWaiting: (kind: Waiting['kind']) => void // the player taps a waiting decision
+  onAsk?: (() => void) | null // the notification question (a quiet chip); null when it must not be asked
   request: { sheet: HomeSheet; n: number } // another screen asks the office to open a sheet (the month report, the feed)
 }
 
 /** The office view and its shared footer. Office details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request, onAsk }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<HomeSheet>(null)
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
@@ -65,6 +66,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   const modalOpen = blocked || sheet !== null
   // The month is closed but its report is not on screen yet (close animation, or the first frame after a reload): moving on is not allowed.
   const reportPending = state.phase === 'monthReport' && sheet !== 'report'
+  const upcomingNote = pf ? calendarNote(state.month + 1) : null
+  const closed = !!state.clock && officeClosed(state.clock)
   const notes = homeNotes(state, go)
   const tips = coachTips(state)
   const waitingTips = tips.filter(isQuietTip)
@@ -81,10 +84,10 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         onPerson={(id) => { setActivePersonId(id); setSheet('person') }}
         go={go}
         notice={notice}
-        overlay={state.clock && officeClosed(state.clock) ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
-        chips={pf && <>
+        overlay={closed ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
+        chips={pf && !closed && <>
           <SceneChips pf={pf} news={news} goals={goals} notes={notes} unread={unreadCount(feed)} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} onFeed={() => setSheet('feed')} />
-          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} />
+          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} onMore={() => setSheet('feed')} upcoming={upcomingNote ? { title: upcomingNote.title, percent: Math.abs(upcomingNote.capacityPercent) } : null} onUpcoming={() => setSheet('details')} onAsk={onAsk} />
         </>}
       />
 
@@ -97,11 +100,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
       {active && <div className={`home-bottom${showMonthAction ? ` month-controls month-cta-${monthTone}` : ''}`}>
         {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
         {!pf && <div className="home-card"><TutorialPanel /></div>}
-        {pf && showMonthAction && <div className={`month-actions${pf.history.length > 0 ? ' has-report' : ''}`}>
-          <button type="button" className={`month-tempo${pf.overtime > 0 ? ' is-on' : ''}`} aria-haspopup="dialog" onClick={() => setSheet('overtime')}>
-            <span>{OVERTIME_PLANS[pf.overtime].label}</span><span aria-hidden="true">▾</span>
-          </button>
-          <ClockActions state={state} dispatch={dispatch} now={now} speed={speed} active={active} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
+        {pf && showMonthAction && <div className="month-actions">
+          <DockActions state={state} dispatch={dispatch} now={now} speed={speed} active={active} onTempo={() => setSheet('overtime')} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
         </div>}
         {primary && !showMonthAction && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{primary.label}</button>}
       </div>}

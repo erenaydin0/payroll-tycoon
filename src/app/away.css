@@ -9,3 +9,7 @@
 .restructure-notice .restructure-lead { margin: 0; }
 .restructure-notice .restructure-plan { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); font-size: 14px; line-height: 1.35; }
 .restructure-notice .restructure-up { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.35; }
+.away-more { align-self: flex-start; min-height: 44px; }
+/* The way out stays on screen at the foot of the scrolling summary. */
+.away-summary .away-actions { position: sticky; bottom: 0; display: grid; gap: 8px; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--cream); }
+.away-summary .away-actions .screen-note { margin: 0; }
