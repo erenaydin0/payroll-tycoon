@@ -90,15 +90,17 @@ export const NO_PERSON_GEAR: PersonGear = { computer: 'none', pieces: {} }
  *   monitor   4% = 1.36 pt =  204 TL/mo × ~4 mo ≈    816 TL ->    800 TL
  *   headset   2% = 0.68 pt =  102 TL/mo × ~5 mo ≈    510 TL ->    500 TL
  *   chair     3% = 1.02 pt =  153 TL/mo × ~7 mo ≈  1.071 TL ->  1.050 TL
- *   used laptop: 70% of 34 = 23.8 pt = 3.570 TL/mo × ~3 mo ≈ 10.710 TL -> 10.500 TL; a new one costs twice that.
+ * Laptops follow the plan's price ratios instead (MOBIL_GECIS 4.7: a used laptop costs ~4× the keyboard set,
+ * a new one twice that, a repair ~0.9× the keyboard set): 900 TL, 1.800 TL and a 150 TL repair. The computer is
+ * the one piece every hire needs, so it pays itself back within the first month by design.
  * (The headset's error -1 and the 4% breakdown risk are left out of the derivation.)
  */
 export const REVENUE_PER_POINT = 15_000
 
 export const COMPUTERS: Record<ComputerId, { label: string; cost: number; capacityPercent: number; breakdownPercent: number; repairCost: number }> = {
   none: { label: 'Bilgisayar yok', cost: 0, capacityPercent: 30, breakdownPercent: 0, repairCost: 0 },
-  used: { label: 'İkinci el dizüstü', cost: 1_050_000, capacityPercent: 100, breakdownPercent: 4, repairCost: 150_000 },
-  new: { label: 'Yeni dizüstü', cost: 2_100_000, capacityPercent: 100, breakdownPercent: 0, repairCost: 0 },
+  used: { label: 'İkinci el dizüstü', cost: 90_000, capacityPercent: 100, breakdownPercent: 4, repairCost: 15_000 },
+  new: { label: 'Yeni dizüstü', cost: 180_000, capacityPercent: 100, breakdownPercent: 0, repairCost: 0 },
 }
 
 export const PIECES: Record<PieceId, { label: string; short: string; icon: string; cost: number; capacityPercent: number; error: number; morale: number; blurb: string }> = {
@@ -117,6 +119,12 @@ export function pieceState(gear: PersonGear, piece: PieceId, month: number): 'mi
   const bought = gear.pieces[piece]
   if (bought === undefined) return 'missing'
   return month - bought >= GEAR_WEAR_MONTHS ? 'worn' : 'active'
+}
+
+/** What the office scene draws for one person: the computer and only the pieces still working. */
+export function sceneGearOf(gear: PersonGear, month: number): { computer: ComputerId; pieces: PieceId[] } {
+  const state = computerState(gear, month)
+  return { computer: state === 'used' || state === 'new' ? state : 'none', pieces: PIECE_IDS.filter((piece) => pieceState(gear, piece, month) === 'active') }
 }
 
 export function computerState(gear: PersonGear, month: number): 'missing' | 'used' | 'new' | 'worn' {

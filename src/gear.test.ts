@@ -61,14 +61,14 @@ describe('piece rules', () => {
     expect(paybackMonths('monitor', 34)).toBeCloseTo(3.9, 1)
     expect(paybackMonths('headset', 34)).toBeCloseTo(4.9, 1)
     expect(paybackMonths('chair', 34)).toBeCloseTo(6.9, 1)
-    expect(usedComputerPayback(34)).toBeCloseTo(2.9, 1)
+    expect(usedComputerPayback(34)!).toBeLessThan(1) // the laptop is the must-have piece: back within the first month
     expect(paybackMonths('computer', 34)! / usedComputerPayback(34)!).toBeCloseTo(2, 5) // a new laptop costs twice the used one
     expect(paybackMonths('standing', 34)).toBeNull()
     expect(paybackMonths('monitor', 0)).toBeNull()
   })
 
   it('recommends the affordable piece that pays back fastest, and a computer first', () => {
-    expect(recommendedItem(NO_PERSON_GEAR, 34, 1_000_000, 3)).toBeNull() // cannot afford even a used laptop
+    expect(recommendedItem(NO_PERSON_GEAR, 34, 50_000, 3)).toBeNull() // cannot afford even a used laptop
     expect(recommendedItem(NO_PERSON_GEAR, 34, 20_000_000, 3)).toBe('computer')
     expect(recommendedItem(NEW, 34, 100_000, 3)).toBe('keyboard') // 1% for 200 TL beats the others in months (the monitor costs 800 TL)
     expect(recommendedItem(NEW, 34, 10_000, 3)).toBeNull()
@@ -217,7 +217,7 @@ describe('buying equipment', () => {
     expect(upgraded.portfolio!.employees[0].gear.computer).toBe('new')
     expect(run(upgraded, { type: 'BUY_COMPUTER', person: 'e1', computer: 'used' }).feedback?.code).toBe('GEAR_OWNED')
     expect(run(s, { type: 'BUY_COMPUTER', person: 'founder', computer: 'new' }).feedback?.code).toBe('FOUNDER_COMPUTER')
-    expect(run(office(1_000_000, [person('e1', NO_PERSON_GEAR)]), { type: 'BUY_COMPUTER', person: 'e1', computer: 'used' }).feedback?.code).toBe('INSUFFICIENT_CASH')
+    expect(run(office(50_000, [person('e1', NO_PERSON_GEAR)]), { type: 'BUY_COMPUTER', person: 'e1', computer: 'used' }).feedback?.code).toBe('INSUFFICIENT_CASH')
     expect(validateGameState(upgraded).ok).toBe(true)
   })
 

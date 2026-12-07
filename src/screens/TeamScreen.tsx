@@ -361,7 +361,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const full = pf.employees.length >= TEAM_CAP[pf.level]
   const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
   const candidates = pf.candidates.map((candidate) => {
-    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1 }
+    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear: { computer: 'new', pieces: {} } }
     const hiringPlan = { ...pf, employees: [...pf.employees, employee] }
     return { employee, hiringPlan, capacity: employeeCapacity(hiringPlan, employee) }
   }).sort((a, b) => sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary'

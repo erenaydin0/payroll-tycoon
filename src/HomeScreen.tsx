@@ -26,6 +26,9 @@ import { GOKSEL_LOOK, lookFor, type Look } from './look'
 import Avatar from './Avatar'
 import SectorIcon from './SectorIcon'
 import { sfx } from './sound'
+import { sceneGearOf } from './shop'
+import { founderGearView } from './portfolio/capacity'
+import { portfolioMonth } from './portfolio/model'
 
 const loadWord = { ok: 'Rahat', tight: 'Sınıra yakın', over: 'Taşıyor' } as const
 
@@ -190,6 +193,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
           employees={pf?.employees.map((e) => e.name) ?? []}
           employeeIds={pf?.employees.map((e) => e.id) ?? []}
           employeeLooks={pf?.employees.map((e) => e.look) ?? []}
+          founderGear={pf ? sceneGearOf(founderGearView(pf), portfolioMonth(pf)) : undefined}
+          employeeGear={pf?.employees.map((e) => sceneGearOf(e.gear, portfolioMonth(pf))) ?? []}
           desks={pf?.desks ?? 0}
           moods={moods}
           pings={pings}
