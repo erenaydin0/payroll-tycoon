@@ -18,8 +18,9 @@ Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki ürete�
 
 ## Ölçekleme: keskinlik şart
 - Her sprite `image-rendering: pixelated` ile çizilir.
-- **Yalnızca tam sayı katları** (1×, 2×, 3×...). Sahne genişliği `floor(kullanılabilir genişlik / tuval genişliği)` katı olarak hesaplanır; kalan boşluk kenar payıdır ya da arka plan rengiyle dolar.
-- Yüzde genişlik, kesirli `transform: scale` ve yarım piksele düşen konum yok. Sahne içi konumlar tuval pikseli cinsinden verilir ve tam sayı ölçekle çarpılır.
+- **Yalnızca tam sayı katları** (1×, 2×, 3×...). Ölçeği `src/sceneFit.ts` hesaplar: her katın görünür penceresi (`VIEW`: odanın opak sınırı) ve vazgeçilmez en dar genişliği (`minW`) vardır. Ölçek `min(floor(genişlik / minW), floor(yükseklik / h))`, en az 1'dir. Kalan boşluk kenar payıdır.
+- **Dar ekran:** pencere ekrana sığmazsa ölçek küçülmez, pencere iki yandan eşit kırpılır (en fazla `minW`'ye kadar; örneğin 4. kat 360 px'te 1× ve 380'den 360'a kırpılır). Kesirli ölçeğe asla düşülmez.
+- Yüzde genişlik, kesirli `transform: scale` ve yarım piksele düşen konum yok. Sahne içi konumlar tuval pikseli cinsinden verilir ve `--s` (ölçek) ile çarpılır: `OfficeScene.tsx` içindeki `px(n)` yardımcısı `calc(var(--s) * n px)` üretir. Yürüme animasyonları `steps()` ile tuval pikseli başına bir adım atar.
 - Hareket (nefes, yürüme) tam piksel adımlarıyla yapılır.
 - DPR 2 ve 3 ekranlarda ölçek CSS pikseli üzerinden tam sayı kaldığı sürece cihaz pikselinde de tam sayıdır.
 
