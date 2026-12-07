@@ -9,7 +9,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Sürüyor (B1 ve B2 birleşti; B2b düzeltme turu sürüyor) |
-| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1) |
+| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1 birleşti; C2 ve C4a sürüyor) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
@@ -131,6 +131,7 @@ Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönder
 | S3 | `MOBIL_GECIS.md` 13: Google Play önce | Doğrulama iOS simülatöründe; Android derlemesi kullanıcıya | K7 |
 | S4 | Palet temaları mağaza katmanıyla (G) birlikte | Temalar A aşamasında yapıldı; Kaşe ile açılma sonra `src/theme/ownership.ts` üzerinden bağlanacak | Renk değişkenleri hazırdı ve iş ekonomi dosyalarından bağımsızdı |
 | S5 | Planda mevduat faizi yok; banka ilişkisi E4'te başlıyor | Kasadaki para politika faizine bağlı mevduat faizi kazanır (E2'ye çekildi) | Ölçüm: taşınma şartları her Ocak endeksleniyor, kasa ise hiçbir şey kazanmıyordu. Vergiyle birlikte 3→4. kat birikimi enflasyon tavanına takıldı (4. kata 181. ay, 5. kata 8/40). Faiz reel olarak hafif eksi kalır; para biriktirmek yatırımdan iyi olmaz |
+| S6 | Tasarım 4.13 "kurumsal ve dev müşteriler KVKK ve ISO 27001 belgelerini şart koşar" diyor. Belge şartı kesin kapı olarak uygulanmaz: belge isteyen teklif belgesiz de imzalanabilir, ama daha kötü koşulla (ücret indirimi ya da kayıp riski); belgeyle tam ücret geçerli olur. | "Müşteri sayısı hedef değildir, teklif süzgeci yok" kuralı (kullanıcı kararı): her katta her büyüklükte müşteri gelir, değerlendirmek oyuncuya kalır. |
 
 Yeni sapmalar buraya eklenir.
 
@@ -228,3 +229,9 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Çekirdeğe kalanlar (C1 birleşince küçük bir çekirdek işiyle): saat dışı her eylem oyuncuyu "burada" sayıyor (otomatik onaylar kapalı ofisi açabiliyordu; arayüz şimdilik göndermiyor); ofisin ne zaman kapandığı dönüş özetine yazılmıyor (arayüz `closesAt`ten çıkarıyor); oyuncu bakarken uygulanan varsayılan seçimler özete girmiyor (akış arayüzde tamamlıyor).
   - Başsız kurucu yeniden üretilemedi (5. ay boyunca 2 saniyede bir örneklendi). Olası yol: `useTinted` ilk boyama bitene dek, boyama başarısız olursa da kalıcı olarak hiçbir şey çizmiyor; P3'e boyasız katmana düşme olarak verildi.
   - Açık: `TeamScreen.tsx` 491 satır (E2'de yeniden yazılacak, o zaman bölünür). B2 commit imzaları "Claude Sonnet 5.5".
+- 8 Aralık 2026: **C1 birleşti** (Opus, 8 commit): E3 SGK ve devlet teşvikleri çekirdeği. Tek saf işlev `incentiveStatus(pf, month, opts)` (`src/portfolio/incentives.ts`); ay kapanışı, tahmin, bot ve arayüz onu çağırır. Bütün teşvikler otomatiktir (başvuru eylemi yok; `TICK` altında kendiliğinden işler). 2. kat: 2 puanlık prim indirimi (kendi bordromuz + zamanında prim + borç yok + yasak yok), kadın ve genç istihdamı. 3. kat: asgari ücret desteği, engelli istihdamı ve 50 kişiden itibaren kota cezası, İŞKUR stajyeri ve mezunu, ilave istihdam; KOSGEB yalnızca satır (C3 bağlar). "Sigortasız deneme süresi" kartı: 3 aylık prim kasaya girer, her ay %15 denetim; yakalanırsa 12 ay yasak, son 12 ayın teşvikleri geri ödenir, itibar −10. Yeni alanlar: çalışan ve adayda `born`, `disabled`, `iskur`, `extra`; portföyde `ownPayroll`, `informal`, `incentiveBan`; raporda `staff`, `incentives`. `SAVE_VERSION` 5.
+  - Kararlar: cinsiyet saklanmaz, addan gelir (`bodyOfName`); çalışanın beden tipi değiştirilemez (`BODY_FIXED`). Kurucu sayılmaz. Emeklilik yok. Teknopark, Ar-Ge, bölgesel ve ihracat teşvikleri kapsam dışı.
+  - Ölçüm kapısı (ajan, 40 tohum, 260 ay): varış 18/59/115/192 (hedef 16/60/112/235 ±%20; önce 18/60/124/202), 40/40 beşinci kat, 0 yeniden yapılandırma, 120. ayda moral 75,5, 5. katta 12 saatlik tek `TICK` 67,6 ms. Teşvik neti brüt maaş + işveren priminin %2,3 (2. kat), %4,4 (3.), %3,4 (4.), %3,1 (5.) kadarı. Teşvik kapalıyken varışlar E3 öncesiyle aynı.
+  - Doğrulama (orkestratör): `tsc` temiz, 540 test (41 sn), derleme (ana paket 580,3 kB). `npm run balance` birleşik ağaçta yeniden koşturuldu (sonuç aşağıdaki girdide).
+  - Riskler: 5. kat varışı 192, alt sınır 188'e yakın (C2 ve C3 izleyecek, H1'de ayarlanır). Genç istihdamı 2. katta neredeyse hiç tutmuyor (3–4 kişilik ekipte 3 genç gerekiyor; H1). C1 commit imzaları "Claude Opus 5.5".
+- 8 Aralık 2026: **C2** (Opus, `mv1/c2-spending`: E5 harcama yerleri çekirdeği; ayrıca B2'nin bulduğu iki saat düzeltmesi: edilgen onaylar "burada" sayılmaz, ofisin kapanış anı özete yazılır) ve **C4a** (Sonnet, `mv1/c4a-incentives-ui`: Teşvikler paneli, rapor ve tahmin satırları, aday ve çalışan etiketleri, taşınma kartı, E2 vergi ve enflasyon satırlarının kontrolü) başladı. Belge şartı için S6.
