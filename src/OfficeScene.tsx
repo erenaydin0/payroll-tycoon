@@ -74,9 +74,11 @@ const Frames = ({ name, period }: { name: string; period?: string }) => (
 const FLOOR_PREFIX: Record<ArtLevel, string> = { 1: '', 2: 'S2_', 3: 'S3_', 4: 'S4_', 5: 'S7_' }
 
 /**
- * Every in-scene position is a whole number of canvas pixels; the stage sets `--s` (CSS pixels per canvas pixel,
- * `deviceScale / dpr`: a whole number of DEVICE pixels, e.g. 1.333 on a DPR 3 phone) and CSS multiplies, so nothing
- * lands between device pixels.
+ * Every in-scene position is a whole number of canvas pixels times `--s`. The art (`.office-scene__art`) is laid out in
+ * DEVICE pixels: `--s` there is the whole device scale, so every length is an integer, and the wrapper is shrunk by
+ * `scale(1 / dpr)` to fit the CSS layout. Fractional CSS lengths (1.333 px per art pixel) are truncated to 1/64 px by
+ * the layout engine and make the raster sample one stored pixel column twice somewhere in the picture; integer device
+ * lengths under a pure scale do not. Outside the art (week-result bubbles) `--s` is the CSS scale.
  */
 const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)}px)`
 
@@ -304,7 +306,8 @@ export default function OfficeScene({
       aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
       <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
-        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * scale, top: -fit.y * scale, width: CANVAS[level].w * scale, height: CANVAS[level].h * scale }}>
+        <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
+        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
@@ -367,6 +370,7 @@ export default function OfficeScene({
               </div>
             )
           })()}
+        </div>
         </div>
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: px((p.x / 100) * fit.w), top: px((p.y / 100) * fit.h) }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}

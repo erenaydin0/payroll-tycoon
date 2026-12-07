@@ -99,6 +99,7 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
       return { dpr, deviceScale: Number(stage.dataset.deviceScale), cssWidth: r.width, share: scene ? r.width / scene.width : null, screenShare: r.width / window.innerWidth, left: r.left, top: r.top, problems }
     })
     console.log(`${floor.name}@${tag}: ${JSON.stringify({ ...fit, problems: undefined })}`)
+    if (process.env.DUMP) console.log((await page.evaluate(() => [...document.querySelectorAll('.office-scene__stage img.office-scene__layer')].map((img) => { const b = img.getBoundingClientRect(); const d = window.devicePixelRatio; return `${(img.src.split('PT_PIX_')[1] ?? 'blob').slice(0, 24).padEnd(24)} x ${(b.left * d).toFixed(3)} y ${(b.top * d).toFixed(3)} w ${(b.width * d).toFixed(3)} h ${(b.height * d).toFixed(3)}` }))).join('\n'))
     for (const problem of fit?.problems ?? []) { console.log(`  ${problem}`); failed = true }
     await page.screenshot({ path: `${OUT}/${floor.name}-${tag}.png` })
     if (THEME && floor.name === 'floor2') {
