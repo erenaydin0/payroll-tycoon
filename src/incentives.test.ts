@@ -1,6 +1,7 @@
 /** E3: SGK and state incentives (src/portfolio/incentives.ts), the candidate guarantees and the new save fields. */
 import { afterEach, describe, expect, it } from 'vitest'
-import { SGK_EMPLOYER_PERCENT, grossSalary, minimumWage } from './economy'
+import { SGK_EMPLOYER_PERCENT, corporateTax, grossSalary, minimumWage } from './economy'
+import { depositInterest } from './bank'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
 import { resolveEvent, rollEvent, describeEvent } from './eventRules'
 import { forecast } from './forecast'
@@ -332,5 +333,62 @@ describe('incentives in the month report, the forecast and the save', () => {
     third.portfolio.level = 3
     third.portfolio.employees[0].disabled = true
     expect(validatePortfolio(third.portfolio, s.month).ok).toBe(true)
+  })
+})
+
+describe('incentives per person and the shared prerequisites (for the screens)', () => {
+  it('supports name the one programme that pays for each person, with its amount and last month', () => {
+    const young = person('y', 'Mehmet Demir', 22, { extra: true, tenure: 2 })
+    const assistant = person('a', 'Burak Çelik', 40, { level: 1 })
+    const team = [young, assistant, person('b', 'Can Yıldız', 24), person('c', 'Ali Kaya', 25)]
+    const status = incentiveStatus(office(3, team), MONTH)
+    const of = (id: string) => status.supports.filter((s) => s.employeeId === id)
+    expect(of('y')).toEqual([{ employeeId: 'y', id: 'youth', amount: premium(Math.min(young.salary, minimumWage(priceIndex(7, MONTH))), SGK_EMPLOYER_PERCENT), endsMonth: MONTH + YOUTH.months - 2 - 1 }])
+    expect(of('a')).toEqual([{ employeeId: 'a', id: 'minWage', amount: priced(MIN_WAGE_SUPPORT, priceIndex(7, MONTH)), endsMonth: null }])
+    // Per programme the people add up to the report line.
+    for (const id of ['youth', 'iskur', 'extra', 'disabled', 'minWage'] as const) {
+      expect(status.supports.filter((s) => s.id === id).reduce((n, s) => n + s.amount, 0)).toBe(status.lines[id] ?? 0)
+    }
+  })
+
+  it('no support is listed while the prerequisites fail', () => {
+    const team = [person('y', 'Mehmet Demir', 22, { tenure: 2 }), person('b', 'Burak Çelik', 40, { level: 1 })]
+    const banned = incentiveStatus(office(3, team, { incentiveBan: MONTH + 3 }), MONTH)
+    expect(banned.prerequisites).toBe(false)
+    expect(banned.supports).toEqual([])
+  })
+
+  it('the two shared prerequisites are listed once, and every row still carries them', () => {
+    const status = incentiveStatus(office(3, [person('a', 'Mehmet Demir', 40)]), MONTH)
+    expect(status.shared.map((c) => c.id)).toEqual(['debt', 'audit'])
+    expect(status.shared.every((c) => c.met)).toBe(true)
+    for (const r of status.rows) expect(r.conditions.slice(-2)).toEqual(status.shared)
+  })
+})
+
+describe('the forecast estimates the deposit interest and the corporate tax', () => {
+  it('profit, tax and the result after tax follow the close rules; the cash change is after tax', () => {
+    const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
+    const rich = 50_000_000_00
+    const s: GameState = { ...start, cash: rich, monthStartingCash: rich, portfolio: { ...start.portfolio!, level: 4 } }
+    const f = forecast(s)
+    expect(f.interest).toBe(depositInterest(s.portfolio!.seed, s.month, rich))
+    expect(f.interest).toBeGreaterThan(0)
+    expect(f.profit).toBe(f.net + f.interest)
+    expect(f.tax).toBe(corporateTax(4, f.profit))
+    expect(f.afterTax).toBe(f.profit - f.tax)
+    expect(f.cashChange - f.afterTax + f.debt).toBe(0) // no advances, no windfall
+    expect(forecast({ ...s, portfolio: { ...s.portfolio!, level: 1 } }).tax).toBe(0) // below the tax floor
+    expect(corporateTax(4, -100)).toBe(0) // a loss is never taxed
+  })
+
+  it('the close books the interest the forecast showed', () => {
+    const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
+    let s: GameState = { ...start, cash: 50_000_000_00, monthStartingCash: 50_000_000_00 }
+    for (let i = 0; i < 3; i += 1) s = gameReducer(s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'b' }) : s, { type: 'WORK_WEEK' })
+    if (s.portfolio!.event) s = gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'b' })
+    const expected = forecast(s)
+    s = gameReducer(s, { type: 'WORK_WEEK' })
+    expect(s.portfolio!.history.at(-1)!.interest).toBe(expected.interest)
   })
 })
