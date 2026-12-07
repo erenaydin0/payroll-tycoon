@@ -5,10 +5,18 @@ import './styles.css'
 import type { DebugBoot } from './debug'
 import { bootPlatform, isNative } from './platform'
 import { applySavedTheme } from './theme/theme'
+import { bootWallet } from './app/boot'
 
 async function start() {
   // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
   await bootPlatform()
+  // Dev server only: ?scenario=… loads a test game in memory (see debug.ts). Production builds drop this branch.
+  let debug: DebugBoot | null = null
+  if (import.meta.env.DEV && window.location.search.includes('scenario=')) {
+    debug = (await import('./debug')).readDebugBoot(window.location.search)
+  }
+  // The wallet says which themes the player owns, so it is read before the saved theme is applied.
+  const wallet = bootWallet(debug)
   applySavedTheme() // before the first render, so a saved theme never flashes the default colours
   // Simulator persistence check only (VITE_NATIVE_PROBE=1 build); dropped from normal builds.
   if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./nativeProbe')).runNativeProbe()
@@ -19,14 +27,9 @@ async function start() {
     root.render(<StrictMode><Gallery /></StrictMode>)
     return
   }
-  // Dev server only: ?scenario=… loads a test game in memory (see debug.ts). Production builds drop this branch.
-  let debug: DebugBoot | null = null
-  if (import.meta.env.DEV && window.location.search.includes('scenario=')) {
-    debug = (await import('./debug')).readDebugBoot(window.location.search)
-  }
   root.render(
     <StrictMode>
-      <App debug={debug} />
+      <App debug={debug} wallet={wallet} />
     </StrictMode>,
   )
 }

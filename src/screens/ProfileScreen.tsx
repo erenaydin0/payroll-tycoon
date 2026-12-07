@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MAX_RESTORE_POINTS } from '../save'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, type GameState } from '../game'
-import { ACHIEVEMENTS } from '../achievements'
+import { MILESTONES as ACHIEVEMENTS } from '../goals/milestones' // interim: the account achievements screen (D2) replaces this card
 import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
 import { tl } from '../format'
@@ -45,7 +45,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
   const alerts = useNotificationSnapshot()
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
-  const got = state.portfolio?.achievements ?? []
+  const got = state.portfolio?.milestones ?? []
   return (
     <div className="screen">
       <header className="screen-head"><h2>Profil</h2></header>

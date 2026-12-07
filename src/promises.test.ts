@@ -20,7 +20,7 @@ import { SOFTWARE_ERROR, offerCountFor, type PersonGear } from './shop'
 import { BRANCH_LOSS_HEALTH, CITIES, PROBLEM_HEALTH_LOSS, advanceBranch, type Branch } from './branch'
 import { LATE_ITEMS, lateItem } from './lateGame'
 import { RIVAL_ATTACK_THRESHOLD, RIVAL_LOSS, RIVAL_STEP, marketPressure, rivalLoss } from './rivals'
-import { ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type AchievementContext } from './achievements'
+import { MILESTONES as ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type MilestoneContext as AchievementContext } from './goals/milestones'
 import { calendarRisk, riskyMonthNames } from './calendar'
 import { coachTips, EXAMPLE_CLIENT } from './coach'
 import { catalogEntry, newClient, workloadFor } from './portfolio'
@@ -219,7 +219,7 @@ describe('branches', () => {
   })
 })
 
-describe('achievements', () => {
+describe('company milestones', () => {
   const ctx = (over: Partial<AchievementContext>, pf: Portfolio = office(2)): AchievementContext => {
     const report = closeMonth(pf, 6, 0).report
     return { portfolio: pf, report, history: [report], cash: 0, reputation: 0, ...over }

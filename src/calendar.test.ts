@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { ACHIEVEMENTS, newlyEarned } from './achievements'
+import { MILESTONES, newMilestones } from './goals/milestones'
 import { calendarMod, calendarNote, calendarRisk, isYearEnd, monthName, yearSummary } from './calendar'
 import { capacityOf, createPortfolio, errorRisk, startMonth } from './portfolio'
 import { DECOR, DECOR_REPUTATION_GAIN } from './shop'
@@ -71,34 +71,34 @@ describe('decor', () => {
   })
 })
 
-describe('achievements', () => {
-  it('are earned once, pay reputation and survive a save round trip', () => {
+describe('company milestones', () => {
+  it('are reached once, pay reputation and survive a save round trip', () => {
     let s = start(2)
     const before = s.portfolio!.reputation
     for (let w = 0; w < 4; w += 1) s = week(s)
-    const owned = s.portfolio!.achievements
+    const owned = s.portfolio!.milestones
     expect(owned).toContain('moved')
     expect(s.portfolio!.reputation).toBeGreaterThan(before)
-    expect(s.feedback?.message).toContain('Başarım')
+    expect(s.feedback?.message).toContain('Kilometre taşı')
     expect(validateGameState(s).ok).toBe(true)
     s = run(s, { type: 'NEXT_MONTH' })
     for (let w = 0; w < 4; w += 1) s = week(s)
-    expect(s.portfolio!.achievements.filter((id) => id === 'moved')).toHaveLength(1)
+    expect(s.portfolio!.milestones.filter((id) => id === 'moved')).toHaveLength(1)
   })
 
   it('rejects unknown or repeated ids in a save', () => {
-    const s = JSON.parse(JSON.stringify(start(2))) as { portfolio: { achievements: string[] } }
-    s.portfolio.achievements = ['moved', 'moved']
+    const s = JSON.parse(JSON.stringify(start(2))) as { portfolio: { milestones: string[] } }
+    s.portfolio.milestones = ['moved', 'moved']
     expect(validateGameState(s).ok).toBe(false)
-    s.portfolio.achievements = ['nope']
+    s.portfolio.milestones = ['nope']
     expect(validateGameState(s).ok).toBe(false)
   })
 
   it('has unique ids and checks no one is earned from an empty history', () => {
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length)
+    expect(new Set(MILESTONES.map((a) => a.id)).size).toBe(MILESTONES.length)
     const s = start(1, 0)
     const pf = s.portfolio!
     const fake = { portfolio: pf, report: { month: 2, lines: [], penalty: 0 } as never, history: [], cash: 0, reputation: 0 }
-    expect(newlyEarned([], fake).map((a) => a.id)).not.toContain('clean3')
+    expect(newMilestones([], fake).map((a) => a.id)).not.toContain('clean3')
   })
 })

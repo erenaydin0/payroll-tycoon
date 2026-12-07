@@ -2,18 +2,19 @@ import { useState } from 'react'
 import Sheet from '../Sheet'
 import { ClockIcon } from '../icons'
 import { OVERTIME_PLANS } from '../crew'
-import type { GameAction, GameState } from '../game'
+import type { GameState } from '../game'
+import type { AccountDispatch } from '../account/accountReducer'
 import { leftText, speedUps } from '../game/timeView'
 import { useNow } from '../app/useNow'
 import { ads } from '../platform'
 import './timeUi.css'
 
-const AD_PLACEMENT = 'week-skip'
+const AD_PLACEMENT = 'week-skip' as const
 const utcOffset = () => -new Date().getTimezoneOffset()
 
 type Props = {
   state: GameState
-  dispatch: (action: GameAction) => void
+  dispatch: AccountDispatch
   now: () => number
   speed: number
   active: boolean
@@ -49,7 +50,7 @@ function SpeedUpSheet({ state, dispatch, now, speed, onClose }: Pick<Props, 'sta
   const at = useNow(now, true)
   const up = speedUps(state, at, speed, utcOffset(), ads.isAvailable(AD_PLACEMENT))
   const watchAd = async () => {
-    if ((await ads.show(AD_PLACEMENT)) === 'rewarded') dispatch({ type: 'AD_SKIP', now: now(), utcOffset: utcOffset() })
+    if ((await ads.show(AD_PLACEMENT)) === 'rewarded') dispatch({ type: 'AD_REWARD', placement: AD_PLACEMENT, now: now(), utcOffset: utcOffset() }) // the account pays 1 Kaşe under the daily cap
   }
   return (
     <Sheet title="Hızlandır" onClose={onClose}>

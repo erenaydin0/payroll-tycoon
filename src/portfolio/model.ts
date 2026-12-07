@@ -102,7 +102,7 @@ export interface PortfolioClient {
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
   track?: { paid: number; late: number }
-  since?: number // month the contract was signed (for long-relationship achievements)
+  since?: number // month the contract was signed (for long-relationship milestones and achievements)
   renewedAt?: number // month the latest annual contract renewal was accepted
 }
 
@@ -204,7 +204,7 @@ export interface Portfolio {
   founderTrainings: number // courses the founder took (0..3)
   monthMod: number // percentage of monthly capacity lost to the calendar (0 or negative)
   decor: DecorId[] // office decorations bought
-  achievements: string[] // earned achievement ids
+  milestones: string[] // company milestones reached (goals/milestones.ts)
   tekin: boolean // Tekir Abi works here (hired for a one-off fee)
   goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
   intern: number // months of the yearly internship still to run (0 = none)

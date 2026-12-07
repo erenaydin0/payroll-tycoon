@@ -40,8 +40,8 @@ describe('theme ownership', () => {
     expect(isThemeUnlocked('gece', ['gece'])).toBe(true)
   })
 
-  it('every theme is owned for now (no wallet yet)', () => {
+  it('a fresh account owns only the default theme', () => {
     const owned = ownedThemeIds()
-    for (const theme of THEMES) expect(isThemeUnlocked(theme.id, owned)).toBe(true)
+    for (const theme of THEMES) expect(isThemeUnlocked(theme.id, owned)).toBe(theme.id === 'varsayilan')
   })
 })

@@ -73,19 +73,42 @@ export function rivalLoss(save: RivalSave): number {
   return pressure >= RIVAL_STEP && pressure <= RIVAL_ATTACK_THRESHOLD ? RIVAL_LOSS : 0
 }
 
+/** The month's numbers that only depend on a firm's floor and the date: shared by its growth and its valuation. */
+function rivalRates(level: OfficeLevel, seed: number, month: number) {
+  const software = programMultiplier(level >= 2, level === 5)
+  const seniority = level >= 2 ? 3 : 1
+  // Rivals live on the same price path as the player: fees, wages, rent and gear all follow the prices.
+  const prices = priceIndex(seed, month)
+  const salary = employerCost(grossSalary(seniority, 0, minimumWage(prices)))
+  const licence = priced(level === 5 ? LICENCE.excel / 2 : LICENCE.excel + (level >= 2 ? LICENCE.program : 0), prices)
+  const raise = Math.min(RIVAL_REAL_RAISE.max, Math.floor((month - 1) / 12) * RIVAL_REAL_RAISE.perYear)
+  return { load: MARKET_WORKLOAD[level], software, seniority, prices, salary, licence, raise }
+}
+
+/** A firm's operating result for one month: fees for the work its team can do, minus rent, the founder, wages and licences. */
+function rivalResult(firm: Pick<RivalFirm, 'level' | 'clients' | 'staff'>, seed: number, month: number, clean: boolean): number {
+  const { load, software, seniority, prices, salary, licence, raise } = rivalRates(firm.level, seed, month)
+  const capacity = (FOUNDER_CAPACITY + firm.staff * LEVEL_CAPACITY[seniority - 1]) * software
+  const revenue = Math.floor(Math.min(firm.clients * load, capacity) * priced(SB_FEE, prices) * (100 + raise) / 100 * (clean ? 1 : 0.8))
+  const overhead = officeCosts(firm.level, prices)
+  return revenue - overhead.rent - overhead.founder - firm.staff * salary - (firm.staff + 1) * licence
+}
+
+/**
+ * A rival's company value, measured like the player's (valuation.ts): cash plus one year of a clean month's operating
+ * result (never negative). Rivals keep no accounts or assets, so the rest of the player's parts have no counterpart.
+ */
+export function rivalValue(firm: RivalFirm, seed: number, month: number): number {
+  return Math.max(0, firm.cash + 12 * Math.max(0, rivalResult(firm, seed, month, true)))
+}
+
 export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, playerLevel: OfficeLevel): RivalFirms {
   return Object.fromEntries(RIVAL_IDS.map((id, index) => {
     const profile = RIVAL_PROFILES[id]
     const rand = mulberry32((seed * 593 + month * 43_019 + index * 8191) >>> 0)
     let { clients, staff, cash, level } = firms[id]
-    const load = MARKET_WORKLOAD[level]
     const office = OFFICES[level]
-    const software = programMultiplier(level >= 2, level === 5)
-    const seniority = level >= 2 ? 3 : 1
-    // Rivals live on the same price path as the player: fees, wages, rent and gear all follow the prices.
-    const prices = priceIndex(seed, month)
-    const salary = employerCost(grossSalary(seniority, 0, minimumWage(prices)))
-    const licence = priced(level === 5 ? LICENCE.excel / 2 : LICENCE.excel + (level >= 2 ? LICENCE.program : 0), prices)
+    const { load, software, seniority, prices, salary } = rivalRates(level, seed, month)
     const capacity = () => (FOUNDER_CAPACITY + staff * LEVEL_CAPACITY[seniority - 1]) * software
     const hireCost = priced(COMPUTERS.new.cost, goodsIndex(seed, month))
     const need = Math.ceil(((clients + 1) * load / (0.85 * software) - FOUNDER_CAPACITY) / LEVEL_CAPACITY[seniority - 1])
@@ -96,10 +119,7 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     if ((clients + 1) * load <= capacity() * 0.92 && rand() < profile.demand) clients += 1
     const clean = clients * load <= capacity() && rand() >= profile.setbacks
     if (!clean && clients > 1 && rand() < 0.45) clients -= 1
-    const raise = Math.min(RIVAL_REAL_RAISE.max, Math.floor((month - 1) / 12) * RIVAL_REAL_RAISE.perYear)
-    const revenue = Math.floor(Math.min(clients * load, capacity()) * priced(SB_FEE, prices) * (100 + raise) / 100 * (clean ? 1 : 0.8))
-    const overhead = officeCosts(level, prices)
-    cash += revenue - overhead.rent - overhead.founder - staff * salary - (staff + 1) * licence
+    cash += rivalResult({ level, clients, staff }, seed, month, clean)
     const reputation = clampReputation(firms[id].reputation + (clean ? 2 : -5))
 
     const next = level < profile.maxLevel ? (level + 1) as 2 | 3 | 4 | 5 : null

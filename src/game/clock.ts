@@ -79,6 +79,19 @@ export function localDay(now: number, utcOffsetMinutes = 0): number {
   return Math.floor((now + utcOffsetMinutes * MINUTE_MS) / DAY_MS)
 }
 
+/** Local day 0 (1 January 1970) was a Thursday: shifting by 3 makes local weeks start on Monday. */
+const WEEK_SHIFT_DAYS = 3
+
+/** The local calendar week of `now`, weeks starting on Monday 00:00 local time (same offset rule as localDay). */
+export function localWeek(now: number, utcOffsetMinutes = 0): number {
+  return Math.floor((localDay(now, utcOffsetMinutes) + WEEK_SHIFT_DAYS) / 7)
+}
+
+/** The epoch ms when local week `week` starts (Monday 00:00 local time). */
+export function localWeekStart(week: number, utcOffsetMinutes = 0): number {
+  return (week * 7 - WEEK_SHIFT_DAYS) * DAY_MS - utcOffsetMinutes * MINUTE_MS
+}
+
 /** Today's ad counters: a new local day starts them again; a day earlier than the stored one counts as the same day. */
 export function adsToday(clock: Clock, day: number): Clock['ads'] {
   return day > clock.ads.day ? { day, skips: 0, bonus: false } : clock.ads
@@ -102,9 +115,13 @@ export function onVacation(clock: Clock): boolean {
   return clock.vacationUntil !== undefined && clock.lastTickAt < clock.vacationUntil
 }
 
-/** Premium-currency cost of finishing the month now: one unit per week still to close, the current one included. */
+/** Kaşe prices of the two paid time actions (docs/MOBIL_GECIS.md 2.5, 8.2); the account layer takes the payment. */
+export const FINISH_KASE_PER_WEEK = 1
+export const VACATION_KASE = 60
+
+/** Kaşe cost of finishing the month now: one per week still to close, the current one included. */
 export function finishCost(pf: Pick<Portfolio, 'week'>): number {
-  return WEEKS_PER_MONTH - pf.week + 1
+  return (WEEKS_PER_MONTH - pf.week + 1) * FINISH_KASE_PER_WEEK
 }
 
 /** What the screens show about time: where the week stands and how long the month still runs (`now` from the device). */

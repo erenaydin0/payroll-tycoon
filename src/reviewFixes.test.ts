@@ -6,7 +6,7 @@ import { saveGame, type SaveStorage } from './save'
 import { catalogEntry, clientFee, createPortfolio, newClient, nominalLoadPercent, upgradeStatus, validatePortfolio, type Portfolio, type PortfolioReport } from './portfolio'
 import { STORIES, rollStory } from './stories'
 import { resolveEvent } from './eventRules'
-import { ACHIEVEMENTS } from './achievements'
+import { MILESTONES } from './goals/milestones'
 
 const memory = (): SaveStorage => {
   const data = new Map<string, string>()
@@ -58,7 +58,7 @@ describe('general review fixes', () => {
   })
 
   it('"Bir yıl dayandık" needs twelve played months (play starts in February)', () => {
-    const year = ACHIEVEMENTS.find((a) => a.id === 'year')!
+    const year = MILESTONES.find((a) => a.id === 'year')!
     const at = (month: number) => year.earned({ report: { month } } as never)
     expect(at(12)).toBe(false)
     expect(at(13)).toBe(true)

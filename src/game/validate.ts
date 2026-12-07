@@ -9,6 +9,7 @@ import { catalogEntry, clientPayrollMax, payrollRange } from '../portfolio/catal
 import { isContractAnniversary } from '../portfolio/renewal'
 import { validatePortfolio } from '../portfolio/validate'
 import { isValidRestructureNotice } from '../portfolio/restructuring'
+import { isValidCareer } from '../goals/career'
 import { isValidClock } from './clock'
 import { isValidOrders } from './orders'
 import { isValidSummary } from './summary'
@@ -27,7 +28,7 @@ const GAME_STATE_KEYS = [
 ] as const
 
 /** Optional top-level keys, each checked below. */
-const OPTIONAL_KEYS: readonly string[] = ['profile', 'portfolio', 'payrollNotice', 'restructureNotice', 'clock', 'away', 'vip']
+const OPTIONAL_KEYS: readonly string[] = ['profile', 'portfolio', 'payrollNotice', 'restructureNotice', 'clock', 'away', 'vip', 'career']
 
 const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
 const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
@@ -138,6 +139,7 @@ export function validateGameState(value: unknown): GameStateValidation {
   if (value.clock !== undefined && (!hasPortfolio || !isValidClock(value.clock))) return invalid('Oyun saati geçersiz.')
   if (value.away !== undefined && (!hasPortfolio || !isValidSummary(value.away))) return invalid('Dönüş özeti geçersiz.')
   if (value.restructureNotice !== undefined && (!hasPortfolio || !isValidRestructureNotice(value.restructureNotice))) return invalid('Yeniden yapılandırma bildirimi geçersiz.')
+  if (value.career !== undefined && (!hasPortfolio || !isValidCareer(value.career, value.month))) return invalid('Şirket kayıtları geçersiz.')
   if (value.payrollNotice !== undefined) {
     const changes = value.payrollNotice
     if (!hasPortfolio || !Array.isArray(changes) || changes.length === 0 || !changes.every((change) => {

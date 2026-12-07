@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GameState } from '../game'
 import { sfx } from '../sound'
 import type { FeedItem } from './feed'
+import type { AccountNotice } from '../account/accountReducer'
 
 export const FEED_TOAST_CODE = 'FEED'
 export const FEEDBACK_VISIBLE_MS = 3800
@@ -15,7 +16,7 @@ const SILENT = new Set(['WEEK_DONE', 'ORDERS_SET'])
  * Turns each new piece of reducer feedback, and each new feed item the clock produced, into a short toast (and its
  * sound). A month close the player watched has its own card (CloseBanner), so it is not toasted twice.
  */
-export function useToast(state: GameState, announce: FeedItem | null) {
+export function useToast(state: GameState, announce: FeedItem | null, notice: AccountNotice | null = null) {
   const [toast, setToast] = useState<Toast>(null)
   const lastFeedback = useRef(state.feedback)
   const lastAnnounce = useRef(announce)
@@ -42,6 +43,18 @@ export function useToast(state: GameState, announce: FeedItem | null) {
     const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
     return () => window.clearTimeout(timer)
   }, [announce])
+
+  // The account's own word (Kaşe paid or earned, a refusal) replaces the game's message of the same step.
+  const lastNotice = useRef(notice)
+  useEffect(() => {
+    if (notice === lastNotice.current) return
+    lastNotice.current = notice
+    if (!notice) return
+    setToast(notice)
+    sfx(notice.kind === 'warning' ? 'bad' : notice.kind === 'success' ? 'coin' : 'tap')
+    const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   return [toast, setToast] as const
 }

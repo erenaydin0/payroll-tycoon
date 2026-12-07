@@ -3,6 +3,11 @@ import type { GameState } from '../game'
 import { lifecycle } from '../platform'
 import type { AppDispatch } from './boot'
 
+/** The device's minutes east of UTC at `at`: the account layer counts ad days and ceremony weeks in local time. */
+export const deviceUtcOffset = (at: number): number => -new Date(at).getTimezoneOffset()
+
+const stamp = (at: number) => ({ now: at, utcOffset: deviceUtcOffset(at) })
+
 /** How often the visible app looks at the clock. A TICK is sent only when a week boundary is due. */
 const CHECK_MS = 1000
 
@@ -31,7 +36,7 @@ export function useClock(state: GameState, dispatch: AppDispatch, now: () => num
 
   // Start (or resume) the clock as soon as there is a portfolio: on mount and right after the contract is signed.
   useEffect(() => {
-    if (enabled && hasPortfolio && !hasClock) dispatch({ type: 'APP_RESUME', now: now() })
+    if (enabled && hasPortfolio && !hasClock) dispatch({ type: 'APP_RESUME', ...stamp(now()) })
   }, [enabled, hasPortfolio, hasClock, dispatch, now])
 
   useEffect(() => {
@@ -43,7 +48,7 @@ export function useClock(state: GameState, dispatch: AppDispatch, now: () => num
       const at = now()
       // Past the closing time one TICK records it (the office shows as closed); after that nothing is due until a return.
       const boundary = clock.weekStartedAt + clock.weekMs
-      if ((at >= boundary && boundary <= clock.closesAt) || (at > clock.closesAt && clock.lastTickAt <= clock.closesAt)) dispatch({ type: 'TICK', now: at })
+      if ((at >= boundary && boundary <= clock.closesAt) || (at > clock.closesAt && clock.lastTickAt <= clock.closesAt)) dispatch({ type: 'TICK', now: at, utcOffset: deviceUtcOffset(at) })
     }
     const start = () => {
       if (timer !== undefined) return
@@ -54,14 +59,14 @@ export function useClock(state: GameState, dispatch: AppDispatch, now: () => num
       if (timer !== undefined) window.clearInterval(timer)
       timer = undefined
     }
-    if (latest.current.clock) dispatch({ type: 'APP_RESUME', now: now() })
+    if (latest.current.clock) dispatch({ type: 'APP_RESUME', ...stamp(now()) })
     if (typeof document === 'undefined' || !document.hidden) start()
     const offPause = lifecycle.onPause(() => {
       stop()
       if (latest.current.clock) dispatch({ type: 'APP_PAUSE', now: now() })
     })
     const offResume = lifecycle.onResume(() => {
-      if (latest.current.clock) dispatch({ type: 'APP_RESUME', now: now() })
+      if (latest.current.clock) dispatch({ type: 'APP_RESUME', ...stamp(now()) })
       start()
     })
     return () => { stop(); offPause(); offResume() }

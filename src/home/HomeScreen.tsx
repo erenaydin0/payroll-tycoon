@@ -5,7 +5,8 @@ import { coachTips, isQuietTip } from '../coach'
 import { goalsHolding, loadSummary } from '../PortfolioPanel'
 import { boardOpen } from '../portfolio'
 import type { TabId } from '../BottomNav'
-import type { GameAction, GameState } from '../game'
+import type { GameState } from '../game'
+import type { AccountDispatch } from '../account/accountReducer'
 import type { Look } from '../look'
 import type { HomeSheet } from './HomeSheets'
 import { HomeSheets, Lazy } from '../app/lazy'
@@ -29,7 +30,7 @@ import { useSceneReactions } from './useSceneReactions'
 type Props = {
   active: boolean
   state: GameState
-  dispatch: (action: GameAction) => void
+  dispatch: AccountDispatch
   look: Look
   primary: { label: string; disabled?: boolean; run: () => void } | null // before the contract only: the month runs on the clock
   now: () => number // the game's time source (device clock, or sped up in a debug session)

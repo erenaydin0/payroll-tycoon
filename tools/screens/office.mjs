@@ -10,6 +10,7 @@
 // divides the scene's device px per art px, so one stored pixel covers a whole number of device pixels (RES lines).
 // Problems are printed as ALIGN/TAG/OVERLAP/RES lines and the exit code is 1.
 import { spawn } from 'node:child_process'
+import { expectTheme, useTheme } from './theme.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -77,10 +78,11 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     const page = await context.newPage()
     page.on('console', (m) => { if (m.text().startsWith('nudge')) console.log(m.text()) })
     page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
-    if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
+    await useTheme(page, THEME)
     if (process.env.EXTRA_CSS) await page.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => { const el = document.createElement('style'); el.textContent = css; document.head.append(el) }), process.env.EXTRA_CSS)
     await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off${floor.level ? `&level=${floor.level}` : ''}`)
     await settleOffice(page, THEME)
+    await expectTheme(page, THEME)
     // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture; the hiring toast is waited out again.
     if (floor.tekir) {
       await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })

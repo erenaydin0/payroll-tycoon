@@ -10,7 +10,8 @@ import { OFFICE_NAMES } from './portfolio'
 import type { GameState } from './game'
 import type { DebugBoot } from './debug'
 import { pendingRenewals } from './portfolio/renewal'
-import { bootGame, progressFor } from './app/boot'
+import { bootGame, bootWallet, progressFor } from './app/boot'
+import type { WalletLoad } from './account/walletStore'
 import { initShell, shellReducer } from './app/shell'
 import { useSaveSync } from './app/useSaveSync'
 import { useSaveFlows } from './app/useSaveFlows'
@@ -37,9 +38,11 @@ import { signableOffers } from './screens/signable'
 const PHASE_TEXT: Record<GameState['phase'], string> = { offer: 'Hazırlık', week: 'Hafta', monthReport: 'Ay raporu' }
 const emptyDraft = (): SetupDraft => ({ company: '', founder: '', ...DEFAULT_LOOK })
 
-export default function App({ debug = null }: { debug?: DebugBoot | null }) {
+/** `wallet`: the Kaşe wallet main.tsx read before applying the saved theme (read here when absent). */
+export default function App({ debug = null, wallet = null }: { debug?: DebugBoot | null; wallet?: WalletLoad | null }) {
   const [boot] = useState(() => bootGame(debug))
-  const [shell, dispatch] = useReducer(shellReducer, undefined, () => initShell(boot.state, !debug))
+  const [walletBoot] = useState(() => wallet ?? bootWallet(debug))
+  const [shell, dispatch] = useReducer(shellReducer, undefined, () => initShell(boot.state, walletBoot.wallet, !debug))
   const { game: state, feed } = shell
   const [tab, setTab] = useState<TabId>(debug?.tab ?? 'office')
   const [offersFirst, setOffersFirst] = useState(false)
@@ -47,9 +50,9 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const [ordersOpen, setOrdersOpen] = useState(false)
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft)
   const pf = state.portfolio
-  const save = useSaveSync(boot, state)
+  const save = useSaveSync(boot, state, walletBoot, shell.wallet)
   const { movedIn, setMovedIn, resetLevel } = useMoveIn(pf?.level ?? 1)
-  const [toast, setToast] = useToast(state, feed.announce)
+  const [toast, setToast] = useToast(state, feed.announce, shell.notice)
   // A debug scenario without `&speed` stays in step mode (stable screenshots); everything else runs on the clock.
   const speed = debug?.speed ?? 1
   const now = useMemo(() => clockSource(debug?.speed ?? null), [debug])
