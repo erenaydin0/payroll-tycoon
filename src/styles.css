@@ -18,14 +18,14 @@
   --text-soft: #43586a;
   --ok: #3f7d3a;
   --ok-soft: #eff4df;
-  --warn: #c28b2c;
+  --warn: #b78229;
   --warn-soft: #fff8e9;
   --bad: #9d4139;
   --bad-soft: #fff0e9;
   /* Every other colour of the game, named by hue family and lightness (-aNN: alpha %). A theme overrides these
      under :root[data-theme="..."]; components never use a hex literal. --on-accent is text on a coloured fill. */
   --on-accent: #fff;
-  --badge-text: #fff; /* the count on the coral badges: white in the default theme, darkened by the other themes until it reads on coral */
+  --badge-text: #24364b; /* the count on the coral badges: navy in the default theme (white reads 2.3:1 on coral), other themes darken it until it reads on coral */
   --paper-a88: rgb(255 250 238 / 88%);
   --tag-bg: #2c3d52;
   --tag-text: #fff;
@@ -90,7 +90,7 @@
   --blue-42: #5b6b7a;
   --blue-44: #5d7081;
   --blue-46: #607689;
-  --blue-48: #6b7d8c;
+  --blue-48: #5e6e7b;
   --blue-65: #9aabb4;
   --blue-71: #aab7be;
   --blue-75: #b8c2c8;
@@ -164,7 +164,7 @@
   --orange-39-2: #9a6b2b;
   --orange-41: #a8742a;
   --orange-45: #b5532f;
-  --orange-45-2: #b8622e;
+  --orange-45-2: #b4602d;
   --orange-46: #927358;
   --orange-46-2: #bd782e;
   --orange-53: #e08a2e;
@@ -917,7 +917,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .calendar-info-num b { font-size: 32px; font-weight: 900; line-height: 1; }
 .calendar-info-num span { font-size: 13px; font-weight: 750; line-height: 1.3; }
 .head-action.is-locked { background: var(--frost); color: var(--navy); }
-.scene-chip.is-new .chip-label { color: inherit; opacity: .85; }
+.scene-chip.is-new .chip-label { color: inherit; }
 /* A full-screen sheet (the month report) owns the screen: no toast over its figures or its button. */
 body:has(.sheet-full) .toast { display: none; }
 /* On the office screen the toast rests on the foot of the office picture, above the cards and never over them. */
