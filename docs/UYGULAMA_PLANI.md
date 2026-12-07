@@ -10,7 +10,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Sürüyor (B1 ve B2 birleşti; B2b düzeltme turu sürüyor) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1 birleşti; C2 ve C4a sürüyor) |
-| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
+| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bekliyor |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
 | G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bekliyor |
@@ -132,6 +132,7 @@ Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönder
 | S4 | Palet temaları mağaza katmanıyla (G) birlikte | Temalar A aşamasında yapıldı; Kaşe ile açılma sonra `src/theme/ownership.ts` üzerinden bağlanacak | Renk değişkenleri hazırdı ve iş ekonomi dosyalarından bağımsızdı |
 | S5 | Planda mevduat faizi yok; banka ilişkisi E4'te başlıyor | Kasadaki para politika faizine bağlı mevduat faizi kazanır (E2'ye çekildi) | Ölçüm: taşınma şartları her Ocak endeksleniyor, kasa ise hiçbir şey kazanmıyordu. Vergiyle birlikte 3→4. kat birikimi enflasyon tavanına takıldı (4. kata 181. ay, 5. kata 8/40). Faiz reel olarak hafif eksi kalır; para biriktirmek yatırımdan iyi olmaz |
 | S6 | Tasarım 4.13 "kurumsal ve dev müşteriler KVKK ve ISO 27001 belgelerini şart koşar" diyor. Belge şartı kesin kapı olarak uygulanmaz: belge isteyen teklif belgesiz de imzalanabilir, ama daha kötü koşulla (ücret indirimi ya da kayıp riski); belgeyle tam ücret geçerli olur. | "Müşteri sayısı hedef değildir, teklif süzgeci yok" kuralı (kullanıcı kararı): her katta her büyüklükte müşteri gelir, değerlendirmek oyuncuya kalır. |
+| S7 | D1, plandaki sıranın (C3 sonrası) önüne alındı ve C2 ile paralel yürüyor. | Kaşe TL satın almadığı için ölçüm kapısını etkilemez; cüzdan, başarım, lig ve tören yeni dosyalarda durur. Çekirdek zincirini sırayla beklemek toplam süreyi uzatıyordu. Çakışma riski `reducer.ts` ve `clockActions.ts` ile sınırlı; birleştirmeyi orkestratör yapar. |
 
 Yeni sapmalar buraya eklenir.
 
@@ -247,3 +248,4 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Çekirdekten istenenler (C2'ye ek olarak verildi): kişi başına hangi desteğin ödendiği (kart şimdilik sabitlerden türetiyor), ön şartların satırlardan ayrı alanı, tahminde vergi (tahmin neti şimdilik "vergi öncesi" etiketli).
   - E2 kontrolü: çekirdek yalnızca aylık kurumlar vergisini raporluyor; stopaj, KDV, geçici vergi ve damga ayrı kalem değil (E2 kararı; arayüz hesaplamaz). Enflasyon Finans'ta tek cümlelik notla görünüyor.
   - Açık (sonraki arayüz turu): ay kapanışında "Teşvikler" grubu vergi satırının altında duruyor, üstünde olmalı; `help-button` 26 px; `TeamScreen.tsx` hâlâ 350 satır (E2).
+- 8 Aralık 2026: **D1** (Opus, `mv1/d1-goals-wallet`) başladı: şirket değeri dökümü, beş rakipli lig, her Aralık "Yılın Bordrocusu" töreni, Kaşe cüzdanı (`payroll-tycoon.wallet`, hesap düzeyi), ~63 başarım, Kaşe fiyat ve reklam yerleşimi tabloları, `FINISH_MONTH` ve tatilin gerçek Kaşe ödemesine bağlanması. C2 ile paralel (S7).
