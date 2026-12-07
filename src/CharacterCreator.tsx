@@ -113,11 +113,12 @@ export default function CharacterCreator({ look, onChange, who = 'founder', offi
         <div className="creator-actions">
           <button type="button" className="chip" onClick={() => change(randomLook(Math.random, look.style))}>🎲 Rastgele</button>
           <button type="button" className="chip" onClick={undo} disabled={history.current.length === 0}>↶ Geri al</button>
-          <div className="segmented creator-body" role="radiogroup" aria-label="Cinsiyet">
+          {/* An employee's body is their gender, which the incentive rules read (SET_EMPLOYEE_LOOK: BODY_FIXED); the founder may still change it. */}
+          {who === 'founder' && <div className="segmented creator-body" role="radiogroup" aria-label="Cinsiyet">
             {([['f', 'Kadın'], ['m', 'Erkek']] as const).map(([value, label]) => (
               <button key={value} type="button" role="radio" aria-checked={look.style === value} onClick={() => setBody(value)}>{label}</button>
             ))}
-          </div>
+          </div>}
         </div>
       </div>
 

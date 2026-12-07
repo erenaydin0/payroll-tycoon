@@ -19,6 +19,7 @@ import { CITIES, branchResult } from './branch'
 import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
 import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
 import { policyRate } from './bank'
+import IncentiveLines from './screens/IncentiveLines'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -177,6 +178,7 @@ function MonthCosts({ state }: { state: GameState }) {
             <b className={row.value < 0 ? 'is-neg' : ''}>{signedTl(row.value)}</b>
           </li>
         ))}
+        <IncentiveLines lines={report.incentives} variant="month" />
         <li className="mc-row mc-total">
           <span>İşletme sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
           <b className={operating(report) < 0 ? 'is-neg' : ''}>{signedTl(operating(report))}</b>

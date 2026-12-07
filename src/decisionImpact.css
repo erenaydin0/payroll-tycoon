@@ -1,5 +1,6 @@
 .decision-impacts, .event-choice .decision-impacts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .decision-impacts > li { min-width: 0; }
+.event-choice .decision-impact { font-size: 14px; }
 .decision-impact { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; font-size: 13px; line-height: 1.4; font-weight: 650; text-align: left; color: var(--slate); overflow-wrap: anywhere; }
 .decision-impact svg { flex: none; align-self: flex-start; width: 15px; height: 15px; margin-top: 1px; }
 .decision-impact > span { min-width: 0; }

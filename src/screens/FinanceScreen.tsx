@@ -5,6 +5,8 @@ import EmptyState from '../EmptyState'
 import { FINE_CHANCE, INSURANCE_COVERAGE, INSURANCE_PREMIUM_PER_CLIENT, insurancePremium } from '../management'
 import { useState } from 'react'
 import LateSection from './LateSection'
+import IncentiveLines from './IncentiveLines'
+import IncentivesPanel from './IncentivesPanel'
 import ScreenTabs from './ScreenTabs'
 import { forecast } from '../forecast'
 import './finance.css'
@@ -89,7 +91,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, net: forecastNet, cashChange } = forecast(state)
+  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, incentives, net: forecastNet, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const hasMore = ranked.length > 4
   const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
@@ -143,6 +145,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               {report.tax > 0 && <FinanceAmount label="Kurumlar vergisi" value={-report.tax} />}
+              <IncentiveLines lines={report.incentives} variant="finance" />
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {!!report.windfall && <FinanceAmount label="Dönüş ödülü (2×)" value={report.windfall} />}
               {!!report.debtPayment && <FinanceAmount label="Yeniden yapılandırma taksiti" value={-report.debtPayment} />}
@@ -154,7 +157,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               </>}
             </> : <>
               <FinanceAmount label="Beklenen gelir" value={expected} />
-              <FinanceAmount label="Bu ay teslim edilip faturalanan" value={pf.collected} />
+              <FinanceAmount label="Bunun bu ay faturalanan kısmı (dahil)" value={pf.collected} signed={false} />
               {pf.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={pf.eventNet} />}
               {licence !== 0 && <FinanceAmount label="Program lisans geliri" value={licence} />}
               {branch !== 0 && <FinanceAmount label="Şube net sonucu" value={branch} />}
@@ -169,12 +172,14 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {pf.oneOff > 0 && <FinanceAmount label="Tek seferlik gider" value={-pf.oneOff} />}
               {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
               {!!pf.prepaymentCash?.refunded && <FinanceAmount label="Kasadan çıkan iade" value={-pf.prepaymentCash.refunded} />}
-              <FinanceAmount label="Tahmini net" value={forecastNet} total />
+              <IncentiveLines lines={incentives?.lines} variant="finance" />
+              <FinanceAmount label={pf.level >= 2 ? 'Tahmini net (vergi öncesi)' : 'Tahmini net'} value={forecastNet} total />
               {debt > 0 && <FinanceAmount label="Yeniden yapılandırma taksiti (ay sonunda)" value={-debt} />}
               {!!pf.windfall && <FinanceAmount label="Dönüş ödülü (2×, kasaya girdi)" value={pf.windfall} />}
             </>}
           </div>}
           {priceIndex(pf.seed, state.month) > INDEX_BASE && <p className="screen-note">Fiyatlar oyunun başından beri %{risePercent(INDEX_BASE, priceIndex(pf.seed, state.month))} arttı. Bu yılın enflasyonu %{inflationPercent(pf.seed, yearOf(state.month))}; kira, maaş ve ücretler Ocak'ta buna göre yükselir.</p>}
+          {incentives && <IncentivesPanel status={incentives} booked={report?.incentives} month={state.month} level={pf.level} />}
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
             <p className="feedback feedback-warning">Gelirinin {percentOf(share)} tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>
           )}

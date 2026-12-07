@@ -1,9 +1,11 @@
 import { RIVAL_FOUNDER, RIVAL_NAME } from '../lateGame'
-import { OFFICE_NAMES } from '../portfolio'
+import { INCENTIVE_LABELS, OFFICE_NAMES, incentivesOpenedOn } from '../portfolio'
 import Dialog from './Dialog'
+import '../screens/incentives.css'
 
 /** The welcome card of a new office, with Tekir Abi's and the rival's lines. */
 export default function MoveInDialog({ level, tekin, onClose, onDone }: { level: 2 | 3 | 4 | 5; tekin: boolean; onClose: () => void; onDone: () => void }) {
+  const opened = incentivesOpenedOn(level)
   return (
     <Dialog className="sheet" role="dialog" label="Yeni ofis" backdropClass="sheet-backdrop" onClose={onClose}>
         <div className="sheet-head"><h2>{OFFICE_NAMES[level]}</h2></div>
@@ -22,6 +24,11 @@ export default function MoveInDialog({ level, tekin, onClose, onDone }: { level:
                 : <p>Yönetim katına hoş geldin. Şu gözlüklü beyefendi Köksal Bey: dosyaları sadeleştirmekte üstüne yok, maaşı da ona göre. Çay için Tekir Abi'yi Ekip sekmesinden işe alabilirsin; maaşı orada yazar.</p>)}
             {level === 4 && <p><strong>{RIVAL_FOUNDER} · {RIVAL_NAME}</strong><br />“Yıllar önce aynı masada bordro kapatırdık. Şimdi aynı müşterilerle görüşeceğiz demek.”</p>}
             {level === 5 && <p><strong>{RIVAL_FOUNDER}</strong><br />“Genel Merkez’in hayırlı olsun. CHRO Summit’te karşılaşırız. Bu kez masada ikimizin de adı olacak.”</p>}
+            {opened.length > 0 && <div className="movein-incentives">
+              <strong>Bu katta açılan teşvikler</strong>
+              <ul>{opened.map((id) => <li key={id}>{INCENTIVE_LABELS[id]}{id === 'kosgeb' && <small> · kredi ile birlikte</small>}</li>)}</ul>
+              <small>Hepsi otomatiktir: şartlar sağlanınca her ay kendiliğinden uygulanır. Şartları İşletme sekmesindeki Teşvikler bölümünden izleyebilirsin.</small>
+            </div>}
             <button type="button" onClick={onDone}>Tamam</button>
           </section>
         </div>

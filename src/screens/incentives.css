@@ -1,0 +1,74 @@
+/* Teşvikler panel (İşletme sekmesi). Text is 14 px or more; every tappable row is at least 56 px tall. */
+.inc-panel { display: grid; gap: 8px; }
+.inc-panel .section-label { margin-bottom: 0; }
+.inc-note { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+.inc-net { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); }
+.inc-net span { font-size: 15px; font-weight: 700; }
+.inc-net strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inc-net.is-gain strong { color: var(--green-30); }
+.inc-net.is-loss strong { color: var(--red-40-2); }
+.inc-prereq-wrap { display: grid; gap: 8px; }
+.inc-prereq { display: grid; gap: 4px; padding: 9px 12px; border-left: 4px solid var(--teal); border-radius: 5px; background: var(--frost); color: var(--navy); font-size: 14px; }
+.inc-prereq.is-ok { border-color: var(--olive-35-2); background: var(--ok-soft); }
+.inc-prereq.is-bad { border-color: var(--red-48); background: var(--bad-soft); }
+.inc-prereq strong { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.inc-prereq svg { flex: none; width: 18px; height: 18px; }
+.inc-prereq ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; line-height: 1.35; }
+.inc-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.inc-row { border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); }
+.inc-row.is-paying { border-color: var(--olive-35-2); }
+.inc-row.is-off { border-style: dashed; background: transparent; color: var(--text-muted); }
+.inc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 10px 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.inc-row.is-off .inc-head { grid-template-columns: minmax(0, 1fr) auto; }
+.inc-head > span:first-child { display: grid; gap: 1px; min-width: 0; }
+.inc-head strong { font-size: 15px; line-height: 1.25; }
+.inc-head small { color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+.inc-money { display: grid; justify-items: end; gap: 1px; }
+.inc-money b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inc-gain { color: var(--green-30); }
+.inc-loss { color: var(--red-40-2); }
+.inc-none { color: var(--text-muted); font-weight: 600; }
+.inc-chevron { display: grid; place-items: center; width: 20px; color: var(--text-muted); }
+.inc-chevron svg { width: 16px; height: 16px; transition: transform .15s ease; }
+.inc-chevron.is-open svg { transform: rotate(90deg); }
+.inc-lock { font-size: 16px; }
+.inc-body { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.inc-conds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.inc-cond { display: grid; gap: 4px; }
+.inc-cond > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 14px; line-height: 1.3; }
+.inc-cond b { font-variant-numeric: tabular-nums; }
+.inc-bar { display: block; height: 8px; overflow: hidden; border-radius: 99px; background: var(--blue-87); }
+.inc-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--teal); }
+.inc-cond.is-met .inc-bar > span { background: var(--ok); }
+.inc-cond.is-bad .inc-bar > span { background: var(--red-48); }
+.inc-facts { display: grid; gap: 4px; margin: 0; padding-top: 8px; border-top: 1px dotted var(--line); font-size: 14px; }
+.inc-facts > div { display: flex; justify-content: space-between; gap: 8px; }
+.inc-facts dt { color: var(--text-muted); }
+.inc-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* "Teşvikler" group inside the finance report card and the month-close list. */
+.finance-report .finance-group { margin-top: 3px; border-top: 1px solid var(--line); font-weight: 800; }
+.finance-report .finance-sub { padding-left: 16px; color: var(--text-muted); font-size: 14px; }
+.finance-report .finance-sub span { min-width: 0; overflow-wrap: anywhere; }
+.mc-row.mc-group { margin-top: 2px; background: var(--ok-soft); }
+.mc-row.mc-sub { min-height: 36px; margin-left: 14px; }
+.mc-row.mc-sub > span:first-child, .mc-row.mc-group > span:first-child { white-space: normal; }
+
+/* Age, tags and hints on people cards. */
+.person-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; }
+.person-age { color: var(--text-muted); font-size: 14px; }
+.inc-tag { padding: 1px 8px; border-radius: 99px; font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.inc-tag-young { background: var(--ok-soft); color: var(--green-26); }
+.inc-tag-disabled { background: var(--frost); color: var(--navy); }
+.inc-tag-iskur { background: var(--warn-soft); color: var(--navy); }
+.inc-hint, .inc-supports li { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 14px; line-height: 1.35; color: var(--navy); }
+.inc-hint { padding: 7px 10px; border-left: 4px solid var(--olive-35-2); border-radius: 5px; background: var(--ok-soft); font-weight: 600; }
+.inc-hint svg, .inc-supports svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--green-30); }
+.inc-supports { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+
+/* Move-in card: the incentives the new floor opens. */
+.movein-incentives { display: grid; gap: 6px; padding: 10px 12px; border-left: 4px solid var(--olive-35-2); border-radius: 5px; background: var(--ok-soft); color: var(--navy); font-size: 14px; }
+.movein-incentives ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
+.movein-incentives small { color: var(--text-soft); font-size: 14px; line-height: 1.35; }
+.inc-panel .section-label { font-size: 14px; }
+.mc-row.mc-group, .mc-row.mc-sub { font-size: 14px; }

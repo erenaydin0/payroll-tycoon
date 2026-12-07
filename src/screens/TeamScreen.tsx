@@ -1,22 +1,17 @@
-import { decisionLock, NEXT_WEEK_NOTE } from '../game/timeView'
 import { severancePay } from '../economy'
-import { HOT_DESK, LEVEL_CAPACITY, OFFICES, employerCost, headcountLimit } from '../economy'
-import { ImpactLabel } from '../ImpactLabels'
+import { HOT_DESK, OFFICES, employerCost, headcountLimit } from '../economy'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'
 import './lists.css'
 import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
-import { officeLoad } from '../loadView'
-import { FinanceIcon, HeartIcon, MedalIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
+import { HeartIcon, MedalIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
-import SubHead from './SubHead'
 import ConfirmChip from '../ConfirmChip'
 import {
   ARCHETYPES,
   hireSlots,
-  bulkCandidates,
   payrollHeadcount,
   founderCapacity,
   GOKSEL_CAPACITY,
@@ -24,10 +19,8 @@ import {
   GOKSEL_HOLDING_ERROR,
   capacityOf,
   employeeErrorRate,
-  employeeCapacity,
   founderErrorRate,
   salaryTotal,
-  portfolioMonth,
   SPECIALTIES,
   boardOpen,
   employeeSpecialty,
@@ -36,20 +29,22 @@ import {
   type Portfolio,
 } from '../portfolio'
 import UpgradeCard from '../UpgradeCard'
+import HireView from './HireView'
+import { PersonBadges, PersonSupports } from './PersonBadges'
+import BulkHire from './BulkHire'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
-import { titleOf, INTERN_CAPACITY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, START_LEVEL, TALENTS, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
-import { gokselPay, hirePrice, internMonthlyPay, teaPrice, tekinPay, titlePay } from '../prices'
+import { titleOf, INTERN_CAPACITY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, TALENTS, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
+import { gokselPay, internMonthlyPay, teaPrice, tekinPay } from '../prices'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
-import { employeeLook, lookFor, lookOf, type Look } from '../look'
+import { lookFor, lookOf, type Look } from '../look'
 import CharacterCreator, { hasLocks } from '../CharacterCreator'
 import BoardSheet, { boardSummary } from './BoardSheet'
 import { boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
-import { ComputerChoice, GearMini, GearSection, TeamGearComplete, bestAffordableComputer, isFullSet } from './GearPanel'
-import type { ComputerId } from '../shop'
+import { GearMini, GearSection, TeamGearComplete, isFullSet } from './GearPanel'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -295,6 +290,8 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onRestyle }: { st
   const legacyCourses = employee.trainings - studied.reduce((sum, course) => sum + (employee.courses?.[course] ?? 0), 0)
   return (
     <StaffCard gold={isFullSet(pf, employee.id)} role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={lookFor(employee)} scale={1.25} label={employee.name} />}>
+      <PersonBadges person={employee} month={state.month} />
+      <PersonSupports pf={pf} employee={employee} month={state.month} />
       <dl className="team-metrics detail-metrics">
         <DetailMetric label="Moral" icon={<HeartIcon />} tone={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</DetailMetric>
         <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{errorRate}</DetailMetric>
@@ -337,75 +334,6 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onRestyle }: { st
   )
 }
 
-type Sort = 'capacity' | 'salary' | 'value'
-
-function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
-  const [sort, setSort] = useState<Sort>('value')
-  const [pick, setPick] = useState<ComputerId | null>(null)
-  // The default is the best computer the cash allows; a pick the cash no longer covers falls back to it.
-  const computer = pick ?? bestAffordableComputer(state, pf)
-  const full = hireSlots(pf) === 0
-  const candidates = pf.candidates.map((candidate) => {
-    const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear: computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} } }
-    const hiringPlan = { ...pf, employees: [...pf.employees, employee] }
-    return { employee, hiringPlan, capacity: employeeCapacity(hiringPlan, employee) }
-  }).sort((a, b) => sort === 'capacity' ? b.capacity - a.capacity : sort === 'salary'
-    ? a.employee.salary - b.employee.salary : b.capacity / b.employee.salary - a.capacity / a.employee.salary)
-
-  if (pf.level < 2) {
-    return (
-      <div className="screen">
-        <SubHead title="İşe al" back={back} />
-        <UpgradeCard state={state} dispatch={dispatch} open={canDecide(state)} />
-      </div>
-    )
-  }
-
-  return (
-    <div className="screen">
-      <SubHead title="İşe al" back={back} />
-      <div className="chips" role="group" aria-label="Sırala">
-        {([['value', 'Verim'], ['capacity', 'Kapasite'], ['salary', 'Maaş']] as const).map(([id, label]) => (
-          <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
-        ))}
-      </div>
-      <ComputerChoice value={computer} state={state} pf={pf} onChange={setPick} />
-      {pf.week > 1 && <p className="screen-note">Ay içinde işe alınan, başladığı haftadan itibaren çalışır ve o haftalar için maaş alır.</p>}
-      {!full && pf.level >= HOT_DESK.fromLevel && payrollHeadcount(pf) >= OFFICES[pf.level].people && <p className="screen-note">Paylaşımlı çalışma · herkeste kapasite −%{Math.abs(HOT_DESK.capacityPercent)}.</p>}
-      {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {countText(headcountLimit(pf.level))} kişi. Birini işten çıkarıp yenisini alabilirsin.</p>}
-      <div className="card-list">
-        {candidates.map(({ employee: c, hiringPlan, capacity }) => {
-          const archetype = ARCHETYPES[c.archetype]
-          const trait = TRAITS[c.trait]
-          const after = officeLoad(pf, 0, hiringPlan)
-          return (
-            <article key={c.id} className="team-card candidate-card" aria-label={c.name}>
-              <div className="employee-identity">
-                <Avatar look={employeeLook(c.name)} scale={1.25} label={c.name} />
-                <div><strong>{c.name}</strong><small>{titleOf(c.level)} · {SPECIALTIES[employeeSpecialty(c)].label}</small></div>
-              </div>
-              <dl className="team-metrics detail-metrics">
-                <DetailMetric label="Kapasite" icon={<FinanceIcon />} tone="impact-tone-gain">{sbText(capacity)}</DetailMetric>
-                <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{employeeErrorRate(c, false, mentorships(hiringPlan.employees).has(c.id))}</DetailMetric>
-                <DetailMetric label="Aylık brüt maaş" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(c.salary)}</DetailMetric>
-              </dl>
-              <dl className="employee-effects candidate-effects">
-                <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
-                <div><dt>{trait.label}</dt><dd>{trait.blurb}</dd></div>
-              </dl>
-              <div className="client-actions">
-                <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
-                <button type="button" className="chip chip-solid" disabled={full || !canDecide(state)} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{hirePrice(pf, state.month, computer) > 0 ? ` · ${tl(hirePrice(pf, state.month, computer))}` : ''}</button>
-                <small>{NEXT_WEEK_NOTE}</small>
-              </div>
-            </article>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 /** Assigned work against the person's monthly capacity. */
 function WorkLoad({ pf, personId }: { pf: Portfolio; personId: string }) {
   if (pf.employees.length === 0) return null
@@ -418,74 +346,5 @@ function WorkLoad({ pf, personId }: { pf: Portfolio; personId: string }) {
       <span className="bar bar-small" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
       <small>{row.clients.length ? `${countText(row.clients.length)} atanmış müşteri` : 'Ortak havuz'}</small>
     </div>
-  )
-}
-
-function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; close: () => void }) {
-  const slots = hireSlots(pf)
-  const [level, setLevel] = useState(1)
-  const [requestedCount, setCount] = useState(() => Math.min(1, slots))
-  const [computer, setComputer] = useState<ComputerId>('none')
-  const maxFor = (choice: ComputerId) => {
-    const price = hirePrice(pf, state.month, choice)
-    if (state.cash < price) return 0
-    return price === 0 ? slots : Math.min(slots, Math.max(0, Math.floor(state.cash / price)))
-  }
-  const max = maxFor(computer)
-  const count = Math.min(requestedCount, max)
-  const hires = bulkCandidates(pf, portfolioMonth(pf), level, count)
-  const gross = hires.reduce((sum, candidate) => sum + candidate.salary, 0)
-  const monthly = hires.reduce((sum, candidate) => sum + employerCost(candidate.salary), 0)
-  const cost = hirePrice(pf, state.month, computer, count)
-  const reason = slots === 0 ? 'Ofiste boş yer yok.'
-    : !canDecide(state) ? (decisionLock(state) ?? '')
-      : state.cash < 0 ? 'Kasa eksi bakiyede.'
-        : count === 0 ? 'Bilgisayarlar için kasa yetmiyor.' : ''
-
-  return (
-    <Sheet title="Toplu işe alım" onClose={close}>
-      <div className="bulk-hire">
-        {slots > 0 && <>
-          <section className="gear-choice">
-            <strong>Unvan</strong>
-            <small>Kişi başı taban değerler · brüt maaş ve SGK dahil</small>
-            <div className="gear-choice-options bulk-title-options" role="group" aria-label="Unvan">
-              {LEVEL_CAPACITY.map((capacity, index) => {
-                const rank = index + 1
-                return (
-                  <button key={rank} type="button" className="gear-choice-option" aria-pressed={level === rank} onClick={() => setLevel(rank)}>
-                    <b>{titleOf(rank)}</b>
-                    <small>{tl(employerCost(titlePay(pf, state.month, rank)))}/ay · {sbText(capacity)}</small>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-          <div className="bulk-count">
-            <div><strong>Kişi sayısı</strong><small>{countText(slots)} boş yer</small></div>
-            <div className="bulk-stepper" role="group" aria-label="Kişi sayısı">
-              <button type="button" className="chip" aria-label="Kişi sayısını azalt" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button>
-              <output>{countText(count)}</output>
-              <button type="button" className="chip" aria-label="Kişi sayısını artır" disabled={count >= max} onClick={() => setCount(count + 1)}>+</button>
-            </div>
-          </div>
-          <ComputerChoice value={computer} state={state} pf={pf} onChange={(choice) => {
-            setComputer(choice)
-            setCount(Math.min(Math.max(1, count), maxFor(choice)))
-          }} />
-          <dl className="gear-rows bulk-costs">
-            <div><dt>Bilgisayar · tek seferlik</dt><dd>{tl(cost)}</dd></div>
-            <div><dt>Aylık brüt maaş</dt><dd>{tl(gross)}</dd></div>
-            <div><dt>Aylık SGK işveren payı</dt><dd>{tl(monthly - gross)}</dd></div>
-            <div><dt>Toplam aylık</dt><dd>{tl(monthly)}</dd></div>
-          </dl>
-        </>}
-        {reason && <p className="screen-note">{reason}</p>}
-        <button type="button" className="primary-button" disabled={!!reason} onClick={() => {
-          dispatch({ type: 'HIRE_BULK', level, count, computer })
-          close()
-        }}>İşe al</button>
-      </div>
-    </Sheet>
   )
 }
