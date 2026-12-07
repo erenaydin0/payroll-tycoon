@@ -170,6 +170,15 @@ describe('used laptop breakdowns', () => {
 })
 
 describe('buying equipment', () => {
+  it('messages name the person, and the founder is "Kurucu"', () => {
+    const s = office(5_000_000)
+    expect(run(s, { type: 'BUY_PIECE', person: 'founder', piece: 'chair' }).feedback?.message).toBe('Kurucu: Ergonomik koltuk alındı (1.050 TL).')
+    expect(run(s, { type: 'BUY_PIECE', person: 'ghost', piece: 'chair' }).feedback?.code).toBe('UNKNOWN_EMPLOYEE')
+    expect(run(s, { type: 'BUY_COMPUTER', person: 'founder', computer: 'new' }).feedback?.message).toMatch(/^Kurucunun bilgisayarı/)
+    expect(run(s, { type: 'COMPLETE_GEAR', person: 'founder' }).feedback?.message).toMatch(/^Kurucu: eksik ekipman tamamlandı/)
+    expect(run(s, { type: 'COMPLETE_GEAR', person: 'e1' }).feedback?.message).toMatch(/^Kişi e1: eksik ekipman tamamlandı/)
+  })
+
   it('BUY_PIECE costs cash, counts as a one-off expense and works from the next capacity read', () => {
     const s = office(5_000_000)
     const bought = run(s, { type: 'BUY_PIECE', person: 'e1', piece: 'monitor' })
