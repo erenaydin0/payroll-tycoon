@@ -19,6 +19,7 @@ BX, BY = 110, 62         # screen position of the back corner on the floor
 U, V = 5.0, 4.0          # room size in tiles (u: right wall length, v: left wall length)
 WALL = 42                # wall height in px
 THICK = 4                # floor slab thickness
+RES = 1                  # physical pixels per logical pixel (2: finer art at the same layout)
 LEVEL = 1                # 1: single-person office (240x160), 2: small payroll office (280x190)
 SLOT = 1.7               # tiles between two neighbouring work slots along u (34 px, 17 px); a desk is one slot long
 # Work positions as (du, dv) tile offsets from the origin desk, founder first (src/layout.ts mirrors this).
@@ -29,13 +30,15 @@ POS = {
     # level 4: founder front right, Goksel Bey front left, six employee seats
     4: [(7.0, 3.0), (0, 3.0), (0, 0), (1.7, 0), (3.4, 0), (5.1, 0), (3.0, 3.0), (4.7, 3.0)],
 }
+HIRES = {2: 2}           # levels drawn at double resolution (prototype: the small office)
 DESK_U0 = 1.275          # desk start; centred under the seated person
 
 
 def use_scene(level):
     """Switch the module-level scene geometry. Level 1 matches the original assets exactly."""
-    global W, H, BX, BY, U, V, LEVEL, FOUNDER_X, FOUNDER_Y, HEAD_X, HEAD_Y, SHOULDER_L, SHOULDER_R
+    global W, H, BX, BY, U, V, LEVEL, RES, FOUNDER_X, FOUNDER_Y, HEAD_X, HEAD_Y, SHOULDER_L, SHOULDER_R
     LEVEL = level
+    RES = HIRES.get(level, 1)
     if level == 1:
         W, H, BX, BY, U, V = 240, 160, 110, 62, 5.0, 4.0
     elif level == 2:
@@ -52,7 +55,26 @@ def use_scene(level):
 
 
 def P(u, v, z=0.0):
-    return (int(round(BX + DX * (u - v))), int(round(BY + DY * (u + v) - z)))
+    x, y = BX + DX * (u - v), BY + DY * (u + v) - z
+    if RES == 1:
+        return (int(round(x)), int(round(y)))
+    return (round(x * RES) / RES, round(y * RES) / RES)   # keep the physical precision
+
+
+def smooth_hires(draw):
+    """Character art (pixel sprites and small rects) is drawn at logical resolution and doubled with EPX when the
+    level is high-resolution, so faces and figures get rounded contours instead of 2x2 blocks."""
+    def wrapped(*args):
+        global RES
+        if RES == 1:
+            return draw(*args)
+        res, RES = RES, 1
+        try:
+            cv = draw(*args)
+        finally:
+            RES = res
+        return cv.epx() if RES == 2 else cv
+    return wrapped
 
 
 def shade(c, f):
@@ -86,23 +108,23 @@ def box(cv, u0, u1, v0, v1, z0, z1, top, left, right, outline):
 
 
 def mask_of(pts3):
-    m = Canvas(W, H)
+    m = Canvas(W, H, RES)
     m.poly([P(*p) for p in pts3], (1, 1, 1, 255))
     return m
 
 
 def darken_poly(cv, pts3, f):
     m = mask_of(pts3)
-    for y in range(H):
-        for x in range(W):
+    for y in range(m.h):
+        for x in range(m.w):
             if m.px[y][x][3] and cv.px[y][x][3]:
                 cv.px[y][x] = shade(cv.px[y][x], f)
 
 
 def lighten_poly(cv, pts3, amount):
     m = mask_of(pts3)
-    for y in range(H):
-        for x in range(W):
+    for y in range(m.h):
+        for x in range(m.w):
             if m.px[y][x][3] and cv.px[y][x][3]:
                 r, g, b, a = cv.px[y][x]
                 cv.px[y][x] = (min(255, r + amount), min(255, g + amount), min(255, b + amount // 2), a)
@@ -122,8 +144,8 @@ C.update(EXTRA)
 
 def speckle(cv, pts3, color, density, rnd):
     m = mask_of(pts3)
-    for y in range(H):
-        for x in range(W):
+    for y in range(m.h):
+        for x in range(m.w):
             if m.px[y][x][3] and cv.px[y][x][3] and rnd.random() < density:
                 cv.px[y][x] = color
 
@@ -217,7 +239,7 @@ def door_left(cv, tone=None):
 
 
 def room():
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     rnd = random.Random(LEVEL * 101)
     # floor slab sides
     side_l, side_r, side_o = (C['conc_d'], C['conc_dd'], C['conc_dd']) if LEVEL == 1 else \
@@ -436,7 +458,7 @@ LEAF = [
 
 
 def cabinet():
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     if LEVEL == 1:
         # cardboard boxes, a dried-out plant in a cracked pot
         box(cv, 3.45, 4.55, 0.06, 1.0, 0, 15, C['crate'], C['crate'], C['crate_d'], C['ink'])
@@ -484,7 +506,7 @@ DECOR_SPOTS = {
 
 
 def decor(item):
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     spot = DECOR_SPOTS[LEVEL][item]
     if item == 'plant':
         u, v = spot
@@ -534,7 +556,7 @@ def decor(item):
 
 def happy_hour():
     """Party decorations fitted to the payroll rooms' walls and open floor."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     colors = (C['coral'], GOLD['G'], C['teal_l'], hexc('#ac9bce'))
 
     for left_wall, end in ((True, V - .35), (False, U - .65)):
@@ -610,7 +632,7 @@ EYE_ROW, EYE_COLS = 6, (5, 6, 9, 10)
 
 
 def chair():
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     cx, top = FOUNDER_X, FOUNDER_Y
     body, rim = {1: (C['conc_dd'], C['conc_d']), 2: (C['slate'], C['slate_l']), 3: (C['coral_d'], C['coral']), 4: (C['navy'], C['slate'])}[LEVEL]
     cv.poly([(cx - 15, top + 13), (cx + 15, top + 13), (cx + 15, top + 36), (cx - 15, top + 36)], body, C['ink'])
@@ -623,26 +645,34 @@ SHOULDER_R = (FOUNDER_X + 11, FOUNDER_Y + 27)
 
 
 def torso(style):
-    cv = Canvas(W, H)
+    """Seated upper body. 'm': broad, square shoulders tapering to the waist. 'f': narrow, sloped shoulders,
+    a waist and a little flare at the hips. The garment (tie or blouse) is redrawn in the game per Look."""
+    cv = Canvas(W, H, RES)
     cx, top = FOUNDER_X, FOUNDER_Y
     if style == 'f':
-        # slimmer: narrower shoulders and a waist
-        cv.poly([(cx - 5, top + 21), (cx + 5, top + 21), (cx + 9, top + 24), (cx + 10, top + 30), (cx + 9, top + 36), (cx + 10, top + 44),
-                 (cx - 10, top + 44), (cx - 9, top + 36), (cx - 10, top + 30), (cx - 9, top + 24)], C['teal'], C['ink'])
-        cv.rect(cx - 9, top + 27, 2, 8, C['teal_l'])
-        cv.rect(cx + 7, top + 27, 2, 8, C['teal_d'])
+        cv.poly([(cx - 4, top + 21), (cx + 4, top + 21), (cx + 8, top + 23), (cx + 10, top + 26), (cx + 10, top + 30), (cx + 9, top + 35),
+                 (cx + 9, top + 38), (cx + 11, top + 44), (cx - 11, top + 44), (cx - 9, top + 38), (cx - 9, top + 35), (cx - 10, top + 30),
+                 (cx - 10, top + 26), (cx - 8, top + 23)], C['teal'], C['ink'])
+        cv.rect(cx - 9, top + 26, 2, 5, C['teal_l'])
+        cv.rect(cx + 8, top + 26, 2, 5, C['teal_d'])
+        # a soft fold under the chest
+        cv.rect(cx - 6, top + 31, 4, 1 / RES, C['teal_d'])
+        cv.rect(cx + 3, top + 31, 4, 1 / RES, C['teal_d'])
     else:
-        cv.poly([(cx - 6, top + 21), (cx + 6, top + 21), (cx + 12, top + 24), (cx + 14, top + 30), (cx + 14, top + 44),
-                 (cx - 14, top + 44), (cx - 14, top + 30), (cx - 12, top + 24)], C['teal'], C['ink'])
-        cv.rect(cx - 13, top + 27, 3, 16, C['teal_l'])
-        cv.rect(cx + 10, top + 27, 3, 16, C['teal_d'])
+        cv.poly([(cx - 6, top + 21), (cx + 6, top + 21), (cx + 12, top + 23), (cx + 14, top + 26), (cx + 14, top + 32), (cx + 12, top + 44),
+                 (cx - 12, top + 44), (cx - 14, top + 32), (cx - 14, top + 26), (cx - 12, top + 23)], C['teal'], C['ink'])
+        cv.rect(cx - 13, top + 26, 3, 8, C['teal_l'])
+        cv.rect(cx + 10, top + 26, 3, 15, C['teal_d'])
+        # the chest line of a broad build
+        cv.rect(cx - 9, top + 32, 6, 1 / RES, C['teal_d'])
+        cv.rect(cx + 4, top + 32, 6, 1 / RES, C['teal_d'])
     if style == 'm':
         cv.rect(cx - 1, top + 23, 3, 13, C['coral_d'])                   # tie
         cv.rect(cx - 5, top + 21, 3, 2, C['cream'])                    # collar
         cv.rect(cx + 3, top + 21, 3, 2, C['cream'])
     else:
-        cv.poly([(cx - 5, top + 21), (cx + 5, top + 21), (cx, top + 30)], C['cream'])   # open blouse
-        cv.rect(cx - 1, top + 29, 3, 2, C['coral'])                    # brooch
+        cv.poly([(cx - 4, top + 21), (cx + 4, top + 21), (cx, top + 29)], C['cream'])   # open blouse
+        cv.rect(cx - 1, top + 28, 3, 2, C['coral'])                    # brooch
     return cv
 
 
@@ -695,18 +725,64 @@ HEAD = {
 
 
 def head(style, skin):
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     pal = {'o': C['ink'], 'h': hexc(HAIR[style][0]), 'H': hexc(HAIR[style][1]), 'b': hexc(HAIR[style][0]),
            'e': C['ink'], 'p': C['coral_d']}
     pal.update(skin_pal(skin))
-    cv.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
+    pal['w'] = C['white']
+    if RES == 1:
+        cv.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
+        return cv
+    # high resolution: the head doubled with EPX, then the face redrawn with physical pixels
+    flat = Canvas(W, H)
+    flat.sprite(HEAD_X, HEAD_Y, HEAD[style], pal)
+    cv = flat.epx()
+    cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5, FACE_HI, pal)
     return cv
+
+
+# The face area of a high-resolution head (rows 5..10 and columns 3..12 of the 16x15 head, in physical pixels):
+# thin brows, eyes with a highlight, blush, a nose shadow and a small smile. Colours are the head's own, so
+# the game's recolouring (skin, hair) applies unchanged; 'w' is a highlight that is never recoloured.
+def _face_hi():
+    g = [['s'] * 20 for _ in range(12)]
+    def put(x, y, ch):
+        g[y][x] = ch
+    for x in (4, 5, 6, 13, 14, 15):
+        put(x, 1, 'b')                                   # brows
+    for x0 in (5, 13):                                   # eyes with a highlight on the upper right
+        for dx in (0, 1):
+            for y in (3, 4):
+                put(x0 + dx, y, 'e')
+        put(x0 + 1, 3, 'w')
+    for x in (2, 3, 16, 17):
+        put(x, 6, 'k')                                   # blush
+    put(9, 6, 'd'); put(10, 6, 'd')                     # nose shadow
+    put(8, 8, 'p'); put(11, 8, 'p'); put(9, 9, 'p'); put(10, 9, 'p')   # smile
+    blink = [['.'] * 20 for _ in range(2)]
+    for x0 in (5, 13):
+        for dx in (0, 1):
+            blink[0][x0 + dx] = 's'
+            blink[1][x0 + dx] = 'd'
+        blink[1][x0 - 1] = 'd'
+        blink[1][x0 + 2] = 'd'
+    return [''.join(r) for r in g], [''.join(r) for r in blink]
+
+
+# The face area of a high-resolution head (rows 5..10 and columns 3..12 of the 16x15 head, in physical pixels):
+# thin brows, eyes with a highlight, blush, a nose shadow and a small smile. Colours are the head's own, so the
+# game's recolouring (skin, hair) applies unchanged; 'w' is a highlight that is never recoloured.
+# BLINK_HI closes the eyes (rows 3..4 of the face area): skin over the open eyes and a lid line.
+FACE_HI, BLINK_HI = _face_hi()
 
 
 def blink(skin):
     """Overlay that closes the eyes."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     sp = skin_pal(skin)
+    if RES == 2:
+        cv.sprite_hi(HEAD_X + 3, HEAD_Y + 5 + 1.5, BLINK_HI, sp)
+        return cv
     for col in EYE_COLS:
         cv.set(HEAD_X + col, HEAD_Y + EYE_ROW, sp['d'])
     return cv
@@ -730,7 +806,7 @@ def overtime_cup():
 
 def desk(span=1):
     """One work slot (span 1) or a shared desk for two neighbouring slots (span 2). Level 1 keeps its scarred table."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     u0, u1, v0, v1, h = 1.0, 3.25, 1.75, 2.75, 16
     if LEVEL == 1:
         # a scarred wooden table with a cardboard drawer and an old CRT screen
@@ -774,7 +850,7 @@ def desk(span=1):
 
 def gear_monitor():
     """Second screen bought with the equipment: sits beside the first one, as low as it so nobody is hidden."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     h = 16
     if LEVEL == 2:
         box(cv, 1.93, 2.38, 2.05, 2.4, h, h + 2, C['ink'], C['navy'], C['ink'], C['ink'])
@@ -787,7 +863,7 @@ def gear_monitor():
 
 def gear_monitor_exec():
     """Second screen on the founder's executive desk, next to the big one."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     h = 16
     box(cv, 2.32, 2.72, 2.1, 2.45, h, h + 5, C['ink'], C['navy'], C['ink'], C['ink'])
     quad(cv, [(2.36, 2.1, h + 1), (2.68, 2.1, h + 1), (2.68, 2.1, h + 4), (2.36, 2.1, h + 4)], C['teal_l'])
@@ -808,7 +884,7 @@ def chair_ergo():
 
 def desk_exec():
     """The founder's own executive desk (level 3 and up): dark wood, leather inlay, a return wing and a big screen."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     h = 16
     u0, u1, v0, v1 = DESK_U0 - 0.3, DESK_U0 + 2.45, 1.75, 2.75
     dark, mid, light = C['wood_dd'], C['wood_d'], C['wood_m']
@@ -830,7 +906,7 @@ def desk_exec():
 
 def desk_analyst():
     """Goksel Bey's own desk (level 4): three monitors in an arc, a lamp and stacked binders."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     h = 16
     u0, u1, v0, v1 = DESK_U0, DESK_U0 + SLOT, 1.75, 2.75
     box(cv, u0, u1, v0, v1, 0, h - 3, C['slate_d'], C['slate_d'], C['navy'], C['ink'])
@@ -846,13 +922,15 @@ def desk_analyst():
     return cv
 
 
-def hands(skin, frame):
-    """Two typing/writing frames. Forearms run from the shoulders to the hands so nothing floats."""
-    cv = Canvas(W, H)
+def hands(skin, frame, style='m'):
+    """Two typing/writing frames. Forearms run from that body's shoulders to the hands so nothing floats."""
+    cv = Canvas(W, H, RES)
     sp = skin_pal(skin)
     h = 16
-    spots = {'a': [((2.2, 1.95), (0, 0), SHOULDER_L), ((2.95, 1.95), (0, 0), SHOULDER_R)],
-             'b': [((2.2, 1.95), (-3, -1), SHOULDER_L), ((2.95, 1.95), (-1, 1), SHOULDER_R)]}[frame]
+    inset = 3 if style == 'f' else -1          # the narrow body's sleeves start closer to the neck
+    left, right = (SHOULDER_L[0] + inset, SHOULDER_L[1]), (SHOULDER_R[0] - inset, SHOULDER_R[1])
+    spots = {'a': [((2.2, 1.95), (0, 0), left), ((2.95, 1.95), (0, 0), right)],
+             'b': [((2.2, 1.95), (-3, -1), left), ((2.95, 1.95), (-1, 1), right)]}[frame]
     for (hu, hv), (ox, oy), (sx, sy) in spots:
         x, y = P(hu, hv, h)
         x, y = x + ox, y + oy
@@ -868,7 +946,7 @@ def hands(skin, frame):
 
 # --------------------------------------------------------------------------- paper stacks (1..5)
 def papers(count):
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     h = 16
 
     def stack(u0, v0, sheets):
@@ -886,14 +964,38 @@ def papers(count):
 
 
 # --------------------------------------------------------------------------- Tekin Abi (level 2 only)
+def tekin(frame):
+    """Tekir Abi; at high resolution his face gets finer eyes with a highlight and grey brows."""
+    cv = _tekin_flat(frame)
+    if RES != 2:
+        return cv
+    x, y = P(0.6, V - 0.55, 0)
+    px, top = int(round(x * 2)), int(round((y - 46) * 2))
+    skin, grey = C['skin'], hexc('#aeb2b9')
+    for ex in (px - 6, px + 2):                     # clear the doubled 2x2 eyes
+        for dx in range(4):
+            for dy in range(4):
+                cv.put(ex + dx, top + 12 + dy, skin)
+    for ex in (px - 5, px + 3):
+        for dx in (0, 1):
+            for dy in (1, 2):
+                cv.put(ex + dx, top + 12 + dy, C['ink'])
+        cv.put(ex + 1, top + 13, C['white'])
+    for bx in (px - 6, px + 3):
+        for dx in range(3):
+            cv.put(bx + dx, top + 10, grey)
+    return cv
+
+
 def tekin_origin():
     """Feet position where he enters (near the door); the game walks him along +u."""
     return P(0.6, V - 0.55, 0)
 
 
-def tekin(frame):
+@smooth_hires
+def _tekin_flat(frame):
     """Office boy with a tea tray, about 46 px tall so he stands as tall as the seated staff suggest. Frames differ by the legs."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     x, y = tekin_origin()          # feet centre
     top = y - 46
     grey, grey_l = hexc('#aeb2b9'), hexc('#d2d5da')
@@ -942,9 +1044,10 @@ def tekin(frame):
     return cv
 
 
+@smooth_hires
 def intern(frame):
     """The student intern: shorter and younger than the staff (36 px), hoodie, backpack and a notebook. Frames differ by the legs."""
-    cv = Canvas(W, H)
+    cv = Canvas(W, H, RES)
     x, y = tekin_origin()          # feet centre, same reference point as Tekin Abi
     top = y - 36
     hair = hexc('#5b3a29')
@@ -1024,6 +1127,7 @@ def main():
             layers[f'PT_PIX_{prefix}Blink_{skin}_v001.png'] = blink(skin)
             for frame in ('a', 'b'):
                 layers[f'PT_PIX_{prefix}Hands_{skin}{frame}_v001.png'] = hands(skin, frame)
+                layers[f'PT_PIX_{prefix}Hands_f{skin}{frame}_v001.png'] = hands(skin, frame, 'f')
         for i in range(1, 6):
             layers[f'PT_PIX_{prefix}PaperStack_{i}_v001.png'] = papers(i)
         if LEVEL >= 2:

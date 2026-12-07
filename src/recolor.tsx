@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HAIR_COLORS, OUTFIT_COLORS, SKIN_COLORS, type Look, type LookStyle } from './look'
+import { HAIR_COLORS, OUTFIT_COLORS, SCARF_COLORS, SKIN_COLORS, type LookSkin, type LookStyle } from './look'
 
 type RGB = [number, number, number]
 
@@ -19,34 +19,74 @@ const SOURCE_SKIN = skinPalette(SKIN_COLORS[0])
 const SOURCE_HAIR: Record<LookStyle, [RGB, RGB]> = { m: [hex('#6b3f2a'), hex('#8a5a3c')], f: [hex('#3d2a22'), hex('#5e4234')] }
 const SOURCE_OUTFIT: [RGB, RGB, RGB] = [hex('#5e9fa8'), hex('#86bdc4'), hex('#46808a')]
 const INK: RGB = [26, 40, 56]
-type Origin = { x: number; y: number }
+export type Origin = { x: number; y: number }
 
-// Hair above the common face. Each row is 16 pixels, anchored to the head sprite.
+// Hair above the common face, by HAIRSTYLE_LABELS index. Each row is 16 pixels, anchored to the head sprite.
 const HAIR_CROWNS = [
   null,
   ['.....oooooooo...', '...oHHHHhhhho...', '..oHHHhhhhhhho..', '..ohhssssshhho..', '..ohssssssssho..'],
   ['....oo..oo......', '..oohhoohhoo....', '.ohHHhhHHhhho...', '.oohhhhhhhohoo..', '..ohhsssshhhho..'],
   ['.....oooo.......', '....ohhHho......', '.....ohho.......', '....oooooooo....', '...ohHHhhhhho...', '..ohhhhhhhhhho..', '..ohhsssssshho..', '..ohssssssssho..'],
   ['....oooooooo....', '...ohhhHHhhho...', '..ohhHHhhhhhho..', '.ohhhssssshhhho.', '.ohhsssssssshho.'],
+  ['....oooooooo....', '...ohHhhHhhHo...', '..ohssssssssho..', '..osssssssssso..', '..osssssssssso..'],
+  null, // shoulder length: the 'f' head has it drawn in
+  ['....oooooooo....', '...osSSssssso...', '..osSsssssssso..', '..ohssssssssho..', '..ohssssssssho..'],
+  ['....oooooooo....', '...ohHHhhhhho...', '..ohhHhhhhhhho..', '..ohhsssssshho..', '..ohssssssssho..'],
 ] as const
 
-function outfitPattern(index: number, x: number, y: number): number {
+/** Pattern strength at a pixel; x and y are in physical pixels, k is physical pixels per art pixel (lines stay one pixel thin). */
+function outfitPattern(index: number, x: number, y: number, k = 1): number {
+  const m = (v: number, n: number) => ((v % (n * k)) + n * k) % (n * k)
   switch (index) {
-    case 0: return x % 4 === 0 ? 0.32 : 0
-    case 1: return x % 5 === 0 || y % 5 === 0 ? 0.25 : 0
-    case 2: return y % 4 === 0 ? 0.32 : 0
-    case 3: return Math.abs(x % 6 - 3) + Math.abs(y % 6 - 3) === 3 ? 0.28 : 0
-    case 4: return x % 5 === 0 && y % 4 === 0 ? 0.55 : 0
-    default: return (x + y) % 5 === 0 ? 0.38 : 0
+    case 0: return m(x, 4) === 0 ? 0.32 : 0
+    case 1: return m(x, 5) === 0 || m(y, 5) === 0 ? 0.25 : 0
+    case 2: return m(y, 4) === 0 ? 0.32 : 0
+    case 3: return Math.abs(m(x, 6) - 3 * k) + Math.abs(m(y, 6) - 3 * k) === 3 * k ? 0.28 : 0
+    case 4: return m(x, 5) === 0 && m(y, 4) === 0 ? 0.55 : 0
+    default: return m(x + y, 5) === 0 ? 0.38 : 0
   }
 }
 
+/** Logical widths of the office canvases (OfficeScene CANVAS). Art may be stored at 2x (tools/pixel HIRES). */
+const LOGICAL_WIDTHS = [240, 290, 346, 390]
+/** Physical pixels per art pixel of a loaded sprite. */
+export function artScale(naturalWidth: number): number {
+  for (const w of LOGICAL_WIDTHS) if (naturalWidth % w === 0 && naturalWidth / w <= 3) return naturalWidth / w
+  return 1
+}
+
+/** Scale2x/EPX: doubles a grid of symbols with rounded diagonals and no new symbols. */
+export function epx(rows: string[]): string[] {
+  const h = rows.length
+  const w = rows[0]?.length ?? 0
+  const at = (x: number, y: number, fx: number, fy: number) => (x < 0 || y < 0 || x >= w || y >= h ? rows[fy][fx] : rows[y][x])
+  const out: string[][] = Array.from({ length: h * 2 }, () => Array<string>(w * 2).fill('.'))
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const p = rows[y][x]
+      const a = at(x, y - 1, x, y), b = at(x + 1, y, x, y), c = at(x - 1, y, x, y), d = at(x, y + 1, x, y)
+      out[2 * y][2 * x] = c === a && c !== d && a !== b ? a : p
+      out[2 * y][2 * x + 1] = a === b && a !== c && b !== d ? b : p
+      out[2 * y + 1][2 * x] = d === c && d !== b && c !== a ? c : p
+      out[2 * y + 1][2 * x + 1] = b === d && b !== a && d !== c ? d : p
+    }
+  }
+  return out.map((row) => row.join(''))
+}
+
 export interface Tint {
-  skin?: Look['skin']
+  skin?: LookSkin
   hair?: { style: LookStyle; index: number; hairstyle: number; origin: Origin }
   outfit?: number
+  /** Look v2 pattern (0 plain). Without it the old rule applies: colour i wears pattern i + 1 when patternOrigin is set. */
+  pattern?: number
   patternOrigin?: Origin
   glasses?: Origin
+  frame?: number
+  /** Head-layer parts of Look v2, anchored at the head origin. */
+  face?: { origin: Origin; hair: number; brows: number; beard: number; scarf: number; accessory: number }
+  /** Torso-layer parts of Look v2: garment type (drawn in source colours before recolouring) and chest accessories. */
+  top?: { origin: Origin; kind: number; style: LookStyle; accessory: number }
 }
 
 function pairs(tint: Tint): [RGB, RGB][] {
@@ -78,25 +118,296 @@ function remember(key: string, url: string) {
 }
 const pending = new Map<string, Promise<string>>()
 
-function drawHairstyle(ctx: CanvasRenderingContext2D, tint: Tint) {
+// ---------------------------------------------------------------- pixel painter (works on ImageData, physical pixels)
+type Painter = { w: number; h: number; get: (x: number, y: number) => RGB | null; put: (x: number, y: number, c: RGB | null) => void }
+
+function painter(data: ImageData): Painter {
+  const px = data.data
+  const { width: w, height: h } = data
+  return {
+    w, h,
+    get: (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return null
+      const i = (y * w + x) * 4
+      return px[i + 3] === 0 ? null : [px[i], px[i + 1], px[i + 2]]
+    },
+    put: (x, y, c) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return
+      const i = (y * w + x) * 4
+      if (!c) { px[i + 3] = 0; return }
+      px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255
+    },
+  }
+}
+
+const same = (a: RGB | null, b: RGB) => !!a && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
+type Palette = Record<string, RGB | null>
+
+/**
+ * Paints a symbol grid. Logical grids are doubled with EPX at 2x (rounded like the heads); `hi` grids are already
+ * in physical pixels and win at 2x. '.' is left alone, '_' clears; `onlyOver` limits a symbol to pixels of given colours.
+ */
+function paintGrid(pt: Painter, rows: readonly string[], ox: number, oy: number, pal: Palette, k: number, hi?: readonly string[], onlyOver?: Record<string, RGB[]>) {
+  const at = (x: number, y: number, symbol: string) => {
+    if (symbol === '.' || !(symbol in pal || symbol === '_')) return
+    const allowed = onlyOver?.[symbol]
+    if (allowed && !allowed.some((c) => same(pt.get(x, y), c))) return
+    pt.put(x, y, symbol === '_' ? null : pal[symbol])
+  }
+  if (k === 2) {
+    const grid = hi ?? epx([...rows])
+    grid.forEach((row, dy) => [...row].forEach((symbol, dx) => at(ox * 2 + dx, oy * 2 + dy, symbol)))
+    return
+  }
+  rows.forEach((row, dy) => [...row].forEach((symbol, dx) => {
+    for (let i = 0; i < k; i += 1) for (let j = 0; j < k; j += 1) at((ox + dx) * k + i, (oy + dy) * k + j, symbol)
+  }))
+}
+
+/** A grid from a list of filled spans: [row, fromCol, toCol, symbol]. */
+function spans(w: number, h: number, list: readonly (readonly [number, number, number, string])[]): string[] {
+  const g = Array.from({ length: h }, () => Array<string>(w).fill('.'))
+  for (const [y, a, b, ch] of list) for (let x = a; x <= b; x += 1) if (y >= 0 && y < h && x >= 0 && x < w) g[y][x] = ch
+  return g.map((r) => r.join(''))
+}
+
+// ---------------------------------------------------------------- hair
+function drawHairstyle(pt: Painter, tint: Tint, k: number) {
   if (!tint.hair) return
   const { index, hairstyle, origin } = tint.hair
   const rows = HAIR_CROWNS[hairstyle]
-  if (!rows) return
   const base = hex(HAIR_COLORS[index])
-  const palette: Record<string, RGB> = { o: INK, h: base, H: mix(base, WHITE, 0.24), s: hex(SKIN_COLORS[(tint.skin ?? 1) - 1]) }
-  const top = origin.y + 5 - rows.length
-  ctx.clearRect(origin.x, top, 16, rows.length)
-  const pixel = (x: number, y: number, symbol: string) => {
-    const color = palette[symbol]
-    if (!color) return
-    ctx.fillStyle = `rgb(${color.join(' ')})`
-    ctx.fillRect(origin.x + x, y, 1, 1)
+  const skin = hex(SKIN_COLORS[(tint.skin ?? 1) - 1])
+  const palette: Palette = { o: INK, h: base, H: mix(base, WHITE, 0.24), s: skin, S: mix(skin, WHITE, 0.3), r: CORAL }
+  if (rows) {
+    const top = origin.y + 5 - rows.length
+    for (let y = top * k; y < (top + rows.length) * k; y += 1) for (let x = origin.x * k; x < (origin.x + 16) * k; x += 1) pt.put(x, y, null)
+    paintGrid(pt, rows, origin.x, top, palette, k)
   }
-  rows.forEach((row, dy) => [...row].forEach((symbol, dx) => pixel(dx, top + dy, symbol)))
-  if (hairstyle !== 4) return
-  for (let y = 5; y <= 16; y += 1) {
-    for (const x of [1, 2, 13, 14]) pixel(x, origin.y + y, y === 16 || x === 1 || x === 14 ? 'o' : 'h')
+  const extra = HAIR_EXTRAS[hairstyle]
+  if (extra) paintGrid(pt, extra.rows, origin.x, origin.y + extra.dy, palette, k)
+}
+
+// Strands that hang below the crown: long hair down both sides, a ponytail on the right.
+const HAIR_EXTRAS: Record<number, { dy: number; rows: string[] }> = {
+  4: { dy: 5, rows: spans(16, 12, [...Array.from({ length: 11 }, (_, y) => [y, 1, 1, 'o'] as const), ...Array.from({ length: 11 }, (_, y) => [y, 2, 2, 'h'] as const), ...Array.from({ length: 11 }, (_, y) => [y, 13, 13, 'h'] as const), ...Array.from({ length: 11 }, (_, y) => [y, 14, 14, 'o'] as const), [11, 1, 2, 'o'], [11, 13, 14, 'o']]) },
+  8: { dy: 2, rows: spans(16, 9, [[0, 14, 14, 'o'], [1, 13, 13, 'r'], [1, 14, 15, 'o'], ...Array.from({ length: 6 }, (_, y) => [y + 2, 14, 14, 'h'] as const), ...Array.from({ length: 6 }, (_, y) => [y + 2, 15, 15, 'o'] as const), [2, 13, 13, 'h'], [8, 14, 15, 'o']]) },
+}
+
+// ---------------------------------------------------------------- face: brows, beard, headscarf, head accessories
+const BEARDS: Record<number, { lo: string[]; hi: string[] }> = {
+  1: { // moustache
+    lo: spans(16, 16, [[8, 6, 9, 'n']]),
+    hi: spans(32, 32, [[16, 13, 14, 'n'], [16, 17, 18, 'n'], [17, 12, 19, 'n']]),
+  },
+  2: { // goatee: moustache joined round the mouth to a small chin beard
+    lo: spans(16, 16, [[8, 6, 9, 'n'], [9, 6, 6, 'h'], [9, 9, 9, 'h'], [10, 6, 9, 'h'], [11, 7, 8, 'n']]),
+    hi: spans(32, 32, [[17, 13, 18, 'n'], [18, 12, 13, 'n'], [18, 18, 19, 'n'], [19, 12, 14, 'h'], [19, 17, 19, 'h'], [20, 12, 19, 'h'], [21, 13, 18, 'h'], [22, 14, 17, 'n'], [23, 15, 16, 'n']]),
+  },
+  3: { // stubble, only over skin
+    lo: spans(16, 16, [[8, 3, 3, 'x'], [8, 12, 12, 'x'], [8, 6, 9, 'x'], [9, 3, 5, 'x'], [9, 10, 12, 'x'], [10, 3, 12, 'x'], [11, 4, 11, 'x']]),
+    hi: spans(32, 32, [[17, 13, 18, 'x'], ...Array.from({ length: 8 }, (_, i) => [16 + i, 6, 25, 'x'] as const)]).map((row, y) => [...row].map((c, x) => (c === 'x' && (x + y) % 2 === 0 && !(y >= 18 && y <= 19 && x >= 13 && x <= 18) && (y >= 18 || x <= 8 || x >= 23 || (y === 17 && x >= 13 && x <= 18)) ? 'x' : '.')).join('')),
+  },
+  4: { // full beard
+    lo: spans(16, 16, [[5, 3, 3, 'h'], [5, 12, 12, 'h'], [6, 3, 3, 'h'], [6, 12, 12, 'h'], [7, 3, 3, 'h'], [7, 12, 12, 'h'], [8, 3, 3, 'h'], [8, 12, 12, 'h'], [8, 6, 9, 'n'], [9, 3, 6, 'h'], [9, 9, 12, 'h'], [10, 3, 12, 'h'], [10, 5, 5, 'H'], [11, 4, 11, 'h'], [12, 4, 4, 'o'], [12, 5, 10, 'n'], [12, 11, 11, 'o'], [13, 5, 10, 'o']]),
+    hi: spans(32, 32, [
+      ...Array.from({ length: 8 }, (_, i) => [10 + i, 6, 7, 'h'] as const), ...Array.from({ length: 8 }, (_, i) => [10 + i, 24, 25, 'h'] as const),
+      [17, 13, 18, 'n'], [17, 6, 8, 'h'], [17, 23, 25, 'h'],
+      [18, 6, 13, 'h'], [18, 18, 25, 'h'], [19, 6, 14, 'h'], [19, 17, 25, 'h'],
+      [20, 6, 25, 'h'], [21, 6, 25, 'h'], [21, 9, 10, 'H'], [22, 7, 24, 'h'], [22, 20, 21, 'H'], [23, 7, 24, 'h'],
+      [24, 8, 23, 'h'], [25, 9, 22, 'n'], [26, 9, 9, 'o'], [26, 10, 21, 'n'], [26, 22, 22, 'o'], [27, 10, 21, 'o'],
+    ]),
+  },
+}
+
+// A headscarf over the bare head: crown, both sides (ears hidden) and a drape under the chin over the shoulders.
+const SCARF = [
+  '....oooooooo....',
+  '..ooFFffffffoo..',
+  '.oFFffffffffffgo',
+  'oFfffffffffffffo',
+  'oFff........ffgo',
+  'oFg..........gfo',
+  'oFg..........gfo',
+  'oFg..........gfo',
+  'oFg..........gfo',
+  'oFg..........gfo',
+  'oFg..........gfo',
+  'oFfg........gffo',
+  'oFffggggggggfffo',
+  'oFFfffffffffffgo',
+  '.oFfffffffffffo.',
+  '..offffffffffo..',
+  '...offffffffo...',
+  '....oooooooo....',
+]
+
+const HEADSET = [
+  '...oooooooooo...',
+  '..o..........o..',
+  '.o............o.',
+  '.o............o.',
+  '.o............o.',
+  'oKo..........oKo',
+  'oKL..........LKo',
+  'oKL..........LKo',
+  'oKo..........oKo',
+  '.oKKK...........',
+  '....oL..........',
+]
+const PENCIL = spans(16, 8, [[0, 14, 14, 'r'], [1, 14, 14, 'Y'], [2, 14, 14, 'Y'], [3, 14, 14, 'Y'], [4, 14, 14, 'y'], [5, 14, 14, 'o'], [1, 15, 15, 'o'], [2, 15, 15, 'o'], [3, 15, 15, 'o'], [4, 15, 15, 'o']])
+
+function drawFace(pt: Painter, tint: Tint, k: number, stage: 'under' | 'over') {
+  const face = tint.face
+  if (!face) return
+  const { origin } = face
+  const hair = hex(HAIR_COLORS[face.hair])
+  const [skin, skinShadow, blush] = skinPalette(SKIN_COLORS[(tint.skin ?? 1) - 1])
+  if (stage === 'over') {
+    const pal: Palette = { o: INK, K: [52, 58, 70], L: [120, 132, 150], Y: [236, 196, 84], y: [246, 214, 160], r: CORAL }
+    if (face.accessory === 1) paintGrid(pt, HEADSET, origin.x, origin.y - 1, pal, k)
+    if (face.accessory === 2) paintGrid(pt, PENCIL, origin.x, origin.y + 2, pal, k)
+    return
+  }
+  // brows: thicker or thinner than the drawn ones (1x: row 5, columns 5-6 and 9-10; 2x: physical row 11)
+  if (face.brows) {
+    const ox = origin.x * k, oy = origin.y * k
+    if (k === 2) {
+      if (face.brows === 1) for (const x of [9, 10, 11, 12, 19, 20, 21, 22]) { pt.put(ox + x, oy + 10, hair); pt.put(ox + x, oy + 11, hair) }
+      if (face.brows === 2) for (const x of [10, 21]) pt.put(ox + x, oy + 11, skin)
+    } else if (k === 1) {
+      if (face.brows === 1) { pt.put(ox + 4, oy + 5, hair); pt.put(ox + 11, oy + 5, hair) }
+      if (face.brows === 2) { pt.put(ox + 5, oy + 5, skin); pt.put(ox + 10, oy + 5, skin) }
+    }
+  }
+  if (face.beard) {
+    const beard = BEARDS[face.beard]
+    const pal: Palette = { o: INK, h: hair, H: mix(hair, WHITE, 0.22), n: shade(hair, 0.82), x: mix(skin, hair, 0.5) }
+    paintGrid(pt, beard.lo, origin.x, origin.y, pal, k, beard.hi, { x: [skin, skinShadow, blush], h: [skin, skinShadow, blush, INK], n: [skin, skinShadow, blush, INK, hex('#c97a55')] })
+  }
+  if (face.scarf) {
+    const base = hex(SCARF_COLORS[face.scarf - 1])
+    paintGrid(pt, SCARF, origin.x, origin.y, { o: INK, f: base, F: mix(base, WHITE, 0.22), g: shade(base, 0.76) }, k)
+  }
+}
+
+// ---------------------------------------------------------------- glasses
+const GOLD: RGB = [201, 161, 59]
+function drawGlasses(pt: Painter, tint: Tint, k: number) {
+  const at = tint.glasses
+  if (!at) return
+  const frame = tint.frame ?? 0
+  const color = frame === 2 ? GOLD : INK
+  const gx = at.x * k, gy = (at.y + 5) * k
+  const rect = (x: number, y: number, w: number, h: number, c: RGB) => { for (let i = 0; i < w; i += 1) for (let j = 0; j < h; j += 1) pt.put(x + i, y + j, c) }
+  if (k > 1 && frame === 1) {
+    // thick frames: two physical pixels, drawn round the thin shape so the eyes stay clear
+    rect(gx + 4 * k - 1, gy - 1, 8 * k + 2, 2, color)
+    rect(gx + 4 * k - 1, gy + 3 * k - 1, 3 * k + 1, 2, color)
+    rect(gx + 9 * k, gy + 3 * k - 1, 3 * k + 1, 2, color)
+    rect(gx + 4 * k - 1, gy - 1, 2, 3 * k + 2, color)
+    rect(gx + 12 * k - 1, gy - 1, 2, 3 * k + 2, color)
+    return
+  }
+  if (k > 1) {
+    // thin frames: one physical pixel, same shape as the 1x glasses (outer sides, rails, open inner sides)
+    if (frame === 3) { rect(gx + 4 * k + 1, gy + 1, 3 * k - 1, 3 * k - 2, [42, 52, 64]); rect(gx + 9 * k, gy + 1, 3 * k - 1, 3 * k - 2, [42, 52, 64]); pt.put(gx + 4 * k + 2, gy + 1, [160, 176, 196]); pt.put(gx + 9 * k + 1, gy + 1, [160, 176, 196]) }
+    rect(gx + 4 * k, gy, 8 * k, 1, color)                       // top rails and bridge
+    rect(gx + 4 * k, gy + 3 * k - 1, 3 * k, 1, color)           // bottom rails
+    rect(gx + 9 * k, gy + 3 * k - 1, 3 * k, 1, color)
+    rect(gx + 4 * k, gy, 1, 3 * k, color)                       // outer sides
+    rect(gx + 12 * k - 1, gy, 1, 3 * k, color)
+    return
+  }
+  for (const x0 of [4, 8]) {
+    for (let dx = 0; dx < 4; dx += 1) {
+      for (let dy = 0; dy < 3; dy += 1) {
+        // outer sides and top/bottom rails; the inner sides stay open except for the bridge on the top row (thick frames close them)
+        const inner = x0 === 4 ? dx === 3 : dx === 0
+        const edge = dy === 0 || dy === 2 || (dx === (x0 === 4 ? 0 : 3))
+        const lens = frame === 3 && dy === 1 && !inner && !edge
+        if ((edge && (frame === 1 || !(inner && dy > 0))) || lens) rect((at.x + x0 + dx) * k, (at.y + 5 + dy) * k, k, k, lens ? [42, 52, 64] : color)
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- torso: garment type and chest accessories
+const GARMENT = [SOURCE_OUTFIT[0], SOURCE_OUTFIT[1], SOURCE_OUTFIT[2], hex('#f3eee5'), hex('#e59b74'), hex('#c97a55')]
+const CREAM = hex('#f3eee5'), TIE = hex('#c97a55')
+
+/** Draws the chosen garment in the generator's source colours (so recolouring and patterns still apply), only over garment pixels. */
+function drawTop(pt: Painter, top: NonNullable<Tint['top']>, k: number) {
+  const native = top.style === 'f' ? 1 : 0
+  if (top.kind === native) return
+  const cx = top.origin.x + 8, t = top.origin.y - 7 // the torso's own anchor (FOUNDER_X, FOUNDER_Y in the generator)
+  const x0 = (cx - 16) * k, x1 = (cx + 16) * k, y0 = (t + 20) * k, y1 = (t + 45) * k
+  const onGarment = (x: number, y: number) => GARMENT.some((c) => same(pt.get(x, y), c))
+  // erase the drawn tie, collar or blouse: back to plain fabric
+  for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) if (onGarment(x, y) && !same(pt.get(x, y), SOURCE_OUTFIT[1]) && !same(pt.get(x, y), SOURCE_OUTFIT[2])) pt.put(x, y, SOURCE_OUTFIT[0])
+  const rect = (lx: number, ly: number, lw: number, lh: number, c: RGB) => {
+    for (let y = Math.round(ly * k); y < Math.round((ly + lh) * k); y += 1) for (let x = Math.round(lx * k); x < Math.round((lx + lw) * k); x += 1) if (onGarment(x, y)) pt.put(x, y, c)
+  }
+  // a V opening from half-width `half` at row `from` closing at row `to` (centred on the tie column)
+  const vee = (half: number, from: number, to: number, c: RGB, edge?: RGB) => {
+    for (let y = from * k; y < to * k; y += 1) {
+      const w = half * (1 - (y / k - from) / (to - from))
+      const a = Math.round((cx + 0.5 - w) * k), b = Math.round((cx + 0.5 + w) * k)
+      for (let x = a; x < b; x += 1) if (onGarment(x, y)) pt.put(x, y, c)
+      if (edge) for (const x of [a - 1, a - 2, b, b + 1].slice(0, k === 1 ? 4 : 4)) if (onGarment(x, y) && (k > 1 || x === a - 1 || x === b)) pt.put(x, y, edge)
+    }
+  }
+  const line = k > 1 ? 1 / k : 1
+  switch (top.kind) {
+    case 0: // shirt and tie
+      rect(cx - 5, t + 21, 3, 2, CREAM); rect(cx + 3, t + 21, 3, 2, CREAM); rect(cx - 1, t + 23, 3, 13, TIE)
+      break
+    case 1: // blouse
+      vee(5, t + 21, t + 30, CREAM); rect(cx - 1, t + 29, 3, 2, hex('#e59b74'))
+      break
+    case 2: // open-collar shirt with a button placket
+      rect(cx - 5, t + 21, 3, 2, CREAM); rect(cx + 3, t + 21, 3, 2, CREAM); vee(2, t + 21, t + 24, SOURCE_SKIN[0])
+      rect(cx + 0.5 - line / 2, t + 24, line, 20, SOURCE_OUTFIT[2])
+      for (const y of [t + 27, t + 32, t + 37]) rect(cx, y, 1, 1, CREAM)
+      break
+    case 3: // sweater: round knitted neck and hem
+      rect(cx - 4, t + 21, 9, 1, SOURCE_OUTFIT[2]); rect(cx - 3, t + 22, 7, 1, SOURCE_OUTFIT[1])
+      for (let x = cx - 15; x <= cx + 15; x += 1) rect(x, t + 42, 1, 1.5, (x & 1) ? SOURCE_OUTFIT[2] : SOURCE_OUTFIT[1])
+      break
+    case 4: // jacket over an open shirt
+    case 5: // suit: jacket, white shirt and tie (a woman's two-piece: jacket over a blouse, no tie)
+      vee(4.5, t + 21, t + 32, CREAM, SOURCE_OUTFIT[2])
+      if (top.kind === 5 && top.style === 'm') { rect(cx - 0.5, t + 22, 2, 1, TIE); rect(cx - 0.5, t + 23, 2, 8, TIE) }
+      for (const y of [t + 34, t + 38]) rect(cx, y, 1, 1, SOURCE_OUTFIT[2])
+      rect(cx + 5, t + 27, 3, 1, top.kind === 5 ? CREAM : hex('#e59b74'))
+      break
+  }
+}
+
+function drawTorsoAccessory(pt: Painter, top: NonNullable<Tint['top']>, k: number) {
+  const cx = top.origin.x + 8, t = top.origin.y - 7
+  const dot = (lx: number, ly: number, c: RGB, size = 1) => { for (let i = 0; i < size * k; i += 1) for (let j = 0; j < size * k; j += 1) pt.put(Math.round(lx * k) + i, Math.round(ly * k) + j, c) }
+  const thin = (lx: number, ly: number, c: RGB) => { if (k === 1) dot(lx, ly, c); else pt.put(Math.round(lx * k), Math.round(ly * k), c) }
+  switch (top.accessory) {
+    case 3: { // lanyard and ID card
+      const strap: RGB = [196, 72, 72]
+      for (let s = 0; s <= 1; s += 1 / (8 * k)) { thin(cx - 3.5 + s * 3, t + 21 + s * 9, strap); thin(cx + 4.5 - s * 3, t + 21 + s * 9, strap) }
+      for (let y = 0; y < 6; y += 1) for (let x = 0; x < 5; x += 1) dot(cx - 1.5 + x, t + 30 + y, y === 0 || y === 5 || x === 0 || x === 4 ? INK : y === 1 ? [106, 138, 176] : y === 3 && x > 0 && x < 4 ? [160, 170, 180] : WHITE)
+      break
+    }
+    case 4: // pearl necklace
+      for (const [dx, dy] of [[-4, 21.5], [-3, 23], [-1.5, 24], [0.5, 24.5], [2.5, 24], [4, 23], [5, 21.5]] as const) {
+        const x = Math.round((cx + dx - 0.5) * k), y = Math.round((t + dy) * k)
+        dot(cx + dx - 0.5, t + dy, k > 1 ? [214, 206, 194] : [196, 188, 176])
+        if (k > 1) { pt.put(x, y, [255, 255, 255]); pt.put(x + k - 1, y + k - 1, [150, 142, 132]) }
+      }
+      break
+    case 5: { // gold badge with ribbons
+      const g: RGB = GOLD, gl: RGB = [240, 208, 110], gd: RGB = [150, 112, 32]
+      for (let y = 0; y < 3; y += 1) for (let x = 0; x < 3; x += 1) dot(cx + 5 + x, t + 27 + y, (x === 0 && y === 0) ? gl : (x === 2 || y === 2) ? gd : g)
+      dot(cx + 5, t + 30, CORAL); dot(cx + 7, t + 30, CORAL)
+      break
+    }
   }
 }
 
@@ -111,18 +422,23 @@ function render(src: string, tint: Tint): Promise<string> {
       if (!ctx) { resolve(src); return }
       ctx.drawImage(image, 0, 0)
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const pt = painter(data)
+      const k = artScale(canvas.width)
+      if (tint.top) drawTop(pt, tint.top, k)
       const map = pairs(tint)
       const px = data.data
-      const fabric = tint.outfit === 1 ? INK : WHITE
+      const base = tint.outfit !== undefined ? hex(OUTFIT_COLORS[tint.outfit]) : WHITE
+      const fabric = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 190 ? INK : WHITE
+      const patternIndex = tint.pattern !== undefined ? tint.pattern - 1 : tint.outfit !== undefined ? Math.min(tint.outfit, 5) : -1
       for (let i = 0; i < px.length; i += 4) {
         if (px[i + 3] === 0) continue
         for (const [from, to] of map) {
           if (px[i] === from[0] && px[i + 1] === from[1] && px[i + 2] === from[2]) {
             let color = to
-            if (from === SOURCE_OUTFIT[0] && tint.outfit !== undefined && tint.patternOrigin) {
-              const x = (i / 4) % canvas.width - tint.patternOrigin.x + 30
-              const y = Math.floor(i / 4 / canvas.width) - tint.patternOrigin.y
-              const amount = outfitPattern(tint.outfit, x, y)
+            if (from === SOURCE_OUTFIT[0] && patternIndex >= 0 && tint.patternOrigin) {
+              const x = (i / 4) % canvas.width - (tint.patternOrigin.x - 30) * k
+              const y = Math.floor(i / 4 / canvas.width) - tint.patternOrigin.y * k
+              const amount = outfitPattern(patternIndex, x, y, k)
               if (amount) color = mix(to, fabric, amount)
             }
             px[i] = color[0]; px[i + 1] = color[1]; px[i + 2] = color[2]
@@ -130,21 +446,12 @@ function render(src: string, tint: Tint): Promise<string> {
           }
         }
       }
+      if (!tint.face?.scarf) drawHairstyle(pt, tint, k)
+      drawFace(pt, tint, k, 'under')
+      drawGlasses(pt, tint, k)
+      drawFace(pt, tint, k, 'over')
+      if (tint.top) drawTorsoAccessory(pt, tint.top, k)
       ctx.putImageData(data, 0, 0)
-      drawHairstyle(ctx, tint)
-      if (tint.glasses) {
-        ctx.fillStyle = `rgb(${INK[0]} ${INK[1]} ${INK[2]})`
-        for (const x0 of [4, 8]) {
-          for (let dx = 0; dx < 4; dx += 1) {
-            for (let dy = 0; dy < 3; dy += 1) {
-              // outer sides and top/bottom rails; the inner sides stay open except for the bridge on the top row
-              const inner = x0 === 4 ? dx === 3 : dx === 0
-              const edge = dy === 0 || dy === 2 || (dx === (x0 === 4 ? 0 : 3))
-              if (edge && !(inner && dy > 0)) ctx.fillRect(tint.glasses.x + x0 + dx, tint.glasses.y + 5 + dy, 1, 1)
-            }
-          }
-        }
-      }
       resolve(canvas.toDataURL('image/png'))
     }
     image.onerror = () => resolve(src)
@@ -196,10 +503,10 @@ export function TintedLayer({ src, tint, className = '' }: { src: string; tint: 
 }
 
 /** A plain <img> variant for avatars (positioned by the caller). */
-export function TintedImg({ src, tint, style }: { src: string; tint: Tint; style: React.CSSProperties }) {
+export function TintedImg({ src, tint, style, className }: { src: string; tint: Tint; style: React.CSSProperties; className?: string }) {
   // Nothing to recolour (Tekir Abi): show the sprite file itself instead of waiting on a canvas copy, which iOS could leave blank.
   const plain = Object.keys(tint).length === 0
   const tinted = useTinted(plain ? '' : src, tint)
   const url = plain ? src : tinted
-  return url ? <img src={url} alt="" draggable={false} style={style} /> : null
+  return url ? <img className={className} src={url} alt="" draggable={false} style={style} /> : null
 }

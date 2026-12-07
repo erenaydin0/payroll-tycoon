@@ -42,7 +42,8 @@ import { PEOPLE_PER_DESK, deskCost } from '../shop'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
-import { GOKSEL_LOOK, employeeLook, lookOf } from '../look'
+import { GOKSEL_LOOK, employeeLook, lookFor, lookOf, type Look } from '../look'
+import CharacterCreator, { hasLocks } from '../CharacterCreator'
 import BoardSheet, { boardSummary } from './BoardSheet'
 import { HOT_DESK_PERCENT, boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
@@ -56,6 +57,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
   const [hiring, setHiring] = useState(false)
   const [board, setBoard] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
+  const [dressing, setDressing] = useState<{ id: string; name: string; look: Look } | null>(null)
   if (!pf) {
     return (
       <div className="screen">
@@ -97,6 +99,14 @@ export default function TeamScreen({ state, dispatch }: Props) {
         </ul>
       </Sheet>}
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
+      {dressing && <Sheet title={`${dressing.name} · görünüm`} onClose={() => setDressing(null)} footer={
+        <div className="dress-actions">
+          <button type="button" className="secondary-button" onClick={() => { dispatch({ type: 'SET_EMPLOYEE_LOOK', employeeId: dressing.id, look: null }); setDressing(null) }}>İlk hâline döndür</button>
+          <button type="button" className="primary-button" disabled={hasLocks(dressing.look, pf.level)} onClick={() => { dispatch({ type: 'SET_EMPLOYEE_LOOK', employeeId: dressing.id, look: dressing.look }); setDressing(null) }}>Kaydet</button>
+        </div>
+      }>
+        <CharacterCreator who="employee" look={dressing.look} officeLevel={pf.level} onChange={(look) => setDressing({ ...dressing, look })} />
+      </Sheet>}
       {pf.employees.length > 0 && (
         <div className="team-list-heading">
           <h3>Çalışanlar</h3>
@@ -114,7 +124,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           <PersonRow
             key={employee.id}
             id={`emp-${employee.id}`}
-            avatar={<Avatar look={employeeLook(employee.name)} scale={1} label={employee.name} />}
+            avatar={<Avatar look={lookFor(employee)} scale={1} label={employee.name} />}
             name={employee.name} stars={employee.level}
             line={SPECIALTIES[employeeSpecialty(employee)].label}
             morale={employee.morale}
@@ -143,7 +153,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             </StaffCard>
           )}
           {pf.employees.filter((e) => e.id === open).map((employee) => (
-            <EmployeeCard key={employee.id} pf={pf} employee={employee} onSwap={canEdit ? (otherId) => dispatch({ type: 'SWAP_SEATS', personId: employee.id, otherId }) : undefined} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
+            <EmployeeCard key={employee.id} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onSwap={canEdit ? (otherId) => dispatch({ type: 'SWAP_SEATS', personId: employee.id, otherId }) : undefined} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
           ))}
           {open === 'tekin' && (
             <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar tekin scale={1.25} label="Tekir Abi" />}>
@@ -271,7 +281,7 @@ function StaffCard({ avatar, role, detail, children }: { avatar?: ReactNode; rol
   )
 }
 
-function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employee: Employee; onFire?: () => void; onSwap?: (otherId: string) => void }) {
+function EmployeeCard({ pf, employee, onFire, onSwap, onRestyle }: { pf: Portfolio; employee: Employee; onFire?: () => void; onSwap?: (otherId: string) => void; onRestyle?: () => void }) {
   const archetype = ARCHETYPES[employee.archetype]
   const trait = TRAITS[employee.trait]
   const mate = deskMate(pf, employee.id)
@@ -287,7 +297,7 @@ function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employe
   const legacyCourses = employee.trainings - studied.reduce((sum, course) => sum + (employee.courses?.[course] ?? 0), 0)
   const canShareDesk = sharedPeople(pf.employees.length, pf.desks) > 0
   return (
-    <StaffCard role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={employeeLook(employee.name)} scale={1.25} label={employee.name} />}>
+    <StaffCard role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={lookFor(employee)} scale={1.25} label={employee.name} />}>
       <dl className="team-metrics detail-metrics">
         <DetailMetric label="Moral" icon={<HeartIcon />} tone={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</DetailMetric>
         <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{errorRate}</DetailMetric>
@@ -336,7 +346,10 @@ function EmployeeCard({ pf, employee, onFire, onSwap }: { pf: Portfolio; employe
         {canShareDesk && !onSwap && <p>Masa değişimi ay başında yapılır.</p>}
       </section>
 
-      {onFire && <div className="employee-actions"><ConfirmChip label={`İşten çıkar · ${tl(employee.salary)} tazminat`} onConfirm={onFire} /></div>}
+      {(onRestyle || onFire) && <div className="employee-actions">
+        {onRestyle && <button type="button" className="chip" onClick={onRestyle}>👔 Görünümü değiştir</button>}
+        {onFire && <ConfirmChip label={`İşten çıkar · ${tl(employee.salary)} tazminat`} onConfirm={onFire} />}
+      </div>}
     </StaffCard>
   )
 }

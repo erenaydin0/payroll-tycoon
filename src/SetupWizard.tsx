@@ -1,21 +1,35 @@
-import { FOUNDER_ARCHETYPES, FOUNDER_ARCHETYPE_IDS, type FounderArchetype } from './management'
+import { FOUNDER_ARCHETYPES, type FounderArchetype } from './management'
 import { useState } from 'react'
 import OfficeScene from './OfficeScene'
-import CharacterCreator from './CharacterCreator'
+import CharacterCreator, { hasLocks } from './CharacterCreator'
 import { BackIcon } from './icons'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX } from './game'
-import type { Look } from './look'
+import { randomLook, type Look } from './look'
 
 export type SetupDraft = { company: string; founder: string; archetype?: FounderArchetype } & Look
 
-type Props = { draft: SetupDraft; onChange: (draft: SetupDraft) => void; onFinish: () => void }
+type Props = { draft: SetupDraft; onChange: (draft: SetupDraft) => void; onFinish: (draft?: SetupDraft) => void }
 
-const STEPS = 3
+const STEPS = 4
 
-/** First-run setup as three full-screen steps: welcome, names, character. */
+/** Founder backgrounds as cards: a sign, the name and what it changes. */
+const BACKGROUNDS: readonly { id?: FounderArchetype; icon: string; label: string; detail: string; flavor: string }[] = [
+  { icon: '📋', label: 'Standart başlangıç', detail: 'Ek avantaj yok; her şey senin kararlarına kalmış.', flavor: 'Temiz sayfa.' },
+  { id: 'inspector', icon: '🔍', label: FOUNDER_ARCHETYPES.inspector.label, detail: FOUNDER_ARCHETYPES.inspector.detail, flavor: 'Yıllarca başkalarının bordrosunu denetledin.' },
+  { id: 'sales', icon: '🎤', label: FOUNDER_ARCHETYPES.sales.label, detail: FOUNDER_ARCHETYPES.sales.detail, flavor: 'Bir kahveyle sözleşme bağlarsın.' },
+  { id: 'systems', icon: '⚙️', label: FOUNDER_ARCHETYPES.systems.label, detail: FOUNDER_ARCHETYPES.systems.detail, flavor: 'Excel makroların efsane.' },
+]
+
+const QUICK_COMPANIES = ['Ay Bordro', 'Pusula Bordro', 'Çınar Danışmanlık', 'Mavi Kalem Bordro', 'Atlas Bordro'] as const
+const QUICK_FOUNDERS = ['Deniz', 'Ece', 'Kaan', 'Ada', 'Mert', 'Nil'] as const
+const pickOne = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
+
+/** First-run setup as four full-screen steps: welcome, names, character, background. 'Hızlı başla' skips them all. */
 export default function SetupWizard({ draft, onChange, onFinish }: Props) {
   const [step, setStep] = useState(0)
   const next = () => (step === STEPS - 1 ? onFinish() : setStep(step + 1))
+  const quickStart = () => onFinish({ ...draft, ...randomLook(Math.random), company: draft.company.trim() || pickOne(QUICK_COMPANIES), founder: draft.founder.trim() || pickOne(QUICK_FOUNDERS) })
+  const locked = step === 2 && hasLocks(draft)
   return (
     <div className="wizard" role="dialog" aria-modal="true" aria-label="Kurulum">
       <header className="wizard-head">
@@ -50,21 +64,30 @@ export default function SetupWizard({ draft, onChange, onFinish }: Props) {
         {step === 2 && (
           <>
             <h1>Karakterini tasarla</h1>
-            <p>Ofiste masanın başında sen oturacaksın. Karakterin sahnede, Ekip sayfasında ve Profil'de görünür.</p>
+            <p>Ofiste masanın başında sen oturacaksın. Karakterin sahnede, Ekip sayfasında ve Profil'de görünür; sonra Profil'den değiştirebilirsin.</p>
             <CharacterCreator look={draft} onChange={(look) => onChange({ ...draft, ...look })} />
-            <label className="field"><span>Kurucu geçmişi</span>
-              <select value={draft.archetype ?? ''} onChange={(event) => onChange({ ...draft, archetype: FOUNDER_ARCHETYPE_IDS.find((id) => id === event.target.value) })}>
-                <option value="">Standart başlangıç</option>
-                {FOUNDER_ARCHETYPE_IDS.map((id) => <option key={id} value={id}>{FOUNDER_ARCHETYPES[id].label}</option>)}
-              </select>
-            </label>
-            {draft.archetype && <small>{FOUNDER_ARCHETYPES[draft.archetype].detail}</small>}
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <h1>Kurucu geçmişin</h1>
+            <p>Garajdan önce ne iş yapıyordun? Seçtiğin geçmiş oyun boyunca küçük bir avantaj verir.</p>
+            <div className="background-cards" role="radiogroup" aria-label="Kurucu geçmişi">
+              {BACKGROUNDS.map((card) => (
+                <button key={card.label} type="button" role="radio" aria-checked={draft.archetype === card.id} className="background-card" onClick={() => onChange({ ...draft, archetype: card.id })}>
+                  <span className="background-icon" aria-hidden="true">{card.icon}</span>
+                  <span><strong>{card.label}</strong><em>{card.flavor}</em><small>{card.detail}</small></span>
+                </button>
+              ))}
+            </div>
           </>
         )}
       </div>
 
       <footer className="wizard-foot">
-        <button type="button" className="primary-button" onClick={next}>{step === 0 ? 'Başla' : step === 1 ? 'Devam' : 'Ofisi aç'}</button>
+        {locked && <small className="wizard-hint">Kilitli parçaları çıkarınca devam edebilirsin.</small>}
+        <button type="button" className="primary-button" onClick={next} disabled={locked}>{step === 0 ? 'Başla' : step === STEPS - 1 ? 'Ofisi aç' : 'Devam'}</button>
+        {step === 0 && <button type="button" className="secondary-button" onClick={quickStart}>Hızlı başla <small>(rastgele karakter, hemen oyna)</small></button>}
       </footer>
     </div>
   )

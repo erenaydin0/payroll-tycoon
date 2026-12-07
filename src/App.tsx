@@ -15,7 +15,7 @@ import { ProfileIcon } from './icons'
 import TeamScreen from './screens/TeamScreen'
 import StarterPick from './StarterPick'
 import SetupWizard, { type SetupDraft } from './SetupWizard'
-import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookOf, type Look } from './look'
+import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookFor, lookOf, type Look } from './look'
 import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { RestoreList, type RestoreOption } from './screens/ProfileScreen'
@@ -387,7 +387,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   const hasGoksel = pf?.goksel
   useEffect(() => {
     if (profile) preloadAvatar(lookOf(profile))
-    for (const person of employees ?? []) preloadAvatar(employeeLook(person.name))
+    for (const person of employees ?? []) preloadAvatar(lookFor(person))
     for (const person of developers ?? []) preloadAvatar(employeeLook(person.name))
     if (manager) preloadAvatar(employeeLook(manager.name))
     if (hasTekir) preloadAvatar(undefined, true)
@@ -436,7 +436,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
         <SetupWizard
           draft={draft}
           onChange={setDraft}
-          onFinish={() => dispatch({ type: 'SET_PROFILE', companyName: draft.company, founderName: draft.founder, archetype: draft.archetype, ...lookOf(draft) })}
+          onFinish={(final = draft) => dispatch({ type: 'SET_PROFILE', companyName: final.company, founderName: final.founder, archetype: final.archetype, ...lookOf(final) })}
         />
       )}
 

@@ -48,7 +48,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
     const dir = `${OUT}/${sc.name}/${width}`
     mkdirSync(dir, { recursive: true })
-    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
     await page.goto(BASE)

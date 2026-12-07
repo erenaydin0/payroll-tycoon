@@ -9,6 +9,7 @@ import { isValidDevOffice } from '../dev'
 import { GOALS_PER_MONTH, GOAL_REWARD, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
 import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
+import { isLook } from '../look'
 import { errorPenalty } from './capacity'
 import { catalogEntry, clientPayrollMax, feeFor, payrollRange, workloadFor, type CatalogClient } from './catalog'
 import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, SEATS, TEAM_CAP, WEEKS_PER_MONTH, candidateRange, type ArchetypeId, type Portfolio, type PortfolioClient } from './model'
@@ -53,11 +54,12 @@ export function validatePortfolio(raw: unknown): PortfolioValidation {
   if (!Array.isArray(value.employees) || value.employees.length > TEAM_CAP[value.level]) return bad('Ekip bilgisi geçersiz.')
     const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
-    if (!isPlainObject(raw) || !hasKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'], (withTenure ? ['specialty', 'promotedAtTenure', 'courses', 'leave'] : ['specialty']))) return false
+    if (!isPlainObject(raw) || !hasKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'], (withTenure ? ['specialty', 'promotedAtTenure', 'courses', 'leave', 'look'] : ['specialty']))) return false
     if (!validCourses(raw.courses, raw.trainings)) return false
     if (raw.leave !== undefined && (!isPlainObject(raw.leave) || !hasExactKeys(raw.leave, ['month', 'active']) ||
       !isInt(raw.leave.month) || raw.leave.month < 1 || ![5, 6, 7].includes((raw.leave.month - 1) % 12) || typeof raw.leave.active !== 'boolean')) return false
     if (raw.specialty !== undefined && !isSpecialtyId(raw.specialty)) return false
+    if (raw.look !== undefined && !isLook(raw.look)) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
     people.add(`${withTenure}:${raw.id}`)
     if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
