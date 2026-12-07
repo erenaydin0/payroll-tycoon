@@ -1,18 +1,17 @@
 import { sbText } from '../format'
-import { LEVEL_CAPACITY, grossSalary, minimumWage } from '../economy'
-import { priceIndex } from '../inflation'
+import { LEVEL_CAPACITY } from '../economy'
 import type { Prepayment, PrepaymentCash } from './prepayment'
 import type { Courses, FounderArchetype } from '../management'
 /** Portfolio data model: types, office constants, archetypes and the candidate pool. */
 import type { Branch } from '../branch'
-import { START_LEVEL, TRAITS, TRAIT_IDS, type TraitId } from '../crew'
+import type { TraitId } from '../crew'
 import type { DevOffice } from '../dev'
 import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../events'
 import type { LateState } from '../lateGame'
 import type { Look } from '../look'
-import { mulberry32 } from './random'
+import type { IncentiveLines } from './incentives'
 import type { Restructuring } from './restructuring'
-import { specialtyFor, type SpecialtyId } from './specialty'
+import type { SpecialtyId } from './specialty'
 import type { DecorId, PerkId, PersonGear } from '../shop'
 
 export type OfficeLevel = 1 | 2 | 3 | 4 | 5
@@ -63,11 +62,6 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   tired: { id: 'tired', label: 'Hızlı ama yorulur', blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },
 }
 
-export const CANDIDATE_NAMES = [
-  'Ayşe Kaya', 'Mehmet Demir', 'Elif Şahin', 'Can Yıldız', 'Zeynep Arslan', 'Burak Çelik', 'Deniz Aksoy', 'Selin Koç',
-  'Emre Aydın', 'Ece Polat', 'Murat Öztürk', 'Gizem Kurt', 'Kerem Aslan', 'Naz Erdem', 'Onur Güneş', 'Pınar Tan',
-]
-
 export interface Candidate {
   id: string
   name: string
@@ -76,6 +70,9 @@ export interface Candidate {
   salary: number // gross, in kuruş per month
   trait: TraitId
   specialty?: SpecialtyId // sector group this person knows best (saves without it fall back to fallbackSpecialty)
+  born: number // game month of birth (can be negative): age grows with the game years (see people.ts)
+  disabled?: true // a disabled person from the İŞKUR list: counts toward the quota, employer premium paid by the state
+  iskur?: true // finished the İŞKUR on-the-job training here: 12 months of employer premium support once hired
 }
 
 export interface Employee extends Candidate {
@@ -89,6 +86,7 @@ export interface Employee extends Candidate {
   look?: Look // picked in the creator; absent means the stable look from the name (lookFor)
   gear: PersonGear // computer and pieces this person owns
   joinedWeek?: number // hired in this week of the current month (2..4): the month's salary counts from it
+  extra?: true // hired above the last 12 months' average team size on floor 3+: additional-employment support (incentives.ts)
 }
 
 export interface PortfolioClient {
@@ -165,6 +163,8 @@ export interface PortfolioReport {
   endingCash: number
   capacity: number
   workload: number
+  staff: number // payroll team size (employees, without the founder) at the close: the additional-employment baseline
+  incentives?: IncentiveLines // state incentives booked at this close (incentives.ts); net is added to the result
 }
 
 export interface JourneyStats {
@@ -228,62 +228,15 @@ export interface Portfolio {
   monthUse?: { overtime: number; program: boolean } // the strongest overtime plan and the subscription in weeks already worked this month
   windfall?: number // cash received this month outside the report lines (the return-summary bonus)
   restructuring?: Restructuring
+  ownPayroll?: number // sb of the office's own payroll still to process this month (floor 2+): done with spare capacity
+  informal?: number // an uninsured worker is on the books through this month (the 'informal' card): inspections may come
+  incentiveBan?: number // caught with an uninsured worker: no incentives through this month
 }
 
 
 export function capacityRange(level: number): { min: number; max: number } {
   const base = LEVEL_CAPACITY[level - 1]
   return { min: Math.ceil(base * 90 / 100), max: Math.floor(base * 110 / 100) }
-}
-
-function makeCandidate(seed: number, month: number, slot: number, id: string, name: string, archetype: ArchetypeId, level: number, roll: number): Candidate {
-  const { min, max } = capacityRange(level)
-  const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + slot * 7) >>> 0)() * TRAIT_IDS.length)]
-  const salary = grossSalary(level, TRAITS[trait].salaryPercent, minimumWage(priceIndex(seed, month)))
-  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary, trait, specialty: specialtyFor(seed, month, slot) }
-}
-
-function candidateNames(taken: Set<string>, rand: () => number): string {
-  const first = Math.floor(rand() * CANDIDATE_NAMES.length)
-  for (let i = 0; i < CANDIDATE_NAMES.length ** 2; i += 1) {
-    const index = (first + i) % CANDIDATE_NAMES.length
-    const swap = Math.floor(i / CANDIDATE_NAMES.length)
-    const name = CANDIDATE_NAMES[index].split(' ')[0] + ' ' + CANDIDATE_NAMES[(index + swap) % CANDIDATE_NAMES.length].split(' ')[1]
-    if (!taken.has(name)) {
-      taken.add(name)
-      return name
-    }
-  }
-  // The largest office can already have hired every combination after turnover.
-  let suffix = 2
-  while (taken.has(`${CANDIDATE_NAMES[first]} ${suffix}`)) suffix += 1
-  const name = `${CANDIDATE_NAMES[first]} ${suffix}`
-  taken.add(name)
-  return name
-}
-
-export function candidatesFor(seed: number, month: number, takenNames: readonly string[]): Candidate[] {
-  const rand = mulberry32((seed * 104_729 + month * 15_485_863) >>> 0)
-  const taken = new Set(takenNames)
-  const kinds: readonly ArchetypeId[] = ['junior', rand() < 0.5 ? 'steady' : 'tired', 'expert']
-  return Array.from({ length: CANDIDATES_PER_MONTH }, (_, i) => {
-    const archetype = kinds[i]
-    const name = candidateNames(taken, rand)
-    return makeCandidate(seed, month, i, `c${month}-${i}`, name, archetype, START_LEVEL[archetype], rand())
-  })
-}
-
-export function bulkCandidates(pf: Pick<Portfolio, 'seed' | 'employees' | 'candidates'>, month: number, level: number, count: number): Candidate[] {
-  const ids = new Set(pf.employees.map(({ id }) => id))
-  const names = new Set([...pf.employees, ...pf.candidates].map(({ name }) => name))
-  let slot = 0
-  return Array.from({ length: count }, () => {
-    while (ids.has(`b${month}-${slot}`)) slot += 1
-    const i = slot++
-    const rand = mulberry32((pf.seed * 104_729 + month * 15_485_863 + (i + 1) * 8191) >>> 0)
-    const archetype = level === 1 ? 'junior' : level === 2 && rand() < 0.5 ? 'tired' : level >= 3 ? 'expert' : 'steady'
-    return makeCandidate(pf.seed, month, i + CANDIDATES_PER_MONTH, `b${month}-${i}`, candidateNames(names, rand), archetype, level, rand())
-  })
 }
 
 /** The month the portfolio is in: the one after the last closed month (the first played month is 2). Wear and breakdowns count from it. */

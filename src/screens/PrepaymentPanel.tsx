@@ -1,3 +1,4 @@
+import { MONTH_CLOSING_NOTE } from '../game/timeView'
 import { useState } from 'react'
 import Sheet from '../Sheet'
 import { CalendarIcon, ChevronIcon, DownloadIcon, HeartIcon, RefundIcon, WalletIcon } from '../icons'
@@ -30,7 +31,7 @@ export default function PrepaymentPanel({ pf, month, open, dispatch }: Props) {
           const name = catalogEntry(client.id)?.name ?? client.id
           const term = activePrepayment(pf, client.id)
           const total = prepayInstallment(clientFee(client)) * PREPAY_MONTHS
-          const reason = open ? prepaymentUnavailable(pf, client, month) : 'Teklif yeni ay başlayınca yapılabilir.'
+          const reason = open ? prepaymentUnavailable(pf, client, month) : MONTH_CLOSING_NOTE
           const confirming = !term && !reason && pending === client.id
           return <li key={client.id}>
             <div className="prepayment-client">

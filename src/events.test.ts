@@ -7,6 +7,7 @@ import {
   type GameAction,
   type GameState,
 } from './game'
+import { incentiveNet } from './portfolio/incentives'
 import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, goalCashTarget, goalRewardFor, revenueShare, type PendingEvent } from './events'
 import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
 import {
@@ -33,7 +34,7 @@ function portfolioStart(): GameState {
   )
 }
 
-const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
+const emp = (over: Partial<Employee> = {}): Employee => ({ id: 'e1', name: 'Test Kişi', archetype: 'steady', born: -300, capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 
 /** A portfolio in month 3, week 2 with history, two clients and one employee, no event yet. */
 function base(): Portfolio {
@@ -48,7 +49,7 @@ function base(): Portfolio {
     history: [
       {
         month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 145_000,
-        eventNet: 0, goalBonus: 0, goals: [], penalty: 0, interest: 0, tax: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
+        eventNet: 0, goalBonus: 0, goals: [], penalty: 0, interest: 0, tax: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0, staff: 0,
       },
     ],
   }
@@ -80,7 +81,7 @@ describe('error rate and experience', () => {
     expect(withError.length).toBeGreaterThan(0)
     expect(results.some((r) => r.penalty === 0)).toBe(true)
     for (const r of results) {
-      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses - r.tax)
+      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses + incentiveNet(r.incentives) - r.tax)
       for (const line of r.lines) if (line.penalty > 0) expect(line.penalty).toBe(errorPenalty(line.fee))
     }
     expect(closeMonth(pf, 5, 0)).toEqual(closeMonth(pf, 5, 0))
@@ -172,7 +173,8 @@ describe('event cards', () => {
     }
     expect([...seen].sort()).toEqual(EVENT_IDS.filter((id) => id !== 'story' && id !== 'rival-attack' && id !== 'headhunt' && id !== 'interim').sort())
     expect(drawn / 1200).toBeGreaterThan(0.2)
-    expect(drawn / 1200).toBeLessThan(0.4)
+    // The yearly uninsured-trial card (E3) comes on top of the random draw at week 3.
+    expect(drawn / 1200).toBeLessThan(0.42)
     // no employees: sick/raise never come up
     const solo = { ...pf, employees: [] }
     for (let seed = 0; seed < 200; seed += 1) {
@@ -315,7 +317,7 @@ describe('events in the game loop', () => {
         state = run(state, { type: 'WORK_WEEK' })
       }
       const r = state.portfolio!.history.at(-1)!
-      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses - r.tax)
+      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses + incentiveNet(r.incentives) - r.tax)
       expect(state.cash).toBe(r.endingCash)
       expect(validateGameState(state).ok).toBe(true)
       state = run(state, { type: 'NEXT_MONTH' })

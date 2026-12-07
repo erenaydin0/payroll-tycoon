@@ -23,8 +23,15 @@ function readSeen(): string[] {
   }
 }
 
-/** One short first-run hint at a time, as a modal; each is shown once per browser. */
-export default function CoachModal({ tips, blocked = false, onGo }: { tips: readonly Tip[]; blocked?: boolean; onGo: (tab: TabId) => void }) {
+/** How many of these tips the player has not seen yet (none while tips are muted). */
+export function unseenTipCount(tips: readonly Tip[]): number {
+  if (tipsMuted()) return 0
+  const seen = readSeen()
+  return tips.filter((item) => !seen.includes(item.id)).length
+}
+
+/** One short first-run hint at a time, as a modal; each is shown once per browser. `onDone` runs when the last one is dismissed. */
+export default function CoachModal({ tips, blocked = false, onGo, onDone }: { tips: readonly Tip[]; blocked?: boolean; onGo: (tab: TabId) => void; onDone?: () => void }) {
   const [seen, setSeen] = useState<string[]>(readSeen)
   const left = tips.filter((item) => !seen.includes(item.id))
   const tip = left[0]
@@ -34,6 +41,7 @@ export default function CoachModal({ tips, blocked = false, onGo }: { tips: read
     setSeen(next)
     try { gameStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
     then?.()
+    if (all || left.length <= 1) onDone?.()
   }
   return <CoachCard key={tip.id} tip={tip} more={left.length - 1} onDismiss={dismiss} onGo={onGo} />
 }

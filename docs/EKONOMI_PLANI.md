@@ -403,3 +403,47 @@ Taşınma eşikleri bordro, kira ve ekipman için başlangıç işletme sermayes
 | 120. ayda moral (medyan) | 75,3 | 80,2 | 76,6 | 60–85 |
 
 Bütün hedefler tutuyor. 5. kat canlı marjı yüksek (%60): Bu katta kasa çok büyük ve mevduat faizi işletme sonucuna giriyor. Faizin reel getirisi eksi olduğu için bu bir para makinesi değil, ama 5. kat ekonomisi E4'te kredi ve bina satın alma ile yeniden ölçülmeli.
+
+### E3 sonuçları · SGK ve devlet teşvikleri (8 Aralık 2026)
+
+Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("SGK ve devlet teşvikleri") içinde; tek kaynak `src/portfolio/incentives.ts`. Tasarım `MOBIL_GECIS.md` 4.12.
+
+**Kararlar ve sapmalar**
+
+- **Hepsi otomatik.** Ofis her ay hak ettiği teşviki kendisi alır. Saat kipinde ay oyuncu yokken kapanabildiği için başvuru düğmesi indirimi kaçırtırdı.
+- **Cinsiyet saklanmaz, ilk addan gelir.** Görünüşteki beden ile aynı kural (`bodyOfName`). Beden artık değiştirilemez: `SET_EMPLOYEE_LOOK` başka bedeni reddeder (`BODY_FIXED`). Ekip ekranındaki beden düğmesi bu yüzden artık hata gösterir; arayüz işi açık.
+- **Yaş doğum ayından gelir** (`born`), oyun yılıyla büyür. Emeklilik yok.
+- **Ekip = bordro çalışanları.** Kurucu ortaktır. Destek personeli, yazılımcılar ve stajyer yalnızca kendi bordromuzda ve 2 puanlık indirimin maaş tabanında sayılır.
+- **"Zamanında" ölçüsü:** Prim, kapanışta teşvik öncesi kasa eksiye düşmüyorsa zamanında ödenmiş sayılır. Vadesi geçmiş borç, son kapanışın eksi kasasıdır. Yeniden yapılandırılan borç vadesi geçmiş sayılmaz.
+- **Dördüncü koşul (kayıt dışı yok)** bir olay kartıyla oynanır: 2. kattan yılda bir "Sigortasız deneme süresi". Tasarımdaki genel "kayıt dışı" yerine somut bir seçim. Yakalanmanın bedeli 12 ay teşvik yasağı, son 12 ayın teşviklerinin geri ödenmesi ve −10 itibar.
+- **Kişi başı destekler üst üste binmez.** En büyüğü seçilir; eşitlikte genç ve İŞKUR, ilave istihdamın önüne geçer. Engelli desteği kalan primin tamamını, diğerleri asgari ücret tabanlı primi karşılar.
+- **Stajyer kartında varsayılan seçim** İŞKUR ödüyorsa (ön şartlar tutuyorsa) "kabul".
+- **Kapsam dışı:** Teknopark, Ar-Ge, bölgesel ve ihracat teşvikleri, Nermin Hanım. KOSGEB yalnızca satır olarak var (`available: false`); kredi aşaması bağlayacak.
+- **Dolu ofis marjı tablosu teşvikleri içermez.** Tablo `monthCosts` ile kurulur; teşvikler rapora ayrı satır olarak girer.
+
+**Ölçüm kapısı (40 tohum, 260 ay)**
+
+| Ölçüm | E3 öncesi | E3 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 60 / 124 / 202 | 18 / 59 / 115 / 192 | 16 / 60 / 112 / 235 (±%20) |
+| 5. kata varış p10 / p90 | 188 / 211 | 180 / 203 | – |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,2 / 26,1 / 13,7 / 37,2 | aynı | 44 / 25 / 24 / 13 / 37 (±5) |
+| Canlı marj, 1 → 5. kat (medyan) | %36,1 / 26,2 / 30,7 / 33,2 / 60,0 | %36,1 / 25,9 / 30,7 / 32,8 / 60,8 | – |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
+| 120. ayda moral (medyan) | 79,3 | 75,5 | 60–85 |
+| 5. katta 12 saatlik tek `TICK` (medyan) | 64,6 ms | 67,6 ms tek başına, 84 ms rapor paralel koşarken | < 100 ms |
+| Dikkatsiz oyuncu (100 tohum, hep ilk / hep ikinci seçenek) | batmıyor | batmıyor | batmıyor |
+
+Bütün hedefler tutuyor. 5. kat varışı 10 ay öne geldi ve hedef penceresinin (188–282) içinde, ama alt ucuna yakın. Hızlandıran bir sonraki değişiklik bu pencereyi zorlayabilir.
+
+**Teşvikler açık ve kapalı (yalnızca ölçüm anahtarı `incentiveSwitch`, akıllı bot, 40 tohum, 260 ay).** Oran, o katta geçen ayların teşvik netinin brüt maaş ve işveren SGK toplamına bölümüdür.
+
+| Kat | Net teşvik / ücret maliyeti | Kalemler (puan) |
+|---|---:|---|
+| 2 | %2,33 | indirim 1,61 · kadın 0,72 |
+| 3 | %4,43 | indirim 1,61 · kadın 0,80 · ilave 1,06 · engelli 0,63 · genç 0,19 · İŞKUR 0,10 · asgari ücret 0,03 |
+| 4 | %3,43 | indirim 1,63 · kadın 0,79 · ilave 0,53 · engelli 0,41 · genç 0,04 · İŞKUR 0,02 · asgari ücret 0,01 |
+| 5 | %3,14 | indirim 1,62 · kadın 0,81 · ilave 0,63 · engelli 0,21 · genç 0,04 · asgari ücret 0,01 · kota cezası −0,19 |
+
+Kapalıyken varış medyanları 18 / 60 / 124 / 201, yani E3 öncesiyle aynı. 2. katta genç istihdamı neredeyse hiç tutmuyor: 3–4 kişilik ekipte 3 genç gerekiyor ve adayların yaş aralığı çoğunlukla 23–48.

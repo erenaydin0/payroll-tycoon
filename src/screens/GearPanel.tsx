@@ -1,4 +1,5 @@
 /** Per-person office equipment UI: slot row, slot sheet, "Eksikleri tamamla" and the hire-time computer choice. */
+import { decisionLock } from '../game/timeView'
 import { useState } from 'react'
 import './gear.css'
 import { canDecide, type GameAction, type GameState } from '../game'
@@ -38,7 +39,7 @@ function capacityFor(pf: Portfolio, id: string): number {
 
 /** The same shopping gates the reducer applies; null when buying is possible. */
 function buyReason(state: GameState, cost: number): string | null {
-  if (!canDecide(state)) return 'Yeni ay başlayınca alınır'
+  if (!canDecide(state)) return decisionLock(state) ?? ''
   return state.cash < cost ? 'Kasa yetmiyor' : null
 }
 

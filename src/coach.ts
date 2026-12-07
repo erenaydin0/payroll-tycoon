@@ -24,6 +24,14 @@ function nextLevelText(level: OfficeLevel): string {
   return `${target}. seviye (${OFFICE_NAMES[target]}) için: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${sbText(terms.sb ?? 0)} iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''}. Taşınma bedeli ${tl(moveCost)}; şartları Ekip sekmesindeki kartta görürsün.`
 }
 
+const OPENING_TIPS: readonly string[] = ['coach-start', 'coach-job', 'coach-work', 'coach-rep', 'coach-costs', 'coach-offers', 'coach-journey']
+
+/**
+ * A tip that appears because time passed (a later month began) waits behind a quiet "ipucu" badge on the scene; time
+ * never opens a card. Only the first month's introduction and the move-in news follow the player's own action.
+ */
+export const isQuietTip = (tip: Pick<Tip, 'id'>): boolean => !OPENING_TIPS.includes(tip.id) && !tip.id.startsWith('level-')
+
 /** The tips that apply right now, most important first. Each is shown once (see Tips.tsx). */
 export function coachTips(state: GameState): Tip[] {
   const pf = state.portfolio

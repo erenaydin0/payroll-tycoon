@@ -7,7 +7,9 @@ import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { capacityOf, employeeCapacity, hireSlots, weekBudget } from '../portfolio/capacity'
-import { bulkCandidates, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { bulkCandidates } from '../portfolio/candidates'
+import { INCENTIVE_FLOOR, staffBaseline } from '../portfolio/incentives'
+import { WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { countText, sbText } from '../format'
 import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, type PersonGear } from '../shop'
 
@@ -35,10 +37,13 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (typeof spent !== 'number') return spent
       const month = portfolioMonth(pf)
       const candidates = bulk ? bulkCandidates(pf, month, action.level, count) : [candidate!]
-      const employees = candidates.map((hire) => {
+      // From the third floor a hire that takes the team above the last 12 months' average is additional employment.
+      const baseline = pf.level >= INCENTIVE_FLOOR.extra ? staffBaseline(pf) : Infinity
+      const employees = candidates.map((hire, i) => {
         const gear: PersonGear = computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: month, pieces: {} }
+        const extra = pf.employees.length + i + 1 > baseline
         // Someone hired mid-month works from the week in progress and is paid for those weeks only.
-        return { ...hire, tenure: 0, trainings: 0, morale: MORALE_START, level: bulk ? action.level : START_LEVEL[hire.archetype], gear, ...(pf.week > 1 && { joinedWeek: pf.week }) }
+        return { ...hire, tenure: 0, trainings: 0, morale: MORALE_START, level: bulk ? action.level : START_LEVEL[hire.archetype], gear, ...(pf.week > 1 && { joinedWeek: pf.week }), ...(extra && { extra: true as const }) }
       })
       return withFeedback(
         {

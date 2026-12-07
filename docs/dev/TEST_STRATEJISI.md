@@ -24,6 +24,11 @@
 - Uzun koşular (240 ay, 20 tohum) yalnızca `TICK`, `APP_PAUSE` ve `APP_RESUME` ile oynar: talimatlar ve varsayılan seçimler saati hiç durdurmamalı, her ay ilerlemeli.
 - Hız sınırı `away.report.ts` içinde ölçülür: 5. katta 12 saat sonra tek `TICK` 100 ms altında.
 
+## Zaman arayüzü betikleri (Playwright sahte saati)
+- `node tools/screens/first-session.mjs`: taze oyun, şirket adı, ilk müşteri; 1. ay 3 dakikada kendiliğinden kapanır (kart, pencere yok), kahve molası, 2. ve 3. ay, sonra saatlik aylar; `Gelişmeler`; arka plana geçip 5 saat uzakta kalma ve dönüş özeti (garajda 2× yok), Talimatlar anahtarları, 13 saat açık kalan ofisin "Ofis kapalı" hâli ve 20 saat uzakta kalınca özetin kapanışı söylemesi. Her adımda ekran görüntüsü alır, sayfa hatasında ve kendiliğinden açılan pencerede düşer. `-- --real` gerçek hızda ilk ayın 3 dakikada kapandığını bir kez doğrular. `SCREENS_OUT`, `SCREENS_WIDTH`, `SCREENS_THEME`, `SCREENS_URL` ortam değişkenleri vardır.
+- `npm run screens -- time`: garaj ve 2. kat için zaman ekranlarını (ay şeridi, Gelişmeler, Talimatlar, kapanış kartı, dönüş özeti, ofis kapalı, yeniden yapılandırma) 360/390/430 genişlikte çeker; taşma ve 44 px denetimleri aynıdır. `THEME=gece` ile koyu tema geçişi.
+- Sahte saatte arka plan, `document.visibilityState` ve `hidden` üzerine yazılıp `visibilitychange` gönderilerek benzetilir; `fastForward` bir hafta sınırı için tek `TICK` üretir, bu yüzden uzun açık kalmayı benzetirken sayfanın kendi zamanlayıcısı bir kez ateşlenir.
+
 ## "Bitti" tanımı (her görev)
 1. `npx tsc -b` temiz.
 2. `npx vitest run` tamamı geçiyor.

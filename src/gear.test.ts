@@ -14,7 +14,7 @@ const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a
 
 const NEW: PersonGear = { computer: 'new', pieces: {} }
 const person = (id: string, gear: PersonGear = NEW, over: Partial<Employee> = {}): Employee => ({
-  id, name: `Kişi ${id}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear, ...over,
+  id, name: `Kişi ${id}`, archetype: 'steady', born: -300, capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear, ...over,
 })
 const FULL: PersonGear = { computer: 'new', computerMonth: 2, pieces: { keyboard: 2, monitor: 2, headset: 2, chair: 2, standing: 2 } }
 

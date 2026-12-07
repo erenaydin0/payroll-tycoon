@@ -28,7 +28,7 @@ import { sbText } from './format'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 /** Morale 60 works at exactly 100% and adds no error points, so the numbers below are the plain rule. */
-const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
+const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, name: `Kişi ${id}`, archetype: 'steady', born: -300, capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 6, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} }, ...over })
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
 describe('team', () => {
@@ -243,7 +243,7 @@ describe('achievements', () => {
     const month = 6
     const full: PersonGear = { computer: 'new', computerMonth: month, pieces: { keyboard: month, monitor: month, headset: month, chair: month, standing: month } }
     const bare: PersonGear = { computer: 'new', pieces: {} }
-    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
+    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', born: -300, capacity: LEVEL_CAPACITY[1], salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
     const ids = ['fullset1', 'fullset5', 'fullsetall']
     const got = (p: Portfolio, over: Partial<AchievementContext> = {}) => ids.filter((id) => earned(id, ctx(over, p)))
     expect(got(team(bare, []))).toEqual([])

@@ -1,5 +1,5 @@
 import { depositInterest } from '../bank'
-import { PROGRAM_LEVEL, corporateTax, employerCost, grossSalary, minimumWage, roundSb, salaryBand } from '../economy'
+import { PROGRAM_LEVEL, SGK_EMPLOYER_PERCENT, corporateTax, employerCost, grossSalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, yearIndices } from '../inflation'
 import { prepayInstallment, PREPAY_MONTHS, validPrepaymentFee } from './prepayment'
 import { FOUNDER_ARCHETYPE_IDS, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, validCourses } from '../management'
@@ -13,7 +13,9 @@ import { isValidDevOffice, programDone } from '../dev'
 import { type GoalId, GOALS_PER_MONTH, goalReward, goalRewardsAt, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
 import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { isValidLate } from '../lateGame'
-import { isLook } from '../look'
+import { bodyOfName, isLook } from '../look'
+import { INCENTIVE_FLOOR, INCENTIVE_LINE_IDS, INFORMAL, incentiveNet, type IncentiveLines } from './incentives'
+import { validBirth } from './people'
 import { errorPenalty } from './capacity'
 import { catalogEntry, clientPayrollMax, feeFor, payrollRange, workloadFor, type CatalogClient } from './catalog'
 import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, WEEKS_PER_MONTH, capacityRange, type ArchetypeId, type Portfolio } from './model'
@@ -25,6 +27,8 @@ import { HAPPY_HOUR_PERCENT, offerLimitFor, MAX_TRAININGS, REPUTATION_MAX, TRAIN
 export type PortfolioValidation = { ok: true; portfolio: Portfolio } | { ok: false; reason: string }
 
 const bad = (reason: string): PortfolioValidation => ({ ok: false, reason })
+/** Upper bound for head counts in the save (team, own payroll sb): far above the largest office. */
+const MAX_OWN_PAYROLL = 10_000
 const isSb = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value === roundSb(value)
 
 function validReportFee(entry: CatalogClient, payrolls: number, fee: unknown, feeIndex: number): fee is number {
@@ -47,7 +51,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'achievements', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -67,15 +71,21 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (use !== undefined && (!isPlainObject(use) || !hasExactKeys(use, ['overtime', 'program']) || !isInt(use.overtime) || use.overtime < 0 || use.overtime > MAX_OVERTIME || typeof use.program !== 'boolean')) return bad('Ay içi kullanım kaydı geçersiz.')
   if (value.windfall !== undefined && (!isInt(value.windfall) || value.windfall <= 0)) return bad('Ödül kaydı geçersiz.')
   if (value.restructuring !== undefined && !isValidRestructuring(value.restructuring, month)) return bad('Yeniden yapılandırma kaydı geçersiz.')
+  if (value.ownPayroll !== undefined && (!isSb(value.ownPayroll) || value.ownPayroll <= 0 || value.ownPayroll > MAX_OWN_PAYROLL || level < INCENTIVE_FLOOR.discount)) return bad('Kendi bordro kaydı geçersiz.')
+  if (value.informal !== undefined && (!isInt(value.informal) || value.informal < month - 1 || value.informal > month + INFORMAL.months || level < INCENTIVE_FLOOR.discount)) return bad('Kayıt dışı çalışan kaydı geçersiz.')
+  if (value.incentiveBan !== undefined && (!isInt(value.incentiveBan) || value.incentiveBan < month - 1 || value.incentiveBan > month + INFORMAL.banMonths)) return bad('Teşvik yasağı kaydı geçersiz.')
   const people = new Set<string>()
   const personCheck = (raw: unknown, withTenure: boolean): boolean => {
-    if (!isPlainObject(raw) || !hasKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'tenure', 'trainings', 'morale', 'level', 'gear'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait'], (withTenure ? ['specialty', 'promotedAtTenure', 'courses', 'leave', 'look', 'joinedWeek'] : ['specialty']))) return false
+    if (!isPlainObject(raw) || !hasKeys(raw, withTenure ? ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'born', 'tenure', 'trainings', 'morale', 'level', 'gear'] : ['id', 'name', 'archetype', 'capacity', 'salary', 'trait', 'born'], (withTenure ? ['specialty', 'promotedAtTenure', 'courses', 'leave', 'look', 'joinedWeek', 'disabled', 'iskur', 'extra'] : ['specialty', 'disabled', 'iskur']))) return false
+    // E3 facts: an age inside working life; the İŞKUR marks and additional employment exist from the third floor.
+    if (!validBirth(raw.born, month)) return false
+    if ([raw.disabled, raw.iskur, raw.extra].some((mark) => mark !== undefined && (mark !== true || level < 3))) return false
     if (!validCourses(raw.courses, raw.trainings)) return false
     if (withTenure && !isValidPersonGear(raw.gear, month)) return false
     if (raw.leave !== undefined && (!isPlainObject(raw.leave) || !hasExactKeys(raw.leave, ['month', 'active']) ||
       !isInt(raw.leave.month) || raw.leave.month < 1 || ![5, 6, 7].includes((raw.leave.month - 1) % 12) || typeof raw.leave.active !== 'boolean')) return false
     if (raw.specialty !== undefined && !isSpecialtyId(raw.specialty)) return false
-    if (raw.look !== undefined && !isLook(raw.look)) return false
+    if (raw.look !== undefined && (!isLook(raw.look) || typeof raw.name !== 'string' || raw.look.style !== bodyOfName(raw.name))) return false
     if (typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 24 || people.has(`${withTenure}:${raw.id}`)) return false
     people.add(`${withTenure}:${raw.id}`)
     if (typeof raw.name !== 'string' || raw.name.length === 0 || raw.name.length > 24) return false
@@ -99,7 +109,9 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     return !withTenure || (isInt(raw.morale) && raw.morale >= 0 && raw.morale <= 100 && isInt(raw.tenure) && raw.tenure >= 0 && raw.tenure < 10_000 && isInt(raw.trainings) && raw.trainings >= 0 && raw.trainings <= MAX_TRAININGS)
   }
   for (const raw of value.employees as unknown[]) if (!personCheck(raw, true)) return bad('Çalışan kaydı geçersiz.')
-  if (!Array.isArray(value.candidates) || value.candidates.length > CANDIDATES_PER_MONTH) return bad('Aday listesi geçersiz.')
+  // The İŞKUR graduate is a fourth candidate in the month the internship ends.
+  const graduates = Array.isArray(value.candidates) ? (value.candidates as { iskur?: unknown }[]).filter((c) => isPlainObject(c) && c.iskur !== undefined).length : 0
+  if (!Array.isArray(value.candidates) || graduates > 1 || value.candidates.length > CANDIDATES_PER_MONTH + graduates) return bad('Aday listesi geçersiz.')
   for (const raw of value.candidates as unknown[]) if (!personCheck(raw, false)) return bad('Aday kaydı geçersiz.')
   if (!isInt(value.collected) || value.collected < 0) return bad('Aylık tahsilat geçersiz.')
   if (!isInt(value.oneOff) || value.oneOff < 0) return bad('Tek seferlik gider geçersiz.')
@@ -228,6 +240,8 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
       !(value.employees as Portfolio['employees']).some((employee) => employee.id === ev.employeeId && employee.tenure >= 12 && employee.level >= 2 && ev.amount === Math.round(employee.salary * 1.2)))) return bad('Transfer teklifi geçersiz.')
     if (ev.id === 'interim' && (value.week !== 1 || ev.clientId !== null || ev.employeeId !== null || value.interim !== undefined ||
       !interimRaiseDue(seed, month) || ev.amount !== interimRaisePercent(seed, month))) return bad('Ara zam kartı geçersiz.')
+    if (ev.id === 'informal' && (level < INCENTIVE_FLOOR.discount || value.informal !== undefined || ev.clientId !== null ||
+      !(value.employees as Portfolio['employees']).some((employee) => employee.id === ev.employeeId && ev.amount === Math.round(employee.salary * SGK_EMPLOYER_PERCENT / 100) * INFORMAL.months))) return bad('Sigortasız çalışma kartı geçersiz.')
     if (ev.clientId !== null && !catalogEntry(ev.clientId)) return bad('Olay müşterisi geçersiz.')
     if (ev.employeeId !== null && !(value.employees as { id: string }[]).some((e) => e.id === ev.employeeId)) return bad('Olay çalışanı geçersiz.')
   }
@@ -237,7 +251,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   for (const raw of value.history as unknown[]) {
     if (
       !isPlainObject(raw) ||
-      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'interest', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance', 'debtPayment', 'windfall'])
+      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'interest', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload', 'staff'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance', 'debtPayment', 'windfall', 'incentives'])
     ) {
       return bad('Dönem raporu geçersiz.')
     }
@@ -298,9 +312,13 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     if (raw.debtPayment !== undefined && (!isInt(raw.debtPayment) || raw.debtPayment <= 0)) return bad('Taksit kaydı geçersiz.')
     if (raw.windfall !== undefined && (!isInt(raw.windfall) || raw.windfall <= 0)) return bad('Ödül kaydı geçersiz.')
     const debtPaid = isInt(raw.debtPayment) ? raw.debtPayment : 0
+    if (!isInt(raw.staff) || raw.staff < 0 || raw.staff > MAX_OWN_PAYROLL) return bad('Rapor ekip sayısı geçersiz.')
+    const lines = raw.incentives
+    if (lines !== undefined && (!isPlainObject(lines) || Object.keys(lines).length === 0 ||
+      !Object.entries(lines).every(([id, amount]) => (INCENTIVE_LINE_IDS as readonly string[]).includes(id) && isInt(amount) && amount > 0))) return bad('Teşvik satırları geçersiz.')
     const windfall = isInt(raw.windfall) ? raw.windfall : 0
     // Corporate tax: nothing, or exactly the rate on a positive profit (the garage and loss months pay none).
-    const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet
+    const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet + incentiveNet(lines as IncentiveLines | undefined)
     if (
       raw.interest !== depositInterest(seed, raw.month, raw.startingCash) ||
       (raw.tax !== 0 && (profit <= 0 || raw.tax !== corporateTax(2, profit))) ||

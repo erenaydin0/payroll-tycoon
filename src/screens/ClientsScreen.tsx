@@ -1,9 +1,11 @@
+import { decisionLock, NEXT_WEEK_NOTE } from '../game/timeView'
 import { roundSb } from '../economy'
 import DecisionImpacts, { ImpactLabel } from '../ImpactLabels'
 import { deliveryStatus } from '../deliveryStatus'
 import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
+import { signableOffers } from './signable'
 import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
 import { SIZE_BANDS, sizeOf } from '../economy'
@@ -116,7 +118,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
       </header>
-      {!open && <p className="screen-note">Yeni müşteri ve işe alım yeni ay başlayınca yapılabilir.</p>}
+      {!open && <p className="screen-note">{decisionLock(state)}</p>}
       {pf.clients.length > 0 && state.phase === 'week' && (
         <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
           <div><strong>Ekip kapasitesi</strong><span>{countText(Math.min(workLeft, capacityLeft))}/{sbText(capacityLeft)} işe ayrıldı</span></div>
@@ -210,7 +212,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
       </section>
       <div className="client-detail-actions">
         {canDrop && !selected.settled ? <button type="button" className="chip client-end-action" onClick={() => setDropId(selected.id)}><ExitIcon />Sözleşmeyi sonlandır</button>
-          : <small>{selected.settled ? 'Bu ayın bordrosu teslim edildi; sözleşme gelecek ay sonlandırılabilir.' : 'Sözleşme yeni ay başlayınca sonlandırılabilir.'}</small>}
+          : <small>{selected.settled ? 'Bu ayın bordrosu teslim edildi; sözleşme gelecek ay sonlandırılabilir.' : (decisionLock(state) ?? 'Sözleşme sonlandırılabilir.')}</small>}
       </div>
     </Sheet>}
     {dropping && (
@@ -298,7 +300,7 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
                   <ImpactLabel kind={squeeze ? 'risk' : 'status'} tone={squeeze ? 'caution' : 'gain'} text={squeeze ? `Plana göre ${squeeze}` : 'Yeni gecikme görünmüyor'} />
                 </div>
                 {entry.deadline >= pf.week
-                  ? <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
+                  ? <><small>{NEXT_WEEK_NOTE}</small><button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button></>
                   : <small>Bu ayın ödeme günü geçti</small>}
               </div>
             </div>
@@ -316,9 +318,4 @@ function ExitIcon() {
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 17l-5-5 5-5" /><path d="M5 12h11" />
     </svg>
   )
-}
-
-/** Offers that can still be signed this month: their payday is not behind the week in progress. */
-export function signableOffers(pf: Portfolio): string[] {
-  return pf.offerIds.filter((id) => (catalogEntry(id)?.deadline ?? 0) >= pf.week)
 }
