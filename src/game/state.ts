@@ -10,10 +10,18 @@ import type { Portfolio } from '../portfolio/model'
 import type { PayrollChange } from '../portfolio/month'
 import type { RenewalChoice } from '../portfolio/renewal'
 import type { ComputerId, DecorId, PerkId, PieceId } from '../shop'
+import type { RestructureNotice } from '../portfolio/restructuring'
+import type { Clock } from './clock'
+import { DEFAULT_ORDERS, type Orders } from './orders'
+import type { AwaySummary } from './summary'
 
 /** Before the first contract is signed. Every later month runs in the portfolio loop (see PORTFOLIO_PHASES). */
 export const PHASES = ['offer'] as const
 
+/**
+ * `monthReport` exists only in step mode (bots, tests, scenarios): between closing a month with `WORK_WEEK` and
+ * starting the next with `NEXT_MONTH`. With the clock running a month closes and the next starts in one `TICK`.
+ */
 export const PORTFOLIO_PHASES = ['week', 'monthReport'] as const
 
 export type Phase = (typeof PHASES)[number] | (typeof PORTFOLIO_PHASES)[number]
@@ -135,9 +143,35 @@ export interface GameState {
   reports: MonthReport[]
   feedback: GameFeedback | null
   payrollNotice?: PayrollChange[]
+  restructureNotice?: RestructureNotice
+  /** The real-time clock; absent until the contract is signed with a time or the app first reports a return (step mode until then). */
+  clock?: Clock
+  /** Standing orders: what the office does on its own while the player is away. */
+  orders: Orders
+  /** What happened while the player was away, until acknowledged. */
+  away?: AwaySummary
+  /** Ad-free VIP (a later wallet task sets it): shorter months and a longer offline limit. */
+  vip?: true
 }
 
-export type GameAction =
+/** Time actions: `now` is the device time in epoch ms; `utcOffset` the device's minutes east of UTC (for the real day). */
+export type ClockAction =
+  | { type: 'TICK'; now: number }
+  | { type: 'APP_PAUSE'; now: number }
+  | { type: 'APP_RESUME'; now: number }
+  | { type: 'COFFEE_BREAK'; now: number }
+  | { type: 'AD_SKIP'; now: number; utcOffset?: number }
+  | { type: 'FINISH_MONTH'; now: number; paid: boolean } // paid: the caller has taken the premium currency (finishCost)
+  | { type: 'START_VACATION'; now: number; days: number; paid: boolean }
+  | { type: 'END_VACATION'; now: number }
+  | { type: 'CLAIM_AWAY_BONUS'; now: number; utcOffset?: number }
+  | { type: 'ACK_AWAY_SUMMARY' }
+  | { type: 'SET_ORDERS'; orders: Partial<Orders> }
+  | { type: 'SET_VIP'; on: boolean }
+
+export type GameAction = StepAction | ClockAction
+
+export type StepAction =
   | {
       type: 'SET_PROFILE'
       companyName: string
@@ -175,7 +209,7 @@ export type GameAction =
   | { type: 'BUY_DECOR'; decorId: DecorId }
   | { type: 'WORK_WEEK' }
   | { type: 'RESOLVE_EVENT'; choice: EventChoice }
-  | { type: 'ACCEPT_CLIENT' }
+  | { type: 'ACCEPT_CLIENT'; now?: number } // with `now` the clock starts with the contract
   | { type: 'SET_STARTER'; catalogId: string }
   | { type: 'HIRE_TEKIN' }
   | { type: 'HIRE_DEV'; candidateId: string }
@@ -198,6 +232,7 @@ export type GameAction =
   | { type: 'CLEAR_ASSIGN' }
   | { type: 'NEXT_MONTH' }
   | { type: 'ACK_PAYROLL_NOTICE' }
+  | { type: 'ACK_RESTRUCTURE' }
 
 export type GameStateValidation =
   | { ok: true; state: GameState }
@@ -278,6 +313,7 @@ export function createInitialState(): GameState {
       approved: false,
     },
     reports: [],
+    orders: { ...DEFAULT_ORDERS },
     feedback: makeFeedback(
       'info',
       'OFFER_READY',

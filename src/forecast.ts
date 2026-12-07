@@ -1,4 +1,5 @@
-import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game'
+import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game/state'
+import { debtPayment } from './portfolio/restructuring'
 import { activePrepayment, NO_PREPAYMENT_CASH, serviceFee } from './portfolio/prepayment'
 import { monthCosts } from './portfolio/costs'
 import { devLicence } from './dev'
@@ -27,6 +28,13 @@ export function forecast(state: GameState) {
   const net = pf ? expected + pf.eventNet + licence + branch - fixed - pf.oneOff : 0
   const { received, refunded } = pf?.prepaymentCash ?? NO_PREPAYMENT_CASH
   const applied = pf ? pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? serviceFee(pf, client) : 0), 0) : 0
-  const cashChange = net + received - refunded - applied
-  return { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, net, cashChange }
+  // The restructuring instalment and the return-summary bonus move cash without being part of the result.
+  const debt = pf ? debtPayment(pf) : 0
+  const cashChange = net + received - refunded - applied - debt + (pf?.windfall ?? 0)
+  return { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, net, debt, cashChange }
+}
+
+/** Cash expected after this month's close (fees still to come in, costs still to go out). */
+export function projectedCash(state: GameState): number {
+  return state.monthStartingCash + forecast(state).cashChange
 }

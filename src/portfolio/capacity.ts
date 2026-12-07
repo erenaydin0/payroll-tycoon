@@ -104,10 +104,16 @@ export function capacityOf(portfolio: OfficeCapacity): number {
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
+/** This month's gross salary of one person: someone hired mid-month is paid from the week they joined. */
+export function monthSalary(employee: Pick<Employee, 'salary' | 'joinedWeek'>): number {
+  const from = employee.joinedWeek ?? 1
+  return from <= 1 ? employee.salary : Math.round((employee.salary * (WEEKS_PER_MONTH - from + 1)) / WEEKS_PER_MONTH)
+}
+
 /** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }, index = INDEX_BASE): number {
   const wage = minimumWage(index)
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
+  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
