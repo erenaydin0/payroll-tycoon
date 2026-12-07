@@ -1,15 +1,13 @@
 import type { GameState } from './game'
 import type { Tip } from './Tips'
 import { countText, sbText, tl } from './format'
-import { OFFICE_NAMES, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, catalogEntry, workloadFor, type OfficeLevel } from './portfolio'
+import { OFFICE_NAMES, catalogEntry, workloadFor, type OfficeLevel } from './portfolio'
 import { FOUNDER_DRAW, OFFICES, headcountLimit } from './economy'
 import { RIVAL_ATTACK_THRESHOLD } from './rivals'
 
 /** The worked example in the first tip: a small bakery's monthly job. */
 export const EXAMPLE_CLIENT = 'mavi-firin'
 const example = catalogEntry(EXAMPLE_CLIENT)!
-const numberWords = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on']
-const inWords = (n: number) => numberWords[n] ?? String(n)
 
 /** What opens in each office, told once right after the move. */
 const LEVEL_NEWS: Record<2 | 3 | 4 | 5, string> = {
@@ -37,7 +35,7 @@ export function coachTips(state: GameState): Tip[] {
       { id: 'coach-job', title: 'İş yükü ve kapasite', text: `Her müşterinin sb cinsinden bir iş yükü var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${countText(example.payrolls)} bordrosu ${sbText(workloadFor(example, example.payrolls))} tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
       { id: 'coach-work', title: 'Bordroları hesapla', text: 'Alttaki düğmeye bas: ekip ayın dört haftasını çalışır, bir olay çıkarsa durur. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
       { id: 'coach-rep', title: 'İtibar', text: 'Sol üstteki madalya itibarın. Zamanında ve hatasız teslim artırır, gecikme ve hata düşürür. İtibar yükseldikçe daha büyük ve daha çok ödeyen müşteriler teklif gönderir.' },
-      { id: 'coach-costs', title: 'Aylık giderler', text: `Her ay sonunda ofis kirası ve kurucu gideri (senin geçimin, ${tl(FOUNDER_DRAW[1])}’den başlar) kasadan düşer. Giderler ${inWords(PRICE_STEP_MONTHS)} ayda bir %${PRICE_STEP_PERCENT} artar. Ayın net sonucu, tahsilatlardan bu giderler çıkınca kalan tutardır.` },
+      { id: 'coach-costs', title: 'Aylık giderler', text: `Her ay sonunda ofis kirası ve kurucu gideri (senin geçimin, ${tl(FOUNDER_DRAW[1])}’den başlar) kasadan düşer. Fiyatlar her Ocak yıllık enflasyon kadar artar; asgari ücret ve maaşlar da onunla yükselir. Ayın net sonucu, tahsilatlardan bu giderler çıkınca kalan tutardır.` },
       { id: 'coach-offers', title: 'Yeni müşteri', text: 'Müşteriler sekmesinde bu ayın teklifleri var. Kapasiteni aşmadan yeni müşteri alırsan gelirin büyür.', go: { label: 'Müşterilere git', tab: 'clients' } },
       { id: 'coach-journey', title: 'Büyük hedef', text: 'Önünde on yıllık bir yolculuk var: garajdan genel merkeze büyü. Kaçıncı yılda olduğunu Profil sayfasında görürsün.', go: { label: 'Profile git', tab: 'profile' } },
     )

@@ -1,6 +1,7 @@
 /** The client catalog, client terms (fees, workload, loyalty) and monthly offers. */
 import { SIZE_BANDS, clientFee as economyFee, sizeOf, workloadSb } from '../economy'
-import { LOYALTY_LEAVE, LOYALTY_START, type OfficeLevel, type PortfolioClient } from './model'
+import { INDEX_BASE } from '../inflation'
+import { LOYALTY_LEAVE, LOYALTY_START, RAISE_ASKS, type OfficeLevel, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
 import { REPUTATION_MAX, minReputationFor, offerCountFor, offerLimitFor, type PerkId } from '../shop'
 
@@ -167,20 +168,29 @@ export function clientPayrollMax(entry: CatalogClient): number {
   return entry.growthMax ?? payrollRange(entry).max
 }
 
-export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'> & { raise?: number }): number {
-  return feeFor(catalogEntry(client.id)!, client.payrolls, client.raise ?? 0)
+export function clientFee(client: Pick<PortfolioClient, 'id' | 'payrolls'> & { raise?: number; feeIndex?: number }): number {
+  return feeFor(catalogEntry(client.id)!, client.payrolls, client.raise ?? 0, client.feeIndex ?? INDEX_BASE)
 }
 
-/** Chance (percent) that a client accepts a raise request of `ask` percent. */
+/**
+ * Chance (percent) that a client accepts the January raise: catching the fee up to this year's price level plus
+ * `ask` real percent on top (0, 5 or 10). Catching up alone is the easy part; every real point on top is harder.
+ */
 export function raiseChance(loyalty: number, ask: number, sales = false): number {
-  const base = Math.max(5, Math.min(95, loyalty + 40 - 4 * ask))
+  const base = Math.max(5, Math.min(95, loyalty + 20 - 4 * ask))
   return Math.min(95, base + (sales ? 5 : 0))
 }
 
 export function raisePreview(client: Pick<PortfolioClient, 'loyalty'>, ask: number, sales = false) {
-  const acceptedLoss = Math.min(client.loyalty, ask === 5 ? 0 : ask === 10 ? 2 : 6)
-  const refusedLoss = Math.min(client.loyalty, ask === 5 ? 4 : ask === 10 ? 9 : 18)
-  return { chance: raiseChance(client.loyalty, ask, sales), acceptedLoss, refusedLoss, leaves: ask === 15 && client.loyalty - refusedLoss <= LOYALTY_LEAVE }
+  const top = ask >= RAISE_ASKS[RAISE_ASKS.length - 1]
+  const acceptedLoss = Math.min(client.loyalty, ask <= RAISE_ASKS[0] ? 0 : top ? 6 : 2)
+  const refusedLoss = Math.min(client.loyalty, ask <= RAISE_ASKS[0] ? 4 : top ? 18 : 9)
+  return { chance: raiseChance(client.loyalty, ask, sales), acceptedLoss, refusedLoss, leaves: top && client.loyalty - refusedLoss <= LOYALTY_LEAVE }
+}
+
+/** What an accepted January ask does to a client's fee: caught up to `index`, plus `ask` real percent. */
+export function raisedClient<T extends PortfolioClient>(client: T, ask: number, index: number): T {
+  return { ...client, feeIndex: Math.max(client.feeIndex, index), raise: client.raise + ask }
 }
 
 export function raiseAccepted(seed: number, month: number, clientId: string, loyalty: number, ask: number, sales = false): boolean {
@@ -202,7 +212,8 @@ export function clientWorkload(client: Pick<PortfolioClient, 'id' | 'payrolls'>)
   return workloadFor(catalogEntry(client.id)!, client.payrolls)
 }
 
-export function newClient(entry: CatalogClient, since?: number, sales = false): PortfolioClient {
+/** A freshly signed client at the list price of `feeIndex` (the price level of the month it signs). */
+export function newClient(entry: CatalogClient, since?: number, sales = false, feeIndex = INDEX_BASE): PortfolioClient {
   return {
     id: entry.id,
     ...(since !== undefined ? { since, track: { paid: 0, late: 0 } } : {}),
@@ -213,6 +224,7 @@ export function newClient(entry: CatalogClient, since?: number, sales = false): 
     settled: false,
     paid: 0,
     raise: 0,
+    feeIndex,
     loyalty: LOYALTY_START + (sales ? 5 : 0),
     asked: false,
   }

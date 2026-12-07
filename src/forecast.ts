@@ -1,10 +1,7 @@
-import { FOUNDER_DRAW, OFFICES, employerCost } from './economy'
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game'
-import { insurancePremium } from './management'
 import { activePrepayment, NO_PREPAYMENT_CASH, serviceFee } from './portfolio/prepayment'
-import { brokenLaptops, indexed, licenceTotal, salaryTotal } from './portfolio'
-import { devLicence, devMaintenance } from './dev'
-import { COMPUTERS } from './shop'
+import { monthCosts } from './portfolio/costs'
+import { devLicence } from './dev'
 import { branchResult } from './branch'
 
 /**
@@ -15,17 +12,18 @@ import { branchResult } from './branch'
 export function forecast(state: GameState) {
   const pf = state.portfolio
   const expected = pf ? pf.clients.reduce((sum, client) => sum + serviceFee(pf, client), 0) : 0
-  const rent = pf ? indexed(OFFICES[pf.level].rent, state.month) : MONTHLY_RENT
-  const living = pf ? indexed(FOUNDER_DRAW[pf.level], state.month) : FOUNDER_MONTHLY_EXPENSE
-  const salaries = pf ? salaryTotal(pf) : 0
+  const costs = pf ? monthCosts(pf, state.month) : null
+  const rent = costs ? costs.rent : MONTHLY_RENT
+  const living = costs ? costs.founder : FOUNDER_MONTHLY_EXPENSE
+  const salaries = costs?.salary ?? 0
   const licence = pf ? devLicence(pf.dev) : 0
   const branch = pf?.branch ? branchResult(pf.branch, state.month).net : 0
-  const premium = pf?.insured ? insurancePremium(pf.clients.length) : 0
-  const sgk = employerCost(salaries) - salaries
-  const licences = pf ? licenceTotal(pf) : 0
-  const repair = pf ? brokenLaptops(pf, state.month).length * COMPUTERS.used.repairCost : 0
-  const maintenance = pf ? devMaintenance(pf.dev) : 0
-  const fixed = rent + living + salaries + sgk + licences + premium + repair + maintenance
+  const premium = costs?.premium ?? 0
+  const sgk = costs?.sgk ?? 0
+  const licences = costs?.licences ?? 0
+  const repair = costs?.repair ?? 0
+  const maintenance = costs?.maintenance ?? 0
+  const fixed = costs ? costs.total : rent + living
   const net = pf ? expected + pf.eventNet + licence + branch - fixed - pf.oneOff : 0
   const { received, refunded } = pf?.prepaymentCash ?? NO_PREPAYMENT_CASH
   const applied = pf ? pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? serviceFee(pf, client) : 0), 0) : 0

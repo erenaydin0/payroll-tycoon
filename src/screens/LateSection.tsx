@@ -1,4 +1,5 @@
 import DecisionImpacts, { ImpactLabel } from '../ImpactLabels'
+import { latePrice } from '../prices'
 import { effect, type DecisionEffect } from '../decisionImpact'
 import Avatar from '../Avatar'
 import { employeeLook } from '../look'
@@ -106,7 +107,8 @@ export default function LateSection({ state, dispatch, market = false }: { state
     const noTeam = item.kind === 'party' && pf.employees.length === 0
     const season = inSeason(item, state.month)
     const calm = !!item.rival && firms[lead].pressure === 0
-    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < item.cost ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
+    const price = latePrice(pf, state.month, item)
+    const note = locked ? `${item.level}. seviye ofis gerekir` : !season ? `Her yıl ${monthName(item.month!)} ayında` : wait > 0 ? `${wait} ay sonra yeniden` : noTeam ? 'Önce ekip kur' : calm ? 'Şu an rakip baskısı yok' : state.cash < price ? 'Kasa yetmiyor' : !open ? 'Ay başında (1. hafta) yapılır' : ''
     const benefits = [
       ...(item.morale ? [effect('morale', 'gain', `Moral +${item.morale}`)] : []),
       ...(item.courses ? [effect('people', 'gain', 'Uygun çalışanlara bir kurs')] : []),
@@ -118,7 +120,7 @@ export default function LateSection({ state, dispatch, market = false }: { state
     return (
       <ShopRow key={item.id} icon={LATE_ICON[item.id] ?? '🎉'} tint={item.kind === 'party' ? '#f6e3ea' : item.kind === 'fair' ? '#e6e4f4' : '#f6e0dd'} name={item.label} effect={item.blurb} benefits={benefits} label={item.kind === 'rival' ? 'Başlat' : 'Katıl'} note={note}
         extra={item.courses ? <Impact pf={pf} apply={(p) => ({ ...p, employees: applyToTeam(p.employees, item) })} /> : null}
-        cost={item.cost} disabled={!open || locked || !season || wait > 0 || noTeam || calm || state.cash < item.cost} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
+        cost={price} disabled={!open || locked || !season || wait > 0 || noTeam || calm || state.cash < price} onBuy={() => dispatch({ type: 'BUY_LATE', itemId: item.id })} />
     )
   }
   const parties = visible('party')

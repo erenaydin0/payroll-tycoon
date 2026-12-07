@@ -78,11 +78,13 @@ function lossMonth(): GameState {
   const closed = closedMonth()
   const report = closed.portfolio!.history[closed.portfolio!.history.length - 1]
   const shift = -(report.startingCash + 100_000)
-  const history = closed.portfolio!.history.map((r) => (r === report ? { ...r, startingCash: r.startingCash + shift, endingCash: r.endingCash + shift } : r))
+  // A negative opening balance earns no deposit interest (the garage pays no tax, so net only loses the interest).
+  const loss = { ...report, startingCash: report.startingCash + shift, interest: 0, net: report.net - report.interest, endingCash: report.endingCash + shift - report.interest }
+  const history = closed.portfolio!.history.map((r) => (r === report ? loss : r))
   return {
     ...closed,
-    monthStartingCash: report.startingCash + shift,
-    cash: report.endingCash + shift,
+    monthStartingCash: loss.startingCash,
+    cash: loss.endingCash,
     portfolio: { ...closed.portfolio!, history },
   }
 }
@@ -115,7 +117,7 @@ function cloneState(state: GameState): GameState {
 function payload(
   current: unknown,
   restorePoints: unknown[] = [],
-  version: unknown = 2,
+  version: unknown = 3,
 ): string {
   return JSON.stringify({ version, current, restorePoints })
 }
@@ -325,17 +327,17 @@ describe('untrusted input validation', () => {
     const missingHistory = expectLoadFailure(
       loadGame(
         createTestStorage(
-          JSON.stringify({ version: 2, current: state }),
+          JSON.stringify({ version: 3, current: state }),
         ),
       ),
     )
     expect(missingHistory.error.code).toBe('INVALID_SAVE')
 
     const unsupported = expectLoadFailure(
-      loadGame(createTestStorage(payload(state, [], 3))),
+      loadGame(createTestStorage(payload(state, [], 4))),
     )
     expect(unsupported.error.code).toBe('UNSUPPORTED_VERSION')
-    expect(unsupported.error.message).toContain('3')
+    expect(unsupported.error.message).toContain('4')
 
     const badVersion = expectLoadFailure(
       loadGame(createTestStorage(payload(state, [], '1'))),
@@ -389,7 +391,7 @@ describe('untrusted input validation', () => {
     })).toBe(true)
 
     const cleanPayload = expectLoaded(
-      loadGame(createTestStorage(payload(goodOlder, [badNewest], 2))),
+      loadGame(createTestStorage(payload(goodOlder, [badNewest], 3))),
     )
     expect(cleanPayload.recovered).toBe(false)
     expect(cleanPayload.state).toEqual(goodOlder)
@@ -502,12 +504,17 @@ describe('storage failures', () => {
 
     const result = saveGame(old, createInitialState())
     expect(result.ok).toBe(true)
-    expect(JSON.parse(old.raw() ?? '{}').version).toBe(2)
+    expect(JSON.parse(old.raw() ?? '{}').version).toBe(3)
+  })
+
+  it('treats a save from before the calendar and taxes (version 2) as no save', () => {
+    const loaded = expectLoadFailure(loadGame(createTestStorage(payload(createInitialState(), [], 2))))
+    expect(loaded.error.code).toBe('NO_SAVE')
   })
 
   it('does not overwrite an unsupported save version', () => {
     const storage = createTestStorage(
-      payload(createInitialState(), [], 3),
+      payload(createInitialState(), [], 4),
     )
     const rawBefore = storage.raw()
 
@@ -522,7 +529,7 @@ describe('storage failures', () => {
   it('does not overwrite a malformed or missing save version', () => {
     const state = createInitialState()
     const malformedVersions = [
-      { label: 'string version', raw: payload(state, [], '2') },
+      { label: 'string version', raw: payload(state, [], '3') },
       {
         label: 'missing version',
         raw: JSON.stringify({ current: state, restorePoints: [] }),

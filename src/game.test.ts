@@ -72,11 +72,18 @@ describe('starting the company', () => {
   })
 
   it('keeps a month-start payroll notice in the save until acknowledged', () => {
-    let closed = acceptClient(createInitialState())
-    for (let week = 0; week < 4; week += 1) closed = gameReducer(closed, { type: 'WORK_WEEK' })
-    expect(closed.phase).toBe('monthReport')
-    const next = Array.from({ length: 32 }, (_, seed) => gameReducer({ ...closed, portfolio: { ...closed.portfolio!, seed } }, { type: 'NEXT_MONTH' }))
-      .find((state) => state.payrollNotice)!
+    // The month is played under each seed: the report's deposit interest follows the seed's policy rate.
+    const closeWith = (seed: number) => {
+      const accepted = acceptClient(createInitialState())
+      let state: GameState = { ...accepted, portfolio: { ...accepted.portfolio!, seed } }
+      for (let week = 0; week < 4; week += 1) state = gameReducer(state, { type: 'WORK_WEEK' })
+      return state
+    }
+    const months = Array.from({ length: 32 }, (_, seed) => closeWith(seed))
+    expect(months.every((state) => state.phase === 'monthReport')).toBe(true)
+    const index = months.map((state) => gameReducer(state, { type: 'NEXT_MONTH' })).findIndex((state) => state.payrollNotice)
+    const closed = months[index]
+    const next = gameReducer(closed, { type: 'NEXT_MONTH' })
     expect(next.payrollNotice).toEqual([{ id: 'mavi-firin', from: closed.portfolio!.clients[0].payrolls, to: next.portfolio!.clients[0].payrolls }])
     const loaded = validateGameState(cloneState(next))
     expect(loaded.ok).toBe(true)

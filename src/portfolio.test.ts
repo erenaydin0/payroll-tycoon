@@ -146,7 +146,7 @@ describe('weekly work and collection', () => {
     const closed = weeks(after, 3)
     const only = closed.portfolio!.history[0]
     expect(only.income).toBe(660_000)
-    expect(closed.cash).toBe(start.cash + 660_000 + only.goalBonus - only.penalty - (OFFICES[1].rent + FOUNDER_DRAW[1] + LICENCE.excel))
+    expect(closed.cash).toBe(start.cash + 660_000 + only.goalBonus + only.interest - only.penalty - (OFFICES[1].rent + FOUNDER_DRAW[1] + LICENCE.excel))
     expect(closed.portfolio!.history[0].income).toBe(660_000)
     expect(validateGameState(closed).ok).toBe(true)
   })
@@ -331,7 +331,7 @@ describe('office upgrade and hiring', () => {
     expect(report.sgk).toBe(employerCost(candidate.salary) - candidate.salary)
     expect(report.licences).toBe(LICENCE.excel * 2)
     expect(report.capacity).toBe(capacityOf(hired.portfolio!))
-    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (OFFICES[2].rent + FOUNDER_DRAW[2] + employerCost(candidate.salary) + LICENCE.excel * 2 + OFFICES[2].moveCost))
+    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - (OFFICES[2].rent + FOUNDER_DRAW[2] + employerCost(candidate.salary) + LICENCE.excel * 2 + OFFICES[2].moveCost))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
@@ -386,17 +386,21 @@ describe('employees', () => {
     expect(validateGameState(state).ok).toBe(true)
   })
 
-  it('firing costs a month of salary once and shows in the report', () => {
+  it('firing pays severance by years worked (none in the first year) once and shows in the report', () => {
     let state = l2()
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: state.portfolio!.candidates[0].id })
+    const hired = state.portfolio!.employees[0]
+    expect(run(state, { type: 'FIRE_EMPLOYEE', employeeId: hired.id }).cash).toBe(state.cash) // under a year: nothing owed
+    state = { ...state, portfolio: { ...state.portfolio!, employees: [{ ...hired, tenure: 30 }] } }
     const person = state.portfolio!.employees[0]
+    const severance = Math.round(person.salary * 30 / 12)
     const before = state.cash
     state = run(state, { type: 'FIRE_EMPLOYEE', employeeId: person.id })
     expect(state.portfolio!.employees).toEqual([])
-    expect(state.cash).toBe(before - person.salary)
+    expect(state.cash).toBe(before - severance)
     expect(validateGameState(state).ok).toBe(true)
     const closed = weeks(state, 4)
-    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(OFFICES[2].moveCost + person.salary)
+    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(OFFICES[2].moveCost + severance)
     expect(validateGameState(closed).ok).toBe(true)
     expect(run(state, { type: 'FIRE_EMPLOYEE', employeeId: 'zzz' }).feedback).toMatchObject({ code: 'UNKNOWN_EMPLOYEE' })
   })
@@ -475,7 +479,7 @@ describe('policy simulation', () => {
       state = weeks(run(state, ...policy(state)), 4)
       const report = state.portfolio!.history.at(-1)!
       expect(validateGameState(state).ok).toBe(true)
-      expect(report.endingCash).toBe(report.startingCash + report.income + report.eventNet + report.goalBonus - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
+      expect(report.endingCash).toBe(report.startingCash + report.income + report.eventNet + report.goalBonus + report.interest - report.tax - report.penalty - report.expenses - (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0))
       state = run(state, { type: 'NEXT_MONTH' })
     }
     return state

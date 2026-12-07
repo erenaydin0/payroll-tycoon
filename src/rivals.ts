@@ -1,6 +1,8 @@
-import { FOUNDER_CAPACITY, FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, programMultiplier } from './economy'
+import { FOUNDER_CAPACITY, LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, minimumWage, programMultiplier } from './economy'
+import { goodsIndex, priceIndex, priced } from './inflation'
 import { hasExactKeys, isInt, isPlainObject } from './guards'
-import { MAX_RAISE, indexed, type OfficeLevel } from './portfolio/model'
+import { type OfficeLevel } from './portfolio/model'
+import { officeCosts } from './portfolio/costs'
 import { mulberry32 } from './portfolio/random'
 import type { SpecialtyId } from './portfolio/specialty'
 import { COMPUTERS, clampReputation } from './shop'
@@ -41,6 +43,8 @@ const MARKET_MOVE_CLIENTS = [0, 0, 5, 8, 11, 13]
 const MARKET_WORKLOAD = [0, 20, 125, 480, 1_500, 5_500]
 const MARKET_START_CASH = 42_000_000
 const MARKET_CASH_VARIANCE = 1_500_000
+/** Rivals win a little real raise each January like a careful player does, up to this premium over the price level. */
+const RIVAL_REAL_RAISE = { perYear: 3, max: 10 }
 
 export function isRivalId(value: unknown): value is RivalId {
   return typeof value === 'string' && Object.hasOwn(RIVAL_PROFILES, value)
@@ -78,10 +82,12 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     const office = OFFICES[level]
     const software = programMultiplier(level >= 2, level === 5)
     const seniority = level >= 2 ? 3 : 1
-    const salary = employerCost(grossSalary(seniority))
-    const licence = level === 5 ? LICENCE.excel / 2 : LICENCE.excel + (level >= 2 ? LICENCE.program : 0)
+    // Rivals live on the same price path as the player: fees, wages, rent and gear all follow the prices.
+    const prices = priceIndex(seed, month)
+    const salary = employerCost(grossSalary(seniority, 0, minimumWage(prices)))
+    const licence = priced(level === 5 ? LICENCE.excel / 2 : LICENCE.excel + (level >= 2 ? LICENCE.program : 0), prices)
     const capacity = () => (FOUNDER_CAPACITY + staff * LEVEL_CAPACITY[seniority - 1]) * software
-    const hireCost = COMPUTERS.new.cost
+    const hireCost = priced(COMPUTERS.new.cost, goodsIndex(seed, month))
     const need = Math.ceil(((clients + 1) * load / (0.85 * software) - FOUNDER_CAPACITY) / LEVEL_CAPACITY[seniority - 1])
     const affordable = Math.floor(cash / (hireCost + salary))
     const hires = Math.max(0, Math.min(need, office.people - 1, staff + affordable) - staff)
@@ -90,16 +96,19 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     if ((clients + 1) * load <= capacity() * 0.92 && rand() < profile.demand) clients += 1
     const clean = clients * load <= capacity() && rand() >= profile.setbacks
     if (!clean && clients > 1 && rand() < 0.45) clients -= 1
-    const raise = Math.min(MAX_RAISE, Math.floor((month - 1) / 12) * 10)
-    const revenue = Math.floor(Math.min(clients * load, capacity()) * SB_FEE * (100 + raise) / 100 * (clean ? 1 : 0.8))
-    cash += revenue - indexed(office.rent, month) - indexed(FOUNDER_DRAW[level], month) - staff * salary - (staff + 1) * licence
+    const raise = Math.min(RIVAL_REAL_RAISE.max, Math.floor((month - 1) / 12) * RIVAL_REAL_RAISE.perYear)
+    const revenue = Math.floor(Math.min(clients * load, capacity()) * priced(SB_FEE, prices) * (100 + raise) / 100 * (clean ? 1 : 0.8))
+    const overhead = officeCosts(level, prices)
+    cash += revenue - overhead.rent - overhead.founder - staff * salary - (staff + 1) * licence
     const reputation = clampReputation(firms[id].reputation + (clean ? 2 : -5))
 
     const next = level < profile.maxLevel ? (level + 1) as 2 | 3 | 4 | 5 : null
     const upgrade = next && OFFICES[next]
-    if (next && upgrade && clean && clients >= MARKET_MOVE_CLIENTS[next] && reputation >= upgrade.terms.reputation && cash >= Math.max(upgrade.moveCost + 3 * upgrade.rent, upgrade.terms.cash * 0.55)) {
+    const goods = goodsIndex(seed, month)
+    const moveCost = upgrade ? priced(upgrade.moveCost, goods) : 0
+    if (next && upgrade && clean && clients >= MARKET_MOVE_CLIENTS[next] && reputation >= upgrade.terms.reputation && cash >= Math.max(moveCost + 3 * priced(upgrade.rent, prices), priced(upgrade.terms.cash, prices) * 0.55)) {
       level = next
-      cash -= upgrade.moveCost
+      cash -= moveCost
     }
 
     const momentum = clients < 3 ? -1 : profile.aggression + Number(level >= 3) - (clean ? 0 : 3)

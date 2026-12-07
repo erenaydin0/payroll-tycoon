@@ -143,7 +143,9 @@ export function eligibleForPromotion(employee: PromotionProgress & { morale: num
 
 // ---------------------------------------------------------------- yearly intern (from the modern office on)
 export const INTERN_MONTHS = 3
-export const INTERN_PAY = Math.round(MINIMUM_WAGE * 0.3) // kuruş per month
+/** The intern's monthly pay: 30% of the minimum wage (INTERN_PAY in first-year prices). */
+export const internPay = (wage: number): number => Math.round(wage * 0.3)
+export const INTERN_PAY = internPay(MINIMUM_WAGE) // kuruş per month
 export const INTERN_CAPACITY = 185
 export const INTERN_MIN_LEVEL = 3
 

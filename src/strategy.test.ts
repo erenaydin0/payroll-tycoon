@@ -1,3 +1,4 @@
+import { atPrices } from './testing/atPrices'
 import { LEVEL_CAPACITY, grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { FILING_CAPACITY_PERCENT } from './calendar'
@@ -93,7 +94,7 @@ describe('career milestones', () => {
   it('raises a specific rival offer with three distinct outcomes and a cooldown', () => {
     const pf = headquarters().portfolio!
     const history = [closeMonth(pf, 23, 2_000_000).report]
-    const high = { ...pf, history, late: { last: {}, rival: 51 } }
+    const high = atPrices({ ...pf, history, late: { last: {}, rival: 51 } }, 24)
     const event = rollEvent(high, 24, 1)!
     expect(event).toMatchObject({ id: 'rival-attack', clientId: big })
     expect(rollEvent({ ...high, late: { last: {}, rival: 50 } }, 24, 1)?.id).not.toBe('rival-attack')
@@ -118,12 +119,12 @@ describe('career milestones', () => {
     let pf = { ...base, clients: [client(coffee)], history: [closeMonth(base, 2, 10_000_000).report] }
     expect(pf.clients[0].payrolls).toBe(3)
     for (const [month, payrolls] of [[14, 8], [32, 15], [56, 25]]) {
-      pf = startMonth(pf, month, 10_000_000).portfolio
+      pf = atPrices(startMonth(pf, month, 10_000_000).portfolio, month)
       const event = rollEvent(pf, month, 1)!
       expect(event.story?.id).toBe('ahmet-efendi-subeler')
       pf = resolveEvent({ ...pf, event }, 'a', month)!.portfolio
       expect(pf.clients[0].payrolls).toBe(payrolls)
-      expect(validatePortfolio(JSON.parse(JSON.stringify(pf))).ok).toBe(true)
+      expect(validatePortfolio(JSON.parse(JSON.stringify(pf)), month).ok).toBe(true)
     }
   })
 

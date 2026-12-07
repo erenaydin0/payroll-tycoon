@@ -1,4 +1,6 @@
-import { grossSalary, LEVEL_CAPACITY } from './economy'
+import { atPrices } from './testing/atPrices'
+import { goodsIndex, priceIndex, priced } from './inflation'
+import { grossSalary, LEVEL_CAPACITY, minimumWage } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { FOUNDER_CAPACITY, brokenLaptops, capacityOf, closeMonth, createPortfolio, employeeCapacity, laptopBroken, nextEmployees, teamErrorRate, validatePortfolio, type Employee, type Portfolio, type PortfolioReport } from './portfolio'
@@ -158,9 +160,10 @@ describe('used laptop breakdowns', () => {
     expect(employeeCapacity(fine, fine.employees[0])).toBe(180)
     const closed = closeMonth(pf, month, 10_000_000).report
     const clean = closeMonth(fine, month, 10_000_000).report
-    expect(closed.repair).toBe(COMPUTERS.used.repairCost)
+    const repairCost = priced(COMPUTERS.used.repairCost, goodsIndex(7, month))
+    expect(closed.repair).toBe(repairCost)
     expect(closed.repairs).toEqual(['Kişi e1'])
-    expect(closed.expenses - clean.expenses).toBe(COMPUTERS.used.repairCost + (clean.salary === closed.salary ? 0 : 1))
+    expect(closed.expenses - clean.expenses).toBe(repairCost + (clean.salary === closed.salary ? 0 : 1))
     expect(closed.net).toBeLessThan(clean.net + 1) // repair makes the month cost more
     expect(clean.repair).toBeUndefined()
   })
@@ -332,10 +335,11 @@ describe('saves', () => {
   })
 
   it('validates a month report with a repair line and rejects inconsistent repair data', () => {
-    const e = person('e1', { computer: 'used', computerMonth: 2, pieces: {} })
+    let e = person('e1', { computer: 'used', computerMonth: 2, pieces: {} })
     let month = 3
     while (!laptopBroken(7, month, e)) month += 1
-    const pf = inMonth({ ...createPortfolio(7, 2, 0), level: 2, employees: [e] }, month)
+    e = { ...e, salary: grossSalary(2, 0, minimumWage(priceIndex(7, month))) } // salaries follow the minimum wage
+    const pf = atPrices(inMonth({ ...createPortfolio(7, 2, 0), level: 2, employees: [e] }, month), month)
     const report = closeMonth(pf, month, 10_000_000).report
     expect(validatePortfolio({ ...pf, history: [report] }).ok).toBe(true)
     expect(validatePortfolio({ ...pf, history: [{ ...report, repair: report.repair! + 100 }] }).ok).toBe(false)

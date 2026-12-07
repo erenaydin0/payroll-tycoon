@@ -9,9 +9,10 @@ import { FOUNDER_ID } from '../portfolio/board'
 import { founderGearView } from '../portfolio/capacity'
 import {
   COMPLETE_DISCOUNT_PERCENT, COMPUTERS, FULL_SET, GEAR_LEVEL, GEAR_WEAR_MONTHS, PIECES, PIECE_IDS,
-  completeCost, computerState, hasFullSet, missingGear, paybackMonths, pieceState, recommendedItem, usedComputerPayback,
+  computerState, hasFullSet, missingGear, paybackMonths, pieceState, recommendedItem, usedComputerPayback,
   type ComputerId, type PersonGear, type PieceId,
 } from '../shop'
+import { completeGearPrice, computerPrice, piecePrice, repairPrice } from '../prices'
 
 type Slot = 'computer' | PieceId
 const SLOTS: readonly Slot[] = ['computer', ...PIECE_IDS]
@@ -139,11 +140,11 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
       <Sheet title={`${who} · Bilgisayar`} onClose={onClose} footer={options.length > 0 ? (
         <div className="gear-sheet-actions">
           {options.map((id) => {
-            const reason = buyReason(state, pf, COMPUTERS[id].cost)
+            const reason = buyReason(state, pf, computerPrice(pf, state.month, id))
             const label = st === 'used' ? 'Yeniye geç' : id === 'used' ? 'İkinci el' : 'Yeni'
             return (
               <button key={id} type="button" className={id === 'new' ? 'primary-button' : 'secondary-button'} disabled={!!reason} onClick={() => buy(id)}>
-                <span>{label}{st === 'worn' ? ' · yenile' : ''}</span><b>{tl(COMPUTERS[id].cost)}</b>
+                <span>{label}{st === 'worn' ? ' · yenile' : ''}</span><b>{tl(computerPrice(pf, state.month, id))}</b>
                 {reason && <small>{reason}</small>}
               </button>
             )
@@ -154,8 +155,8 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
           <span className="gear-sheet-icon" aria-hidden="true">💻</span>
           <p><strong>{stateLine}</strong></p>
           <dl className="gear-facts">
-            <div><dt>İkinci el</dt><dd>{tl(COMPUTERS.used.cost)} · tam kapasite, ayda %{COMPUTERS.used.breakdownPercent} arıza (tamir {tl(COMPUTERS.used.repairCost)}, o ay çıktının 1/8'i kaybolur){usedPayback ? ` · ${usedPayback}` : ''}</dd></div>
-            <div><dt>Yeni</dt><dd>{tl(COMPUTERS.new.cost)} · tam kapasite, arıza yok{newPayback ? ` · ${newPayback}` : ''}</dd></div>
+            <div><dt>İkinci el</dt><dd>{tl(computerPrice(pf, state.month, 'used'))} · tam kapasite, ayda %{COMPUTERS.used.breakdownPercent} arıza (tamir {tl(repairPrice(pf, state.month))}, o ay çıktının 1/8'i kaybolur){usedPayback ? ` · ${usedPayback}` : ''}</dd></div>
+            <div><dt>Yeni</dt><dd>{tl(computerPrice(pf, state.month, 'new'))} · tam kapasite, arıza yok{newPayback ? ` · ${newPayback}` : ''}</dd></div>
           </dl>
           <small>{GEAR_WEAR_MONTHS} ayda yıpranır; aynı parçayı yeniden alarak yenilersin. Yeni dizüstü ve beş parça birlikte tam set bonusu verir.</small>
         </div>
@@ -165,13 +166,14 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
 
   const piece = PIECES[slot]
   const bought = gear.pieces[slot]
-  const reason = st === 'active' ? null : buyReason(state, pf, piece.cost)
+  const price = piecePrice(pf, state.month, slot)
+  const reason = st === 'active' ? null : buyReason(state, pf, price)
   const payback = piece.capacityPercent > 0 ? paybackText(paybackMonths(slot, capacity)) : null
   return (
     <Sheet title={`${who} · ${piece.short}`} onClose={onClose} footer={st !== 'active' ? (
       <div className="gear-sheet-actions">
         <button type="button" className="primary-button" disabled={!!reason} onClick={() => { dispatch({ type: 'BUY_PIECE', person: personId, piece: slot }); onClose() }}>
-          <span>{st === 'worn' ? 'Yenile' : 'Satın al'}</span><b>{tl(piece.cost)}</b>
+          <span>{st === 'worn' ? 'Yenile' : 'Satın al'}</span><b>{tl(price)}</b>
           {reason && <small>{reason}</small>}
         </button>
       </div>
@@ -182,7 +184,7 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
         <p>{piece.blurb}</p>
         <dl className="gear-facts">
           <div><dt>Etki</dt><dd>{effectText(slot)}</dd></div>
-          <div><dt>Fiyat</dt><dd>{tl(piece.cost)}</dd></div>
+          <div><dt>Fiyat</dt><dd>{tl(price)}</dd></div>
           <div><dt>Geri dönüş</dt><dd>{slot === 'standing' ? `Her ay moral +${PIECES.standing.morale}, doğrudan geri dönüşü yok` : payback ?? 'Kapasitesi olmayan kişide dönüş yok'}</dd></div>
           <div><dt>Durum</dt><dd className={st === 'worn' ? 'gear-worn-text' : ''}>{st === 'missing' ? 'Henüz yok' : st === 'worn' ? 'Yıprandı: etkisi durdu, tam set bonusu da gitti' : bought === undefined ? 'Var' : ageText(bought, month)}</dd></div>
         </dl>
@@ -200,8 +202,8 @@ export function CompleteButton({ state, pf, ids, dispatch, label, team = false }
   const needs = gearNeeds(pf, ids)
   const all = needs.flatMap((entry) => entry.items)
   if (all.length === 0) return null
-  const cost = completeCost(all)
-  const raw = all.reduce((sum, item) => sum + item.cost, 0)
+  const cost = completeGearPrice(pf, state.month, all)
+  const raw = all.reduce((sum, item) => sum + (item.item === 'computer' ? computerPrice(pf, state.month, 'new') : piecePrice(pf, state.month, item.item)), 0)
   const reason = buyReason(state, pf, cost)
   const itemName = (item: PieceId | 'computer') => (item === 'computer' ? 'Yeni dizüstü' : PIECES[item].short)
   return (
@@ -239,28 +241,30 @@ export function TeamGearComplete({ state, pf, dispatch }: { state: GameState; pf
 // ---------------------------------------------------------------- hiring
 
 /** Best computer the cash allows, as the hire screen's default. */
-export function bestAffordableComputer(cash: number): ComputerId {
-  return cash >= COMPUTERS.new.cost ? 'new' : cash >= COMPUTERS.used.cost ? 'used' : 'none'
+export function bestAffordableComputer(state: GameState, pf: Portfolio): ComputerId {
+  const price = (id: ComputerId) => computerPrice(pf, state.month, id)
+  return state.cash >= price('new') ? 'new' : state.cash >= price('used') ? 'used' : 'none'
 }
 
-const CHOICES: { id: ComputerId; label: string; detail: string }[] = [
-  { id: 'none', label: 'Yok', detail: `kapasitenin %${COMPUTERS.none.capacityPercent}'u` },
-  { id: 'used', label: 'İkinci el', detail: `${tl(COMPUTERS.used.cost)} · ayda %${COMPUTERS.used.breakdownPercent} arıza` },
-  { id: 'new', label: 'Yeni', detail: tl(COMPUTERS.new.cost) },
+const CHOICES: { id: ComputerId; label: string; detail: (price: number) => string }[] = [
+  { id: 'none', label: 'Yok', detail: () => `kapasitenin %${COMPUTERS.none.capacityPercent}'u` },
+  { id: 'used', label: 'İkinci el', detail: (price) => `${tl(price)} · ayda %${COMPUTERS.used.breakdownPercent} arıza` },
+  { id: 'new', label: 'Yeni', detail: (price) => tl(price) },
 ]
 
 /** Computer picker for the hire screen. */
-export function ComputerChoice({ value, cash, onChange }: { value: ComputerId; cash: number; onChange: (id: ComputerId) => void }) {
+export function ComputerChoice({ value, state, pf, onChange }: { value: ComputerId; state: GameState; pf: Portfolio; onChange: (id: ComputerId) => void }) {
   return (
     <section className="gear-choice" aria-label="Bilgisayar seçimi">
       <strong>Yeni gelenin bilgisayarı</strong>
       <div className="gear-choice-options" role="radiogroup" aria-label="Bilgisayar">
         {CHOICES.map((choice) => {
-          const poor = cash < COMPUTERS[choice.id].cost
+          const price = computerPrice(pf, state.month, choice.id)
+          const poor = state.cash < price
           return (
             <button key={choice.id} type="button" role="radio" aria-checked={value === choice.id} className="gear-choice-option" disabled={poor} onClick={() => onChange(choice.id)}>
               <b>{choice.label}</b>
-              <small>{poor ? 'Kasa yetmiyor' : choice.detail}</small>
+              <small>{poor ? 'Kasa yetmiyor' : choice.detail(price)}</small>
             </button>
           )
         })}

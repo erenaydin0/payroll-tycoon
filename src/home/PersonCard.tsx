@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { sbText, tl } from '../format'
-import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from '../crew'
-import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
+import { INTERN_CAPACITY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from '../crew'
+import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
+import { gokselPay, internMonthlyPay } from '../prices'
 import { lookFor, type Look } from '../look'
 import Avatar from '../Avatar'
 import type { GameState } from '../game'
@@ -52,11 +53,11 @@ export function PersonDetails({ state, personId }: { state: GameState; personId:
     return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacityPercent ? `−%${tea.capacityPercent}` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −%{TEA_BREAK_CAPACITY_PERCENT} haftalık kapasite.</p></div>
   }
   if (personId === 'goksel') {
-    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(GOKSEL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(GOKSEL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(gokselPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0
-    return <div className="scene-detail"><h3>Stajyer</h3><p>Geçici ekip arkadaşı · kalan süre {months} ay.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(INTERN_CAPACITY)}/ay</dd></div><div><dt>Aylık gider</dt><dd>{tl(INTERN_PAY)}</dd></div></dl><p className="screen-note">Stajyer kapasitesi ortak havuza eklenir; kişisel iş ataması yapılmaz.</p></div>
+    return <div className="scene-detail"><h3>Stajyer</h3><p>Geçici ekip arkadaşı · kalan süre {months} ay.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(INTERN_CAPACITY)}/ay</dd></div><div><dt>Aylık gider</dt><dd>{pf ? tl(internMonthlyPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Stajyer kapasitesi ortak havuza eklenir; kişisel iş ataması yapılmaz.</p></div>
   }
   const employee = pf?.employees.find((item) => item.id === personId)
   if (!pf || !employee) return <p>Bu ekip üyesi artık ofiste değil.</p>

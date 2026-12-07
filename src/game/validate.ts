@@ -145,7 +145,7 @@ export function validateGameState(value: unknown): GameStateValidation {
     if (value.feedback !== null && !isValidFeedback(value.feedback)) {
       return invalid('Oyun geri bildirimi geçersiz.')
     }
-    const checked = validatePortfolio(value.portfolio)
+    const checked = validatePortfolio(value.portfolio, value.month)
     if (!checked.ok) return invalid(checked.reason)
     const pf = checked.portfolio
     const month = value.month

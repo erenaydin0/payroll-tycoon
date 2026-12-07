@@ -80,11 +80,11 @@ describe('late-game spending', () => {
 describe('rival market', () => {
   it('carries Kartal pressure and offer history when loading a single-rival save', () => {
     const s = hq(4)
-    const state = { ...s, month: 36, portfolio: { ...s.portfolio!, late: { last: {}, rival: 52 }, rivalOfferMonth: 35 } }
+    const state = { ...s, month: 12, portfolio: { ...s.portfolio!, late: { last: {}, rival: 52 }, rivalOfferMonth: 11 } }
     expect(validateGameState(state).ok).toBe(true)
-    const migrated = startMonth(state.portfolio, 37, state.cash).portfolio
+    const migrated = startMonth(state.portfolio, 13, state.cash).portfolio
     const firms = rivalFirms(migrated.late)
-    expect(firms.kartal.lastOffer).toBe(35)
+    expect(firms.kartal.lastOffer).toBe(11)
     expect(firms.kartal.pressure).toBeGreaterThanOrEqual(52)
     expect(Object.keys(firms)).toEqual(RIVAL_IDS)
   })

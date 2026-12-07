@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction } from './game'
-import { catalogEntry, clientFee, coolingOff, newClient } from './portfolio'
+import { candidatesFor, catalogEntry, clientFee, coolingOff, newClient } from './portfolio'
 import { prepayInstallment, serviceFee } from './portfolio/prepayment'
 import { pendingRenewals, renewalOffer } from './portfolio/renewal'
 import { restoreRivalFirms } from './rivals'
@@ -16,6 +16,7 @@ function anniversary(loyalty = 80) {
     ...started, month, portfolio: {
       ...started.portfolio!,
       clients: [...started.portfolio!.clients, bigClient],
+      candidates: candidatesFor(started.portfolio!.seed, month, []), // asking pay follows the minimum wage of the month
       offerIds: started.portfolio!.offerIds.filter((id) => id !== large),
     },
   }
@@ -69,7 +70,7 @@ describe('annual renewal for large clients', () => {
     const prepaid = {
       ...state, cash: state.cash + received, portfolio: {
         ...state.portfolio,
-        prepayments: { [large]: { started: month, baseFee, remaining: 3 } },
+        prepayments: { [large]: { started: month, baseFee, feeIndex: client.feeIndex, remaining: 3 } },
         prepaymentCash: { received, refunded: 0 },
       },
     }

@@ -31,11 +31,12 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 Yalnızca `mulberry32(seed)` ve `seedFromText` (`src/portfolio/random.ts`). RNG durumu saklanmaz; her kullanımda `(seed, ay, hafta, tuz)` ile yeniden kurulur. Kurallarda `Math.random` ve `Date.now` yasak.
 
 ## Para
-Bütün tutarlar kuruş cinsinden tam sayıdır. Aylık gider formülünün tek kaynağı ay kapanışıdır; tahmin (`forecast.ts`), bot ve rakipler aynı işlevi çağırır, kopyalamaz.
+Bütün tutarlar kuruş cinsinden tam sayıdır. Aylık gider formülünün tek kaynağı `src/portfolio/costs.ts` (`monthCosts`, `officeCosts`); ay kapanışı, tahmin (`forecast.ts`), bot ve rakipler bu işlevleri çağırır, kopyalamaz. Kıdem tazminatının tek kaynağı `severancePay` (`economy.ts`).
+
+Fiyat düzeyi `src/inflation.ts` içindedir: her oyunun tohumlu enflasyon yolu, yıllık fiyat endeksi (`priceIndex`, Ocak'ta adım atar) ve üç ayda bir yükselen mal endeksi (`goodsIndex`). Sabitler ilk yılın fiyatlarıyla yazılır; kullanıldıkları yerde `priced(tutar, endeks)` ile o yılın fiyatına çevrilir.
 
 ## Bilinen borçlar (keşif, 7 Aralık 2026)
 - "Yalnızca ay başında" kapısı `portfolioActions.ts` tablosunda ve ~25 arayüz noktasında tekrar ediyor. Zaman aşamasında tek seçiciye iner.
-- Ay kapanış gider formülü dört yerde (`month.ts`, `forecast.ts`, `balanceBot.ts`, `rivals.ts`), tazminat dört yerde kopya. E2 aşamasında teke iner.
 - Eski öğretici alanları (`client`, `invoice`, `payroll`, `reports`) durumda duruyor.
 - Ay iki yerden okunuyor (`GameState.month` ve `history`).
 - Köksal Bey ve Tekir Abi durum alanlarında ve kurallarda hâlâ eski adlarıyla (`goksel`, `tekin`, `HIRE_TEKIN`) geçiyor; çizim ve arayüz tarafı `koksal`/`tekir` (`src/cast.ts`) kullanıyor. Çekirdek göçünde adlar düzeltilecek.

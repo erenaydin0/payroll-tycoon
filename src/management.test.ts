@@ -1,5 +1,7 @@
+import { priceIndex, priced } from './inflation'
+import { atPrices } from './testing/atPrices'
 import { TRAINING_CAPACITY } from './shop'
-import { grossSalary } from './economy'
+import { grossSalary, severancePay } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
@@ -13,9 +15,9 @@ const employee: Employee = {
 
 function team(month = 18) {
   const state = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
-  return { ...state, month, cash: 20_000_000, monthStartingCash: 20_000_000, portfolio: {
+  return { ...state, month, cash: 20_000_000, monthStartingCash: 20_000_000, portfolio: atPrices({
     ...state.portfolio!, level: 2 as const, employees: [employee], assign: { 'mavi-firin': employee.id },
-  } }
+  }, month) }
 }
 
 describe('personnel and financial management', () => {
@@ -31,7 +33,7 @@ describe('personnel and financial management', () => {
     for (const snapshot of [law, automation, relations]) expect(validateGameState(snapshot).ok).toBe(true)
   })
 
-  it('offers summer leave once and applies its capacity cost in the booked month', () => {
+  it('offers summer leave once and applies its capacity cost in the booked month and the next', () => {
     const state = team(18)
     const june = startMonth(state.portfolio, 18, state.cash).portfolio
     expect(june.employees[0].leave).toEqual({ month: 20, active: false })
@@ -39,7 +41,8 @@ describe('personnel and financial management', () => {
     const july = startMonth(planned.portfolio!, 19, state.cash).portfolio
     expect(july.employees[0].leave).toEqual({ month: 19, active: true })
     expect(capacityOf(july)).toBeLessThan(capacityOf(june))
-    expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toBeUndefined()
+    expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toEqual({ month: 19, active: true })
+    expect(startMonth(july, 21, state.cash).portfolio.employees[0].leave).toBeUndefined()
   })
 
   it('gives the systems founder extra monthly capacity', () => {
@@ -61,9 +64,10 @@ describe('personnel and financial management', () => {
     const event = rollEvent(pf, 30, 4)!
     expect(rollEvent({ ...pf, eventsThisMonth: 1 }, 30, 4)).toBeNull()
     expect(rollEvent({ ...pf, lastTransferMonth: 30 - TRANSFER_COOLDOWN + 1 }, 30, 4)?.id).not.toBe('headhunt')
-    expect(resolveEvent({ ...pf, event }, 'a', 30)?.portfolio.employees[0].salary).toBe(Math.round(employee.salary * 1.2))
+    const salary = pf.employees[0].salary // this year's pay
+    expect(resolveEvent({ ...pf, event }, 'a', 30)?.portfolio.employees[0].salary).toBe(Math.round(salary * 1.2))
     const outgoing = resolveEvent({ ...pf, event }, 'b', 30)!
-    expect(outgoing.money).toBe(-employee.salary)
+    expect(outgoing.money).toBe(-severancePay(salary, employee.tenure)) // 14 months: one salary and two twelfths
     expect(outgoing.portfolio.assign).toEqual({})
   })
 
@@ -75,9 +79,10 @@ describe('personnel and financial management', () => {
     const bare = closeMonth({ ...portfolio, seed }, 25, 0).report
     const covered = closeMonth({ ...portfolio, seed, insured: true }, 25, 0).report
     expect(covered.penalty).toBe(bare.penalty)
-    expect(covered.insurance?.premium).toBe(INSURANCE_PREMIUM_PER_CLIENT)
+    const premium = priced(INSURANCE_PREMIUM_PER_CLIENT, priceIndex(seed, 25)) // the premium follows the price level
+    expect(covered.insurance?.premium).toBe(premium)
     expect(covered.insurance?.covered).toBe(Math.round(covered.insurance!.fine * 0.8))
-    expect(covered.net - bare.net).toBe(covered.insurance!.covered - INSURANCE_PREMIUM_PER_CLIENT)
+    expect(covered.net - bare.net).toBe(covered.insurance!.covered - premium - (covered.tax - bare.tax))
   })
 
   it('charges for reported clients, including departures, and rejects legacy premiums in new reports', () => {
@@ -89,11 +94,12 @@ describe('personnel and financial management', () => {
       clients: [...state.portfolio.clients, departing],
       offerIds: state.portfolio.offerIds.filter((id) => id !== departing.id),
     }
-    expect(forecast({ ...state, portfolio }).premium).toBe(insurancePremium(2))
+    const index = priceIndex(portfolio.seed, state.month)
+    expect(forecast({ ...state, portfolio }).premium).toBe(insurancePremium(2, index))
     const { report, survivors } = closeMonth(portfolio, state.month, state.cash)
     expect(report.departed).toContain(departing.id)
     expect(survivors).toHaveLength(1)
-    expect(report.insurance?.premium).toBe(insurancePremium(2))
+    expect(report.insurance?.premium).toBe(insurancePremium(2, index))
     expect(validatePortfolio({ ...portfolio, history: [report] }).ok).toBe(true)
 
     for (const [premium, valid] of [[18_000, false], [4_000, false]] as const) {

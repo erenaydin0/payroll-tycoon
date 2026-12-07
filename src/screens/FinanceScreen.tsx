@@ -10,7 +10,8 @@ import { forecast } from '../forecast'
 import './finance.css'
 import type { GameAction, GameState } from '../game'
 import { sbText, percentOf, signedTl, tl } from '../format'
-import { PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, catalogEntry, clientWorkload, priceIndexPercent } from '../portfolio'
+import { catalogEntry, clientWorkload } from '../portfolio'
+import { INDEX_BASE, inflationPercent, priceIndex, risePercent, yearOf } from '../inflation'
 
 const CONCENTRATION_WARNING_PERCENT = 35
 const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
@@ -128,6 +129,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Gerçekleşen gelir" value={report.income} />
               {report.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={report.eventNet} />}
               {report.goalBonus !== 0 && <FinanceAmount label="Hedef bonusu" value={report.goalBonus} />}
+              {report.interest > 0 && <FinanceAmount label="Mevduat faizi" value={report.interest} />}
               {!!report.insurance?.fine && <FinanceAmount label="SGK / vergi idari cezası" value={-report.insurance.fine} />}
               {!!report.insurance?.covered && <FinanceAmount label="Sigorta ödemesi" value={report.insurance.covered} />}
               {!!report.insurance?.premium && <FinanceAmount label="Poliçe primi" value={-report.insurance.premium} />}
@@ -140,6 +142,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!report.devMaintenance && <FinanceAmount label="Program bakımı" value={-report.devMaintenance} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
+              {report.tax > 0 && <FinanceAmount label="Kurumlar vergisi" value={-report.tax} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {report.prepayment && <>
                 {report.prepayment.received > 0 && <FinanceAmount label="Peşin tahsilat" value={report.prepayment.received} />}
@@ -167,7 +170,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Tahmini net" value={forecastNet} total />
             </>}
           </div>}
-          {priceIndexPercent(state.month) > 100 && <p className="screen-note">Kira ve yaşam giderin enflasyonla %{priceIndexPercent(state.month) - 100} arttı (her {PRICE_STEP_MONTHS} ayda +%{PRICE_STEP_PERCENT}).</p>}
+          {priceIndex(pf.seed, state.month) > INDEX_BASE && <p className="screen-note">Fiyatlar oyunun başından beri %{risePercent(INDEX_BASE, priceIndex(pf.seed, state.month))} arttı. Bu yılın enflasyonu %{inflationPercent(pf.seed, yearOf(state.month))}; kira, maaş ve ücretler Ocak'ta buna göre yükselir.</p>}
           {share > CONCENTRATION_WARNING_PERCENT && fees.length > 1 && (
             <p className="feedback feedback-warning">Gelirinin {percentOf(share)} tek müşteriden ({catalogEntry(top.id)?.name}). Büyük müşteriye bağımlılık riskli.</p>
           )}

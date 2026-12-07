@@ -10,11 +10,14 @@ import { SIZE_BANDS, sizeOf } from '../economy'
 import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
+import { priceIndex, risePercent } from '../inflation'
 import {
   MAX_RAISE,
   RAISE_ASKS,
   loyaltyBand,
   raisePreview,
+  raisedClient,
+  portfolioMonth,
   catalogEntry,
   clientFee,
   clientHistory,
@@ -234,23 +237,25 @@ function storyOpen(pf: Portfolio, clientId: string): boolean {
   return STORY_IDS.some((id) => STORIES[id].clientId === clientId && pf.stories[id] !== undefined && pf.stories[id].chapter < STORY_CHAPTERS[id])
 }
 
-const STRATEGY = { 5: 'Enflasyon altı', 10: 'Piyasa oranı', 15: 'Yüksek zam' } as const
+const STRATEGY = { 0: 'Enflasyon farkı', 5: 'Piyasa üstü', 10: 'Yüksek zam' } as const
 
 function RaiseView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['dispatch']; back: () => void }) {
+  const index = priceIndex(pf.seed, portfolioMonth(pf))
   return <div className="screen">
     <SubHead title="Ocak zam görüşmeleri" back={back} />
-    <p className="screen-note">Her müşteriyle bir kez görüşebilirsin. Toplam zam tavanı %{MAX_RAISE}.</p>
+    <p className="screen-note">Her müşteriyle bir kez görüşebilirsin. Enflasyon farkı ücreti bu yılın fiyatına taşır; üstüne istenen reel zamların toplam tavanı %{MAX_RAISE}.</p>
     <div className="card-list">
       {pf.clients.map((client) => <article key={client.id} className="team-card management-card">
         <strong>{catalogEntry(client.id)?.name} <small>· {tl(clientFee(client))}/ay · ♥ {client.loyalty}</small></strong>
         {client.asked ? <small>Görüşüldü</small> : <div className="management-choices">
           {RAISE_ASKS.map((ask) => {
-            const blocked = client.raise + ask > MAX_RAISE
+            const blocked = ask > 0 && client.raise + ask > MAX_RAISE
             const preview = raisePreview(client, ask, pf.founderArchetype === 'sales')
-            const delta = clientFee({ ...client, raise: client.raise + ask }) - clientFee(client)
+            const raised = raisedClient(client, ask, index)
+            const delta = clientFee(raised) - clientFee(client)
             const term = activePrepayment(pf, client.id)
             return <button key={ask} type="button" className="event-choice" disabled={blocked} onClick={() => dispatch({ type: 'NEGOTIATE', clientId: client.id, ask })}>
-              <strong>{STRATEGY[ask]} · +%{ask}</strong>
+              <strong>{STRATEGY[ask]} · +%{risePercent(clientFee(client), clientFee(raised))}</strong>
               <DecisionImpacts effects={blocked ? [effect('risk', 'caution', 'Zam tavanını aşıyor')] : [
                 effect('cash', 'gain', `Kabul edilirse +${tl(delta)}/ay${term ? ' · peşin dönem bitince' : ''}`),
                 effect('risk', 'caution', `Kabul ihtimali %${preview.chance}`),
@@ -282,7 +287,7 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <div className="decision-inline">
-                <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(feeFor(entry, entry.payrolls))}/ay gelir`} />
+                <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(feeFor(entry, entry.payrolls, 0, priceIndex(pf.seed, portfolioMonth(pf))))}/ay gelir`} />
                 <ImpactLabel kind="payroll" tone="neutral" text={`${countText(entry.payrolls)} çalışan · ${SIZE_BANDS[sizeOf(entry.payrolls)].label} · ${sbText(workloadFor(entry, entry.payrolls))}/ay`} />
                 <ImpactLabel kind="schedule" tone="neutral" text={`Ödeme ${entry.deadline}. hafta`} />
               </div>

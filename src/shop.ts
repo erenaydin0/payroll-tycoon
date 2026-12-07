@@ -1,3 +1,4 @@
+import { INDEX_BASE, priced } from './inflation'
 import { FOUNDER_CAPACITY, SB_FEE } from './economy'
 
 /**
@@ -118,8 +119,8 @@ export function missingGear(gear: PersonGear, month: number): { item: PieceId | 
 }
 
 /** Total of the items with the complete-set discount (rounded to whole liras). */
-export function completeCost(items: readonly { cost: number }[]): number {
-  const sum = items.reduce((total, item) => total + item.cost, 0)
+export function completeCost(items: readonly { cost: number }[], index = INDEX_BASE): number {
+  const sum = items.reduce((total, item) => total + priced(item.cost, index), 0)
   return Math.round((sum * (100 - COMPLETE_DISCOUNT_PERCENT)) / 100 / 100) * 100
 }
 
@@ -246,8 +247,8 @@ export function trainingCost(salary: number, trainings: number): number {
   return salary * (trainings + 1)
 }
 
-export function founderCourseCost(courses: number): number {
-  return FOUNDER_COURSE_COST * (courses + 1)
+export function founderCourseCost(courses: number, index = INDEX_BASE): number {
+  return priced(FOUNDER_COURSE_COST, index) * (courses + 1)
 }
 
 /** Perks must be bought in order of their prerequisite and without repeats. */
