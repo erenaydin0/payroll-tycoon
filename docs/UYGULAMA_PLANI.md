@@ -265,3 +265,5 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - **Açık risk (E1'de çözülecek, zorunlu):** bot 433–443. ayda "Çalışan kaydı geçersiz." ile düşüyor (önceden var). Olası neden yaş sınırı ve emekliliğin olmaması. Uçsuz oyunda bu, yaklaşık 18 gerçek gün sonra geçersiz kayıt demek; E1 emekliliği ekleyip 600 aylık bot testiyle kapatacak.
   - Açık (H1): bot ilk yıldan itibaren her tören birinci oluyor; rakip değeri dengelenecek. `away.report.ts` içindeki 100 ms sınırı makine yükünde aşılabiliyor (ölçüm tekrar sayısı artırılacak).
   - Açık (kullanıcı ya da orkestratör): ana depoda `.git/refs/heads/mobil-v1 2` adlı kopya ref `git fetch` sırasında "bad object" yazdırıyor; zararsız, silinmedi.
+- 8 Aralık 2026: **U1** (Sonnet, `mv1/u1-ui-polish`) başladı: açık listedeki küçük arayüz kusurları, diğer ajanların dosyalarına dokunmadan. "Normal tempo" 360 px'te tek satır; ay raporunda "Teşvikler" vergi satırının üstüne; `help-button` 44 px dokunma alanı; ölü `.clock-*` kuralları; varsayılan temada 4,5 altı kalan karşıtlık çiftleri; 2. kat 430@3'te oda uçlarının kırpılması.
+
