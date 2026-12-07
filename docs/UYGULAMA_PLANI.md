@@ -7,7 +7,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
-| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A3, A4 bitti) |
+| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A2, A3, A4 bitti; A1 sürüyor) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bekliyor |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bekliyor |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
@@ -144,3 +144,5 @@ Araştırma gerekirse bulgular bu bölüme eklenir.
 - 7 Aralık 2026: Keşif bitti, kurallar ve plan yazıldı, `mobil-v1` dalı açıldı.
 - 7 Aralık 2026: A4 birleşti. 5. kat çizimi `S7_` ön ekiyle, altı adlı karakter (ikişer kare, büst, şerit), 1024 px simge, uyarlanabilir simge katmanları, 2732 px açılış görseli, `check_assets.py`. Karakter konumları `manifest.json` içinde `characters` altında. Açık: Android 13 tek renk simge katmanı yok; 4. ve 5. katta ayakta duranlar sol önde sıkışık (E2 arayüz görevinde konumlar gözden geçirilecek).
 - 7 Aralık 2026: A3 birleşti. `src/platform/` (saklama, yaşam döngüsü, titreşim, yedek dosyası), Capacitor 8.6 (K10), `ios/` (SPM) ve `android/` projeleri. iOS simülatöründe açılış ve kayıt kalıcılığı kanıtlandı (dokunma sürülemedi; `VITE_NATIVE_PROBE=1` derlemesiyle gerçek saklama yolu sınandı). Android derlenmedi (K7). Açık: `App.tsx` içinde yedek dışa/içe aktarma `files.saveBackup`/`files.pickBackup` ile bağlanacak ve `storage.onWriteError` dinlenecek (A2 birleşince küçük görev).
+- 7 Aralık 2026: A2 birleşti. `App.tsx` 188 satır; akış `src/app/`, ofis sekmesi `src/home/`; sahne tam sayı ölçekle (dar ekranda iki yandan eşit kırpma, kesirli ölçek yok; `src/sceneFit.ts`); Pixelify Sans pakette; bütün hedefler en az 44 px (`tools/screens/targets.mjs` denetler); yatay ve masaüstü düzeni silindi; bütün renkler `:root` değişkenlerinde; gizliyken animasyon duruyor. 371 test. Açık: 4. katta 360 px'te soldaki ad etiketi (Tekir Abi) kenarda kırpılıyor; E2 arayüz görevinde konumlar düzeltilecek.
+- 7 Aralık 2026: A5 (yedek akışını platforma bağlama) ve G2a (palet temaları) A1 ile paralel başladı. G2a öne çekildi: renk değişkenleri hazır ve ekonomi dosyalarına dokunmuyor.
