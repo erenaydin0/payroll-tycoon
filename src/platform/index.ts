@@ -14,6 +14,7 @@ import type { NativePlatform } from './native'
 import { attachPageLifecycle, createLifecycle, type Lifecycle } from './lifecycle'
 import { deniedNotifications, type Notifications } from './notifications'
 import { ADS_ADAPTERS, chooseProviders, PURCHASE_ADAPTERS, type ProviderChoice } from './providers'
+import { silentSystemBars, type BarContent, type SystemBars } from './systemBars'
 import { noPurchases, type Product, type Purchases } from './purchases'
 import { createStorage, localStorageBackend, type PlatformStorage, type StorageBackend, type StorageWriteError } from './storage'
 
@@ -21,6 +22,7 @@ export type { BackupSaved, Files } from './files'
 export { BackupTooLargeError } from './files'
 export type { Haptics, HapticKind } from './haptics'
 export type { Lifecycle } from './lifecycle'
+export type { BarContent, SystemBars } from './systemBars'
 export type { AdResult, Ads } from './ads'
 export type { Notifications, NotificationPermission, ScheduledNotification } from './notifications'
 export type { BuyResult, Product, Purchases, Receipt } from './purchases'
@@ -81,6 +83,12 @@ export const haptics: Haptics = {
   tap: () => hapticsImpl.tap(),
   success: () => hapticsImpl.success(),
   warning: () => hapticsImpl.warning(),
+}
+
+let systemBarsImpl: SystemBars = silentSystemBars
+/** Colour of the status bar icons; a no-op in the browser and before boot. */
+export const systemBars: SystemBars = {
+  setContent: (content: BarContent) => systemBarsImpl.setContent(content),
 }
 
 let filesImpl: Files | null = null
@@ -174,6 +182,7 @@ async function boot(): Promise<void> {
     const native = await (await import('./native')).loadNative(hub, dom)
     backend = native.backend
     hapticsImpl = native.haptics
+    systemBarsImpl = native.systemBars
     filesImpl = native.files
     version = native.version
     nativeProviders = native

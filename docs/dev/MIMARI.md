@@ -8,7 +8,7 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 | Kurallar (saf işlevler) | `src/economy.ts`, `src/portfolio/*`, `src/eventRules.ts`, `src/stories.ts`, `src/shop.ts`, `src/crew.ts`, `src/dev.ts`, `src/branch.ts`, `src/rivals.ts`, `src/management.ts`, `src/lateGame.ts` | React, DOM, saat, `Math.random` yok |
 | Durum ve eylemler | `src/game/*` (`state.ts`, `reducer.ts`, `*Actions.ts`, `validate.ts`) | Tek giriş `gameReducer(state, action)`. Reddedilen eylem `feedback` döndürür, durumu bozmaz |
 | Kayıt | `src/save.ts`, `src/storage.ts` | Yazmadan önce doğrular, bozuk kayıtta geri yükleme noktasına düşer, hiçbir şeyi silmez |
-| Platform | `src/platform/*` (`index.ts` giriş ve açılış, `storage.ts`, `lifecycle.ts`, `haptics.ts`, `files.ts`, yerel uygulamalar `native.ts`) | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, yedek dosyası; sonra bildirim, reklam, satın alma. Arayüz ve açılış kodu `./platform` üzerinden kullanır; kurallar bu katmanı bilmez |
+| Platform | `src/platform/*` (`index.ts` giriş ve açılış, `storage.ts`, `lifecycle.ts`, `haptics.ts`, `systemBars.ts`, `files.ts`, yerel uygulamalar `native.ts`) | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, durum çubuğu simgeleri, yedek dosyası; sonra bildirim, reklam, satın alma. Arayüz ve açılış kodu `./platform` üzerinden kullanır; kurallar bu katmanı bilmez |
 | Arayüz | `src/App.tsx`, `src/app/*`, `src/home/*`, `src/screens/*`, bileşenler, CSS | Kural hesaplamaz; seçicileri (selector) ve eylemleri kullanır |
 | Araçlar | `tools/pixel` (çizim üreteci), `tools/screens` (ekran görüntüsü), `src/balanceBot.ts` (denge botları) | Botlar yalnızca `gameReducer` eylemleriyle oynar |
 | Çizim dosyaları | `public/assets/` (1×), `public/assets/x2/`, `public/assets/x3/`, `src/art/` (`artRects.ts` üretilir, `artFiles.ts` adres ve yer, `ArtLayer.tsx` sahne katmanları), `src/sceneFit.ts` | Hepsi üreteçten gelir; sahne `deviceScale`'i bölen en ince seti yükler (`docs/dev/PIXEL_ART.md`) |
@@ -20,7 +20,7 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 
 ## Arayüz düzeni
 - `src/App.tsx` yalnızca birleştirir: akış kancalarda (`src/app/use*.ts`: kayıt eşitleme, yedek ve geri yükleme, saat (`useClock.ts`), taşınma, bildirim, müzik, arka planda animasyon durdurma), görünüm bileşenlerde (`src/app/*.tsx`: üst çubuk, dönüş özeti, yeniden yapılandırma, taşınma ve kayıt diyalogları). Açılış ve uygulama indirgeyicisi `src/app/boot.ts` dosyasındadır.
-- Ofis ekranı `src/home/` altındadır: `HomeScreen.tsx` birleştirir, `HomeStage.tsx` sahneyi ölçer, ay şeridi, kişi kartı, çipler ve ay kapanışı ayrı dosyalardadır. Hiçbir arayüz dosyası 300 satırı geçmez.
+- Ofis ekranı `src/home/` altındadır: `HomeScreen.tsx` birleştirir, `HomeStage.tsx` sahneyi ölçer, ay şeridi, kişi kartı, çipler ve ay kapanışı ayrı dosyalardadır. Ofis sahnesi `src/OfficeScene.tsx` (özellikler ve yerleşim) ile `src/scene/` altında bölünmüştür: `art.tsx` (katman ve piksel yardımcıları), `People.tsx` (oturan kişiler, masa eşyaları), `Figures.tsx` (ayakta duran, yürüyen kişiler, stajyer), `types.ts`. Hiçbir arayüz dosyası 300 satırı geçmez.
 - Renkler `:root` değişkenlerindedir (`src/styles.css`); CSS dosyalarında onaltılık renk yazılmaz. Tema `:root[data-theme="..."]` altında bu değişkenleri ezer.
 
 ## Tur akışı

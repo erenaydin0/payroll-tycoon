@@ -30,6 +30,38 @@ const THEME = process.env.THEME
 const FLOORS = [{ name: 'floor1', months: 3 }, { name: 'floor2', months: 20, tekir: true }, { name: 'floor3', months: 90, level: 3 }, { name: 'floor4', months: 90 }, { name: 'floor5', months: 90, level: 5 }]
 const ONLY = process.env.FLOORS?.split(',') // FLOORS=floor2,floor5 limits the floors
 
+/** Two animation frames: whatever was just changed has been laid out and painted. */
+const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
+/**
+ * Clears everything that can stand between the player and a bare office, then waits until the office is ready to shoot.
+ * No sleeps: the page itself is polled every frame and its own controls close each card (month-start notice, event card,
+ * contract-renewal sheet, coach card, any sheet), then the toast the last action left behind is waited out (it removes
+ * itself). The page must stay clean for three frames in a row, so a sheet that opens a moment after another closed
+ * (renewals follow the payroll notice) is still caught. With a palette theme the scene layers must have been painted too.
+ */
+async function settleOffice(page, theme) {
+  await page.waitForFunction((themed) => {
+    const game = window.GAME
+    if (!game?.state) return false
+    const state = game.state
+    const dirty = () => { window.__settledFrames = 0; return false }
+    if (state.payrollNotice) { game.dispatch({ type: 'ACK_PAYROLL_NOTICE' }); return dirty() }
+    if (state.portfolio?.event) { game.dispatch({ type: 'RESOLVE_EVENT', choice: 'a' }); return dirty() }
+    const renew = [...document.querySelectorAll('.event-choice')].find((b) => b.textContent.includes('Bu yılın fiyatıyla yenile'))
+    if (renew) { renew.click(); return dirty() }
+    const close = document.querySelector('.sheet-close, .coach-backdrop button')
+    if (close) { close.click(); return dirty() }
+    if (document.querySelector('.sheet-backdrop, .event-backdrop, .coach-backdrop, .toast')) return dirty()
+    const layers = [...document.querySelectorAll('.office-scene__stage img.office-scene__layer')]
+    if (layers.some((img) => !img.complete || img.naturalWidth === 0)) return dirty()
+    if (themed && layers[0] && !/^(blob|data):/.test(layers[0].src)) return dirty() // the room is still its unpainted art file
+    window.__settledFrames = (window.__settledFrames ?? 0) + 1
+    return window.__settledFrames >= 3
+  }, Boolean(theme), { polling: 'raf', timeout: 30000 })
+  await page.evaluate(() => document.fonts.ready)
+}
+
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())
 await new Promise((resolve, reject) => {
@@ -48,36 +80,12 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
     if (process.env.EXTRA_CSS) await page.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => { const el = document.createElement('style'); el.textContent = css; document.head.append(el) }), process.env.EXTRA_CSS)
     await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off${floor.level ? `&level=${floor.level}` : ''}`)
-    await page.waitForTimeout(500)
-    // Clear month-start cards and renewals through the dev GAME hook so the office is bare.
-    for (let i = 0; i < 30; i += 1) {
-      const done = await page.evaluate(() => {
-        const s = window.GAME?.state
-        if (!s) return false
-        if (s.payrollNotice) { window.GAME.dispatch({ type: 'ACK_PAYROLL_NOTICE' }); return false }
-        if (s.portfolio?.event) { window.GAME.dispatch({ type: 'RESOLVE_EVENT', choice: 'a' }); return false }
-        return true
-      })
-      const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
-      if (await renew.count()) { await renew.first().click(); await page.waitForTimeout(100); continue }
-      if (done) break
-      await page.waitForTimeout(100)
+    await settleOffice(page, THEME)
+    // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture; the hiring toast is waited out again.
+    if (floor.tekir) {
+      await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })
+      await settleOffice(page, THEME)
     }
-    for (let i = 0; i < 3; i += 1) { // the renewal sheet can open a moment after the notices are gone
-      await page.waitForTimeout(300)
-      const renew = page.locator('.event-choice', { hasText: 'Bu yılın fiyatıyla yenile' })
-      if (await renew.count()) await renew.first().click()
-    }
-    for (const close of await page.locator('.sheet-close').all()) await close.click().catch(() => {})
-    for (let i = 0; i < 4; i += 1) {
-      const ack = page.getByRole('button', { name: 'Anladım' })
-      if (await ack.count()) { await ack.first().click(); await page.waitForTimeout(250) }
-    }
-    // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture.
-    if (floor.tekir) await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })
-    await page.waitForTimeout(300)
-    // wait for every layer (themed copies are drawn on a canvas first) so the size check sees the final files
-    await page.waitForFunction(() => [...document.querySelectorAll('.home-stage img.office-scene__layer')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {})
     const fit = await page.evaluate((rects) => {
       const stage = document.querySelector('.home-stage .office-scene__stage')
       if (!stage) return null
@@ -133,10 +141,11 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     await page.screenshot({ path: `${OUT}/${floor.name}-${tag}.png` })
     if (THEME && floor.name === 'floor2') {
       await page.getByRole('button', { name: 'Profil' }).click()
-      await page.waitForTimeout(400)
+      await page.locator('.screen').waitFor()
+      await frames(page)
       await page.screenshot({ path: `${OUT}/profile-${tag}.png` })
       await page.locator('.screen').evaluate((el) => { el.scrollTop = el.scrollHeight })
-      await page.waitForTimeout(200)
+      await frames(page)
       await page.screenshot({ path: `${OUT}/profile-end-${tag}.png` })
     }
     await context.close()

@@ -2,7 +2,7 @@
  * The palette themes: the catalogue is the only place (besides the `:root` token block in styles.css and the
  * generated themes.css) where theme colours are written. To add a theme see "Temalar" in docs/dev/PIXEL_ART.md.
  */
-import type { Tone } from './tone'
+import { contrast, parseColour, type Tone } from './tone'
 
 export type ThemeId = 'varsayilan' | 'gece' | 'sepya' | 'nane' | 'gunbatimi'
 
@@ -44,7 +44,7 @@ export const THEMES: readonly Theme[] = [
   { id: 'varsayilan', name: 'Varsayılan', themeColor: '#f3eee5', swatch: ['#f3eee5', '#486a87', '#e59b74'], ui: null, scene: null },
   {
     id: 'gece', name: 'Gece', themeColor: '#1f293e', swatch: ['#1f293e', '#8695ba', '#e59b74'],
-    ui: { neutral: { to: 222, keep: 0, sat: 0.9, tint: 0.3, resist: 1, luminance: 0.012 }, accentSat: 0.9, tokens: { coral: '#e59b74' } },
+    ui: { neutral: { to: 222, keep: 0, sat: 0.9, tint: 0.3, resist: 1, resistFrom: 0.2, snapHue: true, maxSat: 0.4, luminance: 0.012 }, accentSat: 0.9, tokens: { coral: '#e59b74' } },
     scene: { tone: { to: 225, keep: 0, sat: 0.6, lo: 0.08, hi: 0.66 } },
   },
   {
@@ -65,3 +65,12 @@ export const THEMES: readonly Theme[] = [
 ]
 
 export const themeById = (id: string | null | undefined): Theme => THEMES.find((theme) => theme.id === id) ?? THEMES[0]
+
+/**
+ * True when the theme's top bar (its `themeColor`) is dark, so the status bar icons must be light. Derived from the
+ * colour itself, not a second flag that could disagree with it: whichever of white and black reads better on it.
+ */
+export function isDarkTheme(theme: Theme): boolean {
+  const bar = parseColour(theme.themeColor)!.rgb
+  return contrast(bar, [255, 255, 255]) > contrast(bar, [0, 0, 0])
+}
