@@ -74,3 +74,9 @@ export const ClockIcon = (): ReactElement => (
 export const WarningIcon = (): ReactElement => (
   <svg {...base}><path d="M10.5 4.7a1.7 1.7 0 0 1 3 0l7.1 12.7a1.7 1.7 0 0 1-1.5 2.6H4.9a1.7 1.7 0 0 1-1.5-2.6Z" /><path d="M12 9v4m0 3h.01" /></svg>
 )
+export const BellIcon = (): ReactElement => (
+  <svg {...base}><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" /><path d="M10 21.2a2.2 2.2 0 0 0 4 0" /></svg>
+)
+export const SlidersIcon = (): ReactElement => (
+  <svg {...base}><path d="M4 7h9m4 0h3M4 17h3m4 0h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></svg>
+)

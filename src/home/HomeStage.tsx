@@ -33,10 +33,12 @@ type Props = {
   chips: ReactNode
   /** The current toast, shown at the foot of the office picture. */
   notice?: ReactNode
+  /** Over the whole picture: the closed-office sign. */
+  overlay?: ReactNode
 }
 
 /** The office picture with what sits on it: the headquarters' view arrows, the month-close coins, chips and the toast. */
-export default function HomeStage({ state, look, progress, moods, pings, closing, onPerson, go, chips, notice }: Props) {
+export default function HomeStage({ state, look, progress, moods, pings, closing, onPerson, go, chips, notice, overlay }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>('payroll')
   const [stage, size] = useElementSize<HTMLElement>()
@@ -83,6 +85,7 @@ export default function HomeStage({ state, look, progress, moods, pings, closing
       )}
       {closing && <div className="coin-rise" aria-hidden="true">{COINS.map((c, i) => <i key={i} style={{ left: `${c.x}%`, animationDelay: `${c.d}ms` }}>₺</i>)}</div>}
       {chips}
+      {overlay}
       </div>
       <div className="toast-live home-toast" role="status" aria-live="polite">{notice}</div>
     </section>

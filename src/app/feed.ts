@@ -35,12 +35,12 @@ export interface FeedState {
   items: FeedItem[]
   /** The newest item worth a toast (a new object each time, so the toast replays). */
   announce: FeedItem | null
-  /** The office closed while the player was away; the return summary says so until it is acknowledged. */
-  closedAway: boolean
+  /** When the office closed during an absence (epoch ms); the return summary says so until it is acknowledged. */
+  closedAway: number | null
   serial: number // the next item's number (ids are never reused)
 }
 
-export const emptyFeed = (): FeedState => ({ items: [], announce: null, closedAway: false, serial: 1 })
+export const emptyFeed = (): FeedState => ({ items: [], announce: null, closedAway: null, serial: 1 })
 
 export const unreadCount = (feed: FeedState): number => feed.items.reduce((n, item) => n + (item.unread ? 1 : 0), 0)
 

@@ -89,7 +89,7 @@ describe('feed', () => {
     shell = run(shell, { type: 'APP_RESUME', now: T0 + OPENING + 5 * HOUR_MS })
     expect(shell.game.away?.months).toBe(5)
     expect(shell.feed.items).toHaveLength(before)
-    expect(shell.feed.closedAway).toBe(false)
+    expect(shell.feed.closedAway).toBeNull()
     shell = run(shell, { type: 'ACK_AWAY_SUMMARY' })
     expect(shell.feed.items.find((item) => item.kind === 'away')!.text).toContain('Sen yokken 5 ay kapandı')
     expect(shell.feed.items.filter((item) => item.kind === 'away' || item.kind === 'decision').every((item) => !item.unread)).toBe(true)
@@ -100,8 +100,8 @@ describe('feed', () => {
     let shell = initShell(begin(3), false)
     shell = run(shell, { type: 'TICK', now: T0 + OPENING }, { type: 'APP_PAUSE', now: T0 + OPENING })
     shell = run(shell, { type: 'APP_RESUME', now: T0 + OPENING + 20 * HOUR_MS })
-    expect(shell.feed.closedAway).toBe(true)
-    expect(run(shell, { type: 'ACK_AWAY_SUMMARY' }).feed.closedAway).toBe(false)
+    expect(shell.feed.closedAway).toBe(T0 + OPENING + 12 * HOUR_MS)
+    expect(run(shell, { type: 'ACK_AWAY_SUMMARY' }).feed.closedAway).toBeNull()
   })
 
   it('a card that waited a week is reported as a decision the clock took', () => {

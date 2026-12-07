@@ -4,6 +4,7 @@ import { deliveryStatus } from '../deliveryStatus'
 import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
+import { signableOffers } from './signable'
 import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
 import { SIZE_BANDS, sizeOf } from '../economy'
@@ -316,9 +317,4 @@ function ExitIcon() {
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 17l-5-5 5-5" /><path d="M5 12h11" />
     </svg>
   )
-}
-
-/** Offers that can still be signed this month: their payday is not behind the week in progress. */
-export function signableOffers(pf: Portfolio): string[] {
-  return pf.offerIds.filter((id) => (catalogEntry(id)?.deadline ?? 0) >= pf.week)
 }

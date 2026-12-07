@@ -3,18 +3,24 @@ import TutorialPanel from '../TutorialPanel'
 import CoachModal from '../Tips'
 import { coachTips } from '../coach'
 import { goalsHolding, loadSummary } from '../PortfolioPanel'
-import { calendarNote } from '../calendar'
 import { OVERTIME_PLANS } from '../crew'
 import { boardOpen } from '../portfolio'
 import type { TabId } from '../BottomNav'
 import type { GameAction, GameState } from '../game'
 import type { Look } from '../look'
-import HomeSheets, { type HomeSheet } from './HomeSheets'
+import type { HomeSheet } from './HomeSheets'
+import { HomeSheets, Lazy } from '../app/lazy'
 import HomeStage from './HomeStage'
 import MonthStats, { monthLoadBand } from './MonthStats'
 import MonthStrip from './MonthStrip'
-import ClockBar from './ClockBar'
-import { signableOffers } from '../screens/ClientsScreen'
+import ClockActions from './ClockActions'
+import OfficeClosed from './OfficeClosed'
+import { WaitingChips } from './SceneChips'
+import type { FeedState } from '../app/feed'
+import { unreadCount } from '../app/feed'
+import { officeClosed } from '../game/clock'
+import type { Waiting } from '../game/timeView'
+import { signableOffers } from '../screens/signable'
 import SceneChips from './SceneChips'
 import { homeNotes } from './homeNotes'
 import { useMonthClose } from './useMonthClose'
@@ -33,13 +39,15 @@ type Props = {
   blocked: boolean // another modal (event card, picker, move-in) is showing
   notice?: ReactNode // the current toast, shown at the foot of the office picture
   navigation: ReactNode
+  speed: number // the debug clock's speed-up (1 in the real game): durations shown are real time
+  feed: FeedState
+  onFeedRead: () => void
+  onWaiting: (kind: Waiting['kind']) => void // the player taps a waiting decision
+  request: { sheet: HomeSheet; n: number } // another screen asks the office to open a sheet (the month report, the feed)
 }
 
-/** The month whose calendar card was last opened by itself; module-level so switching tabs does not open it again. */
-let calendarShownMonth = 0
-
 /** The office view and its shared footer. Office details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<HomeSheet>(null)
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
@@ -50,14 +58,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   const monthTone = summary ? monthLoadBand(summary.workload, summary.capacity) : 'ok'
   const showMonthAction = !!pf && state.phase === 'week'
   const goals = pf && state.phase === 'week' ? goalsHolding(state) : null
-  const note = calendarNote(state.month)
-  // A calendar month (minimum wage, mid-year raise, year end) explains itself once, as a card, at the start of the month.
-  useEffect(() => {
-    if (!active || !note || !pf || state.phase !== 'week' || blocked || sheet !== null) return
-    if (calendarShownMonth === state.month) return
-    calendarShownMonth = state.month
-    setSheet('calendar')
-  }, [active, note, pf, state.phase, state.month, blocked, sheet])
+  // A calendar month (minimum wage, mid-year raise, year end) tells itself in the feed; time never opens a card.
+  useEffect(() => { if (request.n > 0 && request.sheet) setSheet(request.sheet) }, [request])
   const news = pf && state.phase === 'week' ? signableOffers(pf).length : 0
   const modalOpen = blocked || sheet !== null
   // The month is closed but its report is not on screen yet (close animation, or the first frame after a reload): moving on is not allowed.
@@ -65,7 +67,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   const notes = homeNotes(state, go)
   return <>
     <main className="home" hidden={!active}>
-      {pf && summary && <MonthStrip state={state} closing={closing} onOpen={() => setSheet('details')} />}
+      {pf && summary && <MonthStrip state={state} closing={closing} onOpen={() => setSheet('details')} now={now} speed={speed} active={active} />}
       <HomeStage
         state={state}
         look={look}
@@ -76,11 +78,15 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         onPerson={(id) => { setActivePersonId(id); setSheet('person') }}
         go={go}
         notice={notice}
-        chips={pf && <SceneChips pf={pf} news={news} goals={goals} notes={notes} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} />}
+        overlay={state.clock && officeClosed(state.clock) ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
+        chips={pf && <>
+          <SceneChips pf={pf} news={news} goals={goals} notes={notes} unread={unreadCount(feed)} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} onFeed={() => setSheet('feed')} />
+          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} />
+        </>}
       />
 
       {active && <>
-        <HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} />
+        <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
         <CoachModal tips={coachTips(state)} blocked={modalOpen || !pf} onGo={go} />
       </>}
     </main>
@@ -88,11 +94,11 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
       {active && <div className={`home-bottom${showMonthAction ? ` month-controls month-cta-${monthTone}` : ''}`}>
         {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
         {!pf && <div className="home-card"><TutorialPanel /></div>}
-        {pf && showMonthAction && <div className="month-actions">
+        {pf && showMonthAction && <div className={`month-actions${pf.history.length > 0 ? ' has-report' : ''}`}>
           <button type="button" className={`month-tempo${pf.overtime > 0 ? ' is-on' : ''}`} aria-haspopup="dialog" onClick={() => setSheet('overtime')}>
             <span>{OVERTIME_PLANS[pf.overtime].label}</span><span aria-hidden="true">▾</span>
           </button>
-          <ClockBar state={state} dispatch={dispatch} now={now} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
+          <ClockActions state={state} dispatch={dispatch} now={now} speed={speed} active={active} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
         </div>}
         {primary && !showMonthAction && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{primary.label}</button>}
       </div>}

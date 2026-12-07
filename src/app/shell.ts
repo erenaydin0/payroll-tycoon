@@ -44,11 +44,11 @@ export function shellReducer(shell: Shell, action: ShellAction): Shell {
   let feed = shell.feed
   if (action.type === 'ACK_AWAY_SUMMARY') {
     feed = add(feed, awayItems(shell.game), false)
-    feed = { ...feed, closedAway: false }
+    feed = { ...feed, closedAway: null }
   } else {
     feed = add(feed, diffFeed(shell.game, game, action), true)
     // A long absence: the office closed before the player came back (the return summary says since when).
-    if (action.type === 'APP_RESUME' && shell.game.clock && action.now > shell.game.clock.closesAt && game.away) feed = { ...feed, closedAway: true }
+    if (action.type === 'APP_RESUME' && shell.game.clock && action.now > shell.game.clock.closesAt && game.away) feed = { ...feed, closedAway: shell.game.clock.closesAt }
   }
   return { game, feed }
 }
