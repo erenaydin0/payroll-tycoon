@@ -17,7 +17,8 @@ import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
 import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
-import { isJanuary, priceIndex, risePercent } from './inflation'
+import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
+import { policyRate } from './bank'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -154,6 +155,7 @@ function MonthCosts({ state }: { state: GameState }) {
     penalty > 0 ? { label: 'Hata telafisi', note: report.lines.filter((l) => l.penalty > 0).map((l) => name(l.clientId)).join(', '), value: -penalty } : null,
     report.eventNet !== 0 ? { label: pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi', note: '', value: report.eventNet } : null,
     report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,
+    report.interest > 0 ? { label: 'Mevduat faizi', note: `yıllık %${policyRate(pf.seed, yearOf(report.month))}`, value: report.interest } : null,
     { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
     { label: 'Maaşlar (brüt)', note: '', value: -report.salary },

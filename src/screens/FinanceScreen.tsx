@@ -129,6 +129,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Gerçekleşen gelir" value={report.income} />
               {report.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={report.eventNet} />}
               {report.goalBonus !== 0 && <FinanceAmount label="Hedef bonusu" value={report.goalBonus} />}
+              {report.interest > 0 && <FinanceAmount label="Mevduat faizi" value={report.interest} />}
               {!!report.insurance?.fine && <FinanceAmount label="SGK / vergi idari cezası" value={-report.insurance.fine} />}
               {!!report.insurance?.covered && <FinanceAmount label="Sigorta ödemesi" value={report.insurance.covered} />}
               {!!report.insurance?.premium && <FinanceAmount label="Poliçe primi" value={-report.insurance.premium} />}
@@ -141,6 +142,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!report.devMaintenance && <FinanceAmount label="Program bakımı" value={-report.devMaintenance} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
+              {report.tax > 0 && <FinanceAmount label="Kurumlar vergisi" value={-report.tax} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {report.prepayment && <>
                 {report.prepayment.received > 0 && <FinanceAmount label="Peşin tahsilat" value={report.prepayment.received} />}

@@ -128,7 +128,7 @@ describe('reputation', () => {
 
   it('a clean month needs at least one delivery to count for moving up', () => {
     const pf = createPortfolio(7, 3, 0)
-    const report = { month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, tax: 0, net: 0, startingCash: 0, endingCash: 0, capacity: 48, workload: 0 }
+    const report = { month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, interest: 0, tax: 0, net: 0, startingCash: 0, endingCash: 0, capacity: 48, workload: 0 }
     expect(upgradeStatus({ ...pf, history: [report] }, 0).onTimeOk).toBe(false)
     const line = { clientId: 'mavi-firin', payrolls: 3, fee: 100_000, done: 10, paid: 100_000, late: false, penalty: 0, feeIndex: 10_000 }
     expect(upgradeStatus({ ...pf, history: [{ ...report, lines: [line] }] }, 0).onTimeOk).toBe(true)

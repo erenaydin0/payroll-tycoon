@@ -1,3 +1,4 @@
+import { depositInterest } from '../bank'
 import { corporateTax, officeAt, type OfficeSpec, januarySalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { INDEX_BASE, goodsIndex, isJanuary, priceIndex } from '../inflation'
 /** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
@@ -148,7 +149,8 @@ export function closeMonth(
   const workload = workloadOf(portfolio.clients)
   const extra = portfolio.eventNet + devLicence(portfolio.dev, index) + (portfolio.branch ? branchResult(portfolio.branch, month, index).net : 0) // event money plus the program's licence income
   const advanceCashNet = prepayment.received - prepayment.applied - prepayment.refunded
-  const beforeBonus = startingCash + income + extra - penalty - expenses - fine + covered + advanceCashNet
+  const interest = depositInterest(portfolio.seed, month, startingCash)
+  const beforeBonus = startingCash + income + extra + interest - penalty - expenses - fine + covered + advanceCashNet
   const goals: GoalResult[] = portfolio.goals.map((goal) => ({
     ...goal,
     met:
@@ -159,7 +161,7 @@ export function closeMonth(
       lines.length > 0 && penalty === 0,
   }))
   const goalBonus = goals.reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
-  const profit = income + extra + goalBonus - penalty - expenses - fine + covered
+  const profit = income + extra + goalBonus + interest - penalty - expenses - fine + covered
   const tax = corporateTax(portfolio.level, profit)
   const net = profit - tax
   return {
@@ -187,6 +189,7 @@ export function closeMonth(
       goalBonus,
       goals,
       penalty,
+      interest,
       tax,
       net,
       startingCash,

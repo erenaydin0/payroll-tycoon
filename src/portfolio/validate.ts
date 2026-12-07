@@ -1,3 +1,4 @@
+import { depositInterest } from '../bank'
 import { PROGRAM_LEVEL, corporateTax, employerCost, grossSalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, yearIndices } from '../inflation'
 import { prepayInstallment, PREPAY_MONTHS, validPrepaymentFee } from './prepayment'
@@ -228,7 +229,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   for (const raw of value.history as unknown[]) {
     if (
       !isPlainObject(raw) ||
-      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance'])
+      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'interest', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance'])
     ) {
       return bad('Dönem raporu geçersiz.')
     }
@@ -263,7 +264,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     }
     if (!Array.isArray(raw.goals) || raw.goals.length > GOALS_PER_MONTH || !raw.goals.every((goal) => isGoalResult(goal) && validGoalReward(goal, reportIndices))) return bad('Rapor hedefleri geçersiz.')
     const expectedBonus = (raw.goals as GoalResult[]).reduce((sum, goal) => sum + (goal.met ? goalReward(goal) : 0), 0)
-    if (!isInt(raw.eventNet) || !isInt(raw.goalBonus) || !isInt(raw.penalty) || !isInt(raw.tax) || raw.tax < 0) return bad('Dönem raporu tutarları geçersiz.')
+    if (!isInt(raw.eventNet) || !isInt(raw.goalBonus) || !isInt(raw.penalty) || !isInt(raw.tax) || raw.tax < 0 || !isInt(raw.interest) || raw.interest < 0) return bad('Dönem raporu tutarları geçersiz.')
     if (
       !isInt(raw.income) || !isInt(raw.rent) || !isInt(raw.founder) || !isInt(raw.salary) || !isInt(raw.sgk) || !isInt(raw.licences) || raw.salary < 0 || raw.sgk < 0 || raw.licences < 0 || !isInt(raw.moveCost) ||
       !isInt(raw.expenses) || !isInt(raw.net) || !isInt(raw.startingCash) || !isInt(raw.endingCash) ||
@@ -287,8 +288,9 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     if (advance === undefined && applied > 0) return bad('Peşin ödeme raporu eksik.')
     const advanceCashNet = isPlainObject(advance) ? Number(advance.received) - Number(advance.refunded) - applied : 0
     // Corporate tax: nothing, or exactly the rate on a positive profit (the garage and loss months pay none).
-    const profit = income + raw.eventNet + raw.goalBonus - raw.penalty - raw.expenses - fineNet
+    const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet
     if (
+      raw.interest !== depositInterest(seed, raw.month, raw.startingCash) ||
       (raw.tax !== 0 && (profit <= 0 || raw.tax !== corporateTax(2, profit))) ||
       raw.income !== income ||
       raw.sgk !== employerCost(raw.salary) - raw.salary ||

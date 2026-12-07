@@ -152,8 +152,9 @@ export interface PortfolioReport {
   goalBonus: number
   goals: GoalResult[]
   penalty: number // total error compensation
+  interest: number // deposit interest on the month's opening cash (taxable)
   tax: number // corporate tax on the month's profit (from the second floor on)
-  net: number // after tax: income + eventNet + goalBonus - penalty - expenses - fine + covered - tax
+  net: number // after tax: income + eventNet + goalBonus + interest - penalty - expenses - fine + covered - tax
   startingCash: number
   endingCash: number
   capacity: number

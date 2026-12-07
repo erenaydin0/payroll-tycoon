@@ -48,7 +48,7 @@ function base(): Portfolio {
     history: [
       {
         month: 2, lines: [], departed: [], income: 0, rent: 100_000, founder: 45_000, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 145_000,
-        eventNet: 0, goalBonus: 0, goals: [], penalty: 0, tax: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
+        eventNet: 0, goalBonus: 0, goals: [], penalty: 0, interest: 0, tax: 0, net: -145_000, startingCash: 3_000_000, endingCash: 2_855_000, capacity: 48, workload: 0,
       },
     ],
   }
@@ -80,7 +80,7 @@ describe('error rate and experience', () => {
     expect(withError.length).toBeGreaterThan(0)
     expect(results.some((r) => r.penalty === 0)).toBe(true)
     for (const r of results) {
-      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus - r.penalty - r.expenses)
+      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses - r.tax)
       for (const line of r.lines) if (line.penalty > 0) expect(line.penalty).toBe(errorPenalty(line.fee))
     }
     expect(closeMonth(pf, 5, 0)).toEqual(closeMonth(pf, 5, 0))
@@ -315,7 +315,7 @@ describe('events in the game loop', () => {
         state = run(state, { type: 'WORK_WEEK' })
       }
       const r = state.portfolio!.history.at(-1)!
-      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus - r.penalty - r.expenses)
+      expect(r.net).toBe(r.income + r.eventNet + r.goalBonus + r.interest - r.penalty - r.expenses - r.tax)
       expect(state.cash).toBe(r.endingCash)
       expect(validateGameState(state).ok).toBe(true)
       state = run(state, { type: 'NEXT_MONTH' })

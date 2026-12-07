@@ -78,11 +78,13 @@ function lossMonth(): GameState {
   const closed = closedMonth()
   const report = closed.portfolio!.history[closed.portfolio!.history.length - 1]
   const shift = -(report.startingCash + 100_000)
-  const history = closed.portfolio!.history.map((r) => (r === report ? { ...r, startingCash: r.startingCash + shift, endingCash: r.endingCash + shift } : r))
+  // A negative opening balance earns no deposit interest (the garage pays no tax, so net only loses the interest).
+  const loss = { ...report, startingCash: report.startingCash + shift, interest: 0, net: report.net - report.interest, endingCash: report.endingCash + shift - report.interest }
+  const history = closed.portfolio!.history.map((r) => (r === report ? loss : r))
   return {
     ...closed,
-    monthStartingCash: report.startingCash + shift,
-    cash: report.endingCash + shift,
+    monthStartingCash: loss.startingCash,
+    cash: loss.endingCash,
     portfolio: { ...closed.portfolio!, history },
   }
 }
