@@ -23,8 +23,12 @@ Oyun sahibinin mağazaya çıkmadan önce kendisinin yapması gerekenler. Sonrak
 - **Google Play Console:** geliştirici hesabı (tek seferlik ücret, kimlik doğrulaması), uygulama kaydı, veri güvenliği formu, içerik derecelendirmesi, kapalı test.
 - Reklam ve satın alma hesapları (AdMob ya da AppLovin, mağaza ürünleri) sonraki görevde eklenecek; kimlikler depoya yazılmaz.
 
+## Simge, açılış ve bildirim görselleri
+`npm run store-art` hepsini üretir (`docs/dev/PIXEL_ART.md`, "Mağaza ve yerel uygulama görselleri"). Hazır olanlar: iOS uygulama simgesi (1024, alfasız) ve açılış ekranı, Android uyarlanabilir/tek renkli/yuvarlak/eski simgeler, Android 12 açılış simgesi, bildirim küçük simgesi ve vurgu rengi, PWA maskable simgesi. iOS simülatöründe simge ve açılış ekranı görüldü; Android'de **hiçbiri görülmedi** (derlenmedi).
+- Simülatör notu: `CODE_SIGNING_ALLOWED=NO` ile derlenen imzasız `App.app` simülatörde kurulur ama SpringBoard açılış ekranını "Security error -67056" ile reddeder ve siyah gösterir. Açılış ekranını görmek için kurmadan önce `xattr -cr App.app && codesign --force --sign - --deep App.app` çalıştır (gerçek cihaz ve arşiv derlemelerinde sorun yok, imzalı).
+- **Sahibin vermesi gerekenler:** mağaza ekran görüntüleri (iPhone 6,9" ve 6,5", Android telefon; iPad istenirse), Google Play öne çıkan görsel (feature graphic, 1024×500), mağaza açıklaması ve anahtar sözcükler, App Store önizleme videosu (isteğe bağlı), gizlilik politikası adresi. İsteğe bağlı: iOS koyu/renkli simge varyantları (şimdilik yalnız tek simge).
+
 ## Henüz yapılmayanlar
-- Uygulama simgesi ve açılış görseli: şimdilik Capacitor'ın varsayılanları duruyor; çizim görevi bitince yerine konacak.
 - Yazı tipi hâlâ Google Fonts'tan yükleniyor; pakete gömme işi ayrı görevde. Çevrimdışı açılışta yazı tipi sistem yazı tipine düşer.
 
 ## Bildirim, reklam ve satın alma: durum
@@ -72,5 +76,5 @@ Sürüm uyumu 7 Aralık 2026'da npm kayıtlarından okundu; seçmeden önce yeni
 ### Yerel bildirim notları
 - iOS'ta bildirim izni, oyun `notifications.request()` çağırınca sorulur; çağrılmadan önce hiçbir şey planlanmaz. İzin bir kez reddedilince sistem bir daha sormaz; oyuncuya Ayarlar'dan açması söylenir. iOS aynı anda en fazla 64 bekleyen bildirim tutar.
 - Android 13 ve üstü `POST_NOTIFICATIONS` izni ister (eklenti bildirimi ister istemez sorar). Bildirimler tam saatli değil, yaklaşık saatlidir (`isExactNotification: false`); eklentinin `SCHEDULE_EXACT_ALARM` izni `AndroidManifest.xml` içinde kaldırıldı, çünkü Google Play bu izni yalnızca alarm ve takvim uygulamalarına verir.
-- Bildirim simgesi ve rengi Android'de varsayılandır; çizim görevi bitince `smallIcon` eklenir.
+- Bildirim simgesi (`ic_stat_payroll`) ve vurgu rengi (teal) `capacitor.config.ts` içinde tanımlı; Android'de görünmesi doğrulanmadı.
 - Doğrulanmadı: izin penceresinin ve gerçek bir bildirimin cihazda görünmesi (simülatörde dokunma sürülemedi); Android hiç derlenmedi.
