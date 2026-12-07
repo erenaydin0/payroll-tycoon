@@ -1,6 +1,6 @@
 import type { GameState } from './game'
 import type { Tip } from './Tips'
-import { tl } from './format'
+import { countText, sbText, tl } from './format'
 import { OFFICE_NAMES, PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, catalogEntry, workloadFor, type OfficeLevel } from './portfolio'
 import { FOUNDER_DRAW, OFFICES, headcountLimit } from './economy'
 import { RIVAL_ATTACK_THRESHOLD } from './rivals'
@@ -14,8 +14,8 @@ const inWords = (n: number) => numberWords[n] ?? String(n)
 /** What opens in each office, told once right after the move. */
 const LEVEL_NEWS: Record<2 | 3 | 4 | 5, string> = {
   2: 'Ekip sekmesinden çalışan alabilir, işleri ekibe dağıtabilirsin. Yatırım sekmesinde Basit Bordro Programı açıldı. Tekir Abi çay molası verir, ekipman ve dekorla kapasite ile moral artar.',
-  3: `Modern ofiste ${OFFICES[3].people} kişilik yer var (paylaşımlı ${headcountLimit(3)}). Büyük müşteriler teklif göndermeye başlar ve her ay bir teklif daha gelir. Yatırım sekmesinde Satış köşesi açıldı. Yılda bir stajyer başvurusu gelir.`,
-  4: `Yönetim katında ${OFFICES[4].people} kişilik yer var (paylaşımlı ${headcountLimit(4)}). Köksal Bey ayrı masasında bordroları sadeleştirir: kapasite artar, hata payı düşer (aylık maaşı var). Holding, hastane ve büyük perakende müşterileri gelir. Baskısı %${RIVAL_ATTACK_THRESHOLD}’yi aşan firmalar müşterilerine teklif götürebilir. Rakiplerin gelişimini Yatırım’daki Rakipler sekmesinden takip edebilirsin.`,
+  3: `Modern ofiste ${countText(OFFICES[3].people)} kişilik yer var (paylaşımlı ${countText(headcountLimit(3))}). Büyük müşteriler teklif göndermeye başlar ve her ay bir teklif daha gelir. Yatırım sekmesinde Satış köşesi açıldı. Yılda bir stajyer başvurusu gelir.`,
+  4: `Yönetim katında ${countText(OFFICES[4].people)} kişilik yer var (paylaşımlı ${countText(headcountLimit(4))}). Köksal Bey ayrı masasında bordroları sadeleştirir: kapasite artar, hata payı düşer (aylık maaşı var). Holding, hastane ve büyük perakende müşterileri gelir. Baskısı %${RIVAL_ATTACK_THRESHOLD}’yi aşan firmalar müşterilerine teklif götürebilir. Rakiplerin gelişimini Yatırım’daki Rakipler sekmesinden takip edebilirsin.`,
   5: 'Genel merkezde üst katta yazılım ofisi açıldı. Ekranın iki yanındaki oklarla ofisler arasında geçersin. Yazılımcı işe alıp kendi bordro programını geliştirebilir, modül ekleyebilir ve şube açabilirsin.',
 }
 
@@ -23,7 +23,7 @@ function nextLevelText(level: OfficeLevel): string {
   if (level >= 5) return 'Bu en büyük ofis: artık hedef kendi programını bitirmek ve şubelerle büyümek.'
   const target = (level + 1) as 2 | 3 | 4 | 5
   const { terms, moveCost } = OFFICES[target]
-  return `${target}. seviye (${OFFICE_NAMES[target]}) için: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${terms.sb} sb iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''}. Taşınma bedeli ${tl(moveCost)}; şartları Ekip sekmesindeki kartta görürsün.`
+  return `${target}. seviye (${OFFICE_NAMES[target]}) için: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${sbText(terms.sb ?? 0)} iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''}. Taşınma bedeli ${tl(moveCost)}; şartları Ekip sekmesindeki kartta görürsün.`
 }
 
 /** The tips that apply right now, most important first. Each is shown once (see Tips.tsx). */
@@ -34,7 +34,7 @@ export function coachTips(state: GameState): Tip[] {
   if (state.month === 2 && pf.week === 1 && state.phase === 'week') {
     tips.push(
       { id: 'coach-start', title: 'İlk iş ayın', text: '1. ay hazırlık ve sözleşme ayıydı. Sözleşmeyi imzaladın, şimdi 2. ayda ilk gerçek iş ayın başlıyor.' },
-      { id: 'coach-job', title: 'İş yükü ve kapasite', text: `Her müşterinin sb cinsinden bir iş yükü var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${example.payrolls} bordrosu ${workloadFor(example, example.payrolls)} sb tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
+      { id: 'coach-job', title: 'İş yükü ve kapasite', text: `Her müşterinin sb cinsinden bir iş yükü var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${countText(example.payrolls)} bordrosu ${sbText(workloadFor(example, example.payrolls))} tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
       { id: 'coach-work', title: 'Bordroları hesapla', text: 'Alttaki düğmeye bas: ekip ayın dört haftasını çalışır, bir olay çıkarsa durur. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
       { id: 'coach-rep', title: 'İtibar', text: 'Sol üstteki madalya itibarın. Zamanında ve hatasız teslim artırır, gecikme ve hata düşürür. İtibar yükseldikçe daha büyük ve daha çok ödeyen müşteriler teklif gönderir.' },
       { id: 'coach-costs', title: 'Aylık giderler', text: `Her ay sonunda ofis kirası ve kurucu gideri (senin geçimin, ${tl(FOUNDER_DRAW[1])}’den başlar) kasadan düşer. Giderler ${inWords(PRICE_STEP_MONTHS)} ayda bir %${PRICE_STEP_PERCENT} artar. Ayın net sonucu, tahsilatlardan bu giderler çıkınca kalan tutardır.` },

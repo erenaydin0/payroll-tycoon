@@ -20,7 +20,7 @@ export type RivalId = keyof typeof RIVAL_PROFILES
 export const RIVAL_IDS = Object.keys(RIVAL_PROFILES) as RivalId[]
 export const RIVAL_ATTACK_THRESHOLD = 50
 export const RIVAL_ATTACK_INTERVAL = 3
-export const RIVAL_VALUE_CAPACITY = 4
+export const RIVAL_VALUE_CAPACITY = 20
 export const RIVAL_STEP = 30 // pressure from which clients feel the strongest rival
 export const RIVAL_LOSS = 3 // satisfaction lost a month under that pressure, until direct competition starts
 

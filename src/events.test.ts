@@ -1,3 +1,4 @@
+import { countText, goalTl, sbText } from './format'
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
@@ -6,7 +7,7 @@ import {
   type GameAction,
   type GameState,
 } from './game'
-import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, type PendingEvent } from './events'
+import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, goalCashTarget, goalRewardFor, revenueShare, type PendingEvent } from './events'
 import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
 import {
   closeMonth,
@@ -87,6 +88,15 @@ describe('error rate and experience', () => {
 })
 
 describe('goals', () => {
+  it('rounds cash targets upward and displays Turkish whole sb and grouped counts', () => {
+    const target = goalCashTarget(4, 5_564_744_100)
+    expect(target).toBe(5_610_000_000)
+    expect(goalTl(target)).toBe('56.100.000 TL')
+    expect(sbText(31_518.84)).toBe('31.519 sb')
+    expect(countText(2_624)).toBe('2.624')
+    expect(goalRewardFor(4, 'cash')).toBe(8_910_000)
+  })
+
   it('draws three distinct goals deterministically', () => {
     const a = goalsFor(3, 4, 2, 1_000_000)
     expect(goalsFor(3, 4, 2, 1_000_000)).toEqual(a)
@@ -183,6 +193,22 @@ describe('event cards', () => {
     const declined = resolveEvent(pf, 'b', 3)!
     expect(declined.money).toBe(0)
     expect(declined.portfolio.weekMod).toBe(0)
+  })
+
+  it('scales a floor-four idea cost and crisis loss with office size', () => {
+    const small = base()
+    const large = { ...small, level: 4 as const, employees: Array.from({ length: 70 }, (_, i) => emp({ id: `e${i}`, capacity: 180 })) }
+    const crisis = event('outage')
+    const resolveCrisis = (pf: Portfolio) => resolveEvent({ ...pf, event: crisis }, 'b', 3)!.portfolio
+    expect(resolveCrisis(large).weekMod).toBeLessThan(10 * resolveCrisis(small).weekMod)
+
+    const idea = Array.from({ length: 200 }, (_, seed) => rollEvent({ ...large, seed }, 3, 2))
+      .find((card) => card?.id === 'idea')!
+    expect(idea.amount).toBe(revenueShare(4, 10))
+    const accepted = resolveEvent({ ...large, event: idea }, 'a', 3)!
+    expect(accepted.portfolio.eventNet).toBe(-idea.amount)
+    expect(accepted.portfolio.weekMod).toBeGreaterThan(15)
+    expect(accepted.message).toContain(`+${sbText(accepted.portfolio.weekMod)}`)
   })
 
   it('collection, rush and tea cards', () => {

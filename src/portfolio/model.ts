@@ -1,3 +1,4 @@
+import { sbText } from '../format'
 import { LEVEL_CAPACITY, grossSalary } from '../economy'
 import type { Prepayment, PrepaymentCash } from './prepayment'
 import type { Courses, FounderArchetype } from '../management'
@@ -26,7 +27,7 @@ export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
 export const MAX_HISTORY = 12
 
-export const GOKSEL_CAPACITY = 8 // capacity points his simpler files are worth
+export const GOKSEL_CAPACITY = 40 // monthly sb his simpler files are worth
 export const GOKSEL_HOLDING_ERROR = 6
 export const GOKSEL_ERROR = 2 // error-rate points removed
 export const ERROR_PENALTY_PERCENT = 25
@@ -40,7 +41,7 @@ export const LOYALTY_LATE = 12
 export const LOYALTY_ERROR = 8
 export const LOYALTY_DRIFT = 2
 /** A new graduate gains capacity in their second and fourth month. */
-export const JUNIOR_GROWTH = 3
+export const JUNIOR_GROWTH = 15
 export const JUNIOR_GROWTH_MONTHS: readonly number[] = [2, 4]
 /** Rent and the founder's costs climb PRICE_STEP_PERCENT every PRICE_STEP_MONTHS months. */
 export const PRICE_STEP_PERCENT = 5
@@ -64,7 +65,7 @@ export interface Archetype {
 }
 
 export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
-  junior: { id: 'junior', label: 'Yeni mezun', blurb: `Ucuz. ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${JUNIOR_GROWTH} kapasite kazanır.` },
+  junior: { id: 'junior', label: 'Yeni mezun', blurb: `Ucuz. ${JUNIOR_GROWTH_MONTHS.join('. ve ')}. ayda +${sbText(JUNIOR_GROWTH)} kapasite kazanır.` },
   steady: { id: 'steady', label: 'Dengeli uzman', blurb: 'Güvenilir, sürprizsiz.' },
   expert: { id: 'expert', label: 'Deneyimli', blurb: 'Yüksek kapasite, yüksek maaş.' },
   tired: { id: 'tired', label: 'Hızlı ama yorulur', blurb: `Doluluk %${FATIGUE_LOAD_PERCENT}'i aşınca kapasitesi %${FATIGUE_LOSS_PERCENT} düşer.` },
@@ -191,7 +192,7 @@ export interface Portfolio {
   oneOff: number // one-off costs paid this month (office move, severance)
   event: PendingEvent | null // card waiting for an answer
   crisisLoss?: number // part of weekMod that only affects staff without crisis protection
-  weekMod: number // capacity points gained (+) or lost (-) this week
+  weekMod: number // sb gained (+) or lost (-) this week
   riskBoost: number // extra error risk this month, percentage points
   eventNet: number // money from event cards this month (signed)
   eventsThisMonth: number
@@ -200,9 +201,9 @@ export interface Portfolio {
   perks: PerkId[] // permanent office upgrades, in purchase order
   founderGear: PersonGear // the founder's own pieces (their computer always counts as new and never wears)
   program: boolean // basic payroll program subscription
-  capBonus: number // Happy Hour capacity points this month
+  capBonus: number // Happy Hour percentage added to this month’s capacity
   founderTrainings: number // courses the founder took (0..3)
-  monthMod: number // capacity points the calendar takes this month (0 or negative)
+  monthMod: number // percentage of monthly capacity lost to the calendar (0 or negative)
   decor: DecorId[] // office decorations bought
   achievements: string[] // earned achievement ids
   tekin: boolean // Tekir Abi works here (hired for a one-off fee)

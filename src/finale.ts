@@ -1,3 +1,4 @@
+import { countText } from './format'
 /**
  * The ten-year goal: when the 120th month closes, the game sums up the company and gives it a title.
  * Career totals are kept alongside the rolling accounting history.
@@ -79,7 +80,7 @@ export function finaleSummary(state: GameState, money: (kurus: number) => string
     { label: 'Ulaşılan ofis', value: OFFICE_NAMES[pf.level] },
     { label: 'Kasa', value: money(state.cash) },
     { label: 'Tahmini şirket değerlemesi', value: money(companyValue(pf, state.cash)) },
-    { label: career.complete ? 'Tamamlanan toplam bordro' : 'Kayıtlardaki tamamlanan bordro', value: career.payrolls.toLocaleString('tr-TR') },
+    { label: career.complete ? 'Tamamlanan toplam bordro' : 'Kayıtlardaki tamamlanan bordro', value: countText(career.payrolls) },
     ...(career.longest ? [{ label: career.complete ? 'En uzun müşteri ilişkisi' : 'Kayıtlardaki en uzun müşteri ilişkisi', value: `${catalogEntry(career.longest.clientId)?.name} · ${career.longest.months} ay` }] : []),
     { label: 'İtibar', value: `${pf.reputation}/100` },
     { label: 'Müşteri', value: `${pf.clients.length}` },

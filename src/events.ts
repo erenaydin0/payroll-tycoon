@@ -15,7 +15,7 @@ export interface PendingEvent {
   id: EventId
   clientId: string | null
   employeeId: string | null
-  /** Money (kuruş) or capacity points the card is about, fixed when the card is drawn. */
+  /** Money (kuruş) or capacity in sb the card is about, fixed when the card is drawn. */
   amount: number
   /** Set on (and only on) 'story' cards: which story chain and which chapter (1-based) the card tells. */
   story?: { id: StoryId; chapter: number }
@@ -62,8 +62,8 @@ export function isValidStories(value: unknown): value is Record<string, StoryPro
 export const MAX_EVENTS_PER_MONTH = 1
 export const EVENT_CHANCE_PERCENT = 30
 export const MONTH_START_CHANCE_PERCENT = 20 // the month-start agenda card
-export const WEEK_MOD_MIN = -400
-export const WEEK_MOD_MAX = 12
+export const WEEK_MOD_MIN = -20_000
+export const WEEK_MOD_MAX = 20_000
 export const RISK_BOOST_MAX = 40
 
 export const GOAL_IDS = ['ontime', 'load', 'cash', 'clients', 'noerror'] as const
@@ -93,6 +93,11 @@ export const goalRewardFor = (level: OfficeLevel, id: GoalId): number => revenue
 export const GOAL_REWARD = Object.fromEntries(GOAL_IDS.map((id) => [id, goalRewardFor(1, id)])) as Record<GoalId, number>
 export const goalReward = (goal: PortfolioGoal): number => goal.reward ?? GOAL_REWARD[goal.id]
 export const goalCashStep = (level: OfficeLevel): number => revenueShare(level, 500)
+export function goalCashTarget(level: OfficeLevel, cash: number): number {
+  const target = Math.max(0, cash) + goalCashStep(level)
+  const unit = 10 ** (Math.floor(Math.log10(target)) - 2)
+  return Math.ceil(target / unit) * unit
+}
 export const GOALS_PER_MONTH = 3
 
 export function isPendingEvent(value: unknown): value is PendingEvent {

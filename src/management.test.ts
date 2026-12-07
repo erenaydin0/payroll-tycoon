@@ -1,9 +1,10 @@
+import { TRAINING_CAPACITY } from './shop'
 import { grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
 import { forecast } from './forecast'
-import { INSURANCE_PREMIUM_PER_CLIENT, TRANSFER_COOLDOWN, insurancePremium } from './management'
+import { INSURANCE_PREMIUM_PER_CLIENT, SYSTEMS_CAPACITY, TRANSFER_COOLDOWN, insurancePremium } from './management'
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
@@ -25,7 +26,7 @@ describe('personnel and financial management', () => {
     const relations = gameReducer(state, { type: 'TRAIN', target: employee.id, course: 'relations' })
     expect(law.portfolio!.employees[0].capacity).toBe(employee.capacity)
     expect(employeeErrorRate(law.portfolio!.employees[0], false)).toBeLessThan(employeeErrorRate(employee, false))
-    expect(automation.portfolio!.employees[0].capacity).toBe(employee.capacity + 2)
+    expect(automation.portfolio!.employees[0].capacity).toBe(employee.capacity + TRAINING_CAPACITY)
     expect(clientTalentBonus(relations.portfolio!, 'mavi-firin')).toBe(clientTalentBonus(state.portfolio, 'mavi-firin') + 2)
     for (const snapshot of [law, automation, relations]) expect(validateGameState(snapshot).ok).toBe(true)
   })
@@ -41,11 +42,11 @@ describe('personnel and financial management', () => {
     expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toBeUndefined()
   })
 
-  it('gives the systems founder four real capacity points', () => {
+  it('gives the systems founder extra monthly capacity', () => {
     const initial = createInitialState()
     const customized = gameReducer(initial, { type: 'SET_PROFILE', companyName: 'Bordro', founderName: 'Ayşe', style: 'f', skin: 2, archetype: 'systems' })
     const started = gameReducer(customized, { type: 'ACCEPT_CLIENT' })
-    expect(founderCapacity(started.portfolio!)).toBe(founderCapacity(team().portfolio) + 4)
+    expect(founderCapacity(started.portfolio!)).toBe(founderCapacity(team().portfolio) + SYSTEMS_CAPACITY)
     expect(validateGameState(started).ok).toBe(true)
   })
 

@@ -11,6 +11,7 @@ import {
 import {
   CLIENT_CATALOG,
   FOUNDER_CAPACITY,
+  JUNIOR_GROWTH,
   ARCHETYPES,
   CANDIDATE_NAMES,
   candidatesFor,
@@ -406,7 +407,7 @@ describe('employees', () => {
       pf = startMonth(pf, month, 0).portfolio
       caps.push(pf.employees[0].capacity)
     }
-    expect(caps).toEqual([100, 103, 103, 106, 106])
+    expect(caps).toEqual([100, 100 + JUNIOR_GROWTH, 100 + JUNIOR_GROWTH, 100 + JUNIOR_GROWTH * 2, 100 + JUNIOR_GROWTH * 2])
 
     const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }

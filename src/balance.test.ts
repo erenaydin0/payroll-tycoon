@@ -32,13 +32,17 @@ describe('people and client guard rails', () => {
   const sample = (policy: Policy, months: number) => seeds.map((seed) => playOnce(policy, seed, months))
 
   it('morale neither collapses nor saturates for normal play', () => {
-    for (const policy of [policies.investor, policies.managed]) {
-      const moods = sample(policy, 24).filter((r) => r.mood >= 0).map((r) => r.mood)
+    const scenarios = [[policies.investor, 24], [policies.managed, 24], [policies.managed, 120]] as const
+    for (const [policy, months] of scenarios) {
+      const moods = sample(policy, months).filter((r) => r.endingMood >= 0)
       expect(moods.length).toBeGreaterThan(seeds.length / 2)
-      expect(median(moods)).toBeGreaterThan(40)
-      expect(median(moods)).toBeLessThan(90)
+      expect(median(moods.map((r) => r.mood))).toBeGreaterThanOrEqual(60)
+      expect(median(moods.map((r) => r.mood))).toBeLessThanOrEqual(85)
+      expect(median(moods.map((r) => r.endingMood))).toBeGreaterThanOrEqual(60)
+      expect(median(moods.map((r) => r.endingMood))).toBeLessThanOrEqual(85)
+      expect(Math.max(...moods.map((r) => r.endingMood))).toBeLessThan(90)
     }
-  })
+  }, 30_000)
 
   it('overloading the team costs reputation compared with sensible play', () => {
     // Reputation saturates at 100 within two years now, so compare after one year.

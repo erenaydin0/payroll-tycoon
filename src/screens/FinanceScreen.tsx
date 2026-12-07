@@ -9,7 +9,7 @@ import ScreenTabs from './ScreenTabs'
 import { forecast } from '../forecast'
 import './finance.css'
 import type { GameAction, GameState } from '../game'
-import { percentOf, signedTl, tl } from '../format'
+import { sbText, percentOf, signedTl, tl } from '../format'
 import { PRICE_STEP_MONTHS, PRICE_STEP_PERCENT, catalogEntry, clientWorkload, priceIndexPercent } from '../portfolio'
 
 const CONCENTRATION_WARNING_PERCENT = 35
@@ -189,7 +189,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
         <ol id="profitability-list" className="management-list profitability-list">
           {visible.map(({ id, fee, workload, rank }) => <li key={id} value={rank}>
             <span className="profitability-rank" aria-hidden="true">{rank}</span>
-            <div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {workload} sb</small></div>
+            <div><strong>{catalogEntry(id)?.name}</strong><small>{tl(fee)} / {sbText(workload)}</small></div>
             <b>{tl(Math.round(fee / workload))} / sb</b>
           </li>)}
         </ol>

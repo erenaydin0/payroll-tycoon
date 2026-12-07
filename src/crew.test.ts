@@ -88,7 +88,7 @@ describe('tea breaks', () => {
     const tea = run(hired, { type: 'SET_TEA', level: 2 })
     expect(tea.portfolio!.tea).toBe(2)
     expect(tea.cash).toBe(hired.cash - TEA_PLANS[2].cost)
-    expect(capacityOf(tea.portfolio!)).toBe(before - TEA_PLANS[2].capacity)
+    expect(capacityOf(tea.portfolio!)).toBe(Math.floor(before * (100 - TEA_PLANS[2].capacityPercent) / 100))
     expect(validateGameState(tea).ok).toBe(true)
     expect(run(tea, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('TEA_SET')
     expect(run(hired, { type: 'SET_TEA', level: 9 }).feedback?.code).toBe('BAD_TEA')

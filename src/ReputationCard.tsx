@@ -1,3 +1,4 @@
+import { countText } from './format'
 import type { GameState } from './game'
 import { CLIENT_REPUTATION_TIERS, REPUTATION_MAX } from './shop'
 
@@ -9,7 +10,7 @@ export default function ReputationCard({ state }: { state: GameState }) {
     <div className="rep-card">
       <div className="rep-head"><span>İTİBAR</span><strong>{pf.reputation}</strong></div>
       <div className="bar" role="meter" aria-label="İtibar" aria-valuemin={0} aria-valuemax={REPUTATION_MAX} aria-valuenow={pf.reputation}><span style={{ width: `${pf.reputation}%` }} /></div>
-      <small>{tier ? `${tier.reputation} itibarda ${tier.payrolls}+ bordrolu müşteriler teklif gönderir.` : 'İtibarın bütün teklif grupları için yeterli.'} Zamanında ve hatasız teslim itibarı artırır; gecikme ve hata düşürür.</small>
+      <small>{tier ? `${tier.reputation} itibarda ${countText(tier.payrolls)}+ bordrolu müşteriler teklif gönderir.` : 'İtibarın bütün teklif grupları için yeterli.'} Zamanında ve hatasız teslim itibarı artırır; gecikme ve hata düşürür.</small>
     </div>
   )
 }

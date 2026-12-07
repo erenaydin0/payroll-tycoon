@@ -135,9 +135,11 @@ function growthPolicy(style: Style): Policy {
       }
     }
 
-    if (raises && level >= 4 && office().employees.length > 12 && office().employees.some((e) => e.morale >= 75 && e.trait === 'cheerful')) {
+    const team = office().employees
+    if (raises && level >= 4 && team.length > 12 && team.reduce((sum, e) => sum + e.morale, 0) >= team.length * 60) {
       act({ type: 'SET_OVERTIME', level: 1 })
     }
+    if (raises && level >= 3 && s.cash > reserve * 2) act({ type: 'HAPPY_HOUR' })
     const offers = office().offerIds.map((id) => newClient(catalogEntry(id)!))
       .sort((a, b) => (level === 1 ? 1 : -1) * (clientWorkload(a) - clientWorkload(b)))
     if (level >= 2 && !programDone(office().dev)) {
@@ -155,7 +157,7 @@ function growthPolicy(style: Style): Policy {
         const pf = planState(s, clients)
         // Keep a small buffer for payroll changes and events after week one.
         const buffer = clients === office().clients ? 0 : level === 1 ? 1 : 3
-        return onTime({ ...pf, capBonus: pf.capBonus - Math.max(buffer, Math.floor(capacityOf(pf) * buffer / 100)) })
+        return onTime({ ...pf, capBonus: pf.capBonus - buffer })
       }
       return clients.reduce((sum, c) => sum + clientWorkload(c), 0) <= capacityOf(office()) * 1.4
     }
@@ -289,10 +291,11 @@ export function play(policy: Policy, seed: number, months: number) {
     for (const e of s.portfolio!.employees) { moodSum += e.morale; moodCount += 1; if (e.morale < 40) sad += 1 }
     s = gameReducer(s, { type: 'NEXT_MONTH' })
   }
-  const clients = s.portfolio!.clients
+  const { clients, employees } = s.portfolio!
+  const endingMood = employees.length ? employees.reduce((sum, e) => sum + e.morale, 0) / employees.length : -1
   return {
     bankrupt: bankrupt || isBankrupt(s.portfolio!), cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
-    mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
+    endingMood, mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
     raise: clients.length ? clients.reduce((n, c) => n + c.raise, 0) / clients.length : 0, loyalty: averageLoyalty(clients),
   }
 }

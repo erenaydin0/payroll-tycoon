@@ -1,8 +1,12 @@
+import { sbText } from './format'
+import { TRAINING_CAPACITY } from './shop'
 import { hasKeys, isInt, isPlainObject } from './guards'
+
+export const SYSTEMS_CAPACITY = 20
 
 export const COURSES = {
   law: { label: 'Mevzuat', effect: 'Hata payı −2 puan' },
-  automation: { label: 'Otomasyon / Excel', effect: 'Kapasite +2 puan' },
+  automation: { label: 'Otomasyon / Excel', effect: `Kapasite +${sbText(TRAINING_CAPACITY)}` },
   relations: { label: 'Müşteri İlişkileri', effect: 'Atanan müşterilere ay sonunda +2 memnuniyet' },
 } as const
 export type Course = keyof typeof COURSES
@@ -23,7 +27,7 @@ export function validCourses(value: unknown, total: unknown): boolean {
 export const FOUNDER_ARCHETYPES = {
   inspector: { label: 'Eski Müfettiş', detail: 'Kurucunun hata payı 3 puan daha düşük başlar.' },
   sales: { label: 'İyi Hatip / Satışçı', detail: 'Başlangıç itibarı +4. Yeni müşteriler +5 memnuniyetle başlar ve Ocak pazarlığında kabul şansı +5 puan.' },
-  systems: { label: 'Sistemci', detail: 'Kurucunun aylık kapasitesi +4 puan.' },
+  systems: { label: 'Sistemci', detail: `Kurucunun aylık kapasitesi +${sbText(SYSTEMS_CAPACITY)}.` },
 } as const
 export type FounderArchetype = keyof typeof FOUNDER_ARCHETYPES
 export const FOUNDER_ARCHETYPE_IDS = Object.keys(FOUNDER_ARCHETYPES) as FounderArchetype[]

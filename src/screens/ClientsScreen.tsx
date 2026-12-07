@@ -5,7 +5,7 @@ import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
-import { tl, tlShort } from '../format'
+import { countText, sbText, tl, tlShort } from '../format'
 import { SIZE_BANDS, sizeOf } from '../economy'
 import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
@@ -116,10 +116,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
       {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
       {pf.clients.length > 0 && state.phase === 'week' && (
         <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
-          <div><strong>Ekip kapasitesi</strong><span>{Math.min(workLeft, capacityLeft)}/{capacityLeft} sb işe ayrıldı</span></div>
+          <div><strong>Ekip kapasitesi</strong><span>{countText(Math.min(workLeft, capacityLeft))}/{sbText(capacityLeft)} işe ayrıldı</span></div>
           <i aria-hidden="true"><b style={{ width: `${capacityLeft > 0 ? Math.min(100, (workLeft / capacityLeft) * 100) : 100}%` }} /></i>
           <div className="capacity-card-note">
-            <small>{workLeft > capacityLeft ? `${roundSb(workLeft - capacityLeft)} sb iş kapasiteye sığmıyor; bazı teslimler gecikebilir.` : `${roundSb(capacityLeft - workLeft)} sb boşta. Her müşterinin sağındaki oran, ödeme gününe kadar ona ayrılan iş gücü.`}</small>
+            <small>{workLeft > capacityLeft ? `${sbText(workLeft - capacityLeft)} iş kapasiteye sığmıyor; bazı teslimler gecikebilir.` : `${sbText(capacityLeft - workLeft)} boşta. Her müşterinin sağındaki oran, ödeme gününe kadar ona ayrılan iş gücü.`}</small>
             <HelpButton title="İş sırası">
               <p>Haftalık kapasite önce ödeme günü en yakın müşteriye gider. Bir müşteriye özellikle birini ayırmak istersen Ekip ekranındaki iş dağıtımını kullan.</p>
             </HelpButton>
@@ -160,7 +160,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                   <strong>{entry.name}</strong>
                   {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
                   <small>
-                    {client.payrolls.toLocaleString('tr-TR')} çalışan · {SIZE_BANDS[sizeOf(client.payrolls)].label} · {workload} sb/ay · {tlShort(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
+                    {countText(client.payrolls)} çalışan · {SIZE_BANDS[sizeOf(client.payrolls)].label} · {sbText(workload)}/ay · {tlShort(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                     {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
                   </small>
                 </span>
@@ -169,9 +169,9 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
               <div className="client-row-side">
                 <div className="customer-delivery">
                   <ImpactLabel {...status} />
-                  {client.settled ? <span className={`row-status${client.late ? ' is-late' : ' is-ok'}`} title={`Tahsilat ${tl(client.paid)}`}>{done}/{workload}</span>
-                    : <span className={`row-status${client.late ? ' is-late' : short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${share}/${workload} sb iş gücü ayrıldı, ${done} sb tamamlandı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share}>
-                        <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{share}/{workload}
+                  {client.settled ? <span className={`row-status${client.late ? ' is-late' : ' is-ok'}`} title={`Tahsilat ${tl(client.paid)}`}>{countText(done)}/{countText(workload)}</span>
+                    : <span className={`row-status${client.late ? ' is-late' : short ? ' is-warn' : ''}`} role="meter" aria-label={`${entry.name}: ${countText(share)}/${sbText(workload)} iş gücü ayrıldı, ${sbText(done)} tamamlandı`} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={share}>
+                        <i className="row-plan" style={{ width: `${sharePct}%` }} aria-hidden="true" /><i style={{ width: `${pct}%` }} aria-hidden="true" />{countText(share)}/{countText(workload)}
                       </span>}
                 </div>
               </div>
@@ -189,8 +189,8 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
         <dl className="team-metrics detail-metrics">
           <DetailMetric label="Aylık ücret" icon={<WalletIcon />}>{tl(serviceFee(pf, selected))}</DetailMetric>
-          <DetailMetric label="Çalışan" icon={<PayrollIcon />}>{selected.payrolls.toLocaleString('tr-TR')} · {SIZE_BANDS[sizeOf(selected.payrolls)].label}</DetailMetric>
-          <DetailMetric label="İş yükü" icon={<FinanceIcon />}>{clientWorkload(selected)} sb</DetailMetric>
+          <DetailMetric label="Çalışan" icon={<PayrollIcon />}>{countText(selected.payrolls)} · {SIZE_BANDS[sizeOf(selected.payrolls)].label}</DetailMetric>
+          <DetailMetric label="İş yükü" icon={<FinanceIcon />}>{sbText(clientWorkload(selected))}</DetailMetric>
         </dl>
         <section className="detail-section" aria-label="Müşteri geçmişi">
           <h3><HistoryIcon />Müşteri geçmişi</h3>
@@ -213,10 +213,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     {dropping && (
       <Sheet title="Yollar ayrılsın mı?" onClose={() => setDropId(null)}>
         <div className="drop-sheet">
-          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · Memnuniyet {dropping.loyalty}/100</small></div></div>
+          <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{countText(dropping.payrolls)} bordro · Memnuniyet {dropping.loyalty}/100</small></div></div>
           <p>Sözleşme hemen biter. Müşteri ileride yeniden teklif gönderebilir.</p>
           <DecisionImpacts effects={[
-            effect('capacity', 'gain', `${clientWorkload(dropping)} sb boşalır`),
+            effect('capacity', 'gain', `${sbText(clientWorkload(dropping))} boşalır`),
             effect('cash', 'loss', `−${tl(serviceFee(pf, dropping))} aylık gelir`),
             ...(refund > 0 ? [effect('cash', 'loss', `−${tl(refund)} peşin ödeme iadesi`)] : []),
           ]} />
@@ -283,7 +283,7 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <div className="decision-inline">
                 <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(feeFor(entry, entry.payrolls))}/ay gelir`} />
-                <ImpactLabel kind="payroll" tone="neutral" text={`${entry.payrolls} çalışan · ${SIZE_BANDS[sizeOf(entry.payrolls)].label} · ${workloadFor(entry, entry.payrolls)} sb/ay`} />
+                <ImpactLabel kind="payroll" tone="neutral" text={`${countText(entry.payrolls)} çalışan · ${SIZE_BANDS[sizeOf(entry.payrolls)].label} · ${sbText(workloadFor(entry, entry.payrolls))}/ay`} />
                 <ImpactLabel kind="schedule" tone="neutral" text={`Ödeme ${entry.deadline}. hafta`} />
               </div>
               <div className="client-actions">

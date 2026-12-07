@@ -5,7 +5,7 @@ import { TEA_BREAK_MORALE } from './crew'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
 import { anniversaryHeadline, finaleDue, finaleSummary } from './finale'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
-import { RIVAL_ATTACK_INTERVAL, restoreRivalFirms, rivalFirms } from './rivals'
+import { RIVAL_ATTACK_INTERVAL, RIVAL_VALUE_CAPACITY, restoreRivalFirms, rivalFirms } from './rivals'
 import {
   applyWeek, assignmentTeams, autoAssign, boardLoads, catalogEntry, clientRisk, clientTalentBonus,
   closeMonth, effectiveCapacity, journeyStats, newClient, protectedCrisisLoss,
@@ -102,7 +102,7 @@ describe('career milestones', () => {
     const service = resolveEvent({ ...high, event }, 'b', 24)!
     const departure = resolveEvent({ ...high, event }, 'c', 24)!
     expect(discount.portfolio.eventNet).toBe(-event.amount)
-    expect(service.portfolio.weekMod).toBe(-4)
+    expect(service.portfolio.weekMod).toBe(-RIVAL_VALUE_CAPACITY)
     expect(rivalFirms(departure.portfolio.late).kartal.clients).toBe(restoreRivalFirms(high.late, high.seed, 24).kartal.clients + 1)
     expect(closeMonth(departure.portfolio, 24, 2_000_000).report.departed).toContain(big)
     expect(validatePortfolio(departure.portfolio).ok).toBe(true)

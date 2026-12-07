@@ -30,7 +30,7 @@ describe('calendar', () => {
     const pf = createPortfolio(1, 2, 0)
     const january = startMonth(pf, 13, 0).portfolio
     expect(january.monthMod).toBe(calendarMod(13))
-    expect(capacityOf(january)).toBe(capacityOf(pf) + calendarMod(13))
+    expect(capacityOf(january)).toBe(Math.floor(capacityOf(pf) * (100 + calendarMod(13)) / 100))
     expect(startMonth(january, 14, 0).portfolio.monthMod).toBe(0)
   })
 

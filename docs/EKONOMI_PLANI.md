@@ -212,21 +212,21 @@ Kurallar:
 | Kat | Hedef | p10 / medyan / p90 | Medyan farkı |
 |---|---:|---:|---:|
 | 1 Garaj | %44 | %44,17 / %44,17 / %44,17 | +0,17 puan |
-| 2 Küçük ofis | %25 | %21,38 / %24,74 / %28,07 | −0,26 puan |
-| 3 Modern ofis | %24 | %23,68 / %25,57 / %26,76 | +1,57 puan |
-| 4 Yönetim katı | %13 | %11,86 / %12,94 / %13,93 | −0,06 puan |
-| 5 Genel merkez, kendi programı | %37 | %36,23 / %36,63 / %37,02 | −0,37 puan |
+| 2 Küçük ofis | %25 | %20,66 / %25,24 / %29,52 | +0,24 puan |
+| 3 Modern ofis | %24 | %23,62 / %26,08 / %27,65 | +2,08 puan |
+| 4 Yönetim katı | %13 | %12,76 / %13,71 / %14,95 | +0,71 puan |
+| 5 Genel merkez, kendi programı | %37 | %36,83 / %37,17 / %37,85 | +0,17 puan |
 
 | Varış | Hedef ay | p10 / medyan / p90 | Varan tohum |
 |---|---:|---:|---:|
 | 2 Küçük ofis | 16 | 15 / 17 / 19 | 40/40 |
-| 3 Modern ofis | 60 | 50 / 56 / 64 | 40/40 |
-| 4 Yönetim katı | 112 | 97 / 107 / 119 | 40/40 |
-| 5 Genel merkez | 235 | 183 / 207 / 243 | 33/40 |
+| 3 Modern ofis | 60 | 52 / 57 / 68 | 40/40 |
+| 4 Yönetim katı | 112 | 95 / 102 / 119 | 40/40 |
+| 5 Genel merkez | 235 | 183 / 196 / 233 | 32/40 |
 
-**İflas:** Akıllı bot 40 tohumun hiçbirinde batmadı. 30 tohum kendi programını tamamladı. 5. kat varış medyanı hedefin 28 ay önünde. Yedi tohum 260 ay içinde eşiği aşamadı. Endeksli kira ve kurucu gideri, 4. katta düşük kârla ilerleyen ofislerin kasa birikimini yavaşlatıyor.
+**İflas:** Akıllı bot 40 tohumun hiçbirinde batmadı. 32 tohum kendi programını tamamladı. 5. kat varış medyanı hedefin 39 ay önünde. Sekiz tohum 260 ay içinde eşiği aşamadı. Endeksli kira ve kurucu gideri, 4. katta düşük kârla ilerleyen ofislerin kasa birikimini yavaşlatıyor.
 
-Canlı oynanışta, ekip doluyken ve nominal kapasitenin en az %85'i sözleşmeliyken işletme marjı medyanları sırasıyla %30,36 / %28,12 / %23,74 / %14,25 / %34,05. Bu hesap geç teslimi, hata bedelini ve endeksli giderleri içerir. Tek seferlik giderleri, hedefleri ve olay gelirlerini dışarıda bırakır. Garajda tüm kapasite her ay satılamadığı ve kira ile geçim gideri endekslendiği için gerçekleşen marj, 2026 referans marjından düşük kaldı.
+Canlı oynanışta, ekip doluyken ve nominal kapasitenin en az %85'i sözleşmeliyken işletme marjı medyanları sırasıyla %29,64 / %26,83 / %24,87 / %15,60 / %34,53. Bu hesap geç teslimi, hata bedelini ve endeksli giderleri içerir. Tek seferlik giderleri, hedefleri ve olay gelirlerini dışarıda bırakır. Garajda tüm kapasite her ay satılamadığı ve kira ile geçim gideri endekslendiği için gerçekleşen marj, 2026 referans marjından düşük kaldı.
 
 | Yatırım | Ölçülen geri dönüş |
 |---|---:|
@@ -239,6 +239,16 @@ Canlı oynanışta, ekip doluyken ve nominal kapasitenin en az %85'i sözleşmel
 | Şube açılışı | Tam dolulukta yaklaşık 57–67 ay, şehir ve sezona göre |
 
 Ekipman hesabında boş kapasitesini satabilen 180 sb'lik bir uzman kullanıldı. Dizüstü, bilgisayarsız çalışmanın %30 kapasitesinden %100'e çıkardığı için öngörülen 3–7 aylık aralığın altında kalıyor. Abonelik aylık gider ve kapasiteyi hemen artırıyor. Bu nedenle başa baş eşiği aylık ölçülüyor ve 12–24 aylık yatırım hedefi kendi programının geliştirme bedeli, SGK dahil yazılımcı maaşları, lisans tasarrufu, dış lisans geliri ve bakımı üzerinden sınanıyor.
+
+120. ayda 40 tohumun ekip moralinin p10 / medyan / p90 değerleri 73,7 / 75,1 / 76,7. Denge testi, yönetimli politikayı 120 aya kadar oynatıp hem dönem boyunca hem son ayda moralin 60–85 bandında kalmasını sınar.
+
+### E1 sonrası düzeltmeler
+
+- Köksal Bey +40 sb, stajyer +185 sb, Sistemci kurucu +20 sb, yeni mezun 2. ve 4. ayda +15 sb, Otomasyon / Excel ve eğitim kampı +10 sb kazandırır. Titiz, Hızlı ve Hırslı özellikleri sırasıyla −10, +15 ve +5 sb. Mentorluk alana +10 sb, verene −10 sb. Ortak atama eşiği 250 sb.
+- Happy Hour aylık kapasiteye %3 ekler. Çay planları %1 ve %2, Tekir Abi’nin ikinci hafta molası o haftanın %3’ü kadar kapasite düşürür. Ocak, Temmuz ve Aralık kesintileri aylık kapasitenin %6, %3 ve %2’si. Acil iş ve arıza, korumasız haftalık kapasitenin %10’u ve %8’i. Yoğun ve çok yoğun mesai ekip kapasitesine %12 ve %25 ekler.
+- Hikâye işleri haftalık 10–15 sb, rakip teklifine ek kontrol 20 sb gerektirir. Bayram mesaisi haftalık kapasiteye %12 (en az 20 sb), çalışan fikri %5 (en az 15 sb) ekler. Bazı kartların sabit asgari tutarı kat cirosuna göre büyür. Hikâyelerdeki tutarlar en az kat cirosunun %0,05’i kadar olur.
+- Neşeli çalışanların aylık moral katkısı kişi başına 1 puanla sınırlı. Moral her ay 65 tabanına yaklaşır, teslimat, mesai, çay ve ekipman bunun üzerine etki eder. %5 kapasite katkısı 65 moralde başlar. Yönetimli bot ekibin ortalama morali en az 60 iken 4. kattan itibaren yoğun mesaiyi kullanır ve kasa elverdiğinde 3. kattan itibaren Happy Hour düzenler.
+- Kasa hedefleri üç anlamlı basamağa yukarı yuvarlanır. Hedef kartı ve ay raporu aynı ödülü gösterir. Ekranlarda sb, kişi ve bordro sayıları ile alanlar Türkçe biçimde, tam sayı olarak gösterilir. Toplu işe alımda unvan kartları işveren maliyetini ve taban kapasiteyi gösterir. Kişi sayısı boş yer ve dizüstü bütçesiyle sınırlıdır.
 
 ### Tutar değişiklikleri
 
@@ -274,9 +284,9 @@ Tutarlar TL cinsinden. Birden fazla değer varsa sıra ilk sütunda belirtiliyor
 | Saksı / diploma / kupa | 1.500 / 3.000 / 6.000 | 9.000 / 24.000 / 60.000 |
 | Olayda teknik servis | 800 | En az 3.000 veya kat cirosunun %0,05'i |
 | Olayda hukuk takibi | 300 | En az 1.200 veya tahsilatın %4'ü |
-| Bayram mesaisi | 400 | 1.500 |
+| Bayram mesaisi | 400 | En az 1.500 veya kat cirosunun %0,10’u |
 | Müşteri ziyareti | 500 | En az 1.800 veya müşterinin ücretinin %1'i |
-| Doğum günü / çalışan fikri | 500 / 800 | 2.000 / 3.000 |
+| Doğum günü / çalışan fikri | 500 / 800 | En az 2.000 / 3.000 veya kat cirosunun %0,05’i / %0,10’u |
 | Mavi Fırın hikâyesi, indirim / esneklik / gönül alma | −400 / −300 / −500 | −2.000 / −1.500 / −2.000 |
 | Hikâye, lokum / market indirimi | +150 / −500 | +750 / −6.000 |
 | Pansiyon hikâyesi, taksit / gönül alma | −300 / −300 | −1.500 / −1.500 |
@@ -313,6 +323,6 @@ Tutarlar TL cinsinden. Birden fazla değer varsa sıra ilk sütunda belirtiliyor
 | 2 / 3 / 4 / 5. kata taşınmada kasa | 25.000 / 80.000 / 150.000 / 250.000 | 319.000 / 5,115 mn / 32,45 mn / 192,5 mn |
 | 2 / 3 / 4 / 5. kat taşınma bedeli | 6.000 / 25.000 / 60.000 / 100.000 | 150.000 / 1,5 mn / 8 mn / 30 mn |
 
-Peşin ödeme indirimi, sözleşme yenilemesi, maaşa bağlı çalışan eğitimi ve tazminat, tahsilat kaybı, acil iş ve rakip indirimi mevcut yüzdelerle yeni ücretten hesaplanıyor. Şirket değerlemesi de yeni kasayı ve aylık kârı kullanıyor. Stajyer kapasitesi ücretle birlikte 4 sb'den 35 sb'ye çıktı. İlk aday listesinde asistan, uzman ve kıdemli adayı yer alıyor. Teklif listesinde o katın müşterileri öne çıkıyor ve taşınırken teklif listesi yenileniyor. Bot yaz izinlerini dağıtıyor, yükün karşılayabildiği aboneliği seçiyor ve 3. kattan itibaren toplu işe alım kullanıyor.
+Peşin ödeme indirimi, sözleşme yenilemesi, maaşa bağlı çalışan eğitimi ve tazminat, tahsilat kaybı, acil iş ve rakip indirimi mevcut yüzdelerle yeni ücretten hesaplanıyor. Şirket değerlemesi de yeni kasayı ve aylık kârı kullanıyor. Stajyer kapasitesi ilk E1 sürümündeki 35 sb’den 185 sb’ye çıktı. İlk aday listesinde asistan, uzman ve kıdemli adayı yer alıyor. Teklif listesinde o katın müşterileri öne çıkıyor ve taşınırken teklif listesi yenileniyor. Bot yaz izinlerini dağıtıyor, yükün karşılayabildiği aboneliği seçiyor ve 3. kattan itibaren toplu işe alım kullanıyor.
 
 Taşınma eşikleri bordro, kira ve ekipman için başlangıç işletme sermayesi bırakacak ve varış aylarını hedefe yaklaştıracak şekilde ayarlandı. Kısa testte eski «iki yıl içinde ikinci ofis» ölçütü, ikinci ofis için 13–19. ay medyan aralığına çevrildi. Batmama testi ilk taşınma ve hemen sonraki maaş ödemelerini kapsıyor. 260 aylık ölçüm ayrı raporda çalışıyor.

@@ -5,9 +5,10 @@ import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, O
 import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
-import { employeeCapacity, hireSlots } from '../portfolio/capacity'
+import { capacityOf, employeeCapacity, hireSlots, weekBudget } from '../portfolio/capacity'
 import { bulkCandidates, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
-import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
+import { countText, sbText } from '../format'
+import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
 
 export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
@@ -50,7 +51,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
         },
         'success',
         bulk ? 'BULK_HIRED' : 'EMPLOYEE_HIRED',
-        candidate ? `${candidate.name} ekibe katıldı (aylık brüt ${tl(candidate.salary)}). ${computer === 'none' ? 'Bilgisayar alınana kadar kapasitesi %30.' : `${COMPUTERS[computer].label} alındı (${tl(price)}).`}` : `${count} çalışan ekibe katıldı. Bilgisayar gideri ${tl(price)}.`,
+        candidate ? `${candidate.name} ekibe katıldı (aylık brüt ${tl(candidate.salary)}). ${computer === 'none' ? 'Bilgisayar alınana kadar kapasitesi %30.' : `${COMPUTERS[computer].label} alındı (${tl(price)}).`}` : `${countText(count)} çalışan ekibe katıldı. Bilgisayar gideri ${tl(price)}.`,
       )
     }
 
@@ -94,7 +95,8 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (taken >= MAX_TRAININGS) return rejected(state, 'TRAINING_MAX', 'Bu kişi alabileceği tüm eğitimleri aldı.')
       const cost = founder ? founderCourseCost(taken) : trainingCost(person!.salary, taken)
       const loss = founder ? FOUNDER_COURSE_WEEK_LOSS : Math.floor(employeeCapacity(pf, person!) / WEEKS_PER_MONTH)
-      if (pf.weekMod - loss < WEEK_MOD_MIN) return rejected(state, 'TRAINING_TOO_MUCH', 'Bu ay daha fazla eğitim kapasiteyi kaldırmaz.')
+      const trainingBudget = Math.max(FOUNDER_COURSE_WEEK_LOSS * MAX_TRAININGS, weekBudget(capacityOf(pf), pf.week))
+      if (pf.weekMod - loss < Math.max(WEEK_MOD_MIN, -trainingBudget)) return rejected(state, 'TRAINING_TOO_MUCH', 'Bu ay daha fazla eğitim kapasiteyi kaldırmaz.')
       const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       const existing = founder ? pf.founderCourses : person?.courses
@@ -112,7 +114,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
         { ...state, cash: spent, portfolio: next },
         'success',
         'TRAINING_DONE',
-        `${founder ? 'Kurucu' : person!.name} eğitime katıldı (${tl(cost)}). Bu hafta ${loss} puan iş çıkmaz; ${course ? COURSES[course].effect : `kapasite +${TRAINING_CAPACITY}, hata payı düşer`}.`,
+        `${founder ? 'Kurucu' : person!.name} eğitime katıldı (${tl(cost)}). Bu hafta ${sbText(loss)} iş çıkmaz; ${course ? COURSES[course].effect : `kapasite +${sbText(TRAINING_CAPACITY)}, hata payı düşer`}.`,
       )
     }
 
@@ -138,7 +140,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
         { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + plan.cost } },
         'success',
         'TEA_SET',
-        `${plan.label}: Tekir Abi tepsiyi doldurdu (${tl(plan.cost)}). Bu ay kapasite −${plan.capacity}, ay sonunda herkese +${plan.morale} moral.`,
+        `${plan.label}: Tekir Abi tepsiyi doldurdu (${tl(plan.cost)}). Bu ay kapasite −%${plan.capacityPercent}, ay sonunda herkese +${plan.morale} moral.`,
       )
     }
 
@@ -153,10 +155,10 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       const spent = charge(state, HAPPY_HOUR_COST)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_POINTS, oneOff: pf.oneOff + HAPPY_HOUR_COST } },
+        { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_PERCENT, oneOff: pf.oneOff + HAPPY_HOUR_COST } },
         'success',
         'HAPPY_HOUR',
-        `Happy Hour: börek ve çay ısmarlandı (${tl(HAPPY_HOUR_COST)}). Bu ay +${HAPPY_HOUR_POINTS} kapasite.`,
+        `Happy Hour: börek ve çay ısmarlandı (${tl(HAPPY_HOUR_COST)}). Bu ay kapasite +%${HAPPY_HOUR_PERCENT}.`,
       )
     }
   }

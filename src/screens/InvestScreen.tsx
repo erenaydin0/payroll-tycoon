@@ -10,7 +10,7 @@ import DetailMetric from './DetailMetric'
 import LateSection, { Impact, ItemTile, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
-import { tl } from '../format'
+import { sbText, tl } from '../format'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 import ScreenTabs from './ScreenTabs'
@@ -28,7 +28,7 @@ import {
 import {
   FOUNDER_COURSE_WEEK_LOSS,
   HAPPY_HOUR_COST,
-  HAPPY_HOUR_POINTS,
+  HAPPY_HOUR_PERCENT,
   MAX_TRAININGS,
   SOFTWARE_ERROR,
   PERKS,
@@ -134,8 +134,8 @@ export default function InvestScreen({ state, dispatch }: Props) {
       {tab === 'events' && <>
       <h3 className="section-label">GEÇİCİ</h3>
       <div className="card-list">
-        <ShopRow icon="🥐" tint="#f7e7d6" name="Happy Hour" effect="Ekibe börek ve çay." benefits={[effect('capacity', 'gain', `Bu ay kapasite +${HAPPY_HOUR_POINTS} sb`)]} label="Ayarla" owned={pf.capBonus > 0}
-          extra={<Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_POINTS })} />}
+        <ShopRow icon="🥐" tint="#f7e7d6" name="Happy Hour" effect="Ekibe börek ve çay." benefits={[effect('capacity', 'gain', `Bu ay kapasite +%${HAPPY_HOUR_PERCENT}`)]} label="Ayarla" owned={pf.capBonus > 0}
+          extra={<Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_PERCENT })} />}
           note={happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}
           cost={HAPPY_HOUR_COST} disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onBuy={() => dispatch({ type: 'HAPPY_HOUR' })} />
       </div>
@@ -194,7 +194,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
       <ItemTile icon={icon} />
       <span className="training-row-main">
         <strong>{name}</strong>
-        <span className="training-stats"><small><FinanceIcon />{capacity} sb</small><small><ShieldIcon />%{error} hata payı</small></span>
+        <span className="training-stats"><small><FinanceIcon />{sbText(capacity)}</small><small><ShieldIcon />%{error} hata payı</small></span>
       </span>
       <span className="training-count"><b>{taken}/{MAX_TRAININGS}</b><small>kurs</small></span>
       <span className="training-chevron"><ChevronIcon /></span>
@@ -205,7 +205,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
           <DetailMetric label="Kullanılan" icon={<MedalIcon />}>{taken}/{MAX_TRAININGS}</DetailMetric>
           {!done && <>
             <DetailMetric label="Tek seferlik ücret" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(cost)}</DetailMetric>
-            <DetailMetric label="Bu haftanın kapasitesi" icon={<FinanceIcon />} tone={loss ? "impact-tone-caution" : undefined}>−{loss} sb</DetailMetric>
+            <DetailMetric label="Bu haftanın kapasitesi" icon={<FinanceIcon />} tone={loss ? "impact-tone-caution" : undefined}>−{sbText(loss)}</DetailMetric>
           </>}
         </dl>
         <section className="detail-section" aria-label="Eğitim dalı">
@@ -215,7 +215,7 @@ function TrainCard({ icon, name, capacity, error, taken, cost, loss, cash, open,
               const Icon = COURSE_ICON[course]
               return <label key={course}>
                 <Icon />
-                <span><strong>{COURSES[course].label}</strong><small className="training-benefit">{COURSES[course].effect.replace('Kapasite +2 puan', 'Kapasite +2 sb')}</small></span>
+                <span><strong>{COURSES[course].label}</strong><small className="training-benefit">{COURSES[course].effect}</small></span>
                 <input type="radio" name="course" checked={selected === course} disabled={!!unavailable} onChange={() => setSelected(course)} />
               </label>
             })}
