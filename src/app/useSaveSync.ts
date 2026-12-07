@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GameState } from '../game'
 import { SAVE_STORAGE_KEY, saveGame } from '../save'
 import { gameStorage, inMemory } from '../storage'
+import { isNative, storage } from '../platform'
 import { meaningfulKey, type BootState } from './boot'
 
 /**
@@ -19,6 +20,7 @@ export function useSaveSync(boot: BootState, state: GameState) {
   // The home-screen app and a browser tab share one save. When another one writes it, this copy is out of date:
   // stop saving (that would wipe the newer months) and offer to reload.
   useEffect(() => {
+    if (isNative()) return // the native app has one web view: no other tab can write the save
     const onStorage = (event: StorageEvent) => {
       if (event.key !== SAVE_STORAGE_KEY || inMemory()) return
       staleTab.current = true
@@ -27,6 +29,11 @@ export function useSaveSync(boot: BootState, state: GameState) {
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
+
+  // A background write (for example the flush when the app goes to the background) can fail after the save call returned.
+  useEffect(() => storage.onWriteError(() => {
+    setSaveMessage('Kayıt yapılamadı. İlerlemen bu oturumda devam ediyor.')
+  }), [])
 
   useEffect(() => {
     // A save that failed to load stays untouched until the player loads a backup or explicitly starts over.

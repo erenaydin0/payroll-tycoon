@@ -119,8 +119,6 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
       {/* On the office screen the message sits at the foot of the office picture (see HomeStage), never over the cards. */}
       {tab !== 'office' && <div className="toast-live" role="status" aria-live="polite">{toastNode}</div>}
 
-      <input ref={flows.fileInput} hidden type="file" accept="application/json,.json" onChange={(event) => { void flows.readBackup(event.target.files?.[0]); event.currentTarget.value = '' }} />
-
       {onboarding && (
         <SetupWizard
           draft={draft}

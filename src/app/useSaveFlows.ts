@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { createInitialState, type GameState } from '../game'
 import { SAVE_STORAGE_KEY, exportGameJson, importGameJson, replaceWithFreshGame, saveGame, type SaveStorage } from '../save'
 import { gameStorage } from '../storage'
+import { BackupTooLargeError, files } from '../platform'
 import type { AppDispatch } from './boot'
 import type { SaveSync } from './useSaveSync'
 
@@ -21,7 +22,6 @@ type Options = {
 export function useSaveFlows({ state, dispatch, save, onLoaded }: Options) {
   const [importMessage, setImportMessage] = useState('')
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
   const { restorePoints, setRestorePoints, setSaveMessage, setRecoveryRequired, markSaved } = save
 
   function startFreshGame() {
@@ -43,24 +43,35 @@ export function useSaveFlows({ state, dispatch, save, onLoaded }: Options) {
     }
   }
 
-  function downloadBackup() {
+  async function downloadBackup() {
     const result = exportGameJson(state, restorePoints)
     if (!result.ok) { setSaveMessage(result.error.message); return }
-    const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `payroll-tycoon-ay-${state.month}.json`
-    link.click()
-    // iOS starts the download after the click returns: revoking at once can cancel it.
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    setSaveMessage('Yedek indirildi.')
+    try {
+      const saved = await files.saveBackup(`payroll-tycoon-ay-${state.month}.json`, result.json)
+      if (saved === 'cancelled') return
+      setSaveMessage(saved === 'shared' ? 'Yedek paylaşıma hazırlandı.' : 'Yedek indirildi.')
+    } catch {
+      setSaveMessage('Yedek dosyası oluşturulamadı. İlerlemen bu oturumda devam ediyor.')
+    }
   }
 
-  async function readBackup(file: File | undefined) {
-    if (!file) return
-    if (file.size > MAX_BACKUP_BYTES) { setImportMessage('Bu dosya bir oyun yedeği olamayacak kadar büyük; mevcut kayıt korundu.'); return }
+  /** Opens the file picker and loads the chosen backup; closing the picker changes nothing. */
+  async function pickBackupFile() {
+    let text: string | null
     try {
-      const result = importGameJson(await file.text())
+      text = await files.pickBackup(MAX_BACKUP_BYTES)
+    } catch (error) {
+      setImportMessage(error instanceof BackupTooLargeError
+        ? 'Bu dosya bir oyun yedeği olamayacak kadar büyük; mevcut kayıt korundu.'
+        : 'Yedek dosyası okunamadı. Mevcut kayıt korundu; dosyayı kontrol et.')
+      return
+    }
+    if (text !== null) readBackup(text)
+  }
+
+  function readBackup(text: string) {
+    try {
+      const result = importGameJson(text)
       if (!result.ok) { setImportMessage(result.error.message); return }
       // Build the imported save entirely in memory. The existing bytes remain
       // untouched until all states validate and the final payload is ready.
@@ -95,7 +106,7 @@ export function useSaveFlows({ state, dispatch, save, onLoaded }: Options) {
     try {
       const { raw: stagedRaw, restorePoints: savedRestorePoints } = pending
       const result = { state: pending.state, warnings: pending.warnings.map((message) => ({ message })) }
-      // localStorage replaces one key atomically; a failed set leaves the old
+      // Device storage replaces one key atomically; a failed set leaves the old
       // value in place.
       gameStorage.setItem(SAVE_STORAGE_KEY, stagedRaw)
       setRestorePoints(savedRestorePoints)
@@ -123,9 +134,8 @@ export function useSaveFlows({ state, dispatch, save, onLoaded }: Options) {
 
   /** Restores the month start at `index` of the restore list. */
   const restoreAt = (index: number) => { const selected = restorePoints[index]; if (selected) restore(selected) }
-  const pickBackupFile = () => fileInput.current?.click()
 
-  return { importMessage, pendingImport, setPendingImport, fileInput, pickBackupFile, startFreshGame, downloadBackup, readBackup, applyImport, restoreAt }
+  return { importMessage, pendingImport, setPendingImport, pickBackupFile, startFreshGame, downloadBackup, applyImport, restoreAt }
 }
 
 export type SaveFlows = ReturnType<typeof useSaveFlows>
