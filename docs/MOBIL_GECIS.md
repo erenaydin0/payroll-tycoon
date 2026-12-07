@@ -637,9 +637,61 @@ Yetenek avcısı Nadir için en ucuz yoldur ama Epik ve Efsanevi için kötü bi
 - Yıldızı tutmak da bir harcama yeridir.
 
 ### 6.5 Diğerleri
-- **Kurucu:** Yeni saç, kıyafet ve aksesuarlar (20–60 Kaşe).
+- **Kurucu:** Yeni saç, kıyafet ve aksesuarlar (10–60 Kaşe; bkz. 6.6).
 - **İkinci stajyer:** O yıl için 30 Kaşe.
 - **Yazılım projesi:** Kalan her hafta için 5 Kaşe ile kısaltılır.
+
+### 6.6 Karakter oluşturucu
+Kurulumda, Profil'de ve Ekip'te aynı oluşturucu kullanılır. Görünüm yalnızca süstür; paraya ve kurallara dokunmaz.
+
+**Ekran (telefon):**
+- Üstte yapışkan önizleme. 2. ofisin 2× çiziminden gelir; karakter nefes alır ve göz kırpar.
+- Önizlemenin yanında Rastgele, Geri al (son 20 değişiklik) ve Kadın/Erkek seçimi durur. Rastgele seçili cinsiyeti korur.
+- Dört sekme var: Yüz · Saç · Kıyafet · Aksesuar.
+- Seçenekler yazı yerine resimli karolardır. Her karo karakteri o seçenekle gösterir.
+- Kurulum dört adımdır: hoş geldin, şirket adı, karakter, kurucu geçmişi.
+- Kurucu geçmişi açılır liste yerine kartlarla seçilir. Her kartta bir simge, kısa bir hikâye ve etkisi yazar.
+- İlk ekranda **Hızlı başla** var: rastgele karakter ve isimle doğrudan oyuna girer.
+
+**Parçalar (Look v2):**
+
+| Parça | Seçenekler |
+|---|---|
+| Cinsiyet ve gövde | Kadın: dar ve eğik omuz, bel, hafif kalça. Erkek: geniş, köşeli omuz. Kollar her gövdenin kendi omzundan çıkar. |
+| Ten | 6 ton |
+| Saç rengi | 8 renk (kır ve beyaz dahil) |
+| Saç şekli | Kadın: Omuz hizası, Yana taralı, Kıvırcık, Uzun, Topuz, At kuyruğu. Erkek: Klasik, Yana taralı, Kısa, Kıvırcık, Kel. |
+| Kaş | Doğal, kalın, ince |
+| Sakal (yalnızca erkek) | Yok, bıyık, keçi sakalı, kirli sakal, tam sakal |
+| Başörtüsü (yalnızca kadın) | Yok ya da 6 renk. Saçı örter. |
+| Kıyafet | Kadın: bluz, gömlek, kazak, ceket, tayyör. Erkek: gömlek ve kravat, gömlek, kazak, ceket, takım elbise. |
+| Kıyafet rengi ve deseni | 9 renk ve 7 desen (düz dahil), ayrı ayrı seçilir |
+| Gözlük | Yok, ince, kalın, altın çerçeve, güneş gözlüğü |
+| Aksesuar | Kulaklık, kulakta kalem, yaka kartı, altın rozet; inci kolye yalnızca kadında |
+
+**Kilitli parçalar:**
+- Takım elbise ve tayyör 4. katta (Yönetim katı) açılır.
+- Altın çerçeve 10 Kaşe, altın rozet 15 Kaşe tutar.
+- Kaşe cüzdanı gelene kadar bu parçalar yalnızca denenebilir. Önizlemede görünürler ama kaydedilemezler:
+  - kaydet düğmesi kapanır
+  - "Kilitli parçaları çıkar" düğmesi çıkar
+- Kaşe vitrini gelince liste genişler (bkz. 8.2).
+
+**Çalışanlar:**
+- Yeni çalışanın görünümü yine adından türetilir. Eski çalışanlar yüzlerini korur; yeni parçalar üstüne eklenir.
+- Ekip'te çalışan kartında **Görünümü değiştir** düğmesi aynı oluşturucuyu açar.
+- Kaydedilen görünüm kayıtta çalışanla birlikte saklanır. Ofiste ve Ekip'te bu görünüm kullanılır.
+- "İlk hâline döndür" adından gelen görünüme geri döner.
+
+**Teknik:**
+- `Look` yedi yeni alan alır: desen, kıyafet tipi, kaş, sakal, başörtüsü, gözlük tipi, aksesuar.
+- Eski kayıtlar `lookOf` ile aynı görünümde açılır; eski renk ve desen eşleşmesi korunur.
+- Her cinsiyetin kendi parça listesi vardır (`fitLook`). Diğer cinsiyete ait bir parça (eski kayıt, cinsiyet değiştirme) en yakın kendi parçasıyla değişir: kadında sakal kalkar, erkekte topuz kısa saça döner.
+- Yeni PNG yalnızca kadın gövdesinin kolları için eklenir (`Hands_f…`). Parçalar `recolor.tsx` katmanında çizilir:
+  - saç, sakal, başörtüsü ve aksesuarlar baş noktasına bağlı simge ızgaralarıdır
+  - 2× sahnede EPX ile yumuşatılırlar; sakal ve kaş için elle çizilmiş 2× ızgaralar vardır
+  - kıyafet tipleri gövde katmanında kaynak renklerle çizilir; renk ve desen bu yüzden aynen uygulanır
+- Kayıt doğrulaması yeni alanları tek tek kabul eder. Kilitli parçalar kayda girmez.
 
 ---
 
@@ -756,7 +808,7 @@ Bir fırsat bir oyun ayı açık kalır. Ofis büyüdükçe fırsatlar büyür.
 | Tekir'in kedisi | 150 |
 | Köksal Bey danışman (3 ay) | 200 |
 | Tatil modu (7 gün) | 60 |
-| Kurucu görünümü | 20–60 |
+| Kurucu görünümü (altın çerçeve 10, altın rozet 15; sonra yenileri) | 10–60 |
 | Tema | 120–250 |
 | Alternatif ofis | 250–600 (kata göre) |
 | Çalışan oluştur: Nadir / Epik / Efsanevi | 150 / 400 / 1.000 |
@@ -889,7 +941,7 @@ Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** 
    - Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım
    - nitelikler, özellikler, nadirlik, gizli özellik (katlara göre açılır)
    - aday yenileme ve şans garantisi, yetenek avcısı, çalışan oluşturma
-   - kurucu görünümleri
+   - karakter oluşturucu v2: kurucu ve çalışanlar için (bkz. 6.6)
 6. **Müşteri kazanma (çekirdek):** Satış hunisi ve pazarlık masası (yeni müşteri, Ocak zammı, sözleşme yenileme).
 7. **Görünüm:** Mevcut odalar üstünde palet temaları (`recolor.tsx` ile; katmanlı oda v1.1'de).
 8. **Mağaza paketi:**
