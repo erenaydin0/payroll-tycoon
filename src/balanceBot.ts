@@ -59,11 +59,13 @@ function eventChoice(s: GameState): 'a' | 'b' {
   }
 }
 
-function resolveAgenda(s: GameState): GameState {
+/** Answers a waiting event card the way the bots do (also used by the screenshot scenarios). */
+export function resolveAgenda(s: GameState): GameState {
   return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: eventChoice(s) }) : s
 }
 
-function renew(s: GameState, raises: boolean): GameState {
+/** Answers due contract renewals the way the bots do (also used by the screenshot scenarios). */
+export function renew(s: GameState, raises: boolean): GameState {
   const pf = s.portfolio!
   for (const client of pendingRenewals(pf, s.month)) {
     const { rival, canRaise } = renewalOffer(pf, client)

@@ -3,8 +3,7 @@
  * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
  */
 import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
-import { policies } from '../../src/balanceBot'
-import { pendingRenewals, renewalOffer } from '../../src/portfolio/renewal'
+import { policies, renew, resolveAgenda } from '../../src/balanceBot'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -22,17 +21,12 @@ export function scenario(months: number, stop: Stop = 'monthStart', seed?: numbe
   if (seed !== undefined && s.portfolio) s = { ...s, portfolio: { ...s.portfolio, seed } }
   for (let m = 0; m < months; m += 1) {
     const last = m === months - 1
-    if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })
+    s = resolveAgenda(s)
     if (last && stop === 'monthStart') return s
+    s = renew(s, true)
     s = run(s, ...policy(s))
     for (let w = 0; w < 4; w += 1) {
-      if (s.portfolio?.event) s = run(s, { type: 'RESOLVE_EVENT', choice: 'a' })
-      const portfolio = s.portfolio
-      if (portfolio) {
-        for (const client of pendingRenewals(portfolio, s.month)) {
-          s = run(s, { type: 'RENEW_CONTRACT', clientId: client.id, choice: renewalOffer(portfolio, client).rival ? 'match' : 'keep' })
-        }
-      }
+      s = resolveAgenda(s)
       s = run(s, { type: 'WORK_WEEK' })
       if (last && stop === 'midMonth' && w === 1) return s
     }
