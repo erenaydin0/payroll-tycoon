@@ -308,23 +308,6 @@
       "filename": "PT_PIX_S2_Nermin_strip_v001.png",
       "present": true
     },
-    "PT_PIX_S2_Tekin_strip_v001.png": {
-      "frames": [
-        "PT_PIX_S2_Tekin_a_v001.png",
-        "PT_PIX_S2_Tekin_b_v001.png"
-      ],
-      "frameCount": 2,
-      "frameWidth": 66,
-      "frameHeight": 92,
-      "offset": {
-        "x": 50,
-        "y": 104
-      },
-      "pixelsPerArtPixel": 2,
-      "loop": "steps(2)",
-      "filename": "PT_PIX_S2_Tekin_strip_v001.png",
-      "present": true
-    },
     "PT_PIX_S2_Tekir_strip_v001.png": {
       "frames": [
         "PT_PIX_S2_Tekir_a_v001.png",
@@ -408,23 +391,6 @@
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
       "filename": "PT_PIX_S3_Nermin_strip_v001.png",
-      "present": true
-    },
-    "PT_PIX_S3_Tekin_strip_v001.png": {
-      "frames": [
-        "PT_PIX_S3_Tekin_a_v001.png",
-        "PT_PIX_S3_Tekin_b_v001.png"
-      ],
-      "frameCount": 2,
-      "frameWidth": 33,
-      "frameHeight": 46,
-      "offset": {
-        "x": 25,
-        "y": 72
-      },
-      "pixelsPerArtPixel": 1,
-      "loop": "steps(2)",
-      "filename": "PT_PIX_S3_Tekin_strip_v001.png",
       "present": true
     },
     "PT_PIX_S3_Tekir_strip_v001.png": {
@@ -561,23 +527,6 @@
       "pixelsPerArtPixel": 1,
       "loop": "steps(2)",
       "filename": "PT_PIX_S4_Nermin_strip_v001.png",
-      "present": true
-    },
-    "PT_PIX_S4_Tekin_strip_v001.png": {
-      "frames": [
-        "PT_PIX_S4_Tekin_a_v001.png",
-        "PT_PIX_S4_Tekin_b_v001.png"
-      ],
-      "frameCount": 2,
-      "frameWidth": 33,
-      "frameHeight": 46,
-      "offset": {
-        "x": 25,
-        "y": 74
-      },
-      "pixelsPerArtPixel": 1,
-      "loop": "steps(2)",
-      "filename": "PT_PIX_S4_Tekin_strip_v001.png",
       "present": true
     },
     "PT_PIX_S4_Tekir_strip_v001.png": {
@@ -1392,30 +1341,6 @@
       "version": "v001"
     },
     {
-      "filename": "PT_PIX_S2_Tekin_a_v001.png",
-      "dimensions": {
-        "width": 580,
-        "height": 376
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S2_Tekin_b_v001.png",
-      "dimensions": {
-        "width": 580,
-        "height": 376
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S2_Tekin_strip_v001.png",
-      "dimensions": {
-        "width": 132,
-        "height": 92
-      },
-      "version": "v001"
-    },
-    {
       "filename": "PT_PIX_S2_Tekir_a_v001.png",
       "dimensions": {
         "width": 580,
@@ -1924,30 +1849,6 @@
       "dimensions": {
         "width": 346,
         "height": 220
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S3_Tekin_a_v001.png",
-      "dimensions": {
-        "width": 346,
-        "height": 220
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S3_Tekin_b_v001.png",
-      "dimensions": {
-        "width": 346,
-        "height": 220
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S3_Tekin_strip_v001.png",
-      "dimensions": {
-        "width": 66,
-        "height": 46
       },
       "version": "v001"
     },
@@ -2540,30 +2441,6 @@
       "dimensions": {
         "width": 390,
         "height": 238
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S4_Tekin_a_v001.png",
-      "dimensions": {
-        "width": 390,
-        "height": 238
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S4_Tekin_b_v001.png",
-      "dimensions": {
-        "width": 390,
-        "height": 238
-      },
-      "version": "v001"
-    },
-    {
-      "filename": "PT_PIX_S4_Tekin_strip_v001.png",
-      "dimensions": {
-        "width": 66,
-        "height": 46
       },
       "version": "v001"
     },
