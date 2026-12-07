@@ -136,7 +136,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Kurucu gideri" value={-report.founder} />
               <FinanceAmount label="Maaşlar (brüt)" value={-report.salary} />
               <FinanceAmount label="SGK işveren payı" value={-report.sgk} />
-              <FinanceAmount label="Yazılım lisansları" value={-report.licences} />
+              <FinanceAmount label="Lisanslar" value={-report.licences} />
               {!!report.devMaintenance && <FinanceAmount label="Program bakımı" value={-report.devMaintenance} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
@@ -157,7 +157,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Kurucu gideri" value={-living} />
               <FinanceAmount label="Maaşlar (brüt)" value={-salaries} />
               <FinanceAmount label="SGK işveren payı" value={-sgk} />
-              <FinanceAmount label="Yazılım lisansları" value={-licences} />
+              <FinanceAmount label="Lisanslar" value={-licences} />
               {maintenance > 0 && <FinanceAmount label="Program bakımı" value={-maintenance} />}
               {repair > 0 && <FinanceAmount label="Dizüstü tamiri" value={-repair} />}
               {premium > 0 && <FinanceAmount label="Poliçe primi" value={-premium} />}

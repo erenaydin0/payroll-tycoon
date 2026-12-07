@@ -1,11 +1,11 @@
-import { HOT_DESK, OFFICES, headcountLimit } from '../economy'
+import { HOT_DESK, OFFICES, employerCost, headcountLimit } from '../economy'
 import { ImpactLabel } from '../ImpactLabels'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'
 import './lists.css'
 import type { GameAction, GameState } from '../game'
-import { tl } from '../format'
+import { tl, tlShort } from '../format'
 import { officeLoad } from '../loadView'
 import { FinanceIcon, HeartIcon, MedalIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
@@ -14,6 +14,7 @@ import ConfirmChip from '../ConfirmChip'
 import {
   ARCHETYPES,
   hireSlots,
+  bulkCandidates,
   payrollHeadcount,
   founderCapacity,
   GOKSEL_CAPACITY,
@@ -56,6 +57,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [hiring, setHiring] = useState(false)
+  const [bulk, setBulk] = useState(false)
   const [board, setBoard] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [dressing, setDressing] = useState<{ id: string; name: string; look: Look } | null>(null)
@@ -83,6 +85,9 @@ export default function TeamScreen({ state, dispatch }: Props) {
           ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)}><span aria-hidden="true">🔒</span> Ekip dolu · {payrollHeadcount(pf)}/{headcountLimit(pf.level)}</button>
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
+      <p className="screen-note">Kişi: {payrollHeadcount(pf)} / {OFFICES[pf.level].people}{pf.level >= HOT_DESK.fromLevel && ` · paylaşımlı en fazla ${headcountLimit(pf.level)} kişi; sınır aşılırsa kapasite −%${Math.abs(HOT_DESK.capacityPercent)}`}</p>
+      {pf.level >= 3 && <button type="button" className="chip" onClick={() => setBulk(true)}>Toplu işe alım</button>}
+      {bulk && <BulkHire state={state} pf={pf} dispatch={dispatch} close={() => setBulk(false)} />}
       <TeamSummary pf={pf} canEdit={canEdit} onBoard={canDistribute ? () => setBoard(true) : undefined} />
       {plannedLeaves.length > 0 && <button type="button" className="row-button january-link" onClick={() => setLeaveOpen(true)}>Yıllık izin takvimi <span className="tag">{plannedLeaves.length} çalışan</span></button>}
       {leaveOpen && <Sheet title="Yıllık izin takvimi" onClose={() => setLeaveOpen(false)}>
@@ -120,7 +125,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           line={SPECIALTIES[founderSpecialty(pf)].label}
           pf={pf} personId="founder" gear onOpen={() => setOpen('founder')}
         />
-        {pf.employees.map((employee) => (
+        {payrollHeadcount(pf) <= 20 && pf.employees.map((employee) => (
           <PersonRow
             key={employee.id}
             id={`emp-${employee.id}`}
@@ -131,6 +136,13 @@ export default function TeamScreen({ state, dispatch }: Props) {
             pf={pf} personId={employee.id} gear onOpen={() => setOpen(employee.id)}
           />
         ))}
+        {payrollHeadcount(pf) > 20 && Array.from({ length: MAX_LEVEL }, (_, i) => i + 1).map((level) => {
+          const group = pf.employees.filter((employee) => employee.level === level)
+          if (!group.length) return null
+          return <details key={level} className="team-group"><summary><strong>{titleOf(level)} · {group.length} kişi</strong><span>{tlShort(group.reduce((sum, employee) => sum + employerCost(employee.salary), 0))}/ay</span></summary>
+            {group.map((employee) => <PersonRow key={employee.id} id={`emp-${employee.id}`} avatar={<Avatar look={lookFor(employee)} scale={1} label={employee.name} />} name={employee.name} line={SPECIALTIES[employeeSpecialty(employee)].label} morale={employee.morale} pf={pf} personId={employee.id} onOpen={() => setOpen(employee.id)} />)}
+          </details>
+        })}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
           <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
@@ -161,7 +173,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <dl className="team-metrics">
                 <div><dt>Aylık brüt maaş</dt><dd>{tl(TEKIN_SALARY)}</dd></div>
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
-                <div><dt>Mola kapasitesi</dt><dd>−{TEA_BREAK_CAPACITY} puan</dd></div>
+                <div><dt>Mola kapasitesi</dt><dd>−{TEA_BREAK_CAPACITY} sb</dd></div>
               </dl>
               {!pf.tekin && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
               {pf.tekin && (
@@ -181,7 +193,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           {open === 'goksel' && (
             <StaffCard role="Bordro analisti" detail="Kendi masasında" avatar={<Avatar look={GOKSEL_LOOK} scale={1.25} label="Köksal Bey" />}>
               <dl className="team-metrics">
-                <div><dt>Kapasite</dt><dd>+{GOKSEL_CAPACITY} puan</dd></div>
+                <div><dt>Kapasite</dt><dd>+{GOKSEL_CAPACITY} sb</dd></div>
                 <div><dt>Hata payı</dt><dd>−{GOKSEL_ERROR} puan</dd></div>
                 <div><dt>Aylık brüt maaş</dt><dd>{tl(GOKSEL_SALARY)}</dd></div>
               </dl>
@@ -192,7 +204,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             <StaffCard role="Geçici ekip üyesi" avatar={<span className="row-glyph" aria-hidden="true">🎒</span>}>
               <dl className="team-metrics">
                 <div><dt>Kalan süre</dt><dd>{pf.intern} ay</dd></div>
-                <div><dt>Kapasite</dt><dd>+{INTERN_CAPACITY} puan</dd></div>
+                <div><dt>Kapasite</dt><dd>+{INTERN_CAPACITY} sb</dd></div>
                 <div><dt>Aylık brüt maaş</dt><dd>{tl(INTERN_PAY)}</dd></div>
               </dl>
             </StaffCard>
@@ -218,7 +230,7 @@ function TeamSummary({ pf, canEdit, onBoard }: { pf: Portfolio; canEdit: boolean
       <dl className="team-metrics">
         <div><dt>Aylık kapasite</dt><dd>{capacityOf(pf)} sb</dd></div>
         <div><dt>Ort. moral</dt><dd className={`loyalty-dot loyalty-${moraleBand(average)}`}>{average}/100</dd></div>
-        <div><dt>Aylık brüt maaş</dt><dd>{tl(salaryTotal(pf))}</dd></div>
+        <div><dt>Aylık brüt maaş</dt><dd>{tlShort(salaryTotal(pf))}</dd></div>
       </dl>
       {support.length > 0 && <small>{support.join(', ')} maaş toplamına dahil.</small>}
       {unhappy > 0 && <small className="team-warn">{unhappy} çalışanın morali düşük.</small>}
@@ -312,8 +324,8 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onRestyle }: { st
           <div><dt>{trait.label}</dt><dd>{trait.blurb}</dd></div>
           <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
           {talents.map((talent) => <div key={talent.name}><dt>{talent.name}</dt><dd>{talent.detail}</dd></div>)}
-          {mentor && <div><dt>Mentoru {mentor.name}</dt><dd>Kapasite +{MENTEE_CAPACITY}, hata payı −{MENTEE_ERROR} puan.</dd></div>}
-          {mentee && <div><dt>{mentee.name} ile mentorluk</dt><dd>Eğitim süresi kapasiteden {MENTOR_CAPACITY} puan düşürür.</dd></div>}
+          {mentor && <div><dt>Mentoru {mentor.name}</dt><dd>Kapasite +{MENTEE_CAPACITY} sb, hata payı −{MENTEE_ERROR} puan.</dd></div>}
+          {mentee && <div><dt>{mentee.name} ile mentorluk</dt><dd>Eğitim süresi kapasiteden {MENTOR_CAPACITY} sb düşürür.</dd></div>}
           {moraleEffect && <div><dt>Moralin etkisi</dt><dd>{moraleEffect}</dd></div>}
         </dl>
       </section>
@@ -402,9 +414,31 @@ function WorkLoad({ pf, personId }: { pf: Portfolio; personId: string }) {
   const pct = row.capacity > 0 ? Math.min(100, Math.round((row.used / row.capacity) * 100)) : 0
   return (
     <div className={`employee-workload${row.used > row.capacity ? ' is-over' : ''}`}>
-      <div className="employee-section-label"><small>İş / kapasite</small><strong>{row.used}/{row.capacity} puan</strong></div>
+      <div className="employee-section-label"><small>İş / kapasite</small><strong>{row.used}/{row.capacity} sb</strong></div>
       <span className="bar bar-small" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
       <small>{row.clients.length ? `${row.clients.length} atanmış müşteri` : 'Ortak havuz'}</small>
     </div>
   )
+}
+
+function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfolio; dispatch: Props['dispatch']; close: () => void }) {
+  const [level, setLevel] = useState(1)
+  const [count, setCount] = useState(1)
+  const [computer, setComputer] = useState<ComputerId>('none')
+  const slots = hireSlots(pf)
+  const hires = bulkCandidates(pf, portfolioMonth(pf), level, count)
+  const gross = hires.reduce((sum, candidate) => sum + candidate.salary, 0)
+  const monthly = hires.reduce((sum, candidate) => sum + employerCost(candidate.salary), 0)
+  const cost = COMPUTERS[computer].cost * count
+  const reason = slots === 0 ? 'Ofiste boş yer yok.' : state.phase !== 'week' || pf.week !== 1 || !!pf.event ? 'İşe alım ay başında yapılır.' : cost > state.cash ? 'Bilgisayarlar için kasa yetmiyor.' : ''
+  return <Sheet title="Toplu işe alım" onClose={close}>
+    <div className="bulk-hire">
+      <label>Unvan <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>{Array.from({ length: MAX_LEVEL }, (_, i) => <option key={i} value={i + 1}>{titleOf(i + 1)}</option>)}</select></label>
+      <div>Kişi sayısı · {slots} boş yer <div className="chips"><button type="button" className="chip" disabled={count <= 1} onClick={() => setCount(count - 1)}>−</button><strong>{count}</strong><button type="button" className="chip" disabled={count >= slots} onClick={() => setCount(count + 1)}>+</button></div></div>
+      <ComputerChoice value={computer} cash={state.cash} onChange={setComputer} />
+      <p>Bilgisayar · tek seferlik {tl(cost)}<br />Aylık brüt maaş {tl(gross)}<br />SGK işveren payı {tl(monthly - gross)}<br /><strong>Toplam aylık {tl(monthly)}</strong></p>
+      {reason && <p className="screen-note">{reason}</p>}
+      <button type="button" className="primary-button" disabled={!!reason} onClick={() => { dispatch({ type: 'HIRE_BULK', level, count, computer }); close() }}>İşe al</button>
+    </div>
+  </Sheet>
 }

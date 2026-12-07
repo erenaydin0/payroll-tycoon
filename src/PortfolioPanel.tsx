@@ -62,7 +62,7 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
       <div className={`load-card load-${band}`} aria-label="Doluluk">
         <div className="load-head"><span>DOLULUK</span><strong>%{percent}</strong></div>
         <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={150} aria-valuenow={percent}><span style={{ width: `${Math.min(percent, 150) / 1.5}%` }} /><i style={{ left: `${100 / 1.5}%` }} /></div>
-        <small>İş {workload} · Kapasite {capacity}{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
+        <small>İş {workload} sb · Kapasite {capacity} sb{efficiencyPercent(percent) < 100 ? ` · Verim %${efficiencyPercent(percent)}` : ''} · {bandText[band]}</small>
         <div className={`risk-row risk-${riskBand(risk)}`}>
           <span>Hata riski <b>%{risk}</b> ({riskText[riskBand(risk)]}){calendarRisk(state.month) > 0 ? ` · +${calendarRisk(state.month)} takvim` : ''}{pf.riskBoost > calendarRisk(state.month) ? ` · +${pf.riskBoost - calendarRisk(state.month)} olay etkisi` : ''}</span>
           <HelpButton title="Hata riski">
@@ -156,7 +156,7 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Kurucu gideri', note: '', value: -report.founder },
     { label: 'Maaşlar (brüt)', note: '', value: -report.salary },
     { label: 'SGK işveren payı', note: '', value: -report.sgk },
-    { label: 'Yazılım lisansları', note: '', value: -report.licences },
+    { label: 'Lisanslar', note: '', value: -report.licences },
     report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
@@ -178,7 +178,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">
-              <span>Yatırım ve tek seferlik harcamalar<small> · masa, ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
+              <span>Yatırım ve tek seferlik harcamalar<small> · ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
             </li>}
             {!!report.prepayment?.received && <li className="mc-row"><span>Peşin tahsilat</span><b>{signedTl(report.prepayment.received)}</b></li>}

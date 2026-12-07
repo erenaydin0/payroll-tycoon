@@ -48,7 +48,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
     <Sheet full title="İş dağıtımı" onClose={onClose}>
       <p className="sheet-note"><strong>{FILING_WEEK}. hafta · Muhtasar ve SGK</strong><br />Bildirim haftasında kapasite %{100 - FILING_CAPACITY_PERCENT} düşer.</p>
       <p className="sheet-note">
-        50+ puanlık dosyalara iki kişi atanabilir. Sektör uzmanı işi %{MATCH_SPEED_PERCENT - 100} daha hızlı yapar ve hata riskini {MATCH_ERROR} puan düşürür. Alan dışı atama riski {MISMATCH_ERROR} puan artırır. Boş kapasite ortak havuza gider.
+        50+ sb dosyalara iki kişi atanabilir. Sektör uzmanı işi %{MATCH_SPEED_PERCENT - 100} daha hızlı yapar ve hata riskini {MATCH_ERROR} puan düşürür. Alan dışı atama riski {MISMATCH_ERROR} puan artırır. Boş kapasite ortak havuza gider.
       </p>
       <div className="board-actions">
         <button type="button" className="chip chip-solid" disabled={!open || pf.clients.length === 0} onClick={() => dispatch({ type: 'AUTO_ASSIGN' })}>Otomatik dağıt</button>
@@ -89,7 +89,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
                   </div>
                   <small className="board-load-num">{used}/{capacity}</small>
                 </div>
-                <span className="bar bar-small" aria-label={`Yük ${used} / ${capacity} puan`}><span style={{ width: `${Math.min(100, percent)}%` }} /></span>
+                <span className="bar bar-small" aria-label={`Yük ${used} / ${capacity} sb`}><span style={{ width: `${Math.min(100, percent)}%` }} /></span>
                 {clients.length > 0 ? (
                   <div className="board-chips">
                     {clients.map((id) => (
@@ -118,7 +118,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
                 <SectorIcon sector={entry.sector} size={30} />
                 <div className="board-client-name">
                   <strong>{entry.name}</strong>
-                  <small>{entry.deadline}. hafta teslim · {clientWorkload(client)} puan</small>
+                  <small>{entry.deadline}. hafta teslim · {clientWorkload(client)} sb</small>
                   {owners.length > 0 && <small>{owners.map(nameOf).join(' + ')}{!raw ? ' · departman' : ''}</small>}
                 </div>
               </div>

@@ -5,7 +5,8 @@ import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
 import type { GameAction, GameState } from '../game'
-import { tl } from '../format'
+import { tl, tlShort } from '../format'
+import { SIZE_BANDS, sizeOf } from '../economy'
 import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
@@ -159,7 +160,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                   <strong>{entry.name}</strong>
                   {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
                   <small>
-                    {client.payrolls} bordro · {tl(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
+                    {client.payrolls.toLocaleString('tr-TR')} çalışan · {SIZE_BANDS[sizeOf(client.payrolls)].label} · {workload} sb/ay · {tlShort(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                     {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
                   </small>
                 </span>
@@ -188,7 +189,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </div>
         <dl className="team-metrics detail-metrics">
           <DetailMetric label="Aylık ücret" icon={<WalletIcon />}>{tl(serviceFee(pf, selected))}</DetailMetric>
-          <DetailMetric label="Bordro" icon={<PayrollIcon />}>{selected.payrolls}</DetailMetric>
+          <DetailMetric label="Çalışan" icon={<PayrollIcon />}>{selected.payrolls.toLocaleString('tr-TR')} · {SIZE_BANDS[sizeOf(selected.payrolls)].label}</DetailMetric>
           <DetailMetric label="İş yükü" icon={<FinanceIcon />}>{clientWorkload(selected)} sb</DetailMetric>
         </dl>
         <section className="detail-section" aria-label="Müşteri geçmişi">
@@ -215,7 +216,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           <div className="card-ident"><SectorIcon sector={catalogEntry(dropping.id)!.sector} size={40} /><div><strong>{catalogEntry(dropping.id)!.name}</strong><small>{dropping.payrolls} bordro · Memnuniyet {dropping.loyalty}/100</small></div></div>
           <p>Sözleşme hemen biter. Müşteri ileride yeniden teklif gönderebilir.</p>
           <DecisionImpacts effects={[
-            effect('capacity', 'gain', `${clientWorkload(dropping)} iş puanı boşalır`),
+            effect('capacity', 'gain', `${clientWorkload(dropping)} sb boşalır`),
             effect('cash', 'loss', `−${tl(serviceFee(pf, dropping))} aylık gelir`),
             ...(refund > 0 ? [effect('cash', 'loss', `−${tl(refund)} peşin ödeme iadesi`)] : []),
           ]} />
@@ -281,8 +282,8 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <div className="decision-inline">
-                <ImpactLabel kind="cash" tone="gain" text={`+${tl(feeFor(entry, entry.payrolls))}/ay gelir`} />
-                <ImpactLabel kind="payroll" tone="neutral" text={`${entry.payrolls} bordro`} />
+                <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(feeFor(entry, entry.payrolls))}/ay gelir`} />
+                <ImpactLabel kind="payroll" tone="neutral" text={`${entry.payrolls} çalışan · ${SIZE_BANDS[sizeOf(entry.payrolls)].label} · ${workloadFor(entry, entry.payrolls)} sb/ay`} />
                 <ImpactLabel kind="schedule" tone="neutral" text={`Ödeme ${entry.deadline}. hafta`} />
               </div>
               <div className="client-actions">

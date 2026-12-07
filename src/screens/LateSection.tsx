@@ -5,7 +5,7 @@ import { employeeLook } from '../look'
 import { useState, type ReactNode } from 'react'
 import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
-import { tl } from '../format'
+import { tl, tlShort } from '../format'
 import { monthName } from '../calendar'
 import { errorRisk, type Portfolio } from '../portfolio'
 import { officeLoad } from '../loadView'
@@ -69,7 +69,7 @@ export function ShopRow({ icon, tint, name, effect: description, benefits = [], 
           <small className={locked ? 'shop-note' : ''}>{owned ? 'Alındı' : locked ? note : description}</small>
         </span>
         <span className="client-row-side">
-          {owned ? <span className="row-status is-ok">✓</span> : <span className={`row-status price${disabled ? ' is-off' : ''}`}>{tl(cost)}</span>}
+          {owned ? <span className="row-status is-ok">✓</span> : <span className={`row-status price${disabled ? ' is-off' : ''}`}>{tlShort(cost)}</span>}
           <span className="row-chevron" aria-hidden="true">›</span>
         </span>
       </button>
