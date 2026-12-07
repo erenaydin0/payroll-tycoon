@@ -1,12 +1,15 @@
 // Screenshots of every main screen at phone widths, plus a horizontal-overflow check.
 // Usage: npm run screens            (all scenarios)
 //        npm run screens -- late    (only scenarios whose name contains "late")
+//        THEME=gece npm run screens   (a src/theme/themes.ts id: shoots under that palette theme)
+//        CONTRAST=1 npm run screens   (also lists text and icons under WCAG AA contrast, per screen; see contrast.mjs)
 //        SCREENS_LABEL=toast npm run screens   (names the run folder: shots/2026-12-06-1405-toast)
 // Output: shots/<date-time>[-label]/<scenario>/<width>/<screen>.png, a list of overflowing elements and of touch targets under 44 px.
 // Every run gets its own folder under shots/, so before/after runs sit side by side; SCREENS_OUT overrides the folder.
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
+import { scanContrast } from './contrast.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
 const now = new Date()
@@ -15,7 +18,8 @@ const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate
 const label = (process.env.SCREENS_LABEL ?? '').replace(/[^a-z0-9-]+/gi, '-').replace(/^-+|-+$/g, '')
 const OUT = process.env.SCREENS_OUT ?? `shots/${stamp}${label ? `-${label}` : ''}`
 const BASE = `http://localhost:${PORT}`
-const WIDTHS = [360, 390, 430]
+const THEME = process.env.THEME
+const WIDTHS = process.env.WIDTHS ? process.env.WIDTHS.split(',').map(Number) : [360, 390, 430]
 // Safari on an iPhone leaves ~740px of viewport once its toolbars are shown.
 const HEIGHT = Number(process.env.SCREENS_HEIGHT ?? 740)
 const SCENARIOS = [
@@ -44,6 +48,7 @@ const browser = await chromium.launch().catch(() => chromium.launch({ channel: '
 rmSync(OUT, { recursive: true, force: true })
 const problems = []
 const targets = []
+const contrastFindings = new Map() // finding -> screens it shows on
 
 for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
@@ -53,11 +58,12 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
     await page.goto(BASE)
-    await page.evaluate(async ({ months, stop }) => {
+    await page.evaluate(async ({ months, stop, theme }) => {
       const { scenario } = await import('/tools/screens/scenario.ts')
       const mod = await import('/tools/screens/scenario.ts')
       const state = stop === 'finale' ? mod.finaleFixture() : scenario(months, stop)
       localStorage.clear()
+      if (theme) localStorage.setItem('payroll-tycoon.theme', theme) // the theme key sits apart from the save
       // Coach cards are covered by their own scenario below; here they would block every screen.
       const coach = await import('/src/coach.ts')
       const ids = new Set()
@@ -70,7 +76,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       localStorage.setItem('payroll-tycoon-tips-v1', JSON.stringify([...ids]))
       const { SAVE_VERSION } = await import('/src/save.ts')
       localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: SAVE_VERSION, current: state, restorePoints: [] }))
-    }, sc)
+    }, { ...sc, theme: THEME })
     await page.reload()
     await page.waitForTimeout(400)
 
@@ -133,10 +139,26 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
         return out
       }, 44)
       for (const o of small) targets.push(`${sc.name}@${width} ${name}: ${o}`)
+      if (process.env.CONTRAST) {
+        for (const line of await page.evaluate(scanContrast)) {
+          if (!contrastFindings.has(line)) contrastFindings.set(line, new Set())
+          contrastFindings.get(line).add(`${sc.name}/${name}`)
+        }
+      }
       await page.screenshot({ path: `${dir}/${name}.png` })
     }
 
-    const tab = async (label) => { await page.locator('.bottom-nav button', { hasText: label }).click(); await page.waitForTimeout(200) }
+    // Leaves no sheet or backdrop standing: a sheet left open covers the bottom nav and every later click would wait for it.
+    const closeSheets = async () => {
+      for (let i = 0; i < 5 && (await page.locator('.sheet-backdrop').count()); i += 1) { await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
+    }
+    const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const tab = async (label) => {
+      await closeSheets()
+      await page.locator('.bottom-nav button', { hasText: label }).click()
+      await page.locator('.bottom-nav button[aria-current="page"]', { hasText: label }).waitFor() // the screen has switched
+      await frames()
+    }
 
     await shot('01-office')
     const finale = page.locator('.finale-sheet')
@@ -203,4 +225,8 @@ stop()
 console.log(`Screenshots: ${OUT}/`)
 console.log(problems.length ? `Problems (${problems.length}):\n${[...new Set(problems)].join('\n')}` : 'No overflow or page errors.')
 console.log(targets.length ? `Touch targets under 44 px (${new Set(targets).size}):\n${[...new Set(targets)].join('\n')}` : 'Every touch target is at least 44 px.')
+if (process.env.CONTRAST) {
+  console.log(contrastFindings.size ? `Contrast failures (${contrastFindings.size}) under theme ${THEME ?? 'varsayilan'}:` : `No contrast failures under theme ${THEME ?? 'varsayilan'}.`)
+  for (const [line, screens] of contrastFindings) console.log(`${line}  [${[...screens].slice(0, 4).join(', ')}${screens.size > 4 ? `, +${screens.size - 4}` : ''}]`)
+}
 process.exit(0)
