@@ -81,21 +81,22 @@ export interface PersonGear {
 export const NO_PERSON_GEAR: PersonGear = { computer: 'none', pieces: {} }
 
 /**
- * Price derivation. One capacity point is worth about REVENUE_PER_POINT kuruş a month: the catalog charges
+ * Price derivation. One capacity point is worth about REVENUE_PER_POINT kuruş a month. The catalog charges
  * payrolls × complexity × 250 TL and a client costs about 1 + payrolls × complexity × 0.14 points of work
- * (Mavi Fırın: 1.500 TL for 10 points; big clients land at 170-175 TL a point), so the marginal point is ~150 TL.
- * A "Dengeli uzman" (34 points) turns a +p% piece into 0.34 × p points, and without a computer loses 70% of his 34.
+ * (big clients land at 170-175 TL a point), but the balance bots turn extra capacity into fees at only ~120 TL
+ * a point (measured: each piece bought for everybody, 12 months against the same game without it, 1.100+ games
+ * from months 18-48): the load is lumpy, so the last points of a team are never fully filled. A "Dengeli uzman"
+ * (34 points) turns a +p% piece into 0.34 × p points, and without a computer loses 70% of his 34.
  * Prices below are `payback months × monthly gain`, rounded to tidy numbers:
- *   keyboard  1% = 0.34 pt =   51 TL/mo × ~4 mo ≈    204 TL ->    200 TL
- *   monitor   4% = 1.36 pt =  204 TL/mo × ~4 mo ≈    816 TL ->    800 TL
- *   headset   2% = 0.68 pt =  102 TL/mo × ~5 mo ≈    510 TL ->    500 TL
- *   chair     3% = 1.02 pt =  153 TL/mo × ~7 mo ≈  1.071 TL ->  1.050 TL
- * Laptops follow the plan's price ratios instead (MOBIL_GECIS 4.7: a used laptop costs ~4× the keyboard set,
- * a new one twice that, a repair ~0.9× the keyboard set): 900 TL, 1.800 TL and a 150 TL repair. The computer is
- * the one piece every hire needs, so it pays itself back within the first month by design.
+ *   keyboard  1% = 0.34 pt =   41 TL/mo × ~4 mo ≈    163 TL ->    150 TL
+ *   monitor   4% = 1.36 pt =  163 TL/mo × ~4 mo ≈    653 TL ->    650 TL
+ *   headset   2% = 0.68 pt =   82 TL/mo × ~5 mo ≈    408 TL ->    400 TL
+ *   chair     3% = 1.02 pt =  122 TL/mo × ~7 mo ≈    857 TL ->    850 TL
+ * Laptops follow the plan's price ratios instead (MOBIL_GECIS 4.7): 900 TL, 1.800 TL and a 150 TL repair.
+ * The computer is the one piece every hire needs, so it pays itself back within the first month by design.
  * (The headset's error -1 and the 4% breakdown risk are left out of the derivation.)
  */
-export const REVENUE_PER_POINT = 15_000
+export const REVENUE_PER_POINT = 12_000
 
 export const COMPUTERS: Record<ComputerId, { label: string; cost: number; capacityPercent: number; breakdownPercent: number; repairCost: number }> = {
   none: { label: 'Bilgisayar yok', cost: 0, capacityPercent: 30, breakdownPercent: 0, repairCost: 0 },
@@ -104,10 +105,10 @@ export const COMPUTERS: Record<ComputerId, { label: string; cost: number; capaci
 }
 
 export const PIECES: Record<PieceId, { label: string; short: string; icon: string; cost: number; capacityPercent: number; error: number; morale: number; blurb: string }> = {
-  keyboard: { label: 'Klavye ve mouse seti', short: 'Klavye', icon: '⌨️', cost: 20_000, capacityPercent: 1, error: 0, morale: 0, blurb: 'Rahat tuşlar, daha az yorgunluk: kapasite +%1.' },
-  monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 80_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
-  headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 50_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
-  chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 105_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
+  keyboard: { label: 'Klavye ve mouse seti', short: 'Klavye', icon: '⌨️', cost: 15_000, capacityPercent: 1, error: 0, morale: 0, blurb: 'Rahat tuşlar, daha az yorgunluk: kapasite +%1.' },
+  monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 65_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
+  headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 40_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
+  chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 85_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
   standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 150_000, capacityPercent: 0, error: 0, morale: 2, blurb: 'Her ay sonunda moral +2. Doğrudan dönüşü yok.' },
 }
 

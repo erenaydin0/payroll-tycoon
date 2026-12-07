@@ -57,8 +57,8 @@ describe('piece rules', () => {
   })
 
   it('pays itself back in the planned months for a balanced specialist (34 points)', () => {
-    expect(paybackMonths('keyboard', 34)).toBeCloseTo(3.9, 1)
-    expect(paybackMonths('monitor', 34)).toBeCloseTo(3.9, 1)
+    expect(paybackMonths('keyboard', 34)).toBeCloseTo(3.7, 1)
+    expect(paybackMonths('monitor', 34)).toBeCloseTo(4.0, 1)
     expect(paybackMonths('headset', 34)).toBeCloseTo(4.9, 1)
     expect(paybackMonths('chair', 34)).toBeCloseTo(6.9, 1)
     expect(usedComputerPayback(34)!).toBeLessThan(1) // the laptop is the must-have piece: back within the first month
@@ -176,7 +176,7 @@ describe('buying equipment', () => {
     expect(bought.cash).toBe(s.cash - PIECES.monitor.cost)
     expect(bought.portfolio!.oneOff).toBe(PIECES.monitor.cost)
     expect(bought.portfolio!.employees[0].gear.pieces).toEqual({ monitor: 2 })
-    expect(bought.feedback?.message).toBe('Kişi e1: İkinci monitör alındı (800 TL).')
+    expect(bought.feedback?.message).toBe('Kişi e1: İkinci monitör alındı (650 TL).')
     expect(capacityOf(bought.portfolio!)).toBe(capacityOf(s.portfolio!) + 1)
     expect(validateGameState(bought).ok).toBe(true)
     const closed = run(bought, ...(Array(4).fill({ type: 'WORK_WEEK' }) as GameAction[]))

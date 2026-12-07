@@ -13,11 +13,11 @@ import {
   upgradeStatus, type Employee, type OfficeLevel, type Portfolio,
 } from './portfolio'
 import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, MORALE_TRAINING_GAIN, TRAITS, TRAIT_IDS, moraleShift } from './crew'
-import { PEOPLE_PER_DESK, PERKS, SOFTWARE_CAPACITY, SOFTWARE_ERROR, offerCountFor } from './shop'
+import { PEOPLE_PER_DESK, PERKS, SOFTWARE_CAPACITY, SOFTWARE_ERROR, offerCountFor, type PersonGear } from './shop'
 import { BRANCH_LOSS_HEALTH, CITIES, PROBLEM_HEALTH_LOSS, advanceBranch, type Branch } from './branch'
 import { LATE_ITEMS, lateItem } from './lateGame'
 import { RIVAL_ATTACK_THRESHOLD, RIVAL_LOSS, RIVAL_STEP, marketPressure, rivalLoss } from './rivals'
-import { ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_REPUTATION, type AchievementContext } from './achievements'
+import { ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type AchievementContext } from './achievements'
 import { calendarRisk, riskyMonthNames } from './calendar'
 import { coachTips, EXAMPLE_CLIENT } from './coach'
 import { catalogEntry, workloadFor } from './portfolio'
@@ -240,5 +240,26 @@ describe('achievements', () => {
     expect(earned('family', ctx({}, many(ACH_CLIENTS)))).toBe(true)
     expect(earned('family', ctx({}, many(ACH_CLIENTS - 1)))).toBe(false)
     expect(ACHIEVEMENTS.find((a) => a.id === 'bigfish')!.text).toContain(`${ACH_BIG_FEE / 100_000}.000 TL`)
+  })
+
+  it('the "Tam donanım" series counts people with a full, unworn set (founder included)', () => {
+    const pf = office(2)
+    const month = 6
+    const full: PersonGear = { computer: 'new', computerMonth: month, pieces: { keyboard: month, monitor: month, headset: month, chair: month, standing: month } }
+    const bare: PersonGear = { computer: 'new', pieces: {} }
+    const team = (founder: PersonGear, employees: PersonGear[]) => ({ ...pf, founderGear: founder, employees: employees.map((gear, i) => ({ id: `e${i}`, name: `Kişi ${i}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear }) as Employee) })
+    const ids = ['fullset1', 'fullset5', 'fullsetall']
+    const got = (p: Portfolio, over: Partial<AchievementContext> = {}) => ids.filter((id) => earned(id, ctx(over, p)))
+    expect(got(team(bare, []))).toEqual([])
+    expect(got(team(full, []))).toEqual(['fullset1']) // alone: not "everyone" (needs a team)
+    expect(got(team(bare, [full, bare]))).toEqual(['fullset1'])
+    expect(got(team(full, [full, bare]))).toEqual(['fullset1'])
+    expect(got(team(full, [full, full]))).toEqual(['fullset1', 'fullsetall'])
+    expect(ACH_FULL_SETS_ALL_MIN).toBe(3)
+    expect(got(team(full, Array(ACH_FULL_SETS_FEW - 1).fill(full)))).toEqual(['fullset1', 'fullset5', 'fullsetall'])
+    expect(got(team(bare, Array(ACH_FULL_SETS_FEW).fill(full)))).toEqual(['fullset1', 'fullset5'])
+    // A worn piece (36 months on) breaks the set.
+    const worn = { ...full, pieces: { ...full.pieces, chair: month - 36 } }
+    expect(got(team(worn, []))).toEqual([])
   })
 })
