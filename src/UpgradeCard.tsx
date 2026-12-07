@@ -3,15 +3,15 @@ import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { countText, sbText, tl, tlShort } from './format'
-import { GOKSEL_SALARY, OFFICE_NAMES, officeCosts, upgradeStatus, workloadOf } from './portfolio'
-import { priceIndex } from './inflation'
+import { OFFICE_NAMES, upgradeStatus, workloadOf } from './portfolio'
+import { gokselPay, movePrice, officeRent } from './prices'
 
-const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
+const PERKS_TEXT = (goksel: number): Record<2 | 3 | 4 | 5, string> => ({
   2: 'Ekip, ekipman, dekor, Basit Bordro Programı ve Tekir Abi açılır.',
   3: 'Büyük müşteriler, toplu işe alım, stajyer ve satış köşesi açılır.',
-  4: `Holding, hastane ve zincir müşterileri gelir. Köksal Bey bordro karmaşıklığını azaltır (aylık brüt ${tl(GOKSEL_SALARY)}).`,
+  4: `Holding, hastane ve zincir müşterileri gelir. Köksal Bey bordro karmaşıklığını azaltır (aylık brüt ${tl(goksel)}).`,
   5: 'Bordro departmanlarına yönetici ata. Üst katta yazılımcı işe alıp kendi bordro programını geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
-}
+})
 
 /** What the next office needs, with a move button. Hidden in the biggest office. */
 export default function UpgradeCard({ state, dispatch, open }: { state: GameState; dispatch: (action: GameAction) => void; open: boolean }) {
@@ -21,13 +21,13 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
   const { target, spec } = status
   if (!target || !spec) return null
   const { terms } = spec
-  // The status already prices the next office at this year's level; the current rent follows the same index.
-  const rentIncrease = spec.rent - officeCosts(pf.level, priceIndex(pf.seed, state.month)).rent
+  const moveCost = movePrice(pf, state.month, target)
+  const rentIncrease = officeRent(pf, state.month, target) - officeRent(pf, state.month, pf.level)
   return (
     <div className="upgrade-card">
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
       <small>{countText(spec.area)} m² · {countText(spec.people)} kişi{headcountLimit(target) > spec.people ? ` · paylaşımlı ${countText(headcountLimit(target))} kişi` : ''}</small>
-      <small>Kira {tlShort(spec.rent)}/ay · Taşınma {tlShort(spec.moveCost)}</small>
+      <small>Kira {tlShort(officeRent(pf, state.month, target))}/ay · Taşınma {tlShort(moveCost)}</small>
       <ul className="checklist">
         {terms.clients !== undefined && <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{terms.clients} müşteri</li>}
         {terms.sb !== undefined && <li className={status.workloadOk ? 'is-ok' : ''}>{countText(workloadOf(pf.clients))}/{sbText(terms.sb)}</li>}
@@ -38,9 +38,9 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
       <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın</button>
       {!open && <small>Taşınma yalnızca ayın 1. haftasında yapılır.</small>}
       <DecisionImpacts effects={[
-        effect('cash', 'loss', `−${tl(spec.moveCost)} taşınma gideri`),
+        effect('cash', 'loss', `−${tl(moveCost)} taşınma gideri`),
         effect('cash', 'loss', `−${tl(rentIncrease)}/ay ek kira`),
-        effect('people', 'gain', PERKS_TEXT[target]),
+        effect('people', 'gain', PERKS_TEXT(gokselPay(pf, state.month))[target]),
       ]} />
     </div>
   )

@@ -1,5 +1,5 @@
-import { severancePay, tekinSalary } from '../economy'
-import { goodsIndex, priceIndex, priced } from '../inflation'
+import { severancePay } from '../economy'
+import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice, tekinPay } from '../prices'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
@@ -9,7 +9,7 @@ import { rejected, safeSubtract, withFeedback, type GameAction, type GameState }
 import { capacityOf, employeeCapacity, hireSlots, weekBudget } from '../portfolio/capacity'
 import { bulkCandidates, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { countText, sbText } from '../format'
-import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
+import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, type PersonGear } from '../shop'
 
 export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
@@ -30,7 +30,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (!bulk && !candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
       const computer = action.computer ?? 'none'
       if (!COMPUTER_IDS.includes(computer)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir bilgisayar yok.')
-      const price = priced(COMPUTERS[computer].cost, goodsIndex(pf.seed, state.month)) * count
+      const price = hirePrice(pf, state.month, computer, count)
       const spent = price > 0 ? charge(state, price) : state.cash
       if (typeof spent !== 'number') return spent
       const month = portfolioMonth(pf)
@@ -95,7 +95,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (!founder && !person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
       const taken = founder ? pf.founderTrainings : person!.trainings
       if (taken >= MAX_TRAININGS) return rejected(state, 'TRAINING_MAX', 'Bu kişi alabileceği tüm eğitimleri aldı.')
-      const cost = founder ? founderCourseCost(taken, priceIndex(pf.seed, state.month)) : trainingCost(person!.salary, taken)
+      const cost = founder ? founderCoursePrice(pf, state.month) : employeeCoursePrice(person!)
       const loss = founder ? FOUNDER_COURSE_WEEK_LOSS : Math.floor(employeeCapacity(pf, person!) / WEEKS_PER_MONTH)
       const trainingBudget = Math.max(FOUNDER_COURSE_WEEK_LOSS * MAX_TRAININGS, weekBudget(capacityOf(pf), pf.week))
       if (pf.weekMod - loss < Math.max(WEEK_MOD_MIN, -trainingBudget)) return rejected(state, 'TRAINING_TOO_MUCH', 'Bu ay daha fazla eğitim kapasiteyi kaldırmaz.')
@@ -127,7 +127,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
         { ...state, portfolio: { ...pf, tekin: true } },
         'success',
         'TEKIN_HIRED',
-        `Tekir Abi işe başladı (aylık ${tl(tekinSalary(priceIndex(pf.seed, state.month)))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
+        `Tekir Abi işe başladı (aylık ${tl(tekinPay(pf, state.month))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
       )
     }
 
@@ -136,13 +136,14 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
       if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
       const plan = TEA_PLANS[action.level]
-      const spent = charge(state, priced(plan.cost, priceIndex(pf.seed, state.month)))
+      const cost = teaPrice(pf, state.month, action.level)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + priced(plan.cost, priceIndex(pf.seed, state.month)) } },
+        { ...state, cash: spent, portfolio: { ...pf, tea: action.level, oneOff: pf.oneOff + cost } },
         'success',
         'TEA_SET',
-        `${plan.label}: Tekir Abi tepsiyi doldurdu (${tl(priced(plan.cost, priceIndex(pf.seed, state.month)))}). Bu ay kapasite −%${plan.capacityPercent}, ay sonunda herkese +${plan.morale} moral.`,
+        `${plan.label}: Tekir Abi tepsiyi doldurdu (${tl(cost)}). Bu ay kapasite −%${plan.capacityPercent}, ay sonunda herkese +${plan.morale} moral.`,
       )
     }
 
@@ -154,13 +155,14 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
     case 'HAPPY_HOUR': {
       if (pf.level < 2 || pf.employees.length === 0) return rejected(state, 'HAPPY_LOCKED', 'Happy Hour için 2. seviye ofis ve en az bir çalışan gerekir.')
       if (pf.capBonus > 0) return rejected(state, 'HAPPY_ACTIVE', 'Bu ay için Happy Hour zaten yapıldı.')
-      const spent = charge(state, priced(HAPPY_HOUR_COST, priceIndex(pf.seed, state.month)))
+      const cost = happyHourPrice(pf, state.month)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_PERCENT, oneOff: pf.oneOff + priced(HAPPY_HOUR_COST, priceIndex(pf.seed, state.month)) } },
+        { ...state, cash: spent, portfolio: { ...pf, capBonus: HAPPY_HOUR_PERCENT, oneOff: pf.oneOff + cost } },
         'success',
         'HAPPY_HOUR',
-        `Happy Hour: börek ve çay ısmarlandı (${tl(priced(HAPPY_HOUR_COST, priceIndex(pf.seed, state.month)))}). Bu ay kapasite +%${HAPPY_HOUR_PERCENT}.`,
+        `Happy Hour: börek ve çay ısmarlandı (${tl(cost)}). Bu ay kapasite +%${HAPPY_HOUR_PERCENT}.`,
       )
     }
   }

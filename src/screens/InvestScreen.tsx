@@ -1,4 +1,4 @@
-import { LICENCE, PROGRAM_LEVEL, PROGRAM_MULTIPLIER } from '../economy'
+import { PROGRAM_LEVEL, PROGRAM_MULTIPLIER } from '../economy'
 import { programDone } from '../dev'
 import { effect } from '../decisionImpact'
 import { mentorships } from '../crew'
@@ -11,6 +11,7 @@ import LateSection, { Impact, ItemTile, ShopRow } from './LateSection'
 import './lists.css'
 import Sheet from '../Sheet'
 import { sbText, tl } from '../format'
+import { decorPrice, employeeCoursePrice, founderCoursePrice, happyHourPrice, perkPrice, programLicencePrice } from '../prices'
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 import ScreenTabs from './ScreenTabs'
@@ -27,7 +28,6 @@ import {
 } from '../portfolio'
 import {
   FOUNDER_COURSE_WEEK_LOSS,
-  HAPPY_HOUR_COST,
   HAPPY_HOUR_PERCENT,
   MAX_TRAININGS,
   SOFTWARE_ERROR,
@@ -36,8 +36,6 @@ import {
   DECOR,
   DECOR_IDS,
   DECOR_REPUTATION_GAIN,
-  founderCourseCost,
-  trainingCost,
   type Perk,
 } from '../shop'
 
@@ -81,7 +79,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
           capacity={founderCapacity(pf)}
           error={founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}
           taken={pf.founderTrainings}
-          cost={founderCourseCost(pf.founderTrainings)}
+          cost={founderCoursePrice(pf, state.month)}
           loss={FOUNDER_COURSE_WEEK_LOSS}
           cash={state.cash}
           open={open && !pf.event}
@@ -100,19 +98,19 @@ export default function InvestScreen({ state, dispatch }: Props) {
             <ItemTile icon="💾" tint="#e6e4f4" />
             <span className="client-row-main">
               <strong>Basit Bordro Programı</strong>
-              <small>{tl(LICENCE.program)} / kişi / ay · kapasite ×{PROGRAM_MULTIPLIER.toLocaleString('tr-TR')} · toplam {tl(LICENCE.program * payrollHeadcount(pf))}/ay · hata payı −{SOFTWARE_ERROR}</small>
+              <small>{tl(programLicencePrice(pf, state.month))} / kişi / ay · kapasite ×{PROGRAM_MULTIPLIER.toLocaleString('tr-TR')} · toplam {tl(programLicencePrice(pf, state.month) * payrollHeadcount(pf))}/ay · hata payı −{SOFTWARE_ERROR}</small>
             </span>
             <span className="row-status">{pf.program ? 'Kapat' : 'Aç'}</span>
           </button>
         </div>
       )}
       {confirmProgram && <Sheet title="Programı aç" onClose={() => setConfirmProgram(false)}>
-        <p>Basit Bordro Programı kişi başı {tl(LICENCE.program)}/ay, toplam {tl(LICENCE.program * payrollHeadcount(pf))}/ay. Kapasite ×{PROGRAM_MULTIPLIER.toLocaleString('tr-TR')} olur.</p>
+        <p>Basit Bordro Programı kişi başı {tl(programLicencePrice(pf, state.month))}/ay, toplam {tl(programLicencePrice(pf, state.month) * payrollHeadcount(pf))}/ay. Kapasite ×{PROGRAM_MULTIPLIER.toLocaleString('tr-TR')} olur.</p>
         <button type="button" className="primary-button" onClick={() => { dispatch({ type: 'SET_PROGRAM', on: true }); setConfirmProgram(false) }}>Aboneliği aç</button>
       </Sheet>}
       <h3 className="section-label">KALICI YATIRIMLAR</h3>
       <div className="card-list">
-        {PERK_IDS.map((id) => <PerkCard key={id} perk={PERKS[id]} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
+        {PERK_IDS.map((id) => <PerkCard key={id} perk={PERKS[id]} pf={pf} price={perkPrice(pf, state.month, id)} cash={state.cash} open={open} dispatch={dispatch} />)}
       </div>
 
       <h3 className="section-label section-with-help">OFİS DEKORU
@@ -122,9 +120,10 @@ export default function InvestScreen({ state, dispatch }: Props) {
         {DECOR_IDS.map((id) => {
           const item = DECOR[id]
           const owned = pf.decor.includes(id)
-          const note = owned ? 'Ofiste' : pf.level < 2 ? '2. seviye ofis gerekir' : pf.reputation < item.reputation ? `${item.reputation} itibar gerekir` : state.cash < item.cost ? 'Kasa yetmiyor' : ''
+          const price = decorPrice(pf, state.month, id)
+          const note = owned ? 'Ofiste' : pf.level < 2 ? '2. seviye ofis gerekir' : pf.reputation < item.reputation ? `${item.reputation} itibar gerekir` : state.cash < price ? 'Kasa yetmiyor' : ''
           return (
-            <ShopRow key={id} icon={DECOR_ICON[id]} tint="#e4efe2" name={item.label} effect={item.blurb} benefits={[effect('reputation', 'gain', `İtibar +${DECOR_REPUTATION_GAIN}`)]} note={owned ? undefined : note} owned={owned} cost={item.cost} disabled={!open || note !== ''} onBuy={() => dispatch({ type: 'BUY_DECOR', decorId: id })} />
+            <ShopRow key={id} icon={DECOR_ICON[id]} tint="#e4efe2" name={item.label} effect={item.blurb} benefits={[effect('reputation', 'gain', `İtibar +${DECOR_REPUTATION_GAIN}`)]} note={owned ? undefined : note} owned={owned} cost={price} disabled={!open || note !== ''} onBuy={() => dispatch({ type: 'BUY_DECOR', decorId: id })} />
           )
         })}
       </div>
@@ -135,8 +134,8 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <div className="card-list">
         <ShopRow icon="🥐" tint="#f7e7d6" name="Happy Hour" effect="Ekibe börek ve çay." benefits={[effect('capacity', 'gain', `Bu ay kapasite +%${HAPPY_HOUR_PERCENT}`)]} label="Ayarla" owned={pf.capBonus > 0}
           extra={<Impact pf={pf} apply={(p) => ({ ...p, capBonus: HAPPY_HOUR_PERCENT })} />}
-          note={happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : state.cash < HAPPY_HOUR_COST ? 'Kasa yetmiyor.' : ''}
-          cost={HAPPY_HOUR_COST} disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < HAPPY_HOUR_COST} onBuy={() => dispatch({ type: 'HAPPY_HOUR' })} />
+          note={happyLocked ? '2. seviye ofis ve en az bir çalışan gerekir.' : state.cash < happyHourPrice(pf, state.month) ? 'Kasa yetmiyor.' : ''}
+          cost={happyHourPrice(pf, state.month)} disabled={!open || happyLocked || pf.capBonus > 0 || state.cash < happyHourPrice(pf, state.month)} onBuy={() => dispatch({ type: 'HAPPY_HOUR' })} />
       </div>
       <LateSection state={state} dispatch={dispatch} />
       </>}
@@ -148,15 +147,15 @@ export default function InvestScreen({ state, dispatch }: Props) {
 const DECOR_ICON: Record<string, string> = { plant: '🪴', frame: '🖼️', trophy: '🏆' }
 const PERK_ICON: Record<string, string> = { sales: '🤝' }
 
-function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfolio; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
+function PerkCard({ perk, pf, price, cash, open, dispatch }: { perk: Perk; pf: Portfolio; price: number; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
   const owned = pf.perks.includes(perk.id)
   const lockedLevel = pf.level < perk.level
   const lockedOrder = perk.requires !== null && !pf.perks.includes(perk.requires)
-  const poor = cash < perk.cost
+  const poor = cash < price
   const note = lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
   return (
     <ShopRow icon={PERK_ICON[perk.id] ?? '⭐'} tint="#e6e4f4" name={perk.label} effect={'Yeni müşteri görüşmeleri için ofiste bir alan açılır.'}
-      benefits={[effect('people', 'gain', 'Her ay +1 müşteri teklifi')]} note={note} owned={owned} cost={perk.cost}
+      benefits={[effect('people', 'gain', 'Her ay +1 müşteri teklifi')]} note={note} owned={owned} cost={price}
       extra={<Impact pf={pf} apply={(p) => ({ ...p, perks: [...p.perks, perk.id] })} />}
       disabled={!open || lockedLevel || lockedOrder || poor} onBuy={() => dispatch({ type: 'BUY_PERK', perkId: perk.id })} />
   )
@@ -170,7 +169,7 @@ function EmployeeTrain({ employee, pf, cash, open, dispatch }: { pf: Portfolio; 
       capacity={employeeCapacity(pf, employee)}
       error={employeeErrorRate(employee, false, mentorships(pf.employees).has(employee.id))}
       taken={employee.trainings}
-      cost={trainingCost(employee.salary, employee.trainings)}
+      cost={employeeCoursePrice(employee)}
       loss={Math.floor(employeeCapacity(pf, employee) / 4)}
       cash={cash}
       open={open && !pf.event}

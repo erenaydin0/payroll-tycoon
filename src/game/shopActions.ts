@@ -5,7 +5,7 @@ import { programDone } from '../dev'
 /** Office purchases: moving, perks, gear, decor and late-game spending. */
 import { monthName } from '../calendar'
 import { charge, tl } from './shared'
-import { goodsIndex, priceIndex, priced } from '../inflation'
+import { completeGearPrice, computerPrice, decorPrice, latePrice, movePrice, perkPrice, piecePrice } from '../prices'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { applyToTeam, fairBonus, inSeason, lateItem, monthsUntil } from '../lateGame'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
@@ -13,7 +13,7 @@ import { OFFICE_NAMES_TO, coolingOff, portfolioMonth, type Portfolio } from '../
 import { upgradeStatus } from '../portfolio/month'
 import { FOUNDER_ID } from '../portfolio/board'
 import { founderGearView } from '../portfolio/capacity'
-import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEAR_LEVEL, PERKS, PIECES, PIECE_IDS, clampReputation, completeCost, computerState, missingGear, pieceState, type PersonGear } from '../shop'
+import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEAR_LEVEL, PERKS, PIECES, PIECE_IDS, clampReputation, computerState, missingGear, pieceState, type PersonGear } from '../shop'
 
 export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'SET_PROGRAM' | 'BUY_PIECE' | 'BUY_COMPUTER' | 'COMPLETE_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
 
@@ -29,9 +29,6 @@ function withGear(pf: Portfolio, id: string, gear: PersonGear): Portfolio {
 }
 
 export function shopActions(state: GameState, pf: Portfolio, action: ShopAction): GameState {
-  // Equipment, decor and perks follow the quarterly goods index; services follow the yearly price index.
-  const goods = (amount: number) => priced(amount, goodsIndex(pf.seed, state.month))
-  const prices = (amount: number) => priced(amount, priceIndex(pf.seed, state.month))
   switch (action.type) {
     case 'UPGRADE_OFFICE': {
       if (pf.level >= 5) return rejected(state, 'ALREADY_UPGRADED', 'Zaten en büyük ofistesin.')
@@ -41,17 +38,18 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (!status.ready) {
         return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${sbText(terms.sb ?? 0)} iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''} gerekir.`)
       }
-      const cash = safeSubtract(state.cash, spec.moveCost)
-      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const level = status.target!
+      const moveCost = movePrice(pf, state.month, level)
+      const cash = safeSubtract(state.cash, moveCost)
+      if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const unavailable = [...pf.clients.map((client) => client.id), ...coolingOff(pf, state.month)]
       // A move opens the new floor's market immediately; keep the existing monthly offer limit.
       const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month))
       return withFeedback(
-        { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + spec.moveCost } },
+        { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + moveCost } },
         'success',
         'OFFICE_UPGRADED',
-        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(spec.moveCost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
+        `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(moveCost)}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}`,
       )
     }
 
@@ -61,13 +59,14 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (pf.perks.includes(perk.id)) return rejected(state, 'PERK_OWNED', `${perk.label} zaten alındı.`)
       if (pf.level < perk.level) return rejected(state, 'LEVEL_REQUIRED', `${perk.label} için ${perk.level}. seviye ofis gerekir.`)
       if (perk.requires && !pf.perks.includes(perk.requires)) return rejected(state, 'PERK_ORDER', `Önce ${PERKS[perk.requires].label} almalısın.`)
-      const spent = charge(state, goods(perk.cost))
+      const cost = perkPrice(pf, state.month, perk.id)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, perks: [...pf.perks, perk.id], oneOff: pf.oneOff + goods(perk.cost) } },
+        { ...state, cash: spent, portfolio: { ...pf, perks: [...pf.perks, perk.id], oneOff: pf.oneOff + cost } },
         'success',
         'PERK_BOUGHT',
-        `${perk.label} alındı (${tl(goods(perk.cost))}).`,
+        `${perk.label} alındı (${tl(cost)}).`,
       )
     }
 
@@ -88,13 +87,14 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const piece = PIECES[action.piece]
       const have = pieceState(who.gear, action.piece, month)
       if (have === 'active') return rejected(state, 'GEAR_OWNED', `${who.name} için ${piece.label} zaten alındı.`)
-      const spent = charge(state, goods(piece.cost))
+      const cost = piecePrice(pf, state.month, action.piece)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, pieces: { ...who.gear.pieces, [action.piece]: month } }), oneOff: pf.oneOff + goods(piece.cost) } },
+        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, pieces: { ...who.gear.pieces, [action.piece]: month } }), oneOff: pf.oneOff + cost } },
         'success',
         'GEAR_BOUGHT',
-        `${who.name}: ${piece.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(goods(piece.cost))}).`,
+        `${who.name}: ${piece.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(cost)}).`,
       )
     }
 
@@ -108,13 +108,14 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const have = computerState(who.gear, month)
       const computer = COMPUTERS[action.computer]
       if (have === 'new' || (have === 'used' && action.computer === 'used')) return rejected(state, 'GEAR_OWNED', `${who.name} için ${have === 'new' ? 'yeni' : 'ikinci el'} dizüstü zaten var.`)
-      const spent = charge(state, goods(computer.cost))
+      const cost = computerPrice(pf, state.month, action.computer)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, computer: action.computer, computerMonth: month }), oneOff: pf.oneOff + goods(computer.cost) } },
+        { ...state, cash: spent, portfolio: { ...withGear(pf, action.person, { ...who.gear, computer: action.computer, computerMonth: month }), oneOff: pf.oneOff + cost } },
         'success',
         'GEAR_BOUGHT',
-        `${who.name}: ${computer.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(goods(computer.cost))}).`,
+        `${who.name}: ${computer.label} ${have === 'worn' ? 'yenilendi' : 'alındı'} (${tl(cost)}).`,
       )
     }
 
@@ -129,7 +130,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const needs = people.map(({ id, who }) => ({ id, name: who!.name, gear: who!.gear, items: missingGear(id === FOUNDER_ID ? founderGearView(pf) : who!.gear, month) })).filter((entry) => entry.items.length > 0)
       const all = needs.flatMap((entry) => entry.items)
       if (all.length === 0) return rejected(state, 'GEAR_COMPLETE', everyone ? 'Herkesin ekipmanı tam.' : 'Bu kişinin ekipmanı zaten tam.')
-      const cost = completeCost(all, goodsIndex(pf.seed, state.month))
+      const cost = completeGearPrice(pf, state.month, all)
       const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       let next: Portfolio = { ...pf, oneOff: pf.oneOff + cost }
@@ -154,13 +155,14 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Dekor için 2. seviye ofis gerekir.')
       if (pf.decor.includes(item.id)) return rejected(state, 'DECOR_OWNED', `${item.label} zaten ofiste.`)
       if (pf.reputation < item.reputation) return rejected(state, 'REPUTATION_LOW', `${item.label} için ${item.reputation} itibar gerekir.`)
-      const spent = charge(state, goods(item.cost))
+      const cost = decorPrice(pf, state.month, item.id)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       return withFeedback(
-        { ...state, cash: spent, portfolio: { ...pf, decor: [...pf.decor, item.id], oneOff: pf.oneOff + goods(item.cost), reputation: clampReputation(pf.reputation + DECOR_REPUTATION_GAIN) } },
+        { ...state, cash: spent, portfolio: { ...pf, decor: [...pf.decor, item.id], oneOff: pf.oneOff + cost, reputation: clampReputation(pf.reputation + DECOR_REPUTATION_GAIN) } },
         'success',
         'DECOR_BOUGHT',
-        `${item.label} ofise kondu (${tl(goods(item.cost))}). İtibar +${DECOR_REPUTATION_GAIN}.`,
+        `${item.label} ofise kondu (${tl(cost)}). İtibar +${DECOR_REPUTATION_GAIN}.`,
       )
     }
 
@@ -175,11 +177,12 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const firms = restoreRivalFirms(pf.late, pf.seed, state.month, pf.rivalOfferMonth)
       const lead = leadRival(firms)
       if (item.rival && firms[lead].pressure === 0) return rejected(state, 'NO_PRESSURE', 'Rakip baskısı şu an yok; kampanya boşa gider.')
-      const spent = charge(state, prices(item.cost))
+      const cost = latePrice(pf, state.month, item)
+      const spent = charge(state, cost)
       if (typeof spent !== 'number') return spent
       const next: Portfolio = {
         ...pf,
-        oneOff: pf.oneOff + prices(item.cost),
+        oneOff: pf.oneOff + cost,
         employees: applyToTeam(pf.employees, item),
         reputation: item.reputation ? clampReputation(pf.reputation + item.reputation) : pf.reputation,
         clients: item.loyalty ? pf.clients.map((c) => ({ ...c, loyalty: Math.min(100, c.loyalty + item.loyalty!) })) : pf.clients,
@@ -192,7 +195,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         { ...state, cash: spent, portfolio: next },
         'success',
         'LATE_BOUGHT',
-        `${item.label} tamam (${tl(prices(item.cost))}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ` ${RIVAL_PROFILES[lead].name} baskısı hafifledi.` : ' Ekip memnun.'}`,
+        `${item.label} tamam (${tl(cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ` ${RIVAL_PROFILES[lead].name} baskısı hafifledi.` : ' Ekip memnun.'}`,
       )
     }
   }

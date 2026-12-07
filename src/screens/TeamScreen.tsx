@@ -1,5 +1,5 @@
 import { severancePay } from '../economy'
-import { HOT_DESK, LEVEL_CAPACITY, OFFICES, employerCost, grossSalary, headcountLimit } from '../economy'
+import { HOT_DESK, LEVEL_CAPACITY, OFFICES, employerCost, headcountLimit } from '../economy'
 import { ImpactLabel } from '../ImpactLabels'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
@@ -21,8 +21,6 @@ import {
   GOKSEL_CAPACITY,
   GOKSEL_ERROR,
   GOKSEL_HOLDING_ERROR,
-  GOKSEL_SALARY,
-  TEKIN_SALARY,
   capacityOf,
   employeeErrorRate,
   employeeCapacity,
@@ -39,8 +37,8 @@ import {
 import UpgradeCard from '../UpgradeCard'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
-import { titleOf, INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, START_LEVEL, TALENTS, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
-import { COMPUTERS } from '../shop'
+import { titleOf, INTERN_CAPACITY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, START_LEVEL, TALENTS, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
+import { gokselPay, hirePrice, internMonthlyPay, teaPrice, tekinPay, titlePay } from '../prices'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
@@ -147,10 +145,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
           <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
-            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{tl(TEKIN_SALARY)}/ay</span>} onOpen={() => setOpen('tekin')} />
+            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{tl(tekinPay(pf, state.month))}/ay</span>} onOpen={() => setOpen('tekin')} />
         )}
-        {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(GOKSEL_CAPACITY)}`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
-        {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${sbText(INTERN_CAPACITY)}`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
+        {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(GOKSEL_CAPACITY)}`} side={<span className="row-status">{tl(gokselPay(pf, state.month))}</span>} onOpen={() => setOpen('goksel')} />}
+        {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${sbText(INTERN_CAPACITY)}`} side={<span className="row-status">{tl(internMonthlyPay(pf, state.month))}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       {pf.level === 1 && <p className="screen-note">İşe alım 2. seviye ofiste açılır.</p>}
       {open && (
@@ -172,7 +170,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           {open === 'tekin' && (
             <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar tekin scale={1.25} label="Tekir Abi" />}>
               <dl className="team-metrics">
-                <div><dt>Aylık brüt maaş</dt><dd>{tl(TEKIN_SALARY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(tekinPay(pf, state.month))}</dd></div>
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
                 <div><dt>Mola kapasitesi</dt><dd>−%{TEA_BREAK_CAPACITY_PERCENT} (haftalık)</dd></div>
               </dl>
@@ -183,7 +181,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
                   {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
                     <div className="tea-options">
                       {TEA_PLANS.slice(1).map((plan, index) => (
-                        <button key={plan.label} type="button" className="chip" disabled={!canEdit || state.cash < plan.cost || pf.employees.length === 0} onClick={() => dispatch({ type: 'SET_TEA', level: index + 1 })}>{plan.label} · {tl(plan.cost)} · +{plan.morale} moral, −%{plan.capacityPercent} kapasite</button>
+                        <button key={plan.label} type="button" className="chip" disabled={!canEdit || state.cash < teaPrice(pf, state.month, index + 1) || pf.employees.length === 0} onClick={() => dispatch({ type: 'SET_TEA', level: index + 1 })}>{plan.label} · {tl(teaPrice(pf, state.month, index + 1))} · +{plan.morale} moral, −%{plan.capacityPercent} kapasite</button>
                       ))}
                     </div>
                   )}
@@ -196,7 +194,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <dl className="team-metrics">
                 <div><dt>Kapasite</dt><dd>+{sbText(GOKSEL_CAPACITY)}</dd></div>
                 <div><dt>Hata payı</dt><dd>−{GOKSEL_ERROR} puan</dd></div>
-                <div><dt>Aylık brüt maaş</dt><dd>{tl(GOKSEL_SALARY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(gokselPay(pf, state.month))}</dd></div>
               </dl>
               <small>Holding dosyalarında hata riskini {GOKSEL_HOLDING_ERROR} puan daha düşürür.</small>
             </StaffCard>
@@ -206,7 +204,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <dl className="team-metrics">
                 <div><dt>Kalan süre</dt><dd>{pf.intern} ay</dd></div>
                 <div><dt>Kapasite</dt><dd>+{sbText(INTERN_CAPACITY)}</dd></div>
-                <div><dt>Aylık brüt maaş</dt><dd>{tl(INTERN_PAY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(internMonthlyPay(pf, state.month))}</dd></div>
               </dl>
             </StaffCard>
           )}
@@ -345,7 +343,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const [sort, setSort] = useState<Sort>('value')
   const [pick, setPick] = useState<ComputerId | null>(null)
   // The default is the best computer the cash allows; a pick the cash no longer covers falls back to it.
-  const computer = pick ?? bestAffordableComputer(state.cash)
+  const computer = pick ?? bestAffordableComputer(state, pf)
   const full = hireSlots(pf) === 0
   const candidates = pf.candidates.map((candidate) => {
     const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear: computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} } }
@@ -371,7 +369,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
           <button key={id} type="button" className="chip" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>
         ))}
       </div>
-      <ComputerChoice value={computer} cash={state.cash} onChange={setPick} />
+      <ComputerChoice value={computer} state={state} pf={pf} onChange={setPick} />
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
       {!full && pf.level >= HOT_DESK.fromLevel && payrollHeadcount(pf) >= OFFICES[pf.level].people && <p className="screen-note">Paylaşımlı çalışma · herkeste kapasite −%{Math.abs(HOT_DESK.capacityPercent)}.</p>}
       {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {countText(headcountLimit(pf.level))} kişi. Birini işten çıkarıp yenisini alabilirsin.</p>}
@@ -397,7 +395,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               </dl>
               <div className="client-actions">
                 <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
-                <button type="button" className="chip chip-solid" disabled={full || state.phase !== 'week' || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{COMPUTERS[computer].cost > 0 ? ` · ${tl(COMPUTERS[computer].cost)}` : ''}</button>
+                <button type="button" className="chip chip-solid" disabled={full || state.phase !== 'week' || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{hirePrice(pf, state.month, computer) > 0 ? ` · ${tl(hirePrice(pf, state.month, computer))}` : ''}</button>
               </div>
             </article>
           )
@@ -428,7 +426,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
   const [requestedCount, setCount] = useState(() => Math.min(1, slots))
   const [computer, setComputer] = useState<ComputerId>('none')
   const maxFor = (choice: ComputerId) => {
-    const price = COMPUTERS[choice].cost
+    const price = hirePrice(pf, state.month, choice)
     if (state.cash < price) return 0
     return price === 0 ? slots : Math.min(slots, Math.max(0, Math.floor(state.cash / price)))
   }
@@ -437,7 +435,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
   const hires = bulkCandidates(pf, portfolioMonth(pf), level, count)
   const gross = hires.reduce((sum, candidate) => sum + candidate.salary, 0)
   const monthly = hires.reduce((sum, candidate) => sum + employerCost(candidate.salary), 0)
-  const cost = COMPUTERS[computer].cost * count
+  const cost = hirePrice(pf, state.month, computer, count)
   const reason = slots === 0 ? 'Ofiste boş yer yok.'
     : state.phase !== 'week' || pf.week !== 1 || !!pf.event ? 'İşe alım ay başında yapılır.'
       : state.cash < 0 ? 'Kasa eksi bakiyede.'
@@ -456,7 +454,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
                 return (
                   <button key={rank} type="button" className="gear-choice-option" aria-pressed={level === rank} onClick={() => setLevel(rank)}>
                     <b>{titleOf(rank)}</b>
-                    <small>{tl(employerCost(grossSalary(rank)))}/ay · {sbText(capacity)}</small>
+                    <small>{tl(employerCost(titlePay(pf, state.month, rank)))}/ay · {sbText(capacity)}</small>
                   </button>
                 )
               })}
@@ -470,7 +468,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
               <button type="button" className="chip" aria-label="Kişi sayısını artır" disabled={count >= max} onClick={() => setCount(count + 1)}>+</button>
             </div>
           </div>
-          <ComputerChoice value={computer} cash={state.cash} onChange={(choice) => {
+          <ComputerChoice value={computer} state={state} pf={pf} onChange={(choice) => {
             setComputer(choice)
             setCount(Math.min(Math.max(1, count), maxFor(choice)))
           }} />
