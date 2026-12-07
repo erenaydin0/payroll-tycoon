@@ -566,8 +566,12 @@ function prepareScene(src: string, themeId: ThemeId): Promise<string> {
   return job
 }
 
-/** The art file's URL under the current theme: the file itself for the default theme, else the recoloured copy (the previous theme's while it renders). */
-function useSceneSrc(src: string): string | null {
+/**
+ * The art file's URL under the current theme: the file itself for the default theme, else the recoloured copy. While a
+ * copy renders, the previous theme's copy stays; on a cold start there is none, so the layer shows the art file itself
+ * (same size, so no layout shift) rather than leaving the room empty, and the painted copy replaces it in one frame.
+ */
+function useSceneSrc(src: string): string {
   const themeId = useThemeId()
   const key = sceneKey(themeId, src)
   const [, setTick] = useState(0)
@@ -585,11 +589,10 @@ function useSceneSrc(src: string): string | null {
   if (themeId === DEFAULT_THEME_ID) return src
   const ready = sceneCache.get(key)
   if (ready) last.current = ready
-  return ready ?? last.current
+  return ready ?? last.current ?? src
 }
 
 /** A full-canvas room, furniture or decor layer in the current palette theme. */
 export function SceneImg({ src, className = '', style }: { src: string; className?: string; style?: React.CSSProperties }) {
-  const url = useSceneSrc(src)
-  return url ? <img className={className} src={url} alt="" draggable={false} style={style} /> : null
+  return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} />
 }
