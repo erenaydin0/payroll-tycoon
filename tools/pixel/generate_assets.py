@@ -2,8 +2,9 @@
 """Generates the Payroll Tycoon office pixel art (2:1 isometric) at every resolution the game can show.
 
 Run:  python3 tools/pixel/generate_assets.py [outdir]
-Writes 1x files to outdir (default public/assets), 2x and 3x files with the same names to outdir/x2 and outdir/x3,
-manifest.json and, for the default outdir, src/art/artRects.ts. Set PREVIEW=/path/preview.png (and PREVIEW_RES=1..3)
+Writes 1x files to outdir (default public/assets), 2x and 3x files with the same names to outdir/x2 and outdir/x3, the
+5x (floors 1-2) and 7x (floor 1) sets to outdir/x5 and outdir/x7 (SETS), manifest.json and, for the default outdir,
+src/art/artRects.ts. Set PREVIEW=/path/preview.png (and PREVIEW_RES=1, 2, 3, 5 or 7)
 to also write composite previews of every floor.
 Every layer is drawn on its floor's canvas and cropped to its opaque bounds in whole art (logical) pixels; the rect
 (x, y, w, h in art pixels) is the same at every resolution and is listed in manifest.json -> layers.

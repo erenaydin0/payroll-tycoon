@@ -2,8 +2,9 @@
 // Pages use the network first. Keep the previous offline page until the new app can boot offline.
 // v2: the Google Fonts entries of v1 are dropped with the old cache on activate.
 // v3: art files keep their names but are now cropped (placed by src/art/artRects.ts), so the old full-canvas copies go.
-// Art is cached only as it is fetched: a device keeps just the set (1x, x2/ or x3/) its screen shows.
-const CACHE = 'payroll-tycoon-v3'
+// v4: the room files keep their names but their right wall cap changed (P3), so the old copies go.
+// Art is cached only as it is fetched: a device keeps just the set (1x, x2/, x3/, x5/ or x7/) its screen shows.
+const CACHE = 'payroll-tycoon-v4'
 
 function usableAsset(path, response) {
   if (!response?.ok) return false

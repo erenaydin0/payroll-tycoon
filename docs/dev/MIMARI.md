@@ -11,7 +11,7 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 | Platform | `src/platform/*` (`index.ts` giriş ve açılış, `storage.ts`, `lifecycle.ts`, `haptics.ts`, `systemBars.ts`, `files.ts`, yerel uygulamalar `native.ts`) | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, durum çubuğu simgeleri, yedek dosyası; sonra bildirim, reklam, satın alma. Arayüz ve açılış kodu `./platform` üzerinden kullanır; kurallar bu katmanı bilmez |
 | Arayüz | `src/App.tsx`, `src/app/*`, `src/home/*`, `src/screens/*`, bileşenler, CSS | Kural hesaplamaz; seçicileri (selector) ve eylemleri kullanır |
 | Araçlar | `tools/pixel` (çizim üreteci), `tools/screens` (ekran görüntüsü), `src/balanceBot.ts` (denge botları) | Botlar yalnızca `gameReducer` eylemleriyle oynar |
-| Çizim dosyaları | `public/assets/` (1×), `public/assets/x2/`, `public/assets/x3/`, `src/art/` (`artRects.ts` üretilir, `artFiles.ts` adres ve yer, `ArtLayer.tsx` sahne katmanları), `src/sceneFit.ts` | Hepsi üreteçten gelir; sahne `deviceScale`'i bölen en ince seti yükler (`docs/dev/PIXEL_ART.md`) |
+| Çizim dosyaları | `public/assets/` (1×), `public/assets/x2/`, `public/assets/x3/`, `x5/` (1.–2. kat), `x7/` (1. kat), `src/art/` (`artRects.ts` üretilir, `artFiles.ts` adres ve yer, `ArtLayer.tsx` sahne katmanları), `src/sceneFit.ts` | Hepsi üreteçten gelir; sahne `deviceScale`'i bölen en ince seti yükler (`docs/dev/PIXEL_ART.md`) |
 
 ## Durum
 - `GameState` (`src/game/state.ts`): `profile`, `portfolio`, `month` (oyun 2. ayda başlar), `phase` (`offer` → `week` → `monthReport`), `cash`, `monthStartingCash`.
