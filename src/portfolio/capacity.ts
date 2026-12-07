@@ -94,7 +94,29 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
 type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
+/** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
+const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
+void capacityInputsComplete
+const CAPACITY_CACHE_SIZE = 8
+const capacityCache = new WeakMap<readonly Employee[], { inputs: unknown[]; value: number }[]>()
+
+/**
+ * Monthly capacity of the office. The plan and the forecast ask for it many times with the same team (a clock catching
+ * up many months runs them every week), so recent answers are kept per team array: the state is immutable, and an
+ * answer is reused only when every input is the very same value.
+ */
 export function capacityOf(portfolio: OfficeCapacity): number {
+  const inputs = CAPACITY_INPUTS.map((key) => portfolio[key])
+  const known = capacityCache.get(portfolio.employees) ?? []
+  const hit = known.find((entry) => entry.inputs.every((value, i) => value === inputs[i]))
+  if (hit) return hit.value
+  const value = computeCapacity(portfolio)
+  capacityCache.set(portfolio.employees, [{ inputs, value }, ...known].slice(0, CAPACITY_CACHE_SIZE))
+  return value
+}
+
+function computeCapacity(portfolio: OfficeCapacity): number {
   const pairs = mentorships(portfolio.employees)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, pairs), founderExact(portfolio))
   const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)

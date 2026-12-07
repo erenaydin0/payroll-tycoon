@@ -57,11 +57,17 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
       const entry = catalogEntry(id)
       return entry && entry.deadline >= pf().week ? [newClient(entry, s.month, pf().founderArchetype === 'sales', index)] : []
     }).sort((a, b) => clientFee(b) - clientFee(a))
+    // Capacity and the late count only change when an offer is signed: work them out once per signing (a TICK
+    // that catches up many months runs this every week).
+    let capacity = offers.length ? capacityOf(pf()) : 0
+    let late = offers.length ? lateCount(pf()) : 0
     for (const client of offers) {
       const clients = [...pf().clients, client]
-      const load = utilizationPercent(workloadOf(clients), capacityOf(pf()))
-      if (load > orders.maxLoad || lateCount({ ...pf(), clients }) > lateCount(pf())) continue
-      act({ type: 'ACCEPT_OFFER', offerId: client.id }, 'offer', `${catalogEntry(client.id)!.name} ile sözleşme imzalandı.`)
+      if (utilizationPercent(workloadOf(clients), capacity) > orders.maxLoad || lateCount({ ...pf(), clients }) > late) continue
+      if (act({ type: 'ACCEPT_OFFER', offerId: client.id }, 'offer', `${catalogEntry(client.id)!.name} ile sözleşme imzalandı.`)) {
+        capacity = capacityOf(pf())
+        late = lateCount(pf())
+      }
     }
   }
 
