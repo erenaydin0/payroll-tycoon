@@ -363,3 +363,39 @@ Tutarlar TL cinsinden. Birden fazla değer varsa sıra ilk sütunda belirtiliyor
 Peşin ödeme indirimi, sözleşme yenilemesi, maaşa bağlı çalışan eğitimi ve tazminat, tahsilat kaybı, acil iş ve rakip indirimi mevcut yüzdelerle yeni ücretten hesaplanıyor. Şirket değerlemesi de yeni kasayı ve aylık kârı kullanıyor. Stajyer kapasitesi ilk E1 sürümündeki 35 sb’den 185 sb’ye çıktı. İlk aday listesinde asistan, uzman ve kıdemli adayı yer alıyor. Teklif listesinde o katın müşterileri öne çıkıyor ve taşınırken teklif listesi yenileniyor. Bot yaz izinlerini dağıtıyor, yükün karşılayabildiği aboneliği seçiyor ve 3. kattan itibaren toplu işe alım kullanıyor.
 
 Taşınma eşikleri bordro, kira ve ekipman için başlangıç işletme sermayesi bırakacak ve varış aylarını hedefe yaklaştıracak şekilde ayarlandı. Kısa testte eski «iki yıl içinde ikinci ofis» ölçütü, ikinci ofis için 13–19. ay medyan aralığına çevrildi. Batmama testi ilk taşınma ve hemen sonraki maaş ödemelerini kapsıyor. 260 aylık ölçüm ayrı raporda çalışıyor.
+
+### E2 · Takvim ve vergiler (7 Aralık 2026)
+
+"Her 3 ayda %5" endeksi (`PRICE_STEP`, `priceIndexPercent`, `indexed`) kalktı. Her oyunun tohumdan gelen kendi enflasyon yolu var (`src/inflation.ts`): ilk 3 yıl %25–35, sonra 3 yıllık düşüş, 7. yıldan itibaren %8–12 bandı, arada bir +10 puanlık şok yılı. Bütün tutarlar ilk yılın fiyatlarıyla yazılır ve `priced(tutar, endeks)` ile o yılın fiyatına çevrilir.
+
+**Kurallar**
+- **İki endeks.** Fiyat endeksi (asgari ücret, maaşlar, kira, eşikler, ödüller, primler, cezalar) yalnızca Ocak'ta artar. Mal endeksi (ekipman, dekor, bilgisayar, taşınma bedeli) yılın enflasyonunun dörtte birini her 3 ayda ekler.
+- **Ocak zammı.** Asgari ücret yılın enflasyonu kadar artar. Her maaş aynı oranda artar ve yeni asgari ücretin bandında kalır (taban ile tabanın 2 katı arası). Ay raporunun altında "Ocak zammı: asgari ücret X → Y (%Z)" notu çıkar.
+- **Temmuz ara zammı.** Enflasyonun %25 ve üstü olduğu yıllarda Temmuz'un ilk haftasında kart gelir. Yılın enflasyonunun yarısı kadar zam yapılırsa moral +4 olur, beklenirse moral −6. Ocak zammı önce ara zammı geri alır, yani aynı yıl iki kez sayılmaz.
+- **Müşteri ücretleri.** Her sözleşme imzalandığı yılın endeksini taşır (`feeIndex`). Ocak pazarlığı ve yenileme, ücreti bu yılın fiyatına getirir. Zam seçenekleri bunun üstüne reel %0 / %5 / %10'dur: "Enflasyon farkı", "Piyasa üstü", "Yüksek zam".
+- **Kurumlar vergisi.** 2. kattan itibaren kârlı ayın kârının %22'si ay raporunda "Kurumlar vergisi" satırı olarak düşülür. Zararlı ayda ve garajda vergi yoktur.
+- **Kıdem tazminatı.** 12 aydan kısa çalışanda ödenmez. Sonrasında çalışılan her yıl için bir brüt maaş ödenir, ay ay orantılı. İşten çıkarma, transfer ve yazılımcı çıkışlarında aynı kural geçerlidir.
+- **Yıllık izin.** 12 ayını dolduran herkes 14 gün izin hak eder. İzin iki haftaya bölünür: planlanan yaz ayında bir hafta, ertesi ayda bir hafta. Bu iki ayda çalışan kapasitesinin %75'iyle çalışır.
+- **Endekslenen eşikler.** Taşınma kasa şartı ve kira o yılın fiyatıyla, taşınma bedeli mal endeksiyle hesaplanır. Aylık hedef ödülleri, hedef kasa artışı, sigorta primi, idari ceza, olay maliyetleri ve rakiplerin bütün tutarları da endekse bağlıdır. Müşteri, sb ve itibar şartları reeldir. Başarımlar ve final puanı kasayı ilk yılın fiyatlarıyla ölçer.
+- **Kayıt.** `SAVE_VERSION` 3 oldu, göç kodu yok. Doğrulayıcı her maaşı, ücreti, ödülü ve raporu kaydın ayındaki endeksle sınar.
+
+**Kararlar**
+- **Taşınma kasa şartı düşürüldü.** Vergi kârın %22'sini alıyor, enflasyon da biriken kasayı eritiyor. Eski şartlarla bot 4. kata hiç yetişemiyordu (ilk ölçüm: 5. kata 0/40). Yeni şartlar, ilk yılın fiyatlarıyla: 522.000 / 5,58 mn / 23,6 mn / 140 mn TL (önce 580.000 / 9,3 mn / 59 mn / 350 mn).
+- **Botun taşınma payı.** 4. kat şartı 0,4'e inince bot 16 kişilik ekiple taşınıp 30–80 ay sonra batıyordu. Akıllı bot artık 4. ve 5. kata, şartın üstüne 12 aylık kira farkını cebinde tutarak taşınıyor. Aralık'ta, Ocak zammından bir hafta önce, 3 aylık kira farkı olmadan 2. ve 3. kata da taşınmıyor. Oyunun şartı daha düşük kalıyor; erken taşınma riski oyuncunun.
+- **Vergi karşılığı gerekmez.** Vergi aynı ayın kârından düşüldüğü için kasayı hiçbir zaman kârdan fazla azaltmaz.
+- **İzin ikiye bölündü.** Tek ayda yarım kapasite, yazın botun müşterilerini topluca kaybetmesine yol açıyordu.
+- **Bütün bot tarzları Ocak'ta ücretleri bu yılın fiyatına getiriyor.** Yönetimli bot sadakat 75 ve üstündeyse reel %5 istiyor. `balance.test.ts` içindeki "zamlar tutar" testi yeni anlama göre güncellendi: 24 ayda tek Ocak var, ölçüt reel zammın yatırımcıdan en az 1 puan yüksek olması.
+- **Açık kalan iş.** Ekipman paneli, yatırım ekranı, yazılım ve şube panelleri, geç kat bölümü ve işe alım ekranındaki fiyat etiketleri hâlâ ilk yılın fiyatını gösteriyor. Eylemler ise endeksli fiyatı alıyor.
+
+**Ölçüm (40 tohum, 260 ay)**
+
+| Ölçüm | E2 öncesi | E2 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 17 / 56 / 100 / 197 | 19 / 67 / 181 / 257 | 16 / 60 / 112 / 235 |
+| 4. / 5. kata varan | 40 / 39 | 32 / 8 | 5. kata ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,2 / 26,1 / 13,7 / 37,2 | aynı (ilk yılın fiyatları) | 44 / 25 / 24 / 13 / 37 |
+| Canlı marj, 1 → 5. kat (medyan) | %29,5 / 27,8 / 25,9 / 16,0 / 40,3 | %35,4 / 25,8 / 33,4 / 34,7 / – | – |
+| Akıllı botta iflas | 0 | 0 | 0 |
+| 120. ayda moral (medyan) | 75,3 | 80,2 | 60–85 |
+
+2. ve 3. kata varış hedefin ±%20'si içinde. 4. ve 5. kat hedefi tutmuyor: Vergi ve enflasyon altında 3. katta para birikimi yavaş. Şartı daha da düşürmek botu 4. katta batırıyor. Bunun çaresi E4 kapsamında: kredi ve mevduat faizi kasa birikimini enflasyondan koruyabilir. 4. kat ekonomisi (kira / ekip oranı) E4 ile birlikte yeniden ölçülmeli.

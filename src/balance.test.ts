@@ -54,7 +54,10 @@ describe('people and client guard rails', () => {
     const wide = Array.from({ length: 100 }, (_, i) => i * 37 + 5)
     const managed = wide.map((seed) => playOnce(policies.managed, seed, 24))
     const investor = wide.map((seed) => playOnce(policies.investor, seed, 24))
-    expect(managed.reduce((n, r) => n + r.raise, 0) / managed.length).toBeGreaterThan(5)
+    // E2: fees catch up with inflation for everyone; `raise` is the real ask on top, so only one January counts here.
+    const raise = (rows: typeof managed) => rows.reduce((n, r) => n + r.raise, 0) / rows.length
+    expect(raise(managed)).toBeGreaterThan(1)
+    expect(raise(managed)).toBeGreaterThan(raise(investor) + 1)
     expect(median(managed.map((r) => r.cash))).toBeGreaterThan(median(investor.map((r) => r.cash)) * 0.95)
   })
 

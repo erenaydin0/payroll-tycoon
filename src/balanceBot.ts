@@ -89,6 +89,11 @@ function payrollReserve(s: GameState): number {
   return costs.salary + costs.sgk + costs.rent + costs.founder
 }
 
+/** Months of extra rent the bot holds before moving to the fourth or fifth floor. */
+const MOVE_RAMP_MONTHS = 12
+/** On the early floors the bot only waits in December, with the January raise one week away. */
+const DECEMBER_RAMP_MONTHS = 3
+
 type Style = 'careful' | 'investor' | 'grinder' | 'managed'
 
 function growthPolicy(style: Style): Policy {
@@ -104,7 +109,11 @@ function growthPolicy(style: Style): Policy {
       actions.push(action)
     }
 
-    if (upgradeStatus(office(), s.cash).ready) act({ type: 'UPGRADE_OFFICE' })
+    const move = upgradeStatus(office(), s.cash)
+    // A working player keeps a year of the extra rent in hand before a big move (the new floor needs time to fill)
+    // and does not move on a thin cushion just before the January raise.
+    const ramp = move.spec ? (office().level >= 3 ? MOVE_RAMP_MONTHS : s.month % 12 === 0 ? DECEMBER_RAMP_MONTHS : 0) * Math.max(0, move.spec.rent - monthCosts(office(), s.month).rent) : 0
+    if (move.ready && s.cash - move.advance >= (move.spec?.terms.cash ?? 0) + ramp) act({ type: 'UPGRADE_OFFICE' })
     const level = office().level
 
     if (s.month % 12 === 1) {
