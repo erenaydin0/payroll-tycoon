@@ -7,6 +7,7 @@ import type { EventChoice } from './events'
 import { resolveEvent } from './eventRules'
 import { priceIndex } from './inflation'
 import { catalogEntry, newClient, weekPlan, type Portfolio, type PortfolioClient } from './portfolio'
+import { incentiveStatus } from './portfolio/incentives'
 import { renewalOffer, type RenewalChoice } from './portfolio/renewal'
 
 const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
@@ -25,6 +26,9 @@ export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): E
       return service && onTime(service.portfolio) ? 'b' : 'a'
     }
     case 'intern':
+      // From the third floor İŞKUR pays the intern while the office qualifies for incentives: free help.
+      return incentiveStatus(pf, s.month).prerequisites ? 'a' : 'b'
+    case 'informal':
     case 'rush':
     case 'idea':
       return 'b'
