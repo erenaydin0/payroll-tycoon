@@ -65,6 +65,20 @@ export type IncentiveLineId = (typeof INCENTIVE_LINE_IDS)[number]
 /** What one close booked: savings and grants are added to the result, the quota fine, the late surcharge and a clawback taken off. */
 export type IncentiveLines = Partial<Record<IncentiveLineId, number>>
 
+/** Month report line names (the screens read these; costs are shown with a minus). */
+export const INCENTIVE_LINE_LABELS: Record<IncentiveLineId, string> = {
+  discount: 'SGK prim indirimi (2 puan)',
+  women: 'Kadın istihdamı teşviki',
+  youth: 'Genç istihdamı teşviki',
+  minWage: 'Asgari ücret desteği',
+  disabled: 'Engelli istihdamı teşviki',
+  iskur: 'İŞKUR desteği',
+  extra: 'İlave istihdam teşviki',
+  quota: 'Engelli kotası cezası',
+  lateFee: 'Geç prim gecikme bedeli',
+  clawback: 'Teşvik geri ödemesi (SGK denetimi)',
+}
+
 export const isIncentiveCost = (id: IncentiveLineId): boolean => (LINE_COSTS as readonly string[]).includes(id)
 
 export function incentiveNet(lines: IncentiveLines | undefined): number {
