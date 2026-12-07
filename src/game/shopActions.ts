@@ -1,3 +1,4 @@
+import { sbText } from '../format'
 import { averageLoyalty, offersFor } from '../portfolio/catalog'
 import { OFFICES, PROGRAM_LEVEL } from '../economy'
 import { programDone } from '../dev'
@@ -34,7 +35,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const spec = status.spec!
       const { terms } = spec
       if (!status.ready) {
-        return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${terms.sb} sb iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''} gerekir.`)
+        return rejected(state, 'UPGRADE_NOT_READY', `Taşınma şartları henüz tamamlanmadı: ${terms.clients ? `${terms.clients} müşteri ve gecikmesiz bir ay` : `${sbText(terms.sb ?? 0)} iş`}, ${tl(terms.cash)} kasa${terms.reputation > 0 ? ` ve ${terms.reputation} itibar` : ''} gerekir.`)
       }
       const cash = safeSubtract(state.cash, spec.moveCost)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')

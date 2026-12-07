@@ -2,7 +2,7 @@ import { OFFICES, headcountLimit } from './economy'
 import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
-import { tl, tlShort } from './format'
+import { countText, sbText, tl, tlShort } from './format'
 import { GOKSEL_SALARY, OFFICE_NAMES, indexed, upgradeStatus, workloadOf } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
@@ -24,11 +24,11 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
   return (
     <div className="upgrade-card">
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
-      <small>{spec.area} m² · {spec.people} kişi{headcountLimit(target) > spec.people ? ` · paylaşımlı ${headcountLimit(target)} kişi` : ''}</small>
+      <small>{countText(spec.area)} m² · {countText(spec.people)} kişi{headcountLimit(target) > spec.people ? ` · paylaşımlı ${countText(headcountLimit(target))} kişi` : ''}</small>
       <small>Kira {tlShort(indexed(spec.rent, state.month))}/ay · Taşınma {tlShort(spec.moveCost)}</small>
       <ul className="checklist">
         {terms.clients !== undefined && <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{terms.clients} müşteri</li>}
-        {terms.sb !== undefined && <li className={status.workloadOk ? 'is-ok' : ''}>{workloadOf(pf.clients)}/{terms.sb} sb</li>}
+        {terms.sb !== undefined && <li className={status.workloadOk ? 'is-ok' : ''}>{countText(workloadOf(pf.clients))}/{sbText(terms.sb)}</li>}
         <li className={status.cashOk ? 'is-ok' : ''}>{tlShort(Math.max(0, state.cash - status.advance))} / {tlShort(terms.cash)} kasa{status.advance > 0 ? ' (peşin alınan ücretler hariç)' : ''}</li>
         {terms.reputation > 0 && <li className={status.reputationOk ? 'is-ok' : ''}>{pf.reputation}/{terms.reputation} itibar</li>}
         {target === 2 && <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>}

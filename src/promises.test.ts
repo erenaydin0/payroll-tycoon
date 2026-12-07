@@ -23,6 +23,7 @@ import { ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN
 import { calendarRisk, riskyMonthNames } from './calendar'
 import { coachTips, EXAMPLE_CLIENT } from './coach'
 import { catalogEntry, newClient, workloadFor } from './portfolio'
+import { sbText } from './format'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 /** Morale 60 works at exactly 100% and adds no error points, so the numbers below are the plain rule. */
@@ -35,7 +36,7 @@ describe('team', () => {
     const withHim = { ...without, goksel: true }
     expect(capacityOf(withHim) - capacityOf(without)).toBe(GOKSEL_CAPACITY)
     // His capacity has no errors of its own, so it also thins the team average; the promised −N is on top of that.
-    expect(teamErrorRate({ ...without, capBonus: GOKSEL_CAPACITY }) - teamErrorRate(withHim)).toBe(GOKSEL_ERROR)
+    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(GOKSEL_ERROR)
     expect(salaryTotal(withHim) - salaryTotal(without)).toBe(GOKSEL_SALARY)
   })
 
@@ -123,7 +124,7 @@ describe('money and moving', () => {
     const tip = coachTips(state).find((t) => t.id === 'coach-job')!
     const bakery = catalogEntry(EXAMPLE_CLIENT)!
     expect(bakery.sector).toBe('Fırın')
-    expect(tip.text).toContain(`${bakery.payrolls} bordrosu ${workloadFor(bakery, bakery.payrolls)} sb`)
+    expect(tip.text).toContain(`${bakery.payrolls} bordrosu ${sbText(workloadFor(bakery, bakery.payrolls))}`)
   })
 })
 

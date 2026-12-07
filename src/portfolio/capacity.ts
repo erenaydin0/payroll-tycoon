@@ -1,6 +1,6 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
 import { FOUNDER_CAPACITY, GOKSEL_SALARY, HOT_DESK, LICENCE, OFFICES, TEKIN_SALARY, headcountLimit, programMultiplier, roundSb } from '../economy'
-import { lawCourses } from '../management'
+import { SYSTEMS_CAPACITY, lawCourses } from '../management'
 import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
@@ -66,7 +66,7 @@ export function employeeCapacity(portfolio: StaffCapacity, employee: Employee): 
 /** The founder’s base monthly capacity, including training. */
 export function founderCapacity(portfolio: Pick<Portfolio, 'founderTrainings' | 'founderCourses' | 'founderArchetype'>): number {
   const courses = portfolio.founderCourses
-  return FOUNDER_CAPACITY + TRAINING_CAPACITY * (portfolio.founderTrainings - (courses?.law ?? 0) - (courses?.relations ?? 0)) + (portfolio.founderArchetype === 'systems' ? 4 : 0)
+  return FOUNDER_CAPACITY + TRAINING_CAPACITY * (portfolio.founderTrainings - (courses?.law ?? 0) - (courses?.relations ?? 0)) + (portfolio.founderArchetype === 'systems' ? SYSTEMS_CAPACITY : 0)
 }
 
 /** The founder's equipment as the rules see it: the computer is always new and never wears. */
@@ -92,7 +92,9 @@ export function capacityOf(portfolio: OfficeCapacity): number {
   const pairs = mentorships(portfolio.employees)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, pairs), founderExact(portfolio))
   const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
-  const base = Math.floor(1e-9 + team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio) + portfolio.capBonus - TEA_PLANS[portfolio.tea].capacity + portfolio.monthMod)
+  const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
+  const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
+  const base = Math.floor(1e-9 + nominal * (100 + modifier) / 100)
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
@@ -143,10 +145,10 @@ export function founderErrorRate(monthsPlayed: number, courses = 0, inspector = 
 }
 
 /** Only the unprotected share of the team loses capacity during a crisis. */
-export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], points: number): number {
+export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb: number): number {
   const total = capacityOf({ ...pf, overtime: 0 })
-  const protectedPoints = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
-  return points - Math.floor(points * Math.min(1, protectedPoints / Math.max(1, total)))
+  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
+  return Math.round(lossSb * (1 - Math.min(1, protectedSb / Math.max(1, total))))
 }
 
 /** Capacity-weighted error rate of everyone doing the work, plus a load surcharge. */
@@ -203,7 +205,7 @@ export function nominalLoadPercent(portfolio: Parameters<typeof effectiveCapacit
   return utilizationPercent(workloadOf(portfolio.clients), capacityOf({ ...portfolio, overtime: 0 }))
 }
 
-/** Points of work the team can really finish this month. */
+/** Standard payrolls the team can really finish this month. */
 export function effectiveCapacity(portfolio: OfficeLoad): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.

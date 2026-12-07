@@ -4,6 +4,7 @@
  */
 
 import { MINIMUM_WAGE } from './economy'
+import { sbText } from './format'
 
 export const TRAIT_IDS = ['meticulous', 'fast', 'steady', 'ambitious', 'cheerful'] as const
 export type TraitId = (typeof TRAIT_IDS)[number]
@@ -12,7 +13,7 @@ export interface Trait {
   id: TraitId
   label: string
   blurb: string
-  capacity: number // flat capacity points
+  capacity: number // flat capacity in sb
   salaryPercent: number
   error: number // error-rate points (negative is better)
 }
@@ -24,14 +25,18 @@ export const AMBITIOUS_DRIFT = 1
 export const CHEERFUL_MIN_MORALE = 50
 export const CHEERFUL_LIFT = 1
 
+const METICULOUS_CAPACITY = -10
+const FAST_CAPACITY = 15
+const AMBITIOUS_CAPACITY = 5
+
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
 
 export const TRAITS: Record<TraitId, Trait> = {
-  meticulous: { id: 'meticulous', label: 'Titiz', blurb: `Her satırı iki kez kontrol eder. Hata payı ${signed(-2)}, kapasite ${signed(-2)}.`, capacity: -2, salaryPercent: 0, error: -2 },
-  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: `Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite ${signed(3)}, hata payı ${signed(2)}.`, capacity: 3, salaryPercent: -10, error: 2 },
+  meticulous: { id: 'meticulous', label: 'Titiz', blurb: `Her satırı iki kez kontrol eder. Hata payı ${signed(-2)}, kapasite −${sbText(-METICULOUS_CAPACITY)}.`, capacity: METICULOUS_CAPACITY, salaryPercent: 0, error: -2 },
+  fast: { id: 'fast', label: 'Hızlı ama dalgın', blurb: `Hızlı çalışır, bazen yanlış dosyayı açar. Kapasite +${sbText(FAST_CAPACITY)}, hata payı ${signed(2)}.`, capacity: FAST_CAPACITY, salaryPercent: -10, error: 2 },
   steady: { id: 'steady', label: 'Sakin', blurb: 'Kötü günler onu pek yıpratmaz: moral kayıpları yarıya iner.', capacity: 0, salaryPercent: 0, error: 0 },
-  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: `Kurs sever (moral +${2 * MORALE_TRAINING_GAIN}) ama gelişmezse sıkılır (aylık −${AMBITIOUS_DRIFT}). Kapasite ${signed(1)}.`, capacity: 1, salaryPercent: 10, error: 0 },
-  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: `Moralli olduğu sürece ekibe her ay +${CHEERFUL_LIFT} moral taşır.`, capacity: 0, salaryPercent: 0, error: 0 },
+  ambitious: { id: 'ambitious', label: 'Hırslı', blurb: `Kurs sever (moral +${2 * MORALE_TRAINING_GAIN}) ama gelişmezse sıkılır (aylık −${AMBITIOUS_DRIFT}). Kapasite +${sbText(AMBITIOUS_CAPACITY)}.`, capacity: AMBITIOUS_CAPACITY, salaryPercent: 10, error: 0 },
+  cheerful: { id: 'cheerful', label: 'Neşeli', blurb: `Morali en az ${CHEERFUL_MIN_MORALE} ise diğer çalışanlar ayda +${CHEERFUL_LIFT} moral alır. Bu etki ekipte bir kez uygulanır.`, capacity: 0, salaryPercent: 0, error: 0 },
 }
 
 export function isTraitId(value: unknown): value is TraitId {
@@ -39,11 +44,12 @@ export function isTraitId(value: unknown): value is TraitId {
 }
 
 export const MORALE_START = 60
+export const MORALE_BASELINE = 65
 export const MORALE_MAX = 100
 
 /** Percent of capacity a person delivers at this morale. */
 export function moraleFactorPercent(morale: number): number {
-  return morale < 20 ? 70 : morale < 40 ? 90 : morale < 75 ? 100 : 105
+  return morale < 20 ? 70 : morale < 40 ? 90 : morale < MORALE_BASELINE ? 100 : 105
 }
 
 /** Error-rate points added by this morale (negative is better). */
@@ -69,14 +75,14 @@ export function moraleShift(trait: TraitId, delta: number): number {
 export interface TeaPlan {
   label: string
   cost: number // kuruş, paid when chosen (one month)
-  capacity: number // capacity points lost this month
+  capacityPercent: number // percent of monthly capacity lost
   morale: number // morale points gained by everyone at month end
 }
 
 export const TEA_PLANS: readonly TeaPlan[] = [
-  { label: 'Normal çay', cost: 0, capacity: 0, morale: 0 },
-  { label: 'Sık çay molası', cost: 150_000, capacity: 2, morale: 2 },
-  { label: 'Çay saati', cost: 300_000, capacity: 4, morale: 4 },
+  { label: 'Normal çay', cost: 0, capacityPercent: 0, morale: 0 },
+  { label: 'Sık çay molası', cost: 150_000, capacityPercent: 1, morale: 2 },
+  { label: 'Çay saati', cost: 300_000, capacityPercent: 2, morale: 4 },
 ]
 export const MAX_TEA = TEA_PLANS.length - 1
 
@@ -101,7 +107,7 @@ export function moraleEffectText(morale: number): string {
   const f = moraleFactorPercent(morale) - 100
   const e = moraleErrorShift(morale)
   const parts = [f !== 0 ? `kapasite ${f > 0 ? '+' : '−'}%${Math.abs(f)}` : '', e !== 0 ? `hata payı ${e > 0 ? '+' : '−'}${Math.abs(e)}` : ''].filter(Boolean)
-  return parts.length ? `Moral ${morale < 40 ? 'düşük' : 'yüksek'}: ${parts.join(', ')}` : ''
+  return parts.length ? `Moralin etkisi · ${parts.join(', ')}` : ''
 }
 
 // ---------------------------------------------------------------- employee levels (1..5)
@@ -138,7 +144,7 @@ export function eligibleForPromotion(employee: PromotionProgress & { morale: num
 // ---------------------------------------------------------------- yearly intern (from the modern office on)
 export const INTERN_MONTHS = 3
 export const INTERN_PAY = Math.round(MINIMUM_WAGE * 0.3) // kuruş per month
-export const INTERN_CAPACITY = 35
+export const INTERN_CAPACITY = 185
 export const INTERN_MIN_LEVEL = 3
 
 /**
@@ -158,8 +164,8 @@ export function isVisitMonth(seed: number, month: number): boolean {
 
 // ---------------------------------------------------------------- mentoring (a level 5 employee teaches the least experienced colleague)
 export const MENTOR_LEVEL = 5
-export const MENTEE_CAPACITY = 2
-export const MENTOR_CAPACITY = 2 // the mentor's time spent teaching
+export const MENTEE_CAPACITY = 10
+export const MENTOR_CAPACITY = 10 // the mentor's time spent teaching
 export const MENTEE_ERROR = 1
 export const MENTEE_MORALE = 1 // extra morale per month
 
@@ -186,6 +192,6 @@ export function hasTalent(person: { level: number }, talent: Talent): boolean {
   return person.level >= TALENTS[talent].level
 }
 
-export const TEA_BREAK_MORALE = 4
-export const TEA_BREAK_CAPACITY = 1
+export const TEA_BREAK_MORALE = 2
+export const TEA_BREAK_CAPACITY_PERCENT = 3
 export const TEA_BREAK_WEEK = 2

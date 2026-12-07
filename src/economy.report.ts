@@ -92,10 +92,14 @@ it('live 260-month pace and operating trace', () => {
   const checkpoints = [6, 16, 36, 60, 84, 112, 156, 200, 235, 261]
   const snapshots = new Map<number, Array<{ cash: number; level: OfficeLevel; income: number; net: number }>>()
   const operating = new Map<OfficeLevel, number[]>()
+  const moodsAt120: number[] = []
   const rows = seeds.map((seed) => {
     const full = new Map<OfficeLevel, { income: number; operating: number }>()
     const result = playLong(withDevs, seed, 260, (state, report) => {
       const pf = state.portfolio!
+      if (state.month === 120 && pf.employees.length > 0) {
+        moodsAt120.push(pf.employees.reduce((sum, employee) => sum + employee.morale, 0) / pf.employees.length)
+      }
       if (checkpoints.includes(state.month)) {
         const one = snapshots.get(state.month) ?? []
         one.push({ cash: state.cash, level: pf.level, income: report.income, net: report.net })
@@ -129,6 +133,7 @@ it('live 260-month pace and operating trace', () => {
     const days = median === undefined ? '–' : [24, 18, 12].map((pace) => ((0.3 + Math.max(0, median - 5)) / pace).toFixed(1)).join(' / ')
     say(`floor ${level}: ${reached.length}/${seeds.length} reached, p10/med/p90 ${spread(reached)} months (target ${TARGET_ARRIVALS[level - 1]}), median days ${days} (24/18/12 months per day)`)
   }
+  say(`month 120: team morale p10/med/p90 ${spread(moodsAt120, 1)}/100 (n=${moodsAt120.length})`)
   for (const [month, values] of snapshots) {
     const med = (pick: (row: typeof values[number]) => number) => quantile(values.map(pick), 0.5)
     say(`month ${month}: n=${values.length} median floor ${med((r) => r.level)}, cash ${(med((r) => r.cash) / 100).toFixed(0)} TL, revenue ${(med((r) => r.income) / 100).toFixed(0)} TL, net ${(med((r) => r.net) / 100).toFixed(0)} TL`)

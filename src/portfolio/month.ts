@@ -3,9 +3,9 @@ import { FOUNDER_DRAW, OFFICES, employerCost, roundSb } from '../economy'
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
-import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
+import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, devMaintenance, moduleTotals, programDone } from '../dev'
-import { GOALS_PER_MONTH, goalCashStep, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
+import { GOALS_PER_MONTH, goalCashTarget, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
 import { FINE_CHANCE, INSURANCE_COVERAGE, insurancePremium, regulatoryFine, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
@@ -22,7 +22,7 @@ export function goalsFor(seed: number, month: number, clientCount: number, cash:
   const pool: PortfolioGoal[] = [
     { id: 'ontime', target: 0 },
     { id: 'load', target: 0 },
-    { id: 'cash', target: Math.max(0, cash) + goalCashStep(level) },
+    { id: 'cash', target: goalCashTarget(level, cash) },
     { id: 'noerror', target: 0 },
   ]
   pool.push({ id: 'clients', target: clientCount + 1 })
@@ -198,12 +198,15 @@ export function closeMonth(
 
 /** Month-end morale: lateness, load, tea breaks, cheerful colleagues and the standing desk move everyone a little. */
 export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number, month = portfolioMonth(portfolio)): Employee[] {
-  const cheerful = (id: string) => portfolio.employees.filter((e) => e.id !== id && e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE).length * CHEERFUL_LIFT
+  const cheerful = portfolio.employees.filter((e) => e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE)
+  const cheerfulLift = (id: string) => cheerful.some((e) => e.id !== id) ? CHEERFUL_LIFT : 0
   const mentees = mentorships(portfolio.employees)
   return portfolio.employees.map((e) => {
     const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
-    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerful(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
-    return { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, bad) + good) }
+    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
+    // Last month's mood fades toward the baseline while this month's conditions move it again.
+    const recovery = Math.round((MORALE_BASELINE - e.morale) / 3)
+    return { ...e, morale: clampMorale(e.morale + recovery + moraleShift(e.trait, bad) + good) }
   })
 }
 

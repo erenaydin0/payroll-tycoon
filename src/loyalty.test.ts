@@ -173,7 +173,7 @@ describe('events move client satisfaction', () => {
     const event = urgent(base.clients[0].id)
     const after = resolveEvent({ ...base, event }, 'a', 5)!.portfolio
     const effect = describeEvent(event, base, 5).choices[0].effects.find((item) => item.kind === 'capacity')
-    expect(effect?.text).toBe(`Bu hafta kapasite ${weekCapacityBudget(base)} → ${weekCapacityBudget(after)} puan`)
+    expect(effect?.text).toBe(`Bu hafta kapasite ${weekCapacityBudget(base)} → ${weekCapacityBudget(after)} sb`)
   })
 
   it('a discount calms a rival offer; legal action sours the relationship', () => {

@@ -20,7 +20,7 @@ import ClientsScreen from './screens/ClientsScreen'
 import FinanceScreen from './screens/FinanceScreen'
 import ProfileScreen, { RestoreList, type RestoreOption } from './screens/ProfileScreen'
 import InvestScreen from './screens/InvestScreen'
-import { tl, tlShort } from './format'
+import { countText, tl, tlShort } from './format'
 import { OFFICE_NAMES, TEKIN_SALARY, catalogEntry, isBankrupt } from './portfolio'
 import {
   createInitialState,
@@ -474,7 +474,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
             {state.feedback?.code === 'EVENT_RESOLVED' && <p className="event-body">{state.feedback.message}</p>}
             <ul className="payroll-notice-list">
               {payrollNotice.map(({ id, from, to }) => (
-                <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{from} → <b>{to} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${Math.abs(to - from)} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{Math.abs(to - from)}</span></li>
+                <li key={id}><strong>{catalogEntry(id)?.name ?? id}</strong><span>{countText(from)} → <b>{countText(to)} bordro</b></span><span className={`tag${to > from ? ' tag-ok' : ''}`} aria-label={`${countText(Math.abs(to - from))} bordro ${to > from ? 'artış' : 'azalış'}`}>{to > from ? '+' : '−'}{countText(Math.abs(to - from))}</span></li>
               ))}
             </ul>
             <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_PAYROLL_NOTICE' })}>Anladım</button>

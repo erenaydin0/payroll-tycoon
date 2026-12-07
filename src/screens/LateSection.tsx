@@ -5,7 +5,7 @@ import { employeeLook } from '../look'
 import { useState, type ReactNode } from 'react'
 import Sheet from '../Sheet'
 import type { GameAction, GameState } from '../game'
-import { tl, tlShort } from '../format'
+import { countText, tl, tlShort } from '../format'
 import { monthName } from '../calendar'
 import { errorRisk, type Portfolio } from '../portfolio'
 import { officeLoad } from '../loadView'
@@ -152,7 +152,7 @@ export default function LateSection({ state, dispatch, market = false }: { state
               <article key={id} className="rep-card">
                 <div className="rep-head"><span>{profile.name}</span><strong>{firm.clients} müşteri</strong></div>
                 <div className="rival-portrait"><Avatar look={employeeLook(profile.founder)} scale={1} label={profile.founder} /><strong>{profile.founder}<small>{profile.focus}</small></strong></div>
-                <small>{OFFICE_NAMES[firm.level]} · {firm.staff + 1} kişilik ekip · itibar {firm.reputation}/100</small>
+                <small>{OFFICE_NAMES[firm.level]} · {countText(firm.staff + 1)} kişilik ekip · itibar {firm.reputation}/100</small>
                 {pf.level >= 4 && <>
                   <small>Baskı %{firm.pressure}</small>
                   <div className="bar" role="meter" aria-label={`${profile.name} baskısı`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={firm.pressure}><span style={{ width: `${firm.pressure}%` }} /></div>

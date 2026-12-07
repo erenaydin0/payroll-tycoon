@@ -1,3 +1,4 @@
+import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
 import { Fragment } from 'react'
@@ -306,7 +307,7 @@ export default function OfficeScene({
         {deliveryCue && <button type="button" className={`office-scene__delivery-marker${deliveryCue.atRisk ? ' is-risk' : ''}`} onClick={deliveryCue.onActivate} aria-label={`Teslim ayrıntısı: ${deliveryCue.label}`}>⚑ {deliveryCue.label}</button>}
         {completed && <span className="office-scene__stamp">TAMAMLANDI</span>}
       </div>
-      {!teamView && employees.length > layout.seats.length && <p className="office-scene__caption">+{employees.length - layout.seats.length} kişi</p>}
+      {!teamView && employees.length > layout.seats.length && <p className="office-scene__caption">+{countText(employees.length - layout.seats.length)} kişi</p>}
       {caption && <p className="office-scene__caption">{completed ? 'Maaşlar hazır' : 'Maaş evrakları hazırlanıyor'}</p>}
     </section>
   )

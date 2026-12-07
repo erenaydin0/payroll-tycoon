@@ -15,7 +15,7 @@ export interface Perk {
   cost: number
   level: 2 | 3 // office level needed
   requires: PerkId | null
-  capacity: number // permanent capacity points (all weeks)
+  capacity: number // permanent monthly capacity in sb
   blurb: string
 }
 
@@ -173,10 +173,10 @@ export function isValidPersonGear(value: unknown, month: number): value is Perso
 }
 
 export const HAPPY_HOUR_COST = 275_000
-export const HAPPY_HOUR_POINTS = 3
+export const HAPPY_HOUR_PERCENT = 3
 export const MAX_TRAININGS = 3
 export const TRAINING_ERROR_STEP = 2 // error-rate points removed per course
-export const TRAINING_CAPACITY = 2 // permanent capacity points gained per course
+export const TRAINING_CAPACITY = 10 // permanent sb gained per course
 export const FOUNDER_COURSE_COST = 900_000 // × (courses taken + 1)
 export const FOUNDER_COURSE_WEEK_LOSS = FOUNDER_CAPACITY / 4 // the founder is away for a week: all of their weekly capacity
 

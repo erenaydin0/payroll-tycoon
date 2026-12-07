@@ -17,7 +17,7 @@ import { ARCHETYPES, CANDIDATES_PER_MONTH, MAX_HISTORY, MAX_RAISE, JUNIOR_GROWTH
 import { FOUNDER_ID } from './board'
 import { isSpecialtyId } from './specialty'
 import { payFor } from './week'
-import { HAPPY_HOUR_POINTS, offerLimitFor, MAX_TRAININGS, REPUTATION_MAX, TRAINING_CAPACITY, GEAR_LEVEL, isValidDecorList, isValidPerkList, isValidPersonGear } from '../shop'
+import { HAPPY_HOUR_PERCENT, offerLimitFor, MAX_TRAININGS, REPUTATION_MAX, TRAINING_CAPACITY, GEAR_LEVEL, isValidDecorList, isValidPerkList, isValidPersonGear } from '../shop'
 
 export type PortfolioValidation = { ok: true; portfolio: Portfolio } | { ok: false; reason: string }
 
@@ -64,9 +64,10 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
     const rank = withTenure ? raw.level : start
     if (!isInt(rank) || rank < start || rank > MAX_LEVEL) return false
     const range = capacityRange(rank)
-    const growth = withTenure && raw.archetype === 'junior' ? JUNIOR_GROWTH * JUNIOR_GROWTH_MONTHS.filter((month) => month <= Number(raw.tenure)).length : 0
-    const training = withTenure ? TRAINING_CAPACITY * (Number(raw.trainings) - Number((raw.courses as Record<string, number> | undefined)?.law ?? 0) - Number((raw.courses as Record<string, number> | undefined)?.relations ?? 0)) : 0
-    if (!isInt(raw.capacity) || raw.capacity < range.min + growth + training || raw.capacity > range.max + growth + training) return false
+    const growth = withTenure && raw.archetype === 'junior' ? JUNIOR_GROWTH_MONTHS.filter((month) => month <= Number(raw.tenure)).length : 0
+    const training = withTenure ? Number(raw.trainings) - Number((raw.courses as Record<string, number> | undefined)?.law ?? 0) - Number((raw.courses as Record<string, number> | undefined)?.relations ?? 0) : 0
+    // Existing E1 saves can include growth and courses taken before the sb bonuses were increased.
+    if (!isInt(raw.capacity) || raw.capacity < range.min + 3 * growth + 2 * training || raw.capacity > range.max + JUNIOR_GROWTH * growth + TRAINING_CAPACITY * training) return false
     const baseSalary = grossSalary(rank, TRAITS[raw.trait].salaryPercent)
     if (!isInt(raw.salary) || (withTenure ? raw.salary < baseSalary || raw.salary > baseSalary * 2 : raw.salary !== baseSalary)) return false
     if (raw.promotedAtTenure !== undefined && (!isInt(raw.promotedAtTenure) || !isInt(raw.tenure) ||
@@ -84,7 +85,7 @@ export function validatePortfolio(value: unknown): PortfolioValidation {
   if (!isValidPerkList(value.perks)) return bad('Ofis yatırımları geçersiz.')
   if (typeof value.program !== 'boolean' || (value.program && level < PROGRAM_LEVEL)) return bad('Program aboneliği geçersiz.')
   if (!isValidPersonGear(value.founderGear, month) || (level < GEAR_LEVEL && Object.keys(value.founderGear.pieces).length > 0)) return bad('Kurucu ekipmanı geçersiz.')
-  if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_POINTS)) return bad('Happy Hour değeri geçersiz.')
+  if (!isInt(value.capBonus) || (value.capBonus !== 0 && value.capBonus !== HAPPY_HOUR_PERCENT)) return bad('Happy Hour değeri geçersiz.')
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidAchievementList(value.achievements)) return bad('Başarım listesi geçersiz.')

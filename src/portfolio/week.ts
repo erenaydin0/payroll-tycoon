@@ -1,7 +1,7 @@
 import { roundSb } from '../economy'
 import { serviceFee } from './prepayment'
 import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
-import { TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
+import { TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
 /** The weekly allocation of capacity, the week plan forecast and week-end collection. */
 import { assignmentTeams, boardPeople, isMatch, personShare, personWork, shareBase } from './board'
 import { effectiveCapacity, weekBudget } from './capacity'
@@ -19,7 +19,7 @@ export interface WeekPlanRow {
 export function weekCapacityBudget(portfolio: Portfolio): number {
   const base = weekBudget(effectiveCapacity(portfolio), portfolio.week)
   const capacity = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
-  const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? TEA_BREAK_CAPACITY : 0
+  const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? Math.round(capacity * TEA_BREAK_CAPACITY_PERCENT / 100) : 0
   return Math.max(0, capacity + portfolio.weekMod - tea)
 }
 

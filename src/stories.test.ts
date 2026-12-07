@@ -112,7 +112,7 @@ describe('client stories', () => {
     const pf = { ...base(['mert-nalbur', 'deniz-kafe', 'kuzey-market']), event }
     const after = resolveEvent(pf, 'a', 3)!.portfolio
     expect(describeEvent(event, pf, 3).choices[0].effects).toContainEqual({
-      kind: 'capacity', tone: 'loss', text: `Bu hafta kapasite ${weekCapacityBudget(pf)} → ${weekCapacityBudget(after)} puan`,
+      kind: 'capacity', tone: 'loss', text: `Bu hafta kapasite ${weekCapacityBudget(pf)} → ${weekCapacityBudget(after)} sb`,
     })
   })
 

@@ -9,7 +9,7 @@ import {
 } from './game'
 import { WEEK_MOD_MIN } from './events'
 import { upgradeStatus, capacityOf, createPortfolio, employeeErrorRate, FOUNDER_CAPACITY, offersFor, startMonth, type Employee } from './portfolio'
-import { HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_OFFERS, PERKS, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
+import { HAPPY_HOUR_COST, HAPPY_HOUR_PERCENT, MAX_OFFERS, PERKS, offerCountFor, REPUTATION_START, TRAINING_CAPACITY, minReputationFor, reputationDelta, trainingCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -89,12 +89,12 @@ describe('training and Happy Hour', () => {
     }
   })
 
-  it('Happy Hour adds points for one month only and cannot be doubled', () => {
+  it('Happy Hour adds capacity for one month only and cannot be doubled', () => {
     expect(run(start(5_000_000), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // level 1
     expect(run(start(5_000_000, 2), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // nobody to treat
     const s = withTeam(start(10_000_000, 2))
     const on = run(s, { type: 'HAPPY_HOUR' })
-    expect(on.portfolio!.capBonus).toBe(HAPPY_HOUR_POINTS)
+    expect(on.portfolio!.capBonus).toBe(HAPPY_HOUR_PERCENT)
     expect(on.cash).toBe(s.cash - HAPPY_HOUR_COST)
     expect(run(on, { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_ACTIVE')
     expect(startMonth(on.portfolio!, 6, on.cash).portfolio.capBonus).toBe(0)

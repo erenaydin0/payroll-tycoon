@@ -72,5 +72,5 @@
   background: var(--surface); color: var(--navy); font: inherit; text-align: center;
 }
 .gear-choice-option small { color: var(--text-muted); font-size: 11px; line-height: 1.2; }
-.gear-choice-option[aria-checked='true'] { border-color: var(--slate); background: var(--frost); box-shadow: 0 0 0 1px var(--slate) inset; }
+.gear-choice-option:is([aria-checked='true'], [aria-pressed='true']) { border-color: var(--slate); background: var(--frost); box-shadow: 0 0 0 1px var(--slate) inset; }
 .gear-choice-option:disabled { opacity: .55; }

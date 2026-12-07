@@ -14,7 +14,7 @@ import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialt
 import { hasTalent } from '../crew'
 
 export const FOUNDER_ID = 'founder'
-export const MATCH_SPEED_PERCENT = 115 // a matched specialist finishes 15% more work per capacity point
+export const MATCH_SPEED_PERCENT = 115 // a matched specialist finishes 15% more work per sb of capacity
 export const MATCH_ERROR = 3 // error-risk points removed on a matched client
 export const MISMATCH_ERROR = 1 // error-risk points added when someone works outside their sector
 
@@ -51,7 +51,7 @@ export function boardOpen(pf: Pick<Portfolio, 'employees'>): boolean {
   return pf.employees.length > 0
 }
 
-export const JOINT_WORKLOAD = 50
+export const JOINT_WORKLOAD = 250
 
 export function canShare(client: PortfolioClient): boolean {
   return clientWorkload(client) >= JOINT_WORKLOAD
@@ -115,7 +115,7 @@ export function isMatch(person: Pick<BoardPerson, 'specialty'>, clientId: string
   return person.specialty === clientSpecialty(clientId)
 }
 
-/** A person's slice of `budget` points: their share of the office's nominal (pre-overtime) capacity. */
+/** A person's slice of the budget in sb: their share of the office's nominal (pre-overtime) capacity. */
 export function personShare(budget: number, nominal: number, total: number): number {
   return total > 0 ? Math.floor((budget * Math.min(nominal, total)) / total) : 0
 }
@@ -130,7 +130,7 @@ export function shareBase(pf: ShareView, people: readonly BoardPerson[] = boardP
   return Math.max(capacityOf({ ...pf, overtime: 0 }), people.reduce((sum, p) => sum + p.nominal, 0))
 }
 
-/** Work points a person delivers on a client from `left` capacity points, and the points it costs. */
+/** Work delivered on a client and the capacity it costs, both in sb. */
 export function personWork(left: number, remaining: number, matched: boolean): { work: number; cost: number } {
   if (!matched) {
     const work = Math.min(remaining, left)
@@ -140,7 +140,7 @@ export function personWork(left: number, remaining: number, matched: boolean): {
   return { work, cost: Math.min(left, Math.ceil((work * 100) / MATCH_SPEED_PERCENT)) }
 }
 
-/** Capacity points a client takes from this person over the month. */
+/** Capacity in sb a client takes from this person over the month. */
 export function assignedCost(person: Pick<BoardPerson, 'specialty'>, client: Pick<PortfolioClient, 'id' | 'remaining' | 'settled'>): number {
   const points = client.settled ? 0 : client.remaining
   return isMatch(person, client.id) ? Math.ceil((points * 100) / MATCH_SPEED_PERCENT) : points
