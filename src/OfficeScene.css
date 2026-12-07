@@ -145,34 +145,34 @@
 
 
 /*
- * Tekir Abi walks from the door along the front of the desks and back with a tea tray. The distance is set inline
- * per level (--walk-x, --walk-y, whole canvas pixels times --s) and steps(--walk-steps) moves one isometric step
+ * Named characters show their two frames one after the other (`steps()`: a jump, never an in-between), so a sprite stays on
+ * whole canvas pixels. Walkers also do a round from the door along the front of the desks and back. The distance is set
+ * inline per floor (--walk-x, --walk-y, whole canvas pixels times --s) and steps(--walk-steps) moves one isometric step
  * (2 px across, 1 down) at a time.
  */
-.office-scene__tekin {
-  z-index: 3;
-  animation: scene-tekin 26s steps(var(--walk-steps, 1)) infinite;
-}
-.office-scene__tekin-flip { animation: scene-tekin-flip 26s step-end infinite; }
-.office-scene__tekin-a { animation: scene-step-a .5s step-end infinite; }
-.office-scene__tekin-b { opacity: 0; animation: scene-step-b .5s step-end infinite; }
-@keyframes scene-step-a { 0% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes scene-step-b { 0% { opacity: 0; } 50% { opacity: 1; } }
-@keyframes scene-tekin {
+.office-scene__frames { --frame-period: .5s; }
+.office-scene__frame-a { animation: scene-frame-a var(--frame-period) step-end infinite; }
+.office-scene__frame-b { opacity: 0; animation: scene-frame-b var(--frame-period) step-end infinite; }
+@keyframes scene-frame-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes scene-frame-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+.office-scene__figure { z-index: 3; }
+.office-scene__figure.is-walking { animation: scene-walk 26s steps(var(--walk-steps, 1)) infinite; }
+.office-scene__figure.is-walking .office-scene__figure-flip { animation: scene-walk-flip 26s step-end infinite; }
+@keyframes scene-walk {
   0%, 8% { transform: translate(0, 0); }
   38%, 46% { transform: translate(var(--walk-x), var(--walk-y)); }
   76%, 84% { transform: translate(0, 0); }
   100% { transform: translate(0, 0); }
 }
-@keyframes scene-tekin-flip {
+@keyframes scene-walk-flip {
   0% { transform: scaleX(1); }
   46% { transform: scaleX(-1); }
   84%, 100% { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .office-scene__tekin, .office-scene__tekin-flip, .office-scene__tekin-a, .office-scene__tekin-b { animation: none !important; }
-  .office-scene__tekin-a { opacity: 1; }
-  .office-scene__tekin-b { opacity: 0; }
+  .office-scene__figure.is-walking, .office-scene__figure-flip, .office-scene__frame-a, .office-scene__frame-b { animation: none !important; }
+  .office-scene__frame-a { opacity: 1; }
+  .office-scene__frame-b { opacity: 0; }
 }
 
 /* Name tags: small, grey and translucent so they never hide the scene. */

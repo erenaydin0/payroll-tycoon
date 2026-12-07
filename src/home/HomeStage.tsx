@@ -64,10 +64,9 @@ export default function HomeStage({ state, look, progress, moods, pings, closing
         sales={pf?.perks.includes('sales') ?? false}
         coffeeCups={pf && pf.overtime > 0 ? pf.week + pf.overtime - 1 : 0}
         happyHour={(pf?.capBonus ?? 0) > 0}
-        tekin={pf?.tekin ?? false}
         companyName={state.profile?.companyName}
         founderName={state.profile?.founderName}
-        goksel={pf?.goksel ?? false}
+        cast={[pf?.tekin && 'tekir', pf?.goksel && 'koksal'].filter((id): id is string => Boolean(id))}
         intern={(pf?.intern ?? 0) > 0}
         onPersonActivate={view !== 'payroll' ? undefined : (id) => { sfx('tap'); onPerson(id) }}
         caption={false}

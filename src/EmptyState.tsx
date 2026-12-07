@@ -6,7 +6,7 @@ import './screens/emptystate.css'
 export default function EmptyState({ quip, children }: { quip: string; children: ReactNode }) {
   return (
     <div className="empty-state">
-      <Avatar tekin scale={2} label="Tekir Abi" />
+      <Avatar person="tekir" scale={2} label="Tekir Abi" />
       <div><strong>{quip}</strong><p>{children}</p></div>
     </div>
   )

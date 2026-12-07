@@ -10,7 +10,9 @@ const OUT = process.argv[2] ?? 'shots/office'
 const WIDTHS = (process.env.WIDTHS ?? '360,390,430').split(',').map(Number)
 const THEME = process.env.THEME
 // Months played by the screenshot bot to reach each floor (tools/screens/scenario.ts).
-const FLOORS = [{ name: 'floor1', months: 3 }, { name: 'floor2', months: 20 }, { name: 'floor4', months: 90 }]
+// floor5 is the headquarters' main office drawn from the floor 4 save (the debug page's &level=5; the rules still see floor 4).
+const FLOORS = [{ name: 'floor1', months: 3 }, { name: 'floor2', months: 20, tekir: true }, { name: 'floor4', months: 90 }, { name: 'floor5', months: 90, level: 5 }]
+const ONLY = process.env.FLOORS?.split(',') // FLOORS=floor2,floor5 limits the floors
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())
@@ -20,12 +22,12 @@ await new Promise((resolve, reject) => {
 })
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
 mkdirSync(OUT, { recursive: true })
-for (const floor of FLOORS) {
+for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
   for (const width of WIDTHS) {
     const context = await browser.newContext({ viewport: { width, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     if (THEME) await page.addInitScript((id) => localStorage.setItem('payroll-tycoon.theme', id), THEME)
-    await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off`)
+    await page.goto(`http://localhost:${PORT}/?scenario=${floor.months}&tips=off${floor.level ? `&level=${floor.level}` : ''}`)
     await page.waitForTimeout(500)
     // Clear month-start cards and renewals through the dev GAME hook so the office is bare.
     for (let i = 0; i < 30; i += 1) {
@@ -46,6 +48,8 @@ for (const floor of FLOORS) {
       const ack = page.getByRole('button', { name: 'Anladım' })
       if (await ack.count()) { await ack.first().click(); await page.waitForTimeout(250) }
     }
+    // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture.
+    if (floor.tekir) await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekin) window.GAME.dispatch({ type: 'HIRE_TEKIN' }) })
     await page.waitForTimeout(300)
     const fit = await page.evaluate(() => {
       const stage = document.querySelector('.home-stage .office-scene__stage')

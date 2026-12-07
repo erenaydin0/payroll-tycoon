@@ -3,12 +3,16 @@ import { LAYOUT, depthOf, pixelOffset } from './layout'
 
 describe('office layouts', () => {
   it('has a fixed number of drawn seats per office', () => {
-    expect(Object.values(LAYOUT).map((layout) => layout.seats.length)).toEqual([0, 2, 4, 6])
+    expect(Object.values(LAYOUT).map((layout) => layout.seats.length)).toEqual([0, 2, 4, 6, 6])
   })
 
-  it('the top floor seats Goksel Bey and the founder apart from the team', () => {
-    expect(LAYOUT[4].goksel).toBeDefined()
-    const taken = [LAYOUT[4].founder, LAYOUT[4].goksel!, ...LAYOUT[4].seats].map((p) => `${p.du},${p.dv}`)
+  it('floor 5 seats everyone exactly like floor 4', () => {
+    expect(LAYOUT[5]).toBe(LAYOUT[4])
+  })
+
+  it('the top floor seats Köksal Bey and the founder apart from the team', () => {
+    expect(LAYOUT[4].koksal).toBeDefined()
+    const taken = [LAYOUT[4].founder, LAYOUT[4].koksal!, ...LAYOUT[4].seats].map((p) => `${p.du},${p.dv}`)
     expect(new Set(taken).size).toBe(taken.length)
     expect(LAYOUT[4].founderDesk).toBe('Exec')
   })
@@ -25,7 +29,7 @@ describe('office layouts', () => {
 describe('the intern', () => {
   it('walks in the aisle between the desk rows and stays inside the room', async () => {
     const { INTERN_PATH, offsetFromDoor, DOOR_SPOT } = await import('./layout')
-    for (const level of [3, 4] as const) {
+    for (const level of [3, 4, 5] as const) {
       const { base, far } = INTERN_PATH[level]
       const rows = [...LAYOUT[level].seats, LAYOUT[level].founder].map((s) => s.dv)
       const aisle = base.dv

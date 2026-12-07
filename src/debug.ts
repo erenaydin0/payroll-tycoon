@@ -7,13 +7,14 @@
  *   &seed=7                       another random stream (offers, candidates, events) from month 2 on
  *   &tab=office|clients|team|invest|finance|profile
  *   &tips=off                     hide the first-run tips
+ *   &level=5                      show that office floor (1-5) without playing there: art checks only, the rules still see the played state
  *
  * In the console: GAME.state, GAME.dispatch(action), GAME.scenario(months, stop?, seed?).
  * The hidden <pre id="debuglog"> holds a one-line summary of the current state.
  */
 import type { TabId } from './BottomNav'
 import type { GameState } from './game'
-import { errorRisk, capacityOf, utilizationPercent, workloadOf } from './portfolio'
+import { errorRisk, capacityOf, utilizationPercent, workloadOf, type OfficeLevel } from './portfolio'
 import { useMemoryStorage } from './storage'
 import { finaleFixture, scenario, type Stop } from '../tools/screens/scenario'
 
@@ -43,8 +44,11 @@ export function readDebugBoot(search: string): DebugBoot | null {
   const seed = seedParam !== null && Number.isFinite(Number(seedParam)) ? Math.abs(Math.floor(Number(seedParam))) : undefined
   const tabParam = params.get('tab')
   useMemoryStorage({ tips: params.get('tips') !== 'off' })
+  const state = buildScenario(months, stop, seed)
+  const levelParam = Number(params.get('level'))
+  const level = Number.isInteger(levelParam) && levelParam >= 1 && levelParam <= 5 ? (levelParam as OfficeLevel) : null
   return {
-    state: buildScenario(months, stop, seed),
+    state: level && state.portfolio ? { ...state, portfolio: { ...state.portfolio, level } } : state,
     tab: TABS.find((t) => t === tabParam) ?? null,
     label: `Debug · ${stop === 'finale' ? 'final' : `${months} ay · ${STOP_LABEL[stop]}`}${seed !== undefined ? ` · seed ${seed}` : ''} · kayıt yazılmaz`,
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CANVAS, VIEW, sceneFit, type ArtLevel } from './sceneFit'
 
-const LEVELS: ArtLevel[] = [1, 2, 3, 4]
+const LEVELS: ArtLevel[] = [1, 2, 3, 4, 5]
 
 describe('sceneFit', () => {
   it('always uses a whole-number scale of at least 1', () => {

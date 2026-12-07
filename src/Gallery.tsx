@@ -7,9 +7,10 @@ import './Gallery.css'
 import OfficeScene, { type SceneGear } from './OfficeScene'
 import Avatar from './Avatar'
 import SectorIcon, { BY_SECTOR } from './SectorIcon'
-import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFAULT_LOOK, FRAME_LABELS, GOKSEL_LOOK, HAIRSTYLES_BY_STYLE, HAIR_LABELS, OUTFIT_LABELS, PATTERN_LABELS, SCARF_LABELS, SKIN_LABELS, TOPS_BY_STYLE, employeeLook, hairstyleLabel, topLabel, type Look } from './look'
+import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFAULT_LOOK, FRAME_LABELS, HAIRSTYLES_BY_STYLE, HAIR_LABELS, OUTFIT_LABELS, PATTERN_LABELS, SCARF_LABELS, SKIN_LABELS, TOPS_BY_STYLE, employeeLook, hairstyleLabel, topLabel, type Look } from './look'
 import { CANDIDATE_NAMES, OFFICE_NAMES, type OfficeLevel } from './portfolio'
 import { DECOR_IDS } from './shop'
+import { CAST } from './cast'
 
 type Fill = 'empty' | 'half' | 'full'
 type Scene = { key: string; title: string; level: OfficeLevel; view?: 'payroll' | 'dev' | 'branch' }
@@ -120,8 +121,7 @@ export default function Gallery() {
                 employeeGear={names.map(() => GEAR_CHOICES[gear])}
                 decor={extras ? [...DECOR_IDS] : []}
                 sales={extras}
-                tekin={extras}
-                goksel={extras && scene.level >= 4}
+                cast={extras ? CAST.map((member) => member.id) : []}
                 intern={extras}
                 coffeeCups={extras ? 3 : 0}
                 happyHour={happyHour}
@@ -162,8 +162,8 @@ export default function Gallery() {
         </section>
       ))}
       <Row title="Oyundakiler">
-        <Portrait look={GOKSEL_LOOK} label="Köksal Bey" />
-        <figure className="gallery__portrait"><Avatar tekin scale={2} label="Tekir Abi" /><figcaption>Tekir Abi</figcaption></figure>
+        <figure className="gallery__portrait"><Avatar person="koksal" scale={2} label="Köksal Bey" /><figcaption>Köksal Bey</figcaption></figure>
+        <figure className="gallery__portrait"><Avatar person="tekir" scale={2} label="Tekir Abi" /><figcaption>Tekir Abi</figcaption></figure>
         {CANDIDATE_NAMES.map((name) => <Portrait key={name} look={employeeLook(name)} label={name} />)}
       </Row>
 

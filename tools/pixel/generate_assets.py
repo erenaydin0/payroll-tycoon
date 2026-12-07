@@ -1202,10 +1202,10 @@ def papers(count):
     return cv
 
 
-# --------------------------------------------------------------------------- Tekin Abi (level 2 only)
-def tekin(frame):
+# --------------------------------------------------------------------------- Tekir Abi (level 2 only)
+def tekir_sprite(frame):
     """Tekir Abi; at high resolution his face gets finer eyes with a highlight and grey brows."""
-    cv = _tekin_flat(frame)
+    cv = _tekir_flat(frame)
     if RES != 2:
         return cv
     x, y = P(0.6, V - 0.55, 0)
@@ -1226,16 +1226,16 @@ def tekin(frame):
     return cv
 
 
-def tekin_origin():
+def tekir_origin():
     """Feet position where he enters (near the door); the game walks him along +u."""
     return P(0.6, V - 0.55, 0)
 
 
 @smooth_hires
-def _tekin_flat(frame):
+def _tekir_flat(frame):
     """Office boy with a tea tray, about 46 px tall so he stands as tall as the seated staff suggest. Frames differ by the legs."""
     cv = Canvas(W, H, RES)
-    x, y = tekin_origin()          # feet centre
+    x, y = tekir_origin()          # feet centre
     top = y - 46
     grey, grey_l = hexc('#aeb2b9'), hexc('#d2d5da')
     mous = hexc('#5b4636')
@@ -1287,7 +1287,7 @@ def _tekin_flat(frame):
 def intern(frame):
     """The student intern: shorter and younger than the staff (36 px), hoodie, backpack and a notebook. Frames differ by the legs."""
     cv = Canvas(W, H, RES)
-    x, y = tekin_origin()          # feet centre, same reference point as Tekin Abi
+    x, y = tekir_origin()          # feet centre, same reference point as Tekir Abi
     top = y - 36
     hair = hexc('#5b3a29')
     lx = {'a': (-3, 1), 'b': (-2, 0)}[frame]
@@ -1335,7 +1335,7 @@ def intern(frame):
 
 # --------------------------------------------------------------------------- named characters
 # Where each named character stands, as floor tiles (u, v) of that level's scene; the feet centre is P(u, v).
-# Tekir Abi keeps the door spot (tekin_origin) on every floor. Koksal Bey sits at the layout's (0, 3) seat on levels 4 and up.
+# Tekir Abi keeps the door spot (tekir_origin) on every floor. Koksal Bey sits at the layout's (0, 3) seat on levels 4 and up.
 STATIONS = {
     2: {'Nermin': (7.1, 3.3)},
     3: {'Nermin': (8.2, 6.2), 'Cem': (8.4, 3.6), 'Elif': (1.0, 4.4)},
@@ -1379,10 +1379,10 @@ def koksal_layers(frame):
 def add_named(layers, prefix):
     """Tekir Abi (levels 2 and up) and the named staff that appear on the current level."""
     meta = META.setdefault(prefix, {})
-    tx, ty = tekin_origin()
+    tx, ty = tekir_origin()
     meta['Tekir'] = {'feet': [tx, ty], 'walks': True, 'layers': ['Tekir_a', 'Tekir_b']}
     for frame in ('a', 'b'):
-        layers[f'PT_PIX_{prefix}Tekir_{frame}_v001.png'] = tekin(frame)
+        layers[f'PT_PIX_{prefix}Tekir_{frame}_v001.png'] = tekir_sprite(frame)
     if LEVEL >= 4:
         kx, ky = koksal_anchor()
         meta['Koksal'] = {'seat': list(KOKSAL_SEAT), 'anchor': [kx, ky], 'layers': ['Koksal_a', 'Koksal_b', 'Koksal_Hands_a', 'Koksal_Hands_b'],
@@ -1402,7 +1402,7 @@ def add_named(layers, prefix):
 
 
 BUST_NAMES = ('Tekir', 'Koksal', 'Nermin', 'Cem', 'Elif', 'Derya')
-ANIMATED = ('Tekin', 'Tekir', 'Intern', 'Nermin', 'Cem', 'Elif', 'Derya', 'Koksal', 'Koksal_Hands')
+ANIMATED = ('Tekir', 'Intern', 'Nermin', 'Cem', 'Elif', 'Derya', 'Koksal', 'Koksal_Hands')
 META = {}          # prefix -> character -> where it was drawn (art pixels), filled while the floors are built
 CANVAS_OF = {'': (240, 160), 'S2_': (290, 188), 'S3_': (346, 220), 'S4_': (390, 238), 'S5_': (390, 238), 'S6_': (390, 238), 'S7_': (390, 238)}
 
@@ -1531,24 +1531,18 @@ def main():
     l1['PT_PIX_OvertimeCup_v001.png'] = overtime_cup()
     use_scene(2)
     l2 = build('S2_')
-    l2['PT_PIX_S2_Tekin_a_v001.png'] = tekin('a')
-    l2['PT_PIX_S2_Tekin_b_v001.png'] = tekin('b')
     add_named(l2, 'S2_')
     use_scene(3)
     l3 = build('S3_')
-    l3['PT_PIX_S3_Tekin_a_v001.png'] = tekin('a')
-    l3['PT_PIX_S3_Tekin_b_v001.png'] = tekin('b')
     add_named(l3, 'S3_')
     use_scene(4)
     l4 = build('S4_')
-    l4['PT_PIX_S4_Tekin_a_v001.png'] = tekin('a')
-    l4['PT_PIX_S4_Tekin_b_v001.png'] = tekin('b')
     add_named(l4, 'S4_')
     use_scene(5)
     l7 = build('S7_')
     add_named(l7, 'S7_')
     # level 5: the software office reuses the top floor's furniture; only the room turns into a dark, screen-lit floor
-    l5 = {name.replace('PT_PIX_S4_', 'PT_PIX_S5_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekin', 'Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
+    l5 = {name.replace('PT_PIX_S4_', 'PT_PIX_S5_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
     l5['PT_PIX_S5_Room_v001.png'] = copy.deepcopy(l5['PT_PIX_S5_Room_v001.png'])  # recolour a copy, never the top floor's own room
     dark = l5['PT_PIX_S5_Room_v001.png']
     for row in dark.px:
@@ -1556,7 +1550,7 @@ def main():
             if al:
                 row[x] = (int(r * .42 + 8), int(g * .46 + 14), int(b * .62 + 36), al)
     # the branch office: the same furniture on a warm, sandy floor
-    l6 = {name.replace('PT_PIX_S4_', 'PT_PIX_S6_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekin', 'Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
+    l6 = {name.replace('PT_PIX_S4_', 'PT_PIX_S6_'): cv for name, cv in l4.items() if not any(key in name for key in ('Tekir', 'Intern', 'Decor', 'Nermin', 'Cem_', 'Elif', 'Derya', 'Koksal'))}
     l6['PT_PIX_S6_Room_v001.png'] = copy.deepcopy(l6['PT_PIX_S6_Room_v001.png'])
     warm = l6['PT_PIX_S6_Room_v001.png']
     for row in warm.px:
