@@ -295,6 +295,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--coral); ou
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* The app is in the background: hold every animation where it is (src/app/usePauseWhenHidden.ts). */
+:root[data-paused] *, :root[data-paused] *::before, :root[data-paused] *::after { animation-play-state: paused !important; }
 
 /* Setup form */
 .setup-form { display: grid; gap: 14px; margin-top: 4px; }

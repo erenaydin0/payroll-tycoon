@@ -27,6 +27,7 @@ import { useMoveIn } from './app/useMoveIn'
 import { useDevHooks } from './app/useDevHooks'
 import { usePreloadPeople } from './app/usePreloadPeople'
 import { useMusic } from './app/useMusic'
+import { usePauseWhenHidden } from './app/usePauseWhenHidden'
 import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import BankruptDialog, { type BankruptView } from './app/BankruptDialog'
@@ -56,6 +57,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
   useMusic(pf?.level ?? 1)
   usePreloadNextOffice(pf?.level)
   usePreloadPeople(state)
+  usePauseWhenHidden()
 
   // All tab changes go through here so a stale "open the offers page" request never lingers.
   function goTab(next: TabId, offers = false) {
