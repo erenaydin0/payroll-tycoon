@@ -140,7 +140,37 @@ Plandaki model korunur: tek seferlik paketler, isteğe bağlı ödüllü reklam,
 - Sahte sayaç, sahte indirim, kaybetme korkusuna oynayan bildirim yok. Bildirimler yalnızca oyuncunun açtığı olaylar içindir.
 - Satın alınan her şey makbuzla geri yüklenir.
 
-Araştırma gerekirse bulgular bu bölüme eklenir.
+### Araştırma bulguları (7 Aralık 2026)
+
+Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştirici notlarını taradı. Güven düzeyi her satırda yazıyor; "zayıf" olanlar satıcı yazıları ya da eski tekil örneklerdir.
+
+| Konu | Bulgu | Güven | Kaynak |
+|---|---|---|---|
+| Ödüllü reklam | Reklam oyuncunun açıkça seçtiği bir şey olmalı, zorlanamaz ve cezasız kapatılabilmeli | Güçlü | Google Play reklam politikası: support.google.com/googleplay/android-developer/answer/9857753 |
+| Ödüllü reklam | İyi örneklerde oyuncuların %25–50'si reklam izliyor, izleyen kişi günde 3–8 reklam izliyor; hedef en az %30 ve günde ~4 | Zayıf (2016–17, tekil oyunlar) | blog.kongregate.com/best-practices-in-game-ads |
+| Günlük sınır | Önerilen sınırlar: premium para için günde 5, genel olarak 5–10 | Zayıf | docs.crazygames.com/resources/rewarded-ads-deep-dive, developers.facebook.com/docs/games/monetize/best-practices |
+| Gelir tahmini | ABD'de ödüllü video eCPM'i ~16–20 dolar (2024 4. çeyrek); **Türkiye için güvenilir rakam bulunamadı**, kaynaklar ABD için bile iki kat ayrışıyor | Zayıf | appodeal.com/the-mobile-ecpm-report-updated-q4-2024-view |
+| Satın alma | Geri yüklenebilir satın almalar için "Geri yükle" düğmesi şart; satın alınan oyun parası süresiz olmalı; rastgele ücretli ödülde olasılık önceden gösterilmeli | Güçlü | Apple 3.1.1: developer.apple.com/app-store/review/guidelines |
+| Satın alma | Mağazanın ödeme sistemi zorunlu; oyun parası yalnızca alındığı oyunda kullanılır; rastgele ücretli ödülde olasılık gösterilir | Güçlü | Google Play ödeme politikası: support.google.com/googleplay/android-developer/answer/9858738 |
+| Fiyat basamakları | Büyük oyunlar 6–8 fiyat basamağı ve ilk alıcıya indirimli başlangıç paketi kullanıyor | Zayıf (satıcı rehberi) | unity.com/resources/in-app-purchases-guide |
+| Rıza ve gizlilik | AEA, Birleşik Krallık ve İsviçre'de kişiselleştirilmiş reklam için onaylı rıza platformu şart (Google UMP bunu karşılar); iOS'ta izleme varsa ATT izni; uygulama içinden erişilen gizlilik politikası; mağaza veri formları reklam SDK'sını da kapsar | Güçlü | support.google.com/admob/answer/10113207, developers.google.com/admob/ios/privacy/gdpr, Apple 5.1.1–5.1.2, support.google.com/googleplay/android-developer/answer/10144311 |
+| Türkiye | KVKK: kişisel veri işleniyorsa aydınlatma metni; reklam SDK'sı için ayrı açık rıza; Kurul, zorunlu kampanya bildirimine karşı ve tür bazında izin öneriyor | Orta (Kurul duyurusu ve hukuk bürosu yazısı) | kvkk.gov.tr/Icerik/8578, oner.av.tr/mobil-uygulama-web-sitesi-yasal-metinler |
+| Türkiye | Haberlere göre 5651 sayılı Kanun değişikliğiyle 1 Kasım 2026'dan itibaren oyun içi satın almada ebeveyn onayı ve yaş derecelendirmesi yükümlülüğü geliyor | **Doğrulanmadı** (ikincil haber; Resmî Gazete metni okunmalı) | capital.com.tr, "Türkiye'de oyun sektörüne yeni regülasyon dalgası" |
+| Çevrimdışı sınır | Sınırın (12 ya da 24 saat) elde tutmaya etkisi için güvenilir veri yok; iyi örnekler sınırı oyuncuya açıkça söylüyor | Veri yok | gdcvault.com/play/1022066, pocketgamer.biz (Egg, Inc. yazısı) |
+| Bildirim | Bildirim gönderen oyunlar daha iyi elde tutuyor; sıklık ve izin zamanı için güvenilir veri yok | Zayıf (ikinci el) | business.mistplay.com/resources/mobile-game-retention-benchmarks |
+| Mağaza görselleri | iOS simgesi 1024×1024, saydamlık yok; ekran görüntüleri oyunu oynanırken göstermeli | Güçlü | Apple 2.3.3, developer.android.com/distribute/google-play/resources/icon-design-specifications |
+
+**Bulunamayanlar:** Türkiye eCPM'i, TL fiyat basamakları ve vergi, reklamsız paket fiyatlaması, kumbara ve sezon bileti dönüşümü, dikey tek el arayüz kalıpları için kaynak.
+
+**Bu bulgulardan çıkan uygulama kararları:**
+1. Plandaki günlük reklam sınırları korunur (Kaşe için 6, hafta atlama için 4, dönüş özeti 2× günde 1); bulunan aralıkla (günde 5–10) uyumlu.
+2. Kaşe süresizdir ve yalnızca bu oyunda harcanır; hiçbir yerde sona erme tarihi yok.
+3. VIP tüketilmeyen (kalıcı) üründür; mağaza ekranında "Satın alımları geri yükle" düğmesi her zaman görünür.
+4. Aday yenilemede nadirlik olasılıkları ve acıma sayacı ekranda yazar (Kaşe ile yapılan rastgele sonuç, olasılık gösterme kuralına girer).
+5. Çevrimdışı sınır oyuncuya açıkça söylenir ("Ofis 12 saat sonra kapanır").
+6. Bildirim izni ilk açılışta değil, 3. ay kapanınca istenir (tasarımdaki gibi); bildirimler tür bazında açılıp kapanır ve "ofis kapandı" bildirimi günde en çok bir kez gider.
+7. Reklam sağlayıcısı bağlanırken rıza akışı (UMP, gerekirse ATT) ve Türkçe–İngilizce gizlilik politikası zorunlu iş olarak `docs/MAGAZA_HAZIRLIK.md` dosyasına yazılır; hukuki inceleme kullanıcıya bırakılır.
+8. Oyun çocuklara yönelik olarak işaretlenmez; yaş derecelendirme formları ve Türkiye'deki yeni düzenleme kullanıcının kontrol listesindedir.
 
 ## Günlük
 
@@ -158,3 +188,4 @@ Araştırma gerekirse bulgular bu bölüme eklenir.
 - 7 Aralık 2026: A6 birleşti (443 test). Sahne ölçeği cihaz pikseline göre tam sayı (`max(ceil(dpr), min(floor(W·dpr/minW), floor(H·dpr/h)))`); çizim cihaz pikseli cinsinden yerleşir ve `scale(1/dpr)` ile gösterilir. 390 px, DPR 3'te 2. kat ekranın %70'inden %93'üne çıktı; 412 px, DPR 2,625'te bütün katlar %93–100. 2. kat (çift çözünürlük) yalnızca çift ölçek alır. Açık: ad etiketi metni kendi genişliğinin yarısı kadar kaydırıldığı için cihaz pikselleri arasına düşebiliyor (yalnızca metin); geliştirme galerisindeki `GearDesk` hizalanmadı.
 - 7 Aralık 2026: A1 ikinci teslimde kabul edildi ve birleşti (469 test). E2: tohumlu enflasyon yolu (`src/inflation.ts`), Ocak'ta asgari ücret ve maaşlar, Temmuz ara zammı kartı, %22 kurumlar vergisi (2. kattan), kıdeme göre tazminat, iki haftalık yıllık izin, mevduat faizi ve `policyRate` (`src/bank.ts`, S5), tek fiyat listesi (`src/prices.ts`; eylem ve etiket aynı işlevi çağırır), tek gider formülü (`src/portfolio/costs.ts`). `SAVE_VERSION` 3. Ölçüm (40 tohum): varış 18/60/120/202 (hedef 16/60/112/235), 5. kata 40/40, iflas 0, moral 76,6. Asıl yavaşlama nedeni bot hatasıydı: teklifleri ilk yıl ücretiyle değerleyip bu yılın maaşıyla karşılaştırıyordu. Reel taşınma şartları: 638 bin / 6,51 mn / 59 mn / 350 mn TL. Ücret gecikmesi ölçümü: Ocak'ta hiç reel zam istemeyen 40/40, müşterilerin yarısını unutan 38/40, hiç güncellemeyen 12/40 oyunda 5. kata varıyor; iflas yok, endeks maddesi eklenmedi. Açık: 5. katta canlı marj ~%60 (büyük kasanın faizi işletme gelirine sayılıyor; E4 kredilerle yeniden ölçülecek); 2. kata varış iki tepeli (12. ya da 18. ay, Ocak artışından önce yetişip yetişmemeye göre); yeni etiketlerin ekran görüntüsüne bakılmadı (C4'te).
 - 7 Aralık 2026: B1 (saat çekirdeği) ve A7 (yerel simge ve açılış görseli) başladı.
+- 7 Aralık 2026: Para kazanma ve benzer oyunlar araştırması bitti; bulgular ve sekiz uygulama kararı "Para kazanma" bölümünde.
