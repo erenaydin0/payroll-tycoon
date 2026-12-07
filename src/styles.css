@@ -860,7 +860,7 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* Four chips do not fit a 360 px row with their labels; the numbers and icons stay (the labels are in aria-label). */
 @container (max-width: 355px) { .scene-chip .chip-label { display: none; } }
 .scene-chip.is-new { background: var(--slate); border-color: var(--slate); color: var(--cream); }
-.scene-arrow { top: 50%; transform: translateY(-50%); width: 36px; height: 52px; font-size: 26px; }
+.scene-arrow { top: 34%; transform: translateY(-50%); width: 36px; height: 52px; font-size: 26px; }
 .scene-view-chip.is-bottom { top: auto; bottom: 6px; }
 
 /* The scene sits straight on the page: no cream box behind wide levels. */
