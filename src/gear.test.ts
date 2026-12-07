@@ -38,9 +38,9 @@ describe('piece rules', () => {
   })
 
   it('sums the active pieces and adds the full set bonus only on a new laptop with all five pieces', () => {
-    expect(gearEffect({ computer: 'none', pieces: { monitor: 2, headset: 2, standing: 2 } }, 3)).toEqual({ capacityPercent: 6, error: 1, morale: 2 })
+    expect(gearEffect({ computer: 'none', pieces: { monitor: 2, headset: 2, standing: 2 } }, 3)).toEqual({ capacityPercent: 6, error: 1, morale: PIECES.standing.morale })
     expect(hasFullSet(FULL, 3)).toBe(true)
-    expect(gearEffect(FULL, 3)).toEqual({ capacityPercent: 1 + 4 + 2 + 3 + FULL_SET.capacityPercent, error: 1, morale: 2 + FULL_SET.morale })
+    expect(gearEffect(FULL, 3)).toEqual({ capacityPercent: 1 + 4 + 2 + 3 + FULL_SET.capacityPercent, error: 1, morale: PIECES.standing.morale + FULL_SET.morale })
     expect(hasFullSet({ ...FULL, computer: 'used' }, 3)).toBe(false)
     expect(hasFullSet({ ...FULL, pieces: { ...FULL.pieces, chair: undefined } }, 3)).toBe(false)
     expect(gearEffect(FULL, 2 + GEAR_WEAR_MONTHS)).toEqual({ capacityPercent: 0, error: 0, morale: 0 }) // everything worn: no effect, no set bonus
@@ -109,12 +109,12 @@ describe('what the equipment does', () => {
     expect(teamErrorRate(many) - teamErrorRate(all)).toBe(1)
   })
 
-  it('standing desk adds 2 morale and a full set 3 at month end', () => {
+  it('standing desk and a full set each add a little morale at month end', () => {
     const pf = { ...createPortfolio(7, 2, 0), level: 2 as const, desks: 1 }
     const moraleOf = (gear: PersonGear) => nextEmployees({ ...pf, employees: [person('e1', gear)] }, false, 60)[0].morale
     const plain = moraleOf(NEW)
-    expect(moraleOf({ ...NEW, pieces: { standing: 2 } })).toBe(plain + 2)
-    expect(moraleOf({ ...FULL, pieces: { ...FULL.pieces } })).toBe(plain + 2 + FULL_SET.morale)
+    expect(moraleOf({ ...NEW, pieces: { standing: 2 } })).toBe(plain + PIECES.standing.morale)
+    expect(moraleOf({ ...FULL, pieces: { ...FULL.pieces } })).toBe(plain + PIECES.standing.morale + FULL_SET.morale)
     expect(moraleOf({ ...NEW, pieces: { standing: 2 - GEAR_WEAR_MONTHS - 5 } })).toBe(plain) // worn
   })
 

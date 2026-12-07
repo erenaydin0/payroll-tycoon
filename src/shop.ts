@@ -109,10 +109,10 @@ export const PIECES: Record<PieceId, { label: string; short: string; icon: strin
   monitor: { label: 'İkinci monitör', short: 'Monitör', icon: '🖥️', cost: 65_000, capacityPercent: 4, error: 0, morale: 0, blurb: 'Bordro ve tablo yan yana: kapasite +%4.' },
   headset: { label: 'Gürültü önleyici kulaklık', short: 'Kulaklık', icon: '🎧', cost: 40_000, capacityPercent: 2, error: 1, morale: 0, blurb: 'Dikkat dağılmaz: kapasite +%2, hata payı −1.' },
   chair: { label: 'Ergonomik koltuk', short: 'Koltuk', icon: '🪑', cost: 85_000, capacityPercent: 3, error: 0, morale: 0, blurb: 'Sırt ağrısı yok: kapasite +%3.' },
-  standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 150_000, capacityPercent: 0, error: 0, morale: 2, blurb: 'Her ay sonunda moral +2. Doğrudan dönüşü yok.' },
+  standing: { label: 'Ayakta çalışma masası', short: 'Ayakta masa', icon: '🧍', cost: 150_000, capacityPercent: 0, error: 0, morale: 1, blurb: 'Her ay sonunda moral +1. Doğrudan dönüşü yok.' },
 }
 
-export const FULL_SET = { capacityPercent: 3, morale: 3 }
+export const FULL_SET = { capacityPercent: 3, morale: 1 } // morale adds up month by month (like the tea plans), so gear keeps it small
 export const GEAR_WEAR_MONTHS = 36
 export const COMPLETE_DISCOUNT_PERCENT = 10
 
