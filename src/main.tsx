@@ -4,10 +4,12 @@ import App from './App'
 import './styles.css'
 import type { DebugBoot } from './debug'
 import { bootPlatform, isNative } from './platform'
+import { applySavedTheme } from './theme/theme'
 
 async function start() {
   // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
   await bootPlatform()
+  applySavedTheme() // before the first render, so a saved theme never flashes the default colours
   // Simulator persistence check only (VITE_NATIVE_PROBE=1 build); dropped from normal builds.
   if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./nativeProbe')).runNativeProbe()
   const root = createRoot(document.getElementById('root')!)
