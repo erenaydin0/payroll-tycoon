@@ -9,6 +9,8 @@ import { effect, type DecisionEffect } from './decisionImpact'
 import { activePrepayment, refundablePrepayment } from './portfolio/prepayment'
 import { TRANSFER_CHANCE, TRANSFER_COOLDOWN, TRANSFER_MIN_TENURE } from './management'
 import { pruneBoard } from './portfolio/board'
+import { describeOpportunity, opportunityCard, resolveOpportunity } from './opportunity'
+import { benefitRetention } from './portfolio/spendingRules'
 /**
  * Payroll Tycoon - random event cards. A card may be drawn at the start of each
  * week (week 1 is the month-start agenda; calendar month 4 always opens with the planned
@@ -143,6 +145,8 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
   if (week === 1 && pf.employees.length > 0 && pf.interim === undefined && interimRaiseDue(pf.seed, month)) {
     return { id: 'interim', clientId: null, employeeId: null, amount: interimRaisePercent(pf.seed, month) }
   }
+  const opportunity = opportunityCard(pf, month, week)
+  if (opportunity) return opportunity
   const canTarget = (client: Portfolio['clients'][number]) => !client.settled && client.renewedAt !== month && (week !== 1 || !isContractAnniversary(client, month))
   if (pf.level >= 4 && week === 1 && month - (pf.rivalOfferMonth ?? 0) >= RIVAL_ATTACK_INTERVAL) {
     const firms = rivalFirms(pf.late)
@@ -523,15 +527,21 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         body: `${person?.name} maaşına zam istiyor; aksi halde başka bir teklifi değerlendireceğini söylüyor.`,
         choices: [
           { id: 'a', label: 'Zam ver', effects: [effect('cash', 'loss', `Aylık maaş ${money(person?.salary ?? 0)} → ${money(ev.amount)}`)] },
-          { id: 'b', label: 'Reddet', effects: [effect('risk', 'caution', `%${RAISE_LOSS_PERCENT} ihtimalle ayrılır`)] },
+          { id: 'b', label: 'Reddet', effects: [effect('risk', 'caution', `%${raiseLossPercent(pf)} ihtimalle ayrılır`)] },
         ],
       }
+    case 'opportunity':
+      return { id: ev.id, ...describeOpportunity(ev, pf, month ?? portfolioMonth(pf)) }
   }
 }
+
+/** Chance (percent) that someone refused a raise walks away: benefits like private health insurance keep people. */
+export const raiseLossPercent = (pf: Pick<Portfolio, 'benefits'>): number => Math.max(0, RAISE_LOSS_PERCENT - benefitRetention(pf.benefits))
 
 export interface EventOutcome {
   portfolio: Portfolio
   money: number // signed, tracked in portfolio.eventNet and booked to cash at month end
+  cost?: number // paid from the cash at once (the opportunity card's price), booked as a one-off
   message: string
   kind: 'info' | 'success' | 'warning'
 }
@@ -562,6 +572,10 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
   const moodOf = (id: string | undefined, delta: number) => pf.employees.map((e) => (e.id === id ? { ...e, morale: clampMorale(e.morale + moraleShift(e.trait, delta)) } : e))
 
   switch (ev.id) {
+    case 'opportunity': {
+      const outcome = resolveOpportunity(pf, ev, choice === 'a' ? 'a' : 'b', month)
+      return { ...finish(outcome.changes, 0, outcome.message, outcome.kind), ...(outcome.cost > 0 && { cost: outcome.cost }) }
+    }
     case 'story': {
       const outcome = resolveStory(pf, ev, choice === 'a' ? 'a' : 'b', month)
       return outcome ? finish(outcome.changes, outcome.money, outcome.message, outcome.kind) : finish({}, 0, 'Hikâye kaldığı yerden devam edemedi.', 'info')
@@ -698,7 +712,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       if (choice === 'a') {
         return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, salary: ev.amount, morale: clampMorale(e.morale + moraleShift(e.trait, 10)) } : e)) }, 0, `${person.name} zamla kaldı (${money(ev.amount)}/ay).`, 'success')
       }
-      if (roll(RAISE_LOSS_PERCENT)) {
+      if (roll(raiseLossPercent(pf))) {
         return finish({ employees: pf.employees.filter((e) => e.id !== person.id) }, 0, `${person.name} başka bir işe geçti.`, 'warning')
       }
       return finish({ employees: moodOf(person.id, -10) }, 0, `${person.name} zam almadan kaldı, biraz küs.`, 'success')

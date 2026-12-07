@@ -18,7 +18,8 @@ import { candidatesFor } from './candidates'
 import { INFORMAL, incentiveStatus, ownPayrollFor } from './incentives'
 import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
-import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
+import { activePrepayment, feeDiscount, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
+import { benefitMorale, billedBenefits, marketingOffers } from './spendingRules'
 import { payFor } from './week'
 import { debtPayment } from './restructuring'
 import { REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
@@ -122,7 +123,8 @@ export function closeMonth(
     const late = client.late || client.remaining > 0
     const paid = client.settled ? client.paid : payFor(fee, workload, done, late)
     const penalty = done > 0 && errorRoll(portfolio.seed, month, client.id, clientRisk(portfolio, client.id, risk, teams)) ? errorPenalty(fee) : 0
-    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, feeIndex: term ? term.feeIndex : client.feeIndex, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }) })
+    const discount = feeDiscount(portfolio, client)
+    lines.push({ clientId: client.id, payrolls: client.payrolls, fee, feeIndex: term ? term.feeIndex : client.feeIndex, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }), ...(discount > 0 && { discount }) })
     const streak = late ? client.lateStreak + 1 : 0
     const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -LOYALTY_LATE : LOYALTY_ON_TIME) + (penalty > 0 ? -LOYALTY_ERROR : 0) - LOYALTY_DRIFT + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
     const leaves = streak >= 2 || loyalty <= LOYALTY_LEAVE
@@ -145,7 +147,7 @@ export function closeMonth(
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
   const index = priceIndex(portfolio.seed, month)
   const costs = monthCosts(billed, month, lines.length)
-  const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair } = costs
+  const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair, benefits, marketing } = costs
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
     ? regulatoryFine(penalty, index) : 0
@@ -197,6 +199,8 @@ export function closeMonth(
       sgk,
       licences,
       ...(maintenance > 0 && { devMaintenance: maintenance }),
+      ...(benefits > 0 && { benefits }),
+      ...(marketing > 0 && { marketing }),
       moveCost,
       expenses,
       eventNet: extra,
@@ -228,9 +232,10 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   const cheerful = portfolio.employees.filter((e) => e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE)
   const cheerfulLift = (id: string) => cheerful.some((e) => e.id !== id) ? CHEERFUL_LIFT : 0
   const mentees = mentorships(portfolio.employees)
+  const perks = benefitMorale(billedBenefits(portfolio))
   return portfolio.employees.map((e) => {
     const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
-    const good = TEA_PLANS[portfolio.tea].morale + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
+    const good = TEA_PLANS[portfolio.tea].morale + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
     // Last month's mood fades toward the baseline while this month's conditions move it again.
     const recovery = Math.round((MORALE_BASELINE - e.morale) / 3)
     return { ...e, morale: clampMorale(e.morale + recovery + moraleShift(e.trait, bad) + good) }
@@ -349,7 +354,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,
       week: 1,
       clients,
-      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month)),
+      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month) + marketingOffers(portfolio), marketingOffers(portfolio)),
       collected: 0,
       prepaymentCash: undefined,
       oneOff: 0,

@@ -27,6 +27,8 @@ export function forecast(state: GameState) {
   const licences = costs?.licences ?? 0
   const repair = costs?.repair ?? 0
   const maintenance = costs?.maintenance ?? 0
+  const benefits = costs?.benefits ?? 0 // yan haklar (E5), already in `fixed`
+  const marketing = costs?.marketing ?? 0 // the marketing budget (E5), already in `fixed`
   const fixed = costs ? costs.total : rent + living
   const operating = pf ? expected + pf.eventNet + licence + branch - fixed - pf.oneOff : 0
   const { received, refunded } = pf?.prepaymentCash ?? NO_PREPAYMENT_CASH
@@ -39,7 +41,7 @@ export function forecast(state: GameState) {
     : null
   const net = operating + (incentives?.net ?? 0)
   const cashChange = net + flows
-  return { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, incentives, net, debt, cashChange }
+  return { expected, rent, living, salaries, sgk, licences, repair, maintenance, benefits, marketing, licence, branch, premium, fixed, incentives, net, debt, cashChange }
 }
 
 /** Cash expected after this month's close (fees still to come in, costs still to go out). */

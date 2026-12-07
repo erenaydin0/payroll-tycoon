@@ -16,6 +16,8 @@ import { pendingRenewals } from './portfolio/renewal'
 import { defaultEventChoice, renewalChoice } from './defaultChoices'
 import { MODULE_IDS, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
 import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
+import { spendingStatus } from './portfolio/spending'
+import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spendingRules'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -58,6 +60,11 @@ function payrollReserve(s: GameState): number {
 
 type Style = 'careful' | 'investor' | 'grinder' | 'managed'
 
+/** The managed player's E5 spending; the spending report switches it off to compare offices with and without one item. */
+export const botSpending = { on: true, skip: new Set<string>(), certBudget: 0.1 }
+/** The managed player adds a benefit while the team's average morale is below this. */
+export const BENEFIT_MOOD = { value: 75 }
+
 /** How a player handles fees in January: `realAsk` false never asks above inflation; `catchUpShare` below 1 forgets some clients. */
 export interface FeeHabits { realAsk?: boolean; catchUpShare?: number }
 
@@ -73,6 +80,11 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
       s = next
       actions.push(action)
     }
+
+    // The opportunity card (a closing office's clients for a few months of their fees): the managed player takes it
+    // when the cash keeps three months of payroll after the price; the others let it lapse like the default.
+    const card = office().event
+    if (card?.id === 'opportunity') act({ type: 'RESOLVE_EVENT', choice: raises && botSpending.on && !botSpending.skip.has('opportunity') && s.cash >= card.amount + payrollReserve(s) * 3 ? 'a' : 'b' })
 
     if (upgradeStatus(office(), s.cash).ready) act({ type: 'UPGRADE_OFFICE' })
     const level = office().level
@@ -236,7 +248,46 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
         }
       }
     }
+    if (raises && level >= 2 && botSpending.on) spendWell()
     return actions
+
+    /** E5 spending, read off the same spending panel a player sees: whatever pays back inside its window while the cash keeps a reserve. */
+    function spendWell() {
+      const reserve = payrollReserve(s)
+      const pf = office()
+      const capacity = capacityOf(pf)
+      const load = capacity > 0 ? pf.clients.reduce((sum, c) => sum + clientWorkload(c), 0) / capacity : 1
+      let status = spendingStatus(pf, s.month, s.cash)
+      const team = pf.employees
+      const mood = team.length ? team.reduce((sum, e) => sum + e.morale, 0) / team.length : 100
+      // Like equipment: output purchases only once the desks are nearly full. Until then hiring is the cheaper capacity.
+      const full = payrollHeadcount(pf) >= OFFICES[level].people * 0.85
+      // Marketing only while there is room for more clients; the largest step that pays back within a year.
+      const step = load < 0.8 && s.cash > reserve * 3
+        ? Math.max(0, ...status.marketing.filter((row) => row.payback !== null && row.payback <= 12).map((row) => row.step))
+        : 0
+      if (!botSpending.skip.has('marketing') && step !== (pf.marketing ?? 0)) act({ type: 'SET_MARKETING', step })
+      for (const row of status.rows) {
+        if (row.category !== 'benefit' || botSpending.skip.has('benefit')) continue
+        // Benefits are first a morale tool: added while the team's mood needs it and the benefit pays back.
+        // One at a time: the next only after the last one has built up (BENEFIT_RAMP_MONTHS) and the mood still asks for it.
+        const settled = Object.values(office().benefits ?? {}).every((since) => s.month - since >= BENEFIT_RAMP_MONTHS)
+        if (!row.active && row.available && full && settled && mood < BENEFIT_MOOD.value && load > 0.7 && row.payback !== null && row.payback <= 5.5 && s.cash > reserve * 3) act({ type: 'SET_BENEFIT', benefit: row.id as BenefitId, on: true })
+        else if (row.active && s.cash < reserve) act({ type: 'SET_BENEFIT', benefit: row.id as BenefitId, on: false })
+      }
+      status = spendingStatus(office(), s.month, s.cash)
+      if (full && s.cash > reserve * 3 && !botSpending.skip.has('certificate')) {
+        const budget = reserve * botSpending.certBudget
+        const before = s.cash
+        const cells = status.certificates.filter((cell) => cell.available && cell.payback !== null && cell.payback <= 10).sort((a, b) => a.payback! - b.payback!)
+        for (const cell of cells) if (before - s.cash + cell.price <= budget) act({ type: 'BUY_CERTIFICATE', employeeId: cell.employeeId, cert: cell.cert })
+      }
+      for (const row of spendingStatus(office(), s.month, s.cash).rows) {
+        if (!row.available || row.payback === null || row.payback > 24 || botSpending.skip.has(row.category)) continue
+        if (row.category === 'reputation' && s.cash > row.price + reserve * 3) act({ type: 'BUY_LATE', itemId: row.id })
+        if (row.category === 'document' && s.cash > row.price + reserve * 2) act({ type: 'BUY_DOCUMENT', doc: row.id as DocId })
+      }
+    }
   }
 }
 
@@ -270,7 +321,9 @@ export const policies: Record<'idle' | Style, Policy> = {
 }
 
 function applyPolicy(s: GameState, policy: Policy, answer: EventAnswer = 'bot'): GameState {
-  const ready = renew(resolveAgenda(s, answer), policy !== policies.idle && policy !== policies.grinder && policy !== policies.careful)
+  // The opportunity card waits for the policy (growthPolicy answers it); a policy that ignores it gets the default in the week.
+  const agenda = answer === 'bot' && s.portfolio!.event?.id === 'opportunity' ? s : resolveAgenda(s, answer)
+  const ready = renew(agenda, policy !== policies.idle && policy !== policies.grinder && policy !== policies.careful)
   return policy(ready).reduce(gameReducer, ready)
 }
 
@@ -387,6 +440,14 @@ export function playLong(policy: Policy, seed: number, months: number, observe?:
     if (!restructuredAt && s.portfolio!.restructuring) restructuredAt = s.month
   }
   return { restructuredAt, restructurings: s.portfolio!.restructuring?.count ?? 0, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+}
+
+/** A new game after the guided month, as every bot starts it. */
+export const startGame = start
+
+/** One played month from the start of a month: the policy, four weeks with the bots' answers, the close. */
+export function playMonth(s: GameState, policy: Policy): GameState {
+  return gameReducer(workMonth(applyPolicy(s, policy)), { type: 'NEXT_MONTH' })
 }
 
 /** play() for the guard rails: several checks replay the same policy, seed and length, so each game is played once. */

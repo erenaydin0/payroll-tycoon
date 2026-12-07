@@ -29,6 +29,7 @@ export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): E
       // From the third floor İŞKUR pays the intern while the office qualifies for incentives: free help.
       return incentiveStatus(pf, s.month).prerequisites ? 'a' : 'b'
     case 'informal':
+    case 'opportunity': // paying for clients is the player's call: unanswered, the offer lapses
     case 'rush':
     case 'idea':
       return 'b'

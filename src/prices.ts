@@ -6,7 +6,7 @@
 import { BRANCH_COST, CITIES, PROBLEMS, managerSalary, type CityId, type Manager } from './branch'
 import { TEA_PLANS, internPay } from './crew'
 import { MODULES, PROGRAM_COST, devSalary, type Dev, type ModuleId } from './dev'
-import { gokselSalary, grossSalary, minimumWage, officeAt, tekinSalary } from './economy'
+import { gokselSalary, grossSalary, minimumWage, officeAt, revenueShare, tekinSalary } from './economy'
 import { goodsIndex, priceIndex, priced } from './inflation'
 import { lateItem, type LateItem } from './lateGame'
 import type { OfficeLevel, Portfolio } from './portfolio/model'
@@ -31,9 +31,11 @@ export const hirePrice = (pf: Priced, month: number, computer: ComputerId, count
 /** Missing items bought together, with the bundle discount. */
 export const completeGearPrice = (pf: Priced, month: number, items: ReturnType<typeof missingGear>): number => completeCost(items, goodsIndex(pf.seed, month))
 
-export const latePrice = (pf: Priced, month: number, item: LateItem | string): number => {
+/** A late-game item: fixed services at this year's prices; reputation investments as a share of the floor's turnover. */
+export const latePrice = (pf: Pick<Portfolio, 'seed' | 'level'>, month: number, item: LateItem | string): number => {
   const spec = typeof item === 'string' ? lateItem(item) : item
-  return spec ? servicePrice(pf, month, spec.cost) : 0
+  if (!spec) return 0
+  return spec.share !== undefined ? revenueShare(pf.level, spec.share, priceIndex(pf.seed, month)) : servicePrice(pf, month, spec.cost)
 }
 export const teaPrice = (pf: Priced, month: number, level: number): number => servicePrice(pf, month, TEA_PLANS[level].cost)
 export const happyHourPrice = (pf: Priced, month: number): number => servicePrice(pf, month, HAPPY_HOUR_COST)

@@ -11,7 +11,7 @@ import {
 } from './game'
 import { isPlainObject } from './guards'
 
-export const SAVE_VERSION = 5 as const
+export const SAVE_VERSION = 6 as const
 
 /**
  * Saves written before the current economy (version 1: before the new scale, version 2: before the calendar and taxes,

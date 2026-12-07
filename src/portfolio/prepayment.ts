@@ -1,7 +1,8 @@
 import { SB_FEE, SIZE_BANDS } from '../economy'
 import { INDEX_BASE } from '../inflation'
 import { catalogEntry, clientFee, clientPayrollMax, feeFor, payrollRange } from './catalog'
-import { MAX_RAISE, type Portfolio, type PortfolioClient } from './model'
+import { MAX_RAISE, portfolioMonth, type Portfolio, type PortfolioClient } from './model'
+import { discounted, docDiscountPercent } from './spendingRules'
 
 export const PREPAY_MONTHS = 3
 export const PREPAY_DISCOUNT = 10
@@ -29,9 +30,18 @@ export function activePrepayment(pf: Pick<Portfolio, 'prepayments'>, clientId: s
   return term && term.remaining > 0 ? term : undefined
 }
 
-export function serviceFee(pf: Pick<Portfolio, 'prepayments'>, client: PortfolioClient): number {
+/**
+ * What a client pays this month: the prepaid instalment, or the fee less the discount for documents the office lacks
+ * (spendingRules.ts). A prepaid term keeps the price agreed when it was paid.
+ */
+export function serviceFee(pf: Pick<Portfolio, 'prepayments' | 'documents' | 'history'>, client: PortfolioClient): number {
   const term = activePrepayment(pf, client.id)
-  return term ? prepayInstallment(term.baseFee) : clientFee(client)
+  return term ? prepayInstallment(term.baseFee) : discounted(clientFee(client), feeDiscount(pf, client))
+}
+
+/** Percent off this client's fee this month for missing documents (0 for a prepaid term). */
+export function feeDiscount(pf: Pick<Portfolio, 'prepayments' | 'documents' | 'history'>, client: Pick<PortfolioClient, 'id' | 'payrolls'>): number {
+  return activePrepayment(pf, client.id) ? 0 : docDiscountPercent(pf.documents, client.payrolls, portfolioMonth(pf))
 }
 
 export function refundablePrepayment(pf: Pick<Portfolio, 'prepayments'>, clientId: string): number {

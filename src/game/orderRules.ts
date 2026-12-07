@@ -36,7 +36,14 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
   }
   const pf = () => s.portfolio!
   if (!s.portfolio || s.phase !== 'week') return { state, decisions }
-  const guarded = () => orders.cashGuard && projectedCash(s) < 0
+  // The forecast is the dearest part here and only changes when an order goes through: work it out once per state.
+  let seen: GameState | undefined
+  let seenCash = 0
+  const cashAtClose = () => {
+    if (seen !== s) { seen = s; seenCash = projectedCash(s) }
+    return seenCash
+  }
+  const guarded = () => orders.cashGuard && cashAtClose() < 0
 
   if (guarded() && pf().overtime > 0) act({ type: 'SET_OVERTIME', level: 0 }, 'cash', 'Kasa eksiye düşecekti: mesai kapatıldı.')
   else if (orders.overtime) {
@@ -45,10 +52,14 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
     if (want !== pf().overtime) act({ type: 'SET_OVERTIME', level: want }, 'overtime', atRisk ? 'Gecikme riski vardı: yoğun mesaiye geçildi.' : 'Risk kalmadı: normal tempoya dönüldü.')
   }
 
+  // The marketing budget is billed at the close at the step in force: cutting it saves the whole month. Benefits
+  // are billed for every week they ran, so switching them off would not save this month and only cost their build-up.
+  if (guarded() && (pf().marketing ?? 0) > 0) act({ type: 'SET_MARKETING', step: 0 }, 'cash', 'Kasa eksiye düşecekti: pazarlama bütçesi kapatıldı.')
+
   if (orders.tea && pf().tekin && pf().tea === 0 && pf().employees.length > 0) {
     const mood = pf().employees.reduce((sum, e) => sum + e.morale, 0) / pf().employees.length
     const price = teaPrice(pf(), s.month, 1)
-    if (mood < TEA_ORDER_MORALE && (!orders.cashGuard || projectedCash(s) - price >= 0)) act({ type: 'SET_TEA', level: 1 }, 'tea', `Moral düştü (ortalama ${Math.round(mood)}): sık çay molası başladı.`)
+    if (mood < TEA_ORDER_MORALE && (!orders.cashGuard || cashAtClose() - price >= 0)) act({ type: 'SET_TEA', level: 1 }, 'tea', `Moral düştü (ortalama ${Math.round(mood)}): sık çay molası başladı.`)
   }
 
   if (orders.offers && !guarded()) {
@@ -73,7 +84,7 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
 
   if (orders.gear && pf().level >= GEAR_LEVEL && !guarded()) {
     const reserve = orders.gearReserve * monthCosts(pf(), s.month).total
-    const affordable = (price: number) => s.cash - price >= reserve && (!orders.cashGuard || projectedCash(s) - price >= 0)
+    const affordable = (price: number) => s.cash - price >= reserve && (!orders.cashGuard || cashAtClose() - price >= 0)
     let buys = 0
     for (const employee of pf().employees) {
       if (buys >= GEAR_BUYS_PER_WEEK) break

@@ -12,6 +12,7 @@ import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
 import type { Restructuring } from './restructuring'
 import type { SpecialtyId } from './specialty'
+import type { BenefitId, Benefits, CertId, Documents } from './spendingRules'
 import type { DecorId, PerkId, PersonGear } from '../shop'
 
 export type OfficeLevel = 1 | 2 | 3 | 4 | 5
@@ -87,6 +88,7 @@ export interface Employee extends Candidate {
   gear: PersonGear // computer and pieces this person owns
   joinedWeek?: number // hired in this week of the current month (2..4): the month's salary counts from it
   extra?: true // hired above the last 12 months' average team size on floor 3+: additional-employment support (incentives.ts)
+  certs?: CertId[] // certificates this person holds (spendingRules.ts): lasting output and error effects
 }
 
 export interface PortfolioClient {
@@ -116,6 +118,7 @@ export interface ReportLine {
   paid: number
   late: boolean
   penalty: number // error compensation for this client (0 = no error)
+  discount?: number // percent off the fee for documents the office lacked (spendingRules.ts, DOC_DISCOUNT_PERCENT steps)
 }
 
 /** Months a client who walked away stays off the offer list (and out of referrals and story offers). */
@@ -151,7 +154,9 @@ export interface PortfolioReport {
   licences: number // payroll team software licences
   devMaintenance?: number // upkeep of the own program and its modules
   moveCost: number
-  expenses: number // rent + founder + salary + sgk + licences + devMaintenance + moveCost + premium + repair
+  benefits?: number // the team's benefits billed this month (part of expenses)
+  marketing?: number // the marketing budget billed this month (part of expenses)
+  expenses: number // rent + founder + salary + sgk + licences + devMaintenance + moveCost + premium + repair + benefits + marketing
   eventNet: number // money from event cards (signed)
   goalBonus: number
   goals: GoalResult[]
@@ -225,12 +230,15 @@ export interface Portfolio {
   journey?: JourneyStats
   founderSpecialty?: SpecialtyId
   moveWeek?: number // the week of this month the office moved in: that week runs at MOVE_CAPACITY_PERCENT
-  monthUse?: { overtime: number; program: boolean } // the strongest overtime plan and the subscription in weeks already worked this month
+  monthUse?: { overtime: number; program: boolean; benefits?: BenefitId[] } // the strongest overtime plan, the subscription and the benefits in weeks already worked this month
   windfall?: number // cash received this month outside the report lines (the return-summary bonus)
   restructuring?: Restructuring
   ownPayroll?: number // sb of the office's own payroll still to process this month (floor 2+): done with spare capacity
   informal?: number // an uninsured worker is on the books through this month (the 'informal' card): inspections may come
   incentiveBan?: number // caught with an uninsured worker: no incentives through this month
+  benefits?: Benefits // team benefits switched on, with the month each started (E5, spendingRules.ts)
+  marketing?: number // the marketing budget step (1..MAX_MARKETING); absent means none
+  documents?: Documents // KVKK and ISO 27001: the last month each is valid in
 }
 
 

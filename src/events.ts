@@ -3,11 +3,13 @@
  * Types, tables and validators only; the rules live in eventRules.ts and portfolio.ts.
  */
 import { INDEX_BASE } from './inflation'
+import { revenueShare } from './economy'
+import { OPPORTUNITY } from './portfolio/spendingRules'
 import { hasKeys, isInt, isPlainObject } from './guards'
 import type { OfficeLevel } from './portfolio/model'
 import { isRivalId, type RivalId } from './rivals'
 
-export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt', 'interim', 'informal'] as const
+export const EVENT_IDS = ['urgent', 'sick', 'outage', 'rival', 'referral', 'raise', 'collection', 'rush', 'tea', 'wedding', 'birthday', 'idea', 'visit', 'promotion', 'intern', 'story', 'rival-attack', 'headhunt', 'interim', 'informal', 'opportunity'] as const
 export type EventChoice = 'a' | 'b' | 'c'
 export type EventId = (typeof EVENT_IDS)[number]
 
@@ -21,6 +23,7 @@ export interface PendingEvent {
   /** Set on (and only on) 'story' cards: which story chain and which chapter (1-based) the card tells. */
   story?: { id: StoryId; chapter: number }
   rivalId?: RivalId // old rival cards default to Kartal Bordro
+  clients?: string[] // 'opportunity' cards only: the bundle of a closing office's clients on offer
 }
 
 /** Client story chains (see stories.ts): ids and how many chapters each one has. */
@@ -80,15 +83,7 @@ export interface GoalResult extends PortfolioGoal {
   met: boolean
 }
 
-// Full office turnover at the reference prices in the economy plan.
-const TYPICAL_REVENUE: Record<OfficeLevel, number> = {
-  1: 6_000_000, 2: 61_500_000, 3: 276_000_000, 4: 891_000_000, 5: 3_960_000_000,
-}
-
-/** A share of a typical office's turnover, in basis points, at a price level; rounded to whole liras. */
-export function revenueShare(level: OfficeLevel, basisPoints: number, index = INDEX_BASE): number {
-  return Math.round(TYPICAL_REVENUE[level] * (index / INDEX_BASE) * basisPoints / 1_000_000) * 100
-}
+export { revenueShare } from './economy'
 
 const GOAL_REWARD_POINTS: Record<GoalId, number> = { ontime: 100, load: 75, cash: 100, clients: 150, noerror: 75 }
 export const goalRewardFor = (level: OfficeLevel, id: GoalId, index = INDEX_BASE): number => revenueShare(level, GOAL_REWARD_POINTS[id], index)
@@ -109,7 +104,10 @@ export const GOALS_PER_MONTH = 3
 export function isPendingEvent(value: unknown): value is PendingEvent {
   return (
     isPlainObject(value) &&
-    hasKeys(value, ['id', 'clientId', 'employeeId', 'amount'], ['story', 'rivalId']) &&
+    hasKeys(value, ['id', 'clientId', 'employeeId', 'amount'], ['story', 'rivalId', 'clients']) &&
+    (value.id === 'opportunity') === (value.clients !== undefined) &&
+    (value.clients === undefined || (Array.isArray(value.clients) && value.clients.length > 0 && value.clients.length <= OPPORTUNITY.maxClients &&
+      new Set(value.clients).size === value.clients.length && value.clients.every((id) => typeof id === 'string' && id.length > 0))) &&
     (value.rivalId === undefined || ((value.id === 'rival' || value.id === 'rival-attack' || value.id === 'headhunt') && isRivalId(value.rivalId))) &&
     typeof value.id === 'string' &&
     (EVENT_IDS as readonly string[]).includes(value.id) &&
