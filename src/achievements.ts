@@ -5,6 +5,7 @@
 import { tl } from './format'
 import { clientFee } from './portfolio/catalog'
 import type { Portfolio, PortfolioReport } from './portfolio/model'
+import { hasFullSet } from './shop'
 
 export const ACHIEVEMENT_REPUTATION = 2
 export const TEPSIGO_ID = 'tepsigo'
@@ -34,6 +35,14 @@ export const ACH_CLIENTS = 5
 export const ACH_CASH = 10_000_000
 export const ACH_REPUTATION = 85
 export const ACH_BIG_FEE = 800_000
+export const ACH_FULL_SETS_FEW = 5
+export const ACH_FULL_SETS_ALL_MIN = 3 // "everyone" counts only from a team this big
+
+/** People (the founder included) wearing a full, unworn set in the month that just closed. */
+function fullSetPeople(c: AchievementContext): { equipped: number; total: number } {
+  const gears = [c.portfolio.founderGear, ...c.portfolio.employees.map((e) => e.gear)]
+  return { equipped: gears.filter((g) => hasFullSet(g, c.report.month)).length, total: gears.length }
+}
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'family', title: 'Beş kişilik aile', text: `Aynı anda ${ACH_CLIENTS} müşteri.`, earned: (c) => c.portfolio.clients.length >= ACH_CLIENTS },
@@ -49,6 +58,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'bigfish', title: 'Büyük balık', text: `Aylık ${tl(ACH_BIG_FEE)} ödeyen bir müşteri.`, earned: (c) => c.portfolio.clients.some((client) => clientFee(client) >= ACH_BIG_FEE) },
   { id: 'year', title: 'Bir yıl dayandık', text: '12 ayı tamamla.', earned: (c) => c.report.month - FIRST_PLAYED_MONTH + 1 >= 12 },
   { id: 'tepsigo2', title: 'Tepsigo ile iki yıl', text: 'Tepsigo ile 24 ay kesintisiz çalış.', earned: (c) => c.portfolio.clients.some((client) => client.id === TEPSIGO_ID && client.since !== undefined && c.report.month - client.since + 1 >= 24) },
+  { id: 'fullset1', title: 'Tam donanım', text: 'Bir kişide tam set: yeni bilgisayar ve beş parça.', earned: (c) => fullSetPeople(c).equipped >= 1 },
+  { id: 'fullset5', title: 'Donanımlı ekip', text: `${ACH_FULL_SETS_FEW} kişide tam set.`, earned: (c) => fullSetPeople(c).equipped >= ACH_FULL_SETS_FEW },
+  { id: 'fullsetall', title: 'Eksiksiz ofis', text: `Ekibin herkesi tam sette (en az ${ACH_FULL_SETS_ALL_MIN} kişi).`, earned: (c) => { const n = fullSetPeople(c); return n.total >= ACH_FULL_SETS_ALL_MIN && n.equipped === n.total } },
 ]
 
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map((a) => a.id)
