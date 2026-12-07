@@ -1,7 +1,7 @@
 import { depositInterest } from '../bank'
 import { corporateTax, officeAt, type OfficeSpec, januarySalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { INDEX_BASE, goodsIndex, isJanuary, priceIndex } from '../inflation'
-/** Creating a portfolio, closing and starting months, office upgrades and bankruptcy. */
+/** Creating a portfolio, closing and starting months and office upgrades. */
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
@@ -18,6 +18,7 @@ import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, 
 import { mulberry32 } from './random'
 import { activePrepayment, NO_PREPAYMENT_CASH, prepayInstallment, serviceFee, unearnedPrepayments } from './prepayment'
 import { payFor } from './week'
+import { debtPayment } from './restructuring'
 import { REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
@@ -105,7 +106,9 @@ export function closeMonth(
   const prepayment = { ...(portfolio.prepaymentCash ?? NO_PREPAYMENT_CASH), applied: 0 }
   const departed = currentDepartures(portfolio)
   let reputationDepartures = portfolio.rivalDepartures?.length ?? 0
-  const risk = errorRisk(portfolio)
+  // A plan switched back mid-month still bills (morale, risk, licence) for the weeks it ran.
+  const billed = billedView(portfolio)
+  const risk = errorRisk(billed)
   const teams = assignmentTeams(portfolio)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
@@ -138,7 +141,7 @@ export function closeMonth(
   const income = lines.reduce((sum, line) => sum + line.paid, 0)
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
   const index = priceIndex(portfolio.seed, month)
-  const costs = monthCosts(portfolio, month, lines.length)
+  const costs = monthCosts(billed, month, lines.length)
   const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair } = costs
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
@@ -164,13 +167,17 @@ export function closeMonth(
   const profit = income + extra + goalBonus + interest - penalty - expenses - fine + covered
   const tax = corporateTax(portfolio.level, profit)
   const net = profit - tax
+  const debt = debtPayment(portfolio)
+  const windfall = portfolio.windfall ?? 0
   return {
     survivors,
     prepayments,
-    employees: nextEmployees(portfolio, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio)), month),
+    employees: nextEmployees(billed, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio)), month),
     reputation: clampReputation(portfolio.reputation + reputationDelta(lines, reputationDepartures)),
     report: {
       month,
+      ...(debt > 0 && { debtPayment: debt }),
+      ...(windfall > 0 && { windfall }),
       ...(prepayment.received || prepayment.refunded || prepayment.applied ? { prepayment } : {}),
       ...(premium || fine ? { insurance: { premium, fine, covered } } : {}),
       ...(repair ? { repair, repairs: costs.repairs } : {}),
@@ -193,11 +200,18 @@ export function closeMonth(
       tax,
       net,
       startingCash,
-      endingCash: startingCash + net + advanceCashNet,
+      endingCash: startingCash + net + advanceCashNet - debt + windfall,
       capacity,
       workload,
     },
   }
+}
+
+/** The portfolio as the month close bills it: the strongest overtime plan and the subscription of any week worked. */
+export function billedView(portfolio: Portfolio): Portfolio {
+  const used = portfolio.monthUse
+  if (!used) return portfolio
+  return { ...portfolio, overtime: Math.max(portfolio.overtime, used.overtime), program: portfolio.program || used.program }
 }
 
 /** Month-end morale: lateness, load, tea breaks, cheerful colleagues and the standing desk move everyone a little. */
@@ -305,7 +319,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     const grows = employee.archetype === 'junior' && JUNIOR_GROWTH_MONTHS.includes(tenure)
     const summer = summerStart(month)
     const planned = month === summer && earnsLeave(tenure) ? summer + 2 : employee.leave?.month
-    const { leave: _oldLeave, ...person } = employee
+    const { leave: _oldLeave, joinedWeek: _joined, ...person } = employee
     // January: every salary follows the year's inflation (the minimum wage rises with it).
     const salary = january ? januarySalary(employee.salary, salaryBand(employee.level, TRAITS[employee.trait].salaryPercent, wage), oldIndex, newIndex, portfolio.interim ?? 0) : employee.salary
     return { ...person, tenure, salary, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
@@ -342,6 +356,9 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       rivalDepartures: [],
       otherDepartures: undefined,
       interim: january ? undefined : portfolio.interim,
+      moveWeek: undefined,
+      monthUse: undefined,
+      windfall: undefined,
       goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
     },
   }
@@ -372,20 +389,4 @@ export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus
   const onTimeOk = target !== 2 || (last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late))
   const reputationOk = spec !== null && portfolio.reputation >= spec.terms.reputation
   return { target, spec, advance, clientsOk, workloadOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && workloadOk && cashOk && onTimeOk && reputationOk }
-}
-
-
-// ---------------------------------------------------------------- bankruptcy
-export const BANKRUPTCY_MONTHS = 3 // month ends in a row with a negative balance
-export const BANKRUPTCY_FROM_MONTH = 7 // the first months are a learning phase
-
-/** How many of the latest month ends in a row closed with a negative balance. */
-export function debtMonths(history: readonly Pick<PortfolioReport, 'month' | 'endingCash'>[]): number {
-  let n = 0
-  for (let i = history.length - 1; i >= 0 && history[i].endingCash < 0 && history[i].month >= BANKRUPTCY_FROM_MONTH; i -= 1) n += 1
-  return n
-}
-
-export function isBankrupt(portfolio: Pick<Portfolio, 'history'>): boolean {
-  return debtMonths(portfolio.history) >= BANKRUPTCY_MONTHS
 }

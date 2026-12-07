@@ -8,7 +8,7 @@ import LateSection from './LateSection'
 import ScreenTabs from './ScreenTabs'
 import { forecast } from '../forecast'
 import './finance.css'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { sbText, percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientWorkload } from '../portfolio'
 import { INDEX_BASE, inflationPercent, priceIndex, risePercent, yearOf } from '../inflation'
@@ -89,7 +89,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, net: forecastNet, cashChange } = forecast(state)
+  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, net: forecastNet, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const hasMore = ranked.length > 4
   const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
@@ -144,6 +144,8 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               {report.tax > 0 && <FinanceAmount label="Kurumlar vergisi" value={-report.tax} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
+              {!!report.windfall && <FinanceAmount label="Dönüş ödülü (2×)" value={report.windfall} />}
+              {!!report.debtPayment && <FinanceAmount label="Yeniden yapılandırma taksiti" value={-report.debtPayment} />}
               {report.prepayment && <>
                 {report.prepayment.received > 0 && <FinanceAmount label="Peşin tahsilat" value={report.prepayment.received} />}
                 {report.prepayment.applied > 0 && <FinanceAmount label="Peşin ödemeden karşılanan gelir" value={report.prepayment.applied} signed={false} />}
@@ -168,6 +170,8 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
               {!!pf.prepaymentCash?.refunded && <FinanceAmount label="Kasadan çıkan iade" value={-pf.prepaymentCash.refunded} />}
               <FinanceAmount label="Tahmini net" value={forecastNet} total />
+              {debt > 0 && <FinanceAmount label="Yeniden yapılandırma taksiti (ay sonunda)" value={-debt} />}
+              {!!pf.windfall && <FinanceAmount label="Dönüş ödülü (2×, kasaya girdi)" value={pf.windfall} />}
             </>}
           </div>}
           {priceIndex(pf.seed, state.month) > INDEX_BASE && <p className="screen-note">Fiyatlar oyunun başından beri %{risePercent(INDEX_BASE, priceIndex(pf.seed, state.month))} arttı. Bu yılın enflasyonu %{inflationPercent(pf.seed, yearOf(state.month))}; kira, maaş ve ücretler Ocak'ta buna göre yükselir.</p>}
@@ -183,8 +187,8 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
         {closed
           ? <small>Aylık tarife müşteri başına {tl(INSURANCE_PREMIUM_PER_CLIENT)}.</small>
           : <small>Bu ayın primi {pf.clients.length} müşteri × {tl(INSURANCE_PREMIUM_PER_CLIENT)} = <b>{tl(insurancePremium(pf.clients.length))}</b>.</small>}
-        <button type="button" className="chip" disabled={closed || pf.week !== 1 || !!pf.event} onClick={() => dispatch({ type: 'SET_INSURANCE', insured: !pf.insured })}>{pf.insured ? 'Poliçeyi kapat' : 'Poliçeyi başlat'}</button>
-        {(closed || pf.week !== 1) && <small>Poliçe ay başında değiştirilir.</small>}
+        <button type="button" className="chip" disabled={!canDecide(state)} onClick={() => dispatch({ type: 'SET_INSURANCE', insured: !pf.insured })}>{pf.insured ? 'Poliçeyi kapat' : 'Poliçeyi başlat'}</button>
+        {!closed && <small>Prim ay sonunda, o an poliçe açıksa ödenir; ceza da ay sonunda hesaplanır.</small>}
       </section>}
       {ranked.length > 0 && <section aria-label="Müşteri kârlılığı">
         <h3 className="section-label">MÜŞTERİ KÂRLILIĞI</h3>

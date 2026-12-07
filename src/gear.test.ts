@@ -203,7 +203,7 @@ describe('buying equipment', () => {
     expect(validateGameState(bought).ok).toBe(true)
   })
 
-  it('refuses when poor, owned, unknown, in the garage or after week one; a worn piece can be renewed', () => {
+  it('refuses when poor, owned, unknown or in the garage, buys mid-month; a worn piece can be renewed', () => {
     const rich = office(5_000_000)
     const buy = (s: GameState, piece = 'monitor' as const, personId = 'e1') => run(s, { type: 'BUY_PIECE', person: personId, piece })
     expect(buy(office(1_000)).feedback?.code).toBe('INSUFFICIENT_CASH')
@@ -212,7 +212,7 @@ describe('buying equipment', () => {
     expect(run(rich, { type: 'BUY_PIECE', person: 'e1', piece: 'sofa' as never }).feedback?.code).toBe('UNKNOWN_GEAR')
     const owned = buy(rich)
     expect(buy(owned).feedback?.code).toBe('GEAR_OWNED')
-    expect(buy(run(rich, { type: 'WORK_WEEK' })).feedback?.code).toBe('SHOP_CLOSED')
+    expect(buy(run(rich, { type: 'WORK_WEEK' })).feedback?.code).toBe('GEAR_BOUGHT')
     const later = { ...owned, month: 2 + GEAR_WEAR_MONTHS, portfolio: inMonth(owned.portfolio!, 2 + GEAR_WEAR_MONTHS) }
     const renewed = buy(later)
     expect(renewed.feedback?.message).toContain('yenilendi')

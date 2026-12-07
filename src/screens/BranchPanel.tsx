@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { tl } from '../format'
 import { priceIndex } from '../inflation'
 import { BRANCH_LOSS_HEALTH, PROBLEM_HEALTH_LOSS } from '../branch'
@@ -23,7 +23,7 @@ import { branchPrice, branchProblemPrice, cityTerms, managerPay } from '../price
 /** The branch office on the team screen: open it, choose the manager, watch the monthly result. */
 export default function BranchPanel({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const pf = state.portfolio!
-  const firstWeek = pf.week === 1 && state.phase === 'week'
+  const open = canDecide(state)
   const candidates = managerCandidatesFor(pf.seed, state.month)
   const [city, setCity] = useState<CityId>('izmir')
   const [pick, setPick] = useState<string>('')
@@ -66,7 +66,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
             <div className="client-top"><div><strong>{c.name}</strong><small>{managerTitle(c.level)} {'★'.repeat(c.level)}{'☆'.repeat(MANAGER_MAX_LEVEL - c.level)}</small></div><span className="tag">{tl(managerPay(pf, state.month, c))}/ay</span></div>
           </button>
         ))}
-        <button type="button" className="primary-button" disabled={!firstWeek || !ready || state.cash < openCost || !chosen} onClick={() => dispatch({ type: 'OPEN_BRANCH', cityId: city, candidateId: chosen!.id })}>{CITIES[city].label} şubesini aç · {tl(openCost)}</button>
+        <button type="button" className="primary-button" disabled={!open || !ready || state.cash < openCost || !chosen} onClick={() => dispatch({ type: 'OPEN_BRANCH', cityId: city, candidateId: chosen!.id })}>{CITIES[city].label} şubesini aç · {tl(openCost)}</button>
       </section>
     )
   }
@@ -87,7 +87,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
       {problem && (
         <div className="client-card branch-problem">
           <div className="client-top"><div><strong>{problem.label}</strong><small>{problem.blurb}</small></div><span className="tag">{tl(fixCost)}</span></div>
-          <div className="client-actions"><small>{firstWeek ? `Çözülmezse her ay kalite ${PROBLEM_HEALTH_LOSS} puan düşer.` : `Müdahale yalnızca ay başında yapılır; çözülmezse her ay kalite ${PROBLEM_HEALTH_LOSS} puan düşer.`}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!pf.event || state.cash < fixCost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
+          <div className="client-actions"><small>{`Çözülmezse her ay kalite ${PROBLEM_HEALTH_LOSS} puan düşer.`}</small><button type="button" className="chip chip-solid" disabled={!open || state.cash < fixCost} onClick={() => dispatch({ type: 'FIX_BRANCH' })}>Müdahale et</button></div>
         </div>
       )}
       <div className="client-card">
@@ -96,7 +96,7 @@ export default function BranchPanel({ state, dispatch }: { state: GameState; dis
           <div className="client-top"><div><strong>{branch.manager.name}</strong><small>{managerTitle(branch.manager.level)} · {branch.manager.tenure} aydır müdür</small></div><span className="tag">{tl(managerPay(pf, state.month, branch.manager))}/ay</span></div>
         </div>
       </div>
-      {firstWeek && (
+      {open && (
         <>
           <h3 className="section-label">MÜDÜRÜ DEĞİŞTİR</h3>
           <small className="muted">Değişirsen eski müdüre çalıştığı her yıl için bir aylık maaş kıdem tazminatı ödenir (ilk yıl dolmadan tazminat yok).</small>

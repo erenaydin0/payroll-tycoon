@@ -121,8 +121,8 @@ it('live 260-month pace and operating trace', () => {
     return result
   })
 
-  const bankrupt = rows.filter((r) => r.bankruptAt)
-  say(`smart bot: ${bankrupt.length}/${seeds.length} bankruptcies, ${rows.filter((r) => r.programAt).length}/${seeds.length} completed the own program`)
+  const restructured = rows.filter((r) => r.restructuredAt)
+  say(`smart bot: ${restructured.length}/${seeds.length} restructurings, ${rows.filter((r) => r.programAt).length}/${seeds.length} completed the own program`)
   for (const level of FLOORS) {
     const margins = operating.get(level) ?? []
     say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length})`)
@@ -138,16 +138,16 @@ it('live 260-month pace and operating trace', () => {
     const med = (pick: (row: typeof values[number]) => number) => quantile(values.map(pick), 0.5)
     say(`month ${month}: n=${values.length} median floor ${med((r) => r.level)}, cash ${(med((r) => r.cash) / 100).toFixed(0)} TL, revenue ${(med((r) => r.income) / 100).toFixed(0)} TL, net ${(med((r) => r.net) / 100).toFixed(0)} TL`)
   }
-  expect(bankrupt.map((row) => row.bankruptAt), 'smart bot bankruptcy months').toEqual([])
+  expect(restructured.map((row) => row.restructuredAt), 'smart bot restructuring months').toEqual([])
 })
 
-it('fee lag alone does not bankrupt a normal player', () => {
+it('fee lag alone does not push a normal player into restructuring', () => {
   // Fees catch up only through the January negotiation and the yearly renewal. A player who never asks for a real
-  // raise and forgets the January catch-up for half the clients grows slower, but must not go bankrupt (floor 4 runs
+  // raise and forgets the January catch-up for half the clients grows slower, but must not be restructured (floor 4 runs
   // on a 13% full-office margin while wages step up every January).
   const seeds = reportSeeds(20)
   const rows = seeds.map((seed) => playLong(withHabits({ realAsk: false, catchUpShare: 0.5 }), seed, 260))
   const floor4 = rows.map((row) => row.at[4]).filter(Boolean)
   say(`fee lag (no real ask, half the January catch-ups forgotten): floor 4 ${floor4.length}/${seeds.length}, median month ${floor4.length ? quantile(floor4, 0.5) : '–'}`)
-  expect(rows.filter((row) => row.bankruptAt).map((row) => row.bankruptAt), 'bankruptcy months with fee lag').toEqual([])
+  expect(rows.filter((row) => row.restructuredAt).map((row) => row.restructuredAt), 'restructuring months with fee lag').toEqual([])
 })

@@ -7,4 +7,5 @@
 export * from './game/money'
 export * from './game/state'
 export * from './game/reducer'
+export * from './game/selectors'
 export * from './game/validate'

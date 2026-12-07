@@ -1,4 +1,4 @@
-import { severancePay } from '../economy'
+import { employerCost, severancePay } from '../economy'
 import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice, tekinPay } from '../prices'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
@@ -37,7 +37,8 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       const candidates = bulk ? bulkCandidates(pf, month, action.level, count) : [candidate!]
       const employees = candidates.map((hire) => {
         const gear: PersonGear = computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: month, pieces: {} }
-        return { ...hire, tenure: 0, trainings: 0, morale: MORALE_START, level: bulk ? action.level : START_LEVEL[hire.archetype], gear }
+        // Someone hired mid-month works from the week in progress and is paid for those weeks only.
+        return { ...hire, tenure: 0, trainings: 0, morale: MORALE_START, level: bulk ? action.level : START_LEVEL[hire.archetype], gear, ...(pf.week > 1 && { joinedWeek: pf.week }) }
       })
       return withFeedback(
         {
@@ -60,17 +61,20 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       const person = pf.employees.find((item) => item.id === action.employeeId)
       if (!person) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu çalışan ekipte değil.')
       const severance = severancePay(person.salary, person.tenure)
-      const cash = safeSubtract(state.cash, severance)
+      // Weeks already worked this month are paid now (with the employer's share), since the month close no longer sees them.
+      const worked = Math.max(0, pf.week - (person.joinedWeek ?? 1))
+      const wages = worked > 0 ? employerCost(Math.round((person.salary * worked) / WEEKS_PER_MONTH)) : 0
+      const cash = safeSubtract(state.cash, severance + wages)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       return withFeedback(
         {
           ...state,
           cash,
-          portfolio: { ...pf, employees: pf.employees.filter((item) => item.id !== person.id), oneOff: pf.oneOff + severance },
+          portfolio: { ...pf, employees: pf.employees.filter((item) => item.id !== person.id), oneOff: pf.oneOff + severance + wages },
         },
         'warning',
         'EMPLOYEE_LEFT',
-        `${person.name} ile yollar ayrıldı. ${severance > 0 ? `Kıdem tazminatı ${tl(severance)} ödendi.` : 'Bir yılı doldurmadığı için kıdem tazminatı yok.'}`,
+        `${person.name} ile yollar ayrıldı. ${severance > 0 ? `Kıdem tazminatı ${tl(severance)} ödendi.` : 'Bir yılı doldurmadığı için kıdem tazminatı yok.'}${wages > 0 ? ` Bu ay çalıştığı ${worked} haftanın maaşı ${tl(wages)} ödendi.` : ''}`,
       )
     }
 

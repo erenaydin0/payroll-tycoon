@@ -4,7 +4,7 @@ import { deliveryStatus } from '../deliveryStatus'
 import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
 import { SIZE_BANDS, sizeOf } from '../economy'
 import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
@@ -75,9 +75,9 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
 
   if (view === 'offers') return <OffersView pf={pf} dispatch={dispatch} back={() => setView('main')} />
 
-  const firstWeek = pf.week === 1
-  const canDrop = firstWeek && state.phase === 'week' && !pf.event
-  const offers = firstWeek ? pf.offerIds.length : 0
+  const open = canDecide(state)
+  const canDrop = open
+  const offers = open ? signableOffers(pf).length : 0
   const plan = weekPlan(pf)
   const thisWeekPlan = state.phase === 'week' ? plan[0] : undefined
   const plannedLate = thisWeekPlan?.deliveries.filter((item) => item.late).map((item) => catalogEntry(item.clientId)?.name ?? item.clientId) ?? []
@@ -106,17 +106,17 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const history = selected && clientHistory(pf, selected)
   const selectedEntry = selected && catalogEntry(selected.id)
   const refund = dropping ? refundablePrepayment(pf, dropping.id) : 0
-  const canNegotiate = firstWeek && state.phase === 'week' && state.month % 12 === 1 && pf.clients.length > 0 && !pf.event
+  const canNegotiate = open && state.month % 12 === 1 && pf.clients.length > 0
   if (view === 'raises' && canNegotiate) return <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} />
   return (
     <div className="screen">
       <header className="screen-head client-list-head">
         <h2>Müşteriler <small className="count-note">{pf.clients.length}</small></h2>
-        <button type="button" className="head-action" disabled={!firstWeek} onClick={() => setView('offers')}>
+        <button type="button" className="head-action" disabled={!open} onClick={() => setView('offers')}>
           <PlusIcon /> Yeni müşteri{offers > 0 && <b className="tab-badge">{offers}</b>}
         </button>
       </header>
-      {!firstWeek && <p className="screen-note">Yeni müşteri ve işe alım ay başında yapılır.</p>}
+      {!open && <p className="screen-note">Yeni müşteri ve işe alım yeni ay başlayınca yapılabilir.</p>}
       {pf.clients.length > 0 && state.phase === 'week' && (
         <div className={`capacity-card${workLeft > capacityLeft ? ' is-over' : ''}`} role="group" aria-label="Bu ayın kapasite dağılımı">
           <div><strong>Ekip kapasitesi</strong><span>{countText(Math.min(workLeft, capacityLeft))}/{sbText(capacityLeft)} işe ayrıldı</span></div>
@@ -209,8 +209,8 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
         </section>}
       </section>
       <div className="client-detail-actions">
-        {canDrop ? <button type="button" className="chip client-end-action" onClick={() => setDropId(selected.id)}><ExitIcon />Sözleşmeyi sonlandır</button>
-          : <small>Sözleşme ay başında sonlandırılabilir.</small>}
+        {canDrop && !selected.settled ? <button type="button" className="chip client-end-action" onClick={() => setDropId(selected.id)}><ExitIcon />Sözleşmeyi sonlandır</button>
+          : <small>{selected.settled ? 'Bu ayın bordrosu teslim edildi; sözleşme gelecek ay sonlandırılabilir.' : 'Sözleşme yeni ay başlayınca sonlandırılabilir.'}</small>}
       </div>
     </Sheet>}
     {dropping && (
@@ -243,11 +243,11 @@ function RaiseView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['dis
   const index = priceIndex(pf.seed, portfolioMonth(pf))
   return <div className="screen">
     <SubHead title="Ocak zam görüşmeleri" back={back} />
-    <p className="screen-note">Her müşteriyle bir kez görüşebilirsin. Enflasyon farkı ücreti bu yılın fiyatına taşır; üstüne istenen reel zamların toplam tavanı %{MAX_RAISE}.</p>
+    <p className="screen-note">Ocak boyunca, bordrosu teslim edilmemiş her müşteriyle bir kez görüşebilirsin; görüşmediğin müşterinin ücreti teslimden önce enflasyon farkıyla güncellenir. Enflasyon farkı ücreti bu yılın fiyatına taşır; üstüne istenen reel zamların toplam tavanı %{MAX_RAISE}.</p>
     <div className="card-list">
       {pf.clients.map((client) => <article key={client.id} className="team-card management-card">
         <strong>{catalogEntry(client.id)?.name} <small>· {tl(clientFee(client))}/ay · ♥ {client.loyalty}</small></strong>
-        {client.asked ? <small>Görüşüldü</small> : <div className="management-choices">
+        {client.asked ? <small>Görüşüldü</small> : client.settled ? <small>Bu ayın bordrosu teslim edildi; ücret kesinleşti.</small> : <div className="management-choices">
           {RAISE_ASKS.map((ask) => {
             const blocked = ask > 0 && client.raise + ask > MAX_RAISE
             const preview = raisePreview(client, ask, pf.founderArchetype === 'sales')
@@ -277,6 +277,7 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
     <div className="screen">
       <SubHead title="Yeni müşteri" back={back} />
       <p className="screen-note">Teklifleri aylık gelir ve teslim yüküne göre karşılaştır.</p>
+      {pf.week > 1 && pf.offerIds.length > 0 && <p className="screen-note">Ay ortasında kabul edilen müşterinin işi bu hafta başlar; ödeme günü geçmiş teklifler gelecek aya kalır.</p>}
       {pf.offerIds.length === 0 && <EmptyState quip="Telefon çalmıyor, kapı açılmıyor.">Bu ay başka teklif yok. Daha büyük müşteriler için itibarını artır (Yatırım sekmesi).</EmptyState>}
       <div className="card-list">
         {pf.offerIds.map((id) => {
@@ -296,7 +297,9 @@ function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Props['di
                   <ImpactLabel kind="capacity" tone={loadBand(after) === 'ok' ? 'neutral' : 'caution'} text={`Doluluk %${percent} → %${after}`} />
                   <ImpactLabel kind={squeeze ? 'risk' : 'status'} tone={squeeze ? 'caution' : 'gain'} text={squeeze ? `Plana göre ${squeeze}` : 'Yeni gecikme görünmüyor'} />
                 </div>
-                <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
+                {entry.deadline >= pf.week
+                  ? <button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button>
+                  : <small>Bu ayın ödeme günü geçti</small>}
               </div>
             </div>
           )
@@ -313,4 +316,9 @@ function ExitIcon() {
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 17l-5-5 5-5" /><path d="M5 12h11" />
     </svg>
   )
+}
+
+/** Offers that can still be signed this month: their payday is not behind the week in progress. */
+export function signableOffers(pf: Portfolio): string[] {
+  return pf.offerIds.filter((id) => (catalogEntry(id)?.deadline ?? 0) >= pf.week)
 }

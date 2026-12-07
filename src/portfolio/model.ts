@@ -11,6 +11,7 @@ import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../
 import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import { mulberry32 } from './random'
+import type { Restructuring } from './restructuring'
 import { specialtyFor, type SpecialtyId } from './specialty'
 import type { DecorId, PerkId, PersonGear } from '../shop'
 
@@ -27,6 +28,8 @@ export const CANDIDATES_PER_MONTH = 3
 export const WEEKS_PER_MONTH = 4
 export const LATE_DISCOUNT_PERCENT = 25
 export const MAX_HISTORY = 12
+/** Moving office takes a week: that week the team works at this share of its capacity. */
+export const MOVE_CAPACITY_PERCENT = 50
 
 export const GOKSEL_CAPACITY = 40 // monthly sb his simpler files are worth
 export const GOKSEL_HOLDING_ERROR = 6
@@ -85,6 +88,7 @@ export interface Employee extends Candidate {
   level: number // 1..5: grows with promotions
   look?: Look // picked in the creator; absent means the stable look from the name (lookFor)
   gear: PersonGear // computer and pieces this person owns
+  joinedWeek?: number // hired in this week of the current month (2..4): the month's salary counts from it
 }
 
 export interface PortfolioClient {
@@ -137,6 +141,8 @@ export interface PortfolioReport {
   repair?: number // used-laptop repairs paid this month (part of expenses)
   repairs?: string[] // names of the employees whose used laptop broke this month
   month: number
+  debtPayment?: number // restructuring instalment paid at this close (a cash flow, not an expense)
+  windfall?: number // the return-summary bonus received this month (a cash flow, not income)
   lines: ReportLine[]
   departed: string[]
   income: number
@@ -218,6 +224,10 @@ export interface Portfolio {
   interim?: number // percent of the July interim raise given this year; the January raise takes it back into account
   journey?: JourneyStats
   founderSpecialty?: SpecialtyId
+  moveWeek?: number // the week of this month the office moved in: that week runs at MOVE_CAPACITY_PERCENT
+  monthUse?: { overtime: number; program: boolean } // the strongest overtime plan and the subscription in weeks already worked this month
+  windfall?: number // cash received this month outside the report lines (the return-summary bonus)
+  restructuring?: Restructuring
 }
 
 

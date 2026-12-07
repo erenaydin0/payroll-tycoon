@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { OVERTIME_PLANS } from './crew'
-import { newClient, catalogEntry, capacityOf, createPortfolio, errorRisk, startMonth } from './portfolio'
+import { billedView } from './portfolio/month'
+import { newClient, catalogEntry, capacityOf, closeMonth, createPortfolio, errorRisk, startMonth } from './portfolio'
 
 function start(): GameState {
   return gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -41,10 +42,19 @@ describe('monthly overtime', () => {
     expect(gameReducer(state, { type: 'SET_OVERTIME', level: 3 }).feedback?.code).toBe('BAD_OVERTIME')
   })
 
-  it('is refused once the month is under way and resets with the next month', () => {
+  it('changes mid-month, bills the busiest plan of a worked week and resets with the next month', () => {
     const state = withPortfolio(start())
     const mid: GameState = { ...state, portfolio: { ...state.portfolio!, week: 2 } }
-    expect(gameReducer(mid, { type: 'SET_OVERTIME', level: 1 }).feedback?.code).toBe('SHOP_CLOSED')
+    expect(gameReducer(mid, { type: 'SET_OVERTIME', level: 1 }).feedback?.code).toBe('OVERTIME_SET')
+    const close = (s: GameState) => closeMonth(s.portfolio!, s.month, s.monthStartingCash).report
+    const weeks = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((x) => gameReducer(x, { type: 'WORK_WEEK' }), s)
+    const allMonth = weeks(gameReducer(state, { type: 'SET_OVERTIME', level: 2 }), 3)
+    const oneWeek = weeks(gameReducer(weeks(gameReducer(state, { type: 'SET_OVERTIME', level: 2 }), 1), { type: 'SET_OVERTIME', level: 0 }), 2)
+    expect(oneWeek.portfolio!.overtime).toBe(0)
+    expect(close(oneWeek).expenses).toBe(close(allMonth).expenses)
+    // The risk and the morale cost of the close follow the busiest plan any worked week used.
+    expect(errorRisk(billedView(oneWeek.portfolio!))).toBe(errorRisk(allMonth.portfolio!))
+    expect(errorRisk(billedView(oneWeek.portfolio!))).toBeGreaterThan(errorRisk(oneWeek.portfolio!))
     expect(startMonth({ ...state.portfolio!, overtime: 2 }, 3, 0).portfolio.overtime).toBe(0)
   })
 

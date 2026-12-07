@@ -1,7 +1,7 @@
 import { ImpactLabel } from './ImpactLabels'
 import { activePrepayment } from './portfolio/prepayment'
-import { anniversaryHeadline } from './finale'
-import { type GameAction, type GameState } from './game'
+import { anniversaryHeadline } from './calendar'
+import { canDecide, type GameAction, type GameState } from './game'
 import { countText, goalTl, sbText, percentOf, signedTl, tl } from './format'
 import { officeLoad } from './loadView'
 import './screens/finance.css'
@@ -56,7 +56,6 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
   const { capacity, workload, percent, band, risk } = loadSummary(state)
   const plan = weekPlan(pf)
   const scale = Math.max(1, ...plan.map((row) => Math.max(row.due, row.budget)))
-  const firstWeek = pf.week === 1
   return (
     <>
       {calendarNote(state.month) && (
@@ -102,7 +101,7 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
         })}
       </div>
 
-      {firstWeek && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
+      <UpgradeCard state={state} dispatch={dispatch} open={canDecide(state)} />
     </>
   )
 }
@@ -182,6 +181,8 @@ function MonthCosts({ state }: { state: GameState }) {
           <span>İşletme sonucu{prev && diff !== 0 && <small className={diff > 0 ? 'is-up' : 'is-down'}> · geçen aya göre {diff > 0 ? '▲' : '▼'} {tl(Math.abs(diff))}</small>}</span>
           <b className={operating(report) < 0 ? 'is-neg' : ''}>{signedTl(operating(report))}</b>
         </li>
+        {!!report.windfall && <li className="mc-row"><span>Dönüş ödülü (2×)</span><b>{signedTl(report.windfall)}</b></li>}
+        {!!report.debtPayment && <li className="mc-row"><span>Yeniden yapılandırma taksiti</span><b className="is-neg">{signedTl(-report.debtPayment)}</b></li>}
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">

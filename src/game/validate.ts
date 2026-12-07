@@ -8,6 +8,10 @@ import { NO_PREPAYMENT_CASH, PREPAY_MONTHS } from '../portfolio/prepayment'
 import { catalogEntry, clientPayrollMax, payrollRange } from '../portfolio/catalog'
 import { isContractAnniversary } from '../portfolio/renewal'
 import { validatePortfolio } from '../portfolio/validate'
+import { isValidRestructureNotice } from '../portfolio/restructuring'
+import { isValidClock } from './clock'
+import { isValidOrders } from './orders'
+import { isValidSummary } from './summary'
 
 const GAME_STATE_KEYS = [
   'month',
@@ -19,7 +23,11 @@ const GAME_STATE_KEYS = [
   'payroll',
   'reports',
   'feedback',
+  'orders',
 ] as const
+
+/** Optional top-level keys, each checked below. */
+const OPTIONAL_KEYS: readonly string[] = ['profile', 'portfolio', 'payrollNotice', 'restructureNotice', 'clock', 'away', 'vip']
 
 const PROFILE_KEYS = ['companyName', 'founderName', 'style', 'skin'] as const
 const PROFILE_LOOK_KEYS = ['hair', 'outfit', 'glasses'] as const
@@ -81,7 +89,7 @@ export function validateGameState(value: unknown): GameStateValidation {
   const hasProfile = Object.prototype.hasOwnProperty.call(value, 'profile')
   const hasPortfolio = Object.prototype.hasOwnProperty.call(value, 'portfolio')
   const core = Object.fromEntries(
-    Object.entries(value).filter(([key]) => key !== 'profile' && key !== 'portfolio' && key !== 'payrollNotice'),
+    Object.entries(value).filter(([key]) => !OPTIONAL_KEYS.includes(key)),
   )
   if (!hasExactKeys(core, GAME_STATE_KEYS)) {
     return invalid('Oyun durumu beklenen alanlara sahip değil.')
@@ -124,6 +132,12 @@ export function validateGameState(value: unknown): GameStateValidation {
   if (!isInt(value.monthStartingCash)) {
     return invalid('Ay başı kasa tutarı güvenli bir tam sayı değil.')
   }
+  if (!isValidOrders(value.orders)) return invalid('Talimatlar geçersiz.')
+  if (value.vip !== undefined && value.vip !== true) return invalid('VIP bilgisi geçersiz.')
+  // The clock, the return summary and the restructuring notice belong to the portfolio game.
+  if (value.clock !== undefined && (!hasPortfolio || !isValidClock(value.clock))) return invalid('Oyun saati geçersiz.')
+  if (value.away !== undefined && (!hasPortfolio || !isValidSummary(value.away))) return invalid('Dönüş özeti geçersiz.')
+  if (value.restructureNotice !== undefined && (!hasPortfolio || !isValidRestructureNotice(value.restructureNotice))) return invalid('Yeniden yapılandırma bildirimi geçersiz.')
   if (value.payrollNotice !== undefined) {
     const changes = value.payrollNotice
     if (!hasPortfolio || !Array.isArray(changes) || changes.length === 0 || !changes.every((change) => {
@@ -161,7 +175,8 @@ export function validateGameState(value: unknown): GameStateValidation {
       // Monthly service income is booked at closing; advances and refunds move cash immediately.
       const start = value.monthStartingCash as number
       const advance = pf.prepaymentCash ?? NO_PREPAYMENT_CASH
-      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff + advance.received - advance.refunded) {
+      // A claimed return bonus is paid at once and shown again in the month report.
+      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff + advance.received - advance.refunded + (pf.windfall ?? 0)) {
         return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }
     } else {
