@@ -556,9 +556,9 @@ export function useTinted(src: string, tint: Tint): string | null {
 }
 
 /** A sprite layer with the character's colours applied (placed by the caller's style). */
-export function TintedLayer({ src, tint, className = '', style }: { src: string; tint: Tint; className?: string; style?: React.CSSProperties }) {
+export function TintedLayer({ src, tint, className = '', style, art }: { src: string; tint: Tint; className?: string; style?: React.CSSProperties; art?: string }) {
   const url = useTinted(src, tint)
-  return url ? <img className={`office-scene__layer ${className}`.trim()} src={url} alt="" draggable={false} style={style} /> : null
+  return url ? <img className={`office-scene__layer ${className}`.trim()} src={url} alt="" draggable={false} style={style} data-art={art} /> : null
 }
 
 /** A plain <img> variant for avatars (positioned by the caller). */
@@ -652,6 +652,6 @@ function useSceneSrc(src: string): string {
 }
 
 /** A full-canvas room, furniture or decor layer in the current palette theme. */
-export function SceneImg({ src, className = '', style }: { src: string; className?: string; style?: React.CSSProperties }) {
-  return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} />
+export function SceneImg({ src, className = '', style, art }: { src: string; className?: string; style?: React.CSSProperties; art?: string }) {
+  return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} data-art={art} />
 }

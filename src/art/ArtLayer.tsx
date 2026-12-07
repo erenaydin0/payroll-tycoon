@@ -20,15 +20,15 @@ const placed = (stem: string, style?: CSSProperties): CSSProperties => ({ ...rec
 
 /** A room, furniture or decor layer: recoloured by the palette theme. */
 export function ThemedLayer({ stem, className = '' }: { stem: string; className?: string }) {
-  return <SceneImg className={layerClass(className)} src={useArtUrl(stem)} style={placed(stem)} />
+  return <SceneImg className={layerClass(className)} src={useArtUrl(stem)} style={placed(stem)} art={stem} />
 }
 
 /** A person's frame: people keep their own colours in every theme. */
 export function PersonLayer({ stem, className = '' }: { stem: string; className?: string }) {
-  return <img className={layerClass(className)} src={useArtUrl(stem)} alt="" draggable={false} style={placed(stem)} />
+  return <img className={layerClass(className)} src={useArtUrl(stem)} alt="" draggable={false} style={placed(stem)} data-art={stem} />
 }
 
 /** A seated person's torso, head, blink or hands, painted in their look. */
 export function LookLayer({ stem, tint, className = '' }: { stem: string; tint: Tint; className?: string }) {
-  return <TintedLayer src={useArtUrl(stem)} tint={tint} className={className} style={placed(stem)} />
+  return <TintedLayer src={useArtUrl(stem)} tint={tint} className={className} style={placed(stem)} art={stem} />
 }
