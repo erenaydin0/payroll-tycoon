@@ -1,7 +1,7 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { SceneImg, TintedLayer, type Tint } from './recolor'
 import { lookTints } from './lookTint'
@@ -247,6 +247,24 @@ export default function OfficeScene({
   const dpr = useDevicePixelRatio()
   const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight, dpr)
   const { scale } = fit
+  // Whatever sits above or beside the scene (centring, text heights) may leave the stage between device pixels; a relative
+  // nudge of less than one device pixel puts its corner back on the grid (measured after layout, every render).
+  const stage = useRef<HTMLDivElement>(null)
+  const [nudge, setNudge] = useState({ x: 0, y: 0 })
+  useLayoutEffect(() => {
+    const rect = stage.current?.getBoundingClientRect()
+    if (!rect) return
+    // Layout keeps 1/64 CSS px (0.05 device px at DPR 3), which the painter absorbs; a larger gap is a real offset. The two
+    // thresholds make the nudge stable: it is added from 0.15 device px and dropped only below 0.05.
+    const back = (measured: number, applied: number) => {
+      const raw = measured - applied
+      const gap = Math.round(raw * dpr) - raw * dpr
+      return Math.abs(gap) < (applied === 0 ? 0.15 : 0.05) ? 0 : gap / dpr
+    }
+    const next = { x: back(rect.left, nudge.x), y: back(rect.top, nudge.y) }
+    // a change under 1/50 CSS px is layout rounding (1/64), not a new position: keeping it stops the effect from chasing itself
+    if (Math.abs(next.x - nudge.x) > 0.02 || Math.abs(next.y - nudge.y) > 0.02) setNudge(next)
+  })
   const celebrating = !teamView && level >= 2 && happyHour
   const workProgress = Math.max(0, Math.min(1, progress))
   const paperCount = Math.max(1, Math.min(5, Math.ceil(workProgress * 5)))
@@ -285,7 +303,7 @@ export default function OfficeScene({
       className="office-scene"
       aria-label={`${companyName ?? 'Maaş hazırlık ofisi'}${month ? `, ${month}. ay` : ''}${celebrating ? ', Happy Hour kutlaması' : ''}`}
     >
-      <div className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
+      <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
         <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * scale, top: -fit.y * scale, width: CANVAS[level].w * scale, height: CANVAS[level].h * scale }}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
