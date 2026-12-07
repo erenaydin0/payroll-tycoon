@@ -8,6 +8,7 @@ import {
 import {
   MAX_RESTORE_POINTS,
   SAVE_STORAGE_KEY,
+  SAVE_VERSION,
   exportGameJson,
   importGameJson,
   loadGame,
@@ -117,7 +118,7 @@ function cloneState(state: GameState): GameState {
 function payload(
   current: unknown,
   restorePoints: unknown[] = [],
-  version: unknown = 3,
+  version: unknown = SAVE_VERSION,
 ): string {
   return JSON.stringify({ version, current, restorePoints })
 }
@@ -327,17 +328,17 @@ describe('untrusted input validation', () => {
     const missingHistory = expectLoadFailure(
       loadGame(
         createTestStorage(
-          JSON.stringify({ version: 3, current: state }),
+          JSON.stringify({ version: SAVE_VERSION, current: state }),
         ),
       ),
     )
     expect(missingHistory.error.code).toBe('INVALID_SAVE')
 
     const unsupported = expectLoadFailure(
-      loadGame(createTestStorage(payload(state, [], 4))),
+      loadGame(createTestStorage(payload(state, [], SAVE_VERSION + 1))),
     )
     expect(unsupported.error.code).toBe('UNSUPPORTED_VERSION')
-    expect(unsupported.error.message).toContain('4')
+    expect(unsupported.error.message).toContain(String(SAVE_VERSION + 1))
 
     const badVersion = expectLoadFailure(
       loadGame(createTestStorage(payload(state, [], '1'))),
@@ -391,7 +392,7 @@ describe('untrusted input validation', () => {
     })).toBe(true)
 
     const cleanPayload = expectLoaded(
-      loadGame(createTestStorage(payload(goodOlder, [badNewest], 3))),
+      loadGame(createTestStorage(payload(goodOlder, [badNewest]))),
     )
     expect(cleanPayload.recovered).toBe(false)
     expect(cleanPayload.state).toEqual(goodOlder)
@@ -504,7 +505,7 @@ describe('storage failures', () => {
 
     const result = saveGame(old, createInitialState())
     expect(result.ok).toBe(true)
-    expect(JSON.parse(old.raw() ?? '{}').version).toBe(3)
+    expect(JSON.parse(old.raw() ?? '{}').version).toBe(SAVE_VERSION)
   })
 
   it('treats a save from before the calendar and taxes (version 2) as no save', () => {
@@ -512,9 +513,14 @@ describe('storage failures', () => {
     expect(loaded.error.code).toBe('NO_SAVE')
   })
 
+  it('treats a save from before the real-time clock (version 3) as no save', () => {
+    const loaded = expectLoadFailure(loadGame(createTestStorage(payload(createInitialState(), [], 3))))
+    expect(loaded.error.code).toBe('NO_SAVE')
+  })
+
   it('does not overwrite an unsupported save version', () => {
     const storage = createTestStorage(
-      payload(createInitialState(), [], 4),
+      payload(createInitialState(), [], SAVE_VERSION + 1),
     )
     const rawBefore = storage.raw()
 

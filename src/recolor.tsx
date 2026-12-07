@@ -651,7 +651,7 @@ function useSceneSrc(src: string): string {
   return ready ?? last.current ?? src
 }
 
-/** A full-canvas room, furniture or decor layer in the current palette theme. */
+/** A room, furniture or decor layer (a cropped art file) in the current palette theme. */
 export function SceneImg({ src, className = '', style, art }: { src: string; className?: string; style?: React.CSSProperties; art?: string }) {
   return <img className={className} src={useSceneSrc(src)} alt="" draggable={false} style={style} data-art={art} />
 }

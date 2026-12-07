@@ -7,11 +7,11 @@ import { spriteFit, type ArtRes } from './sceneFit'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
 import { artRect, artUrl } from './art/artFiles'
 
-// The founder-sized sprite set draws a seated person on the 240x160 first-floor canvas; this window shows head and shoulders.
-const WINDOW = { x: 109, y: 55, w: 32, h: 43 }
+// The founder-sized sprite set draws a seated person on the 240x182 first-floor canvas; this window shows head and shoulders.
+const WINDOW = { x: 109, y: 77, w: 32, h: 43 }
 // Head only (creator tiles): room above for buns and headsets, below for beards and a headscarf's drape.
-const HEAD_WINDOW = { x: 109, y: 53, w: 32, h: 30 }
-const HEAD_ORIGIN = { x: 117, y: 59 }
+const HEAD_WINDOW = { x: 109, y: 75, w: 32, h: 30 }
+const HEAD_ORIGIN = { x: 117, y: 81 }
 // The named characters' portraits are 40x48 busts on their own canvas (PT_PIX_Bust_<sprite>), drawn straight onto the card.
 const BUST = { x: 0, y: 0, w: 40, h: 48 }
 /** The named characters that have a bust (ids in src/cast.ts). */

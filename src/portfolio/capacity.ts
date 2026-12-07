@@ -94,7 +94,29 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
 type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
+/** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
+const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
+void capacityInputsComplete
+const CAPACITY_CACHE_SIZE = 8
+const capacityCache = new WeakMap<readonly Employee[], { inputs: unknown[]; value: number }[]>()
+
+/**
+ * Monthly capacity of the office. The plan and the forecast ask for it many times with the same team (a clock catching
+ * up many months runs them every week), so recent answers are kept per team array: the state is immutable, and an
+ * answer is reused only when every input is the very same value.
+ */
 export function capacityOf(portfolio: OfficeCapacity): number {
+  const inputs = CAPACITY_INPUTS.map((key) => portfolio[key])
+  const known = capacityCache.get(portfolio.employees) ?? []
+  const hit = known.find((entry) => entry.inputs.every((value, i) => value === inputs[i]))
+  if (hit) return hit.value
+  const value = computeCapacity(portfolio)
+  capacityCache.set(portfolio.employees, [{ inputs, value }, ...known].slice(0, CAPACITY_CACHE_SIZE))
+  return value
+}
+
+function computeCapacity(portfolio: OfficeCapacity): number {
   const pairs = mentorships(portfolio.employees)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, pairs), founderExact(portfolio))
   const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
@@ -104,10 +126,16 @@ export function capacityOf(portfolio: OfficeCapacity): number {
   return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
 }
 
+/** This month's gross salary of one person: someone hired mid-month is paid from the week they joined. */
+export function monthSalary(employee: Pick<Employee, 'salary' | 'joinedWeek'>): number {
+  const from = employee.joinedWeek ?? 1
+  return from <= 1 ? employee.salary : Math.round((employee.salary * (WEEKS_PER_MONTH - from + 1)) / WEEKS_PER_MONTH)
+}
+
 /** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
 export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }, index = INDEX_BASE): number {
   const wage = minimumWage(index)
-  return portfolio.employees.reduce((sum, e) => sum + e.salary, 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
+  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {

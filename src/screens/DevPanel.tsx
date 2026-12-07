@@ -1,5 +1,5 @@
 import { MODULE_CAPACITY_PERCENT, OWN_PROGRAM_MULTIPLIER } from '../economy'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { tl } from '../format'
 import Avatar from '../Avatar'
 import HelpButton from '../HelpButton'
@@ -29,7 +29,7 @@ import { devPay, modulePrice, programPrice, servicePrice } from '../prices'
 export default function DevPanel({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const pf = state.portfolio!
   const { dev } = pf
-  const firstWeek = pf.week === 1 && state.phase === 'week'
+  const open = canDecide(state)
   const done = programDone(dev)
   const left = monthsLeft(dev)
   const programCost = programPrice(pf, state.month)
@@ -56,8 +56,8 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
         </small>
         {!dev.started && (
           <div className="client-actions">
-            <small>{dev.team.length === 0 ? 'Önce en az bir yazılımcı al.' : 'Proje ay başında başlatılır.'}</small>
-            <button type="button" className="chip chip-solid" disabled={!firstWeek || dev.team.length === 0 || state.cash < programCost} onClick={() => dispatch({ type: 'START_PROGRAM' })}>Projeyi başlat · {tl(programCost)}</button>
+            <small>{dev.team.length === 0 ? 'Önce en az bir yazılımcı al.' : 'Proje istediğin an başlatılır; puanlar her ay başında eklenir.'}</small>
+            <button type="button" className="chip chip-solid" disabled={!open || dev.team.length === 0 || state.cash < programCost} onClick={() => dispatch({ type: 'START_PROGRAM' })}>Projeyi başlat · {tl(programCost)}</button>
           </div>
         )}
       </div>
@@ -76,7 +76,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
                 <div className="client-top"><div><strong>{spec.label}</strong><small>{ready ? 'Hazır' : running ? 'Geliştiriliyor' : `${spec.points} puan`}</small></div><span className={`tag${ready ? ' tag-ok' : ''}`}>{ready ? 'Hazır' : running ? `%${Math.round((dev.module!.points / spec.points) * 100)}` : tl(price)}</span></div>
                 {running && <div className="bar" role="meter" aria-valuemin={0} aria-valuemax={spec.points} aria-valuenow={dev.module!.points}><span style={{ width: `${(dev.module!.points / spec.points) * 100}%` }} /></div>}
                 <small className="muted">{spec.blurb} Etki: {effects}.{spec.maintenance > 0 ? ` Bakım ${tl(atPrices(spec.maintenance))}/ay.` : ''}{running ? ` Yaklaşık ${moduleMonthsLeft(dev) ?? '?'} ay kaldı.` : ''}</small>
-                {!ready && !running && <div className="client-actions"><small>{dev.module ? 'Ekip başka bir modülde.' : 'Ay başında başlar.'}</small><button type="button" className="chip chip-solid" disabled={!firstWeek || !!dev.module || dev.team.length === 0 || state.cash < price} onClick={() => dispatch({ type: 'START_MODULE', moduleId: id })}>Başlat · {tl(price)}</button></div>}
+                {!ready && !running && <div className="client-actions"><small>{dev.module ? 'Ekip başka bir modülde.' : 'Puanlar her ay başında eklenir.'}</small><button type="button" className="chip chip-solid" disabled={!open || !!dev.module || dev.team.length === 0 || state.cash < price} onClick={() => dispatch({ type: 'START_MODULE', moduleId: id })}>Başlat · {tl(price)}</button></div>}
               </div>
             )
           })}
@@ -91,7 +91,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
             <div className="client-top"><div><strong>{d.name}</strong><small>{devTitle(d.level)} {'★'.repeat(d.level)}{'☆'.repeat(DEV_MAX_LEVEL - d.level)}</small></div><span className="tag">{tl(devPay(pf, state.month, d))}/ay</span></div>
           </div>
           <small className="muted">Ayda +{devPoints(d)} proje puanı. {d.level < DEV_MAX_LEVEL ? `Bir sonraki unvana ${DEV_PROMOTION_MONTHS - (d.tenure % DEV_PROMOTION_MONTHS)} ay var.` : 'Takımın mimarı.'}</small>
-          {firstWeek && <div className="client-actions"><small>Çıkarırsan çalıştığı her yıl için bir aylık maaş kıdem tazminatı ödersin (ilk yıl dolmadan yok).</small><ConfirmChip label="Yolları ayır" className="chip" onConfirm={() => dispatch({ type: 'FIRE_DEV', devId: d.id })} /></div>}
+          {open && <div className="client-actions"><small>Çıkarırsan çalıştığı her yıl için bir aylık maaş kıdem tazminatı ödersin (ilk yıl dolmadan yok).</small><ConfirmChip label="Yolları ayır" className="chip" onConfirm={() => dispatch({ type: 'FIRE_DEV', devId: d.id })} /></div>}
         </div>
       ))}
       {dev.team.length === 0 && <p className="empty-note">Yazılım ofisi boş. Aşağıdaki adaylardan birini al.</p>}
@@ -107,7 +107,7 @@ export default function DevPanel({ state, dispatch }: { state: GameState; dispat
               </div>
               <div className="client-actions">
                 <small>Ayda +{devPoints(c)} proje puanı</small>
-                <button type="button" className="chip chip-solid" disabled={!firstWeek} onClick={() => dispatch({ type: 'HIRE_DEV', candidateId: c.id })}>İşe al</button>
+                <button type="button" className="chip chip-solid" disabled={!open} onClick={() => dispatch({ type: 'HIRE_DEV', candidateId: c.id })}>İşe al</button>
               </div>
             </div>
           ))}

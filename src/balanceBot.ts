@@ -7,12 +7,12 @@ import { START_LEVEL } from './crew'
 import { priceIndex } from './inflation'
 import { LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, isBankrupt, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
+import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
 import { BRANCH_MIN_REPUTATION, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
-import { resolveEvent } from './eventRules'
 import { marketPressure } from './rivals'
-import { pendingRenewals, renewalOffer } from './portfolio/renewal'
+import { pendingRenewals } from './portfolio/renewal'
+import { defaultEventChoice, renewalChoice } from './defaultChoices'
 import { MODULE_IDS, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
 import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
 
@@ -26,55 +26,19 @@ export type Policy = (s: GameState) => GameAction[]
 const planState = (s: GameState, clients: PortfolioClient[]) => ({ ...s.portfolio!, clients })
 const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
 
-function eventChoice(s: GameState): 'a' | 'b' {
-  const pf = s.portfolio!
-  const ev = pf.event!
-  switch (ev.id) {
-    case 'referral': {
-      const entry = catalogEntry(ev.clientId!)
-      return entry && onTime(planState(s, [...pf.clients, newClient(entry, s.month, false, priceIndex(pf.seed, s.month))])) ? 'a' : 'b'
-    }
-    case 'rival-attack': {
-      const service = resolveEvent(pf, 'b', s.month)
-      return service && onTime(service.portfolio) ? 'b' : 'a'
-    }
-    case 'intern':
-    case 'rush':
-    case 'idea':
-      return 'b'
-    case 'outage':
-      return 'a'
-    case 'collection':
-      return 'b'
-    case 'promotion':
-      return pf.level >= 3 && pf.employees.find((e) => e.id === ev.employeeId)?.level === 3 ? 'b' : 'a'
-    case 'sick':
-    case 'wedding':
-    case 'urgent':
-    case 'story': {
-      const first = resolveEvent(pf, 'a', s.month)
-      const second = resolveEvent(pf, 'b', s.month)
-      return first && second && !onTime(first.portfolio) && onTime(second.portfolio) ? 'b' : 'a'
-    }
-    default:
-      return 'a'
-  }
-}
-
 /** How a simulated player answers event cards: like the bots, or always the first ('a') or second ('b') choice. */
 export type EventAnswer = 'bot' | 'a' | 'b'
 
 /** Answers a waiting event card the way the bots do (also used by the screenshot scenarios). */
 export function resolveAgenda(s: GameState, answer: EventAnswer = 'bot'): GameState {
-  return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: answer === 'bot' ? eventChoice(s) : answer }) : s
+  return s.portfolio!.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: answer === 'bot' ? defaultEventChoice(s) : answer }) : s
 }
 
 /** Answers due contract renewals the way the bots do (also used by the screenshot scenarios). */
 export function renew(s: GameState, raises: boolean): GameState {
   const pf = s.portfolio!
   for (const client of pendingRenewals(pf, s.month)) {
-    const { rival, canRaise } = renewalOffer(pf, client)
-    s = gameReducer(s, { type: 'RENEW_CONTRACT', clientId: client.id, choice: rival ? 'match' : raises && canRaise ? 'raise' : 'keep' })
+    s = gameReducer(s, { type: 'RENEW_CONTRACT', clientId: client.id, choice: renewalChoice(pf, client, raises) })
   }
   return s
 }
@@ -286,9 +250,7 @@ export function play(policy: Policy, seed: number, months: number, answer: Event
   let tea = 0
   let offers = 0
   let events = 0
-  let bankrupt = false
   for (let m = 0; m < months; m += 1) {
-    if (isBankrupt(s.portfolio!)) { bankrupt = true; break }
     offers += s.portfolio!.offerIds.length
     s = applyPolicy(s, policy, answer)
     if (s.portfolio!.tea > 0) tea += 1
@@ -303,7 +265,7 @@ export function play(policy: Policy, seed: number, months: number, answer: Event
   const { clients, employees } = s.portfolio!
   const endingMood = employees.length ? employees.reduce((sum, e) => sum + e.morale, 0) / employees.length : -1
   return {
-    bankrupt: bankrupt || isBankrupt(s.portfolio!), cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
+    restructured: s.portfolio!.restructuring?.count ?? 0, cash: s.cash, level2At, level3At, low, rep: s.portfolio!.reputation, clients: clients.length,
     endingMood, mood: moodCount ? moodSum / moodCount : -1, sadShare: moodCount ? sad / moodCount : 0, teaMonths: tea, offersPerMonth: offers / Math.max(1, months), eventsPerMonth: events / Math.max(1, months), achievements: s.portfolio!.achievements.length,
     raise: clients.length ? clients.reduce((n, c) => n + c.raise, 0) / clients.length : 0, loyalty: averageLoyalty(clients),
   }
@@ -378,9 +340,8 @@ export function playLong(policy: Policy, seed: number, months: number, observe?:
   const at = { 2: 0, 3: 0, 4: 0, 5: 0 } as Record<number, number>
   let programAt = 0
   let low = s.cash
-  let bankruptAt = 0
+  let restructuredAt = 0
   for (let m = 0; m < months; m += 1) {
-    if (isBankrupt(s.portfolio!)) { bankruptAt = bankruptAt || s.month; break }
     s = applyPolicy(s, policy)
     for (const l of [2, 3, 4, 5]) if (!at[l] && s.portfolio!.level >= l) at[l] = s.month
     if (!programAt && programDone(s.portfolio!.dev)) programAt = s.month
@@ -388,8 +349,9 @@ export function playLong(policy: Policy, seed: number, months: number, observe?:
     observe?.(s, s.portfolio!.history.at(-1)!)
     low = Math.min(low, s.cash)
     s = gameReducer(s, { type: 'NEXT_MONTH' })
+    if (!restructuredAt && s.portfolio!.restructuring) restructuredAt = s.month
   }
-  return { bankruptAt: bankruptAt || (isBankrupt(s.portfolio!) ? s.month : 0), at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
+  return { restructuredAt, restructurings: s.portfolio!.restructuring?.count ?? 0, at, programAt, low, loyalty: averageLoyalty(s.portfolio!.clients), rival: marketPressure(s.portfolio!.late), branchNet: s.portfolio!.branch ? 1 : 0, cash: s.cash, level: s.portfolio!.level, devs: s.portfolio!.dev.team.length, reputation: s.portfolio!.reputation }
 }
 
 /** play() for the guard rails: several checks replay the same policy, seed and length, so each game is played once. */

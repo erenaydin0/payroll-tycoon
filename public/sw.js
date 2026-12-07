@@ -1,7 +1,9 @@
 // Offline support for the home-screen app.
 // Pages use the network first. Keep the previous offline page until the new app can boot offline.
 // v2: the Google Fonts entries of v1 are dropped with the old cache on activate.
-const CACHE = 'payroll-tycoon-v2'
+// v3: art files keep their names but are now cropped (placed by src/art/artRects.ts), so the old full-canvas copies go.
+// Art is cached only as it is fetched: a device keeps just the set (1x, x2/ or x3/) its screen shows.
+const CACHE = 'payroll-tycoon-v3'
 
 function usableAsset(path, response) {
   if (!response?.ok) return false

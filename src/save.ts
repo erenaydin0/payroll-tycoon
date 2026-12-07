@@ -11,10 +11,11 @@ import {
 } from './game'
 import { isPlainObject } from './guards'
 
-export const SAVE_VERSION = 3 as const
+export const SAVE_VERSION = 4 as const
 
 /**
- * Saves written before the current economy (version 1: before the new scale, version 2: before the calendar and taxes) are not converted: nobody plays yet, so an older save counts
+ * Saves written before the current economy (version 1: before the new scale, version 2: before the calendar and taxes,
+ * version 3: before the real-time clock) are not converted: nobody plays yet, so an older save counts
  * as no save and the next save replaces it with a fresh game. Newer, unknown versions stay protected.
  */
 export function isOutdatedSave(raw: string | null): boolean {

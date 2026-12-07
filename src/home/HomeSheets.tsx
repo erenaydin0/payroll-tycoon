@@ -70,9 +70,11 @@ export default function HomeSheets({ sheet, setSheet, state, dispatch, look, not
         <GoalsList state={state} />
       </Sheet>
     )}
-    {sheet === 'report' && pf && state.phase === 'monthReport' && (
-      <Sheet full title={`${monthName(state.month)} kapandı`} footer={
-        <button type="button" className="primary-button" onClick={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }}>Sonraki aya geç</button>
+    {sheet === 'report' && pf && pf.history.length > 0 && (
+      <Sheet full title={`${monthName(pf.history[pf.history.length - 1].month)} kapandı`} onClose={state.phase === 'monthReport' ? undefined : close} footer={state.phase === 'monthReport'
+        // Step mode only (bots, scenarios without the clock): with the clock the next month starts by itself.
+        ? <button type="button" className="primary-button" onClick={() => { setSheet(null); dispatch({ type: 'NEXT_MONTH' }) }}>Sonraki aya geç</button>
+        : <button type="button" className="primary-button" onClick={close}>Kapat</button>
       }>
         <MonthClose state={state} animate={animateReport} />
       </Sheet>

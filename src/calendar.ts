@@ -93,3 +93,15 @@ export function yearSummary(history: readonly YearReport[], month: number): Year
     cleanMonths: rows.filter((r) => r.lines.every((line) => !line.late)).length,
   }
 }
+
+const ANNIVERSARIES: Readonly<Record<number, string>> = {
+  12: 'İlk yıl geride kaldı',
+  36: 'Üç yılın ardından',
+  60: 'Beş yıllık bordro yolculuğu',
+  120: 'Bordroda bir on yıl',
+}
+
+/** The month report's headline on a round anniversary of the company (the game itself never ends). */
+export function anniversaryHeadline(month: number): string | undefined {
+  return ANNIVERSARIES[month]
+}

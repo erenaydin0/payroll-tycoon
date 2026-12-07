@@ -8,19 +8,20 @@
 export type ArtLevel = 1 | 2 | 3 | 4 | 5
 
 /** Logical canvas size of each level; every layer of a level is this size (2x-stored art is drawn at half size). */
-export const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 160 }, 2: { w: 290, h: 188 }, 3: { w: 346, h: 220 }, 4: { w: 390, h: 238 }, 5: { w: 390, h: 238 } }
+export const CANVAS: Record<ArtLevel, { w: number; h: number }> = { 1: { w: 240, h: 182 }, 2: { w: 290, h: 210 }, 3: { w: 346, h: 242 }, 4: { w: 390, h: 260 }, 5: { w: 390, h: 260 } }
 
 /**
  * The part of each canvas worth showing: the room's drawn area plus a 2 px margin (x, y, w, h), and `minW`, the
  * narrowest slice that still shows everything that matters (the room minus about 10 px of outer wall on each side).
- * Measured from the room layers' opaque pixels (S1 x 24..216, S2 x 6..274, S3 x 6..338, S4 and S7 x 6..382).
+ * Measured from the room layers' opaque pixels (S1 x 24..217 y 14..179, S2 x 6.5..274 y 0.5..202.5, S3 x 6..339 y 0..235, S4..S7 x 6..383 y 0..257;
+ * the 64 px walls added 22 rows on top of every canvas, so the windows only grew taller).
  */
 export const VIEW: Record<ArtLevel, { x: number; y: number; w: number; h: number; minW: number }> = {
-  1: { x: 22, y: 12, w: 196, h: 146, minW: 176 },
-  2: { x: 4, y: 0, w: 272, h: 182, minW: 252 },
-  3: { x: 4, y: 0, w: 336, h: 214, minW: 316 },
-  4: { x: 4, y: 0, w: 380, h: 236, minW: 360 },
-  5: { x: 4, y: 0, w: 380, h: 236, minW: 360 }, // S7_Room has the same opaque bounds as S4_Room
+  1: { x: 22, y: 12, w: 196, h: 168, minW: 176 },
+  2: { x: 4, y: 0, w: 272, h: 204, minW: 252 },
+  3: { x: 4, y: 0, w: 336, h: 236, minW: 316 },
+  4: { x: 4, y: 0, w: 380, h: 258, minW: 360 },
+  5: { x: 4, y: 0, w: 380, h: 258, minW: 360 }, // S7_Room has the same opaque bounds as S4_Room
 }
 
 /** Stored pixels per art pixel of the art sets tools/pixel draws (1x in assets/, 2x in assets/x2/, 3x in assets/x3/). */

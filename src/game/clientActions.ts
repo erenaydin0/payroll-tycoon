@@ -16,6 +16,8 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
     case 'ACCEPT_OFFER': {
       const entry = pf.offerIds.includes(action.offerId) ? catalogEntry(action.offerId) : undefined
       if (!entry || coolingOff(pf, state.month).has(entry.id)) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
+      // Mid-month the new client's work starts with the week in progress; a payday already behind us cannot be met.
+      if (entry.deadline < pf.week) return rejected(state, 'OFFER_PAYDAY_PASSED', `${entry.name} için bu ayın ödeme günü (${entry.deadline}. hafta) geçti; teklif gelecek ay yeniden değerlendirilebilir.`)
       return update(
         {
           ...pf,
@@ -48,9 +50,10 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
     }
 
     case 'DROP_CLIENT': {
-      if (!pf.clients.some((client) => client.id === action.clientId)) {
-        return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
-      }
+      const dropped = pf.clients.find((client) => client.id === action.clientId)
+      if (!dropped) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
+      // This month's payroll is delivered and is paid at the month close: the contract can end from next month on.
+      if (dropped.settled) return rejected(state, 'CLIENT_SETTLED', `${nameOf(dropped.id)} bordrosu bu ay teslim edildi; sözleşmeyi gelecek ay sonlandırabilirsin.`)
       return update(
         {
           ...pf,
@@ -63,12 +66,14 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
     }
 
     case 'NEGOTIATE': {
-      if (state.month % 12 !== 1) return rejected(state, 'NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayı başında yapılır.')
+      if (state.month % 12 !== 1) return rejected(state, 'NEGOTIATION_CLOSED', 'Zam pazarlığı yalnızca Ocak ayında yapılır.')
       const client = pf.clients.find((item) => item.id === action.clientId)
       if (!client) return rejected(state, 'UNKNOWN_CLIENT', 'Bu müşteri portföyde yok.')
       if (!(RAISE_ASKS as readonly number[]).includes(action.ask)) return rejected(state, 'BAD_ASK', 'Geçersiz zam oranı.')
       if (pendingRenewals(pf, state.month).some(({ id }) => id === client.id)) return rejected(state, 'RENEWAL_PENDING', 'Önce bu müşterinin sözleşme yenileme kararını ver.')
       if (client.asked || client.renewedAt === state.month) return rejected(state, 'ALREADY_ASKED', `${nameOf(client.id)} ile bu ay zaten pazarlık yapıldı.`)
+      // The new fee is billed with the delivery: once this month's payroll is delivered the talk waits for next January.
+      if (client.settled) return rejected(state, 'CLIENT_SETTLED', `${nameOf(client.id)} bordrosu teslim edildi; ücret bu teslimle kesinleşti.`)
       if (action.ask > 0 && client.raise + action.ask > MAX_RAISE) return rejected(state, 'RAISE_CAP', `${nameOf(client.id)} için enflasyon farkından fazlası istenemez.`)
       const ok = raiseAccepted(pf.seed, state.month, client.id, client.loyalty, action.ask, pf.founderArchetype === 'sales')
       const preview = raisePreview(client, action.ask)

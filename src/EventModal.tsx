@@ -22,7 +22,7 @@ export default function EventModal({ state, dispatch }: Props) {
   return (
     <div className="sheet-backdrop event-backdrop">
       <div ref={ref} tabIndex={-1} className="sheet event-sheet" role="alertdialog" aria-modal="true" aria-label={view.title}>
-        <div className="event-head"><span className="eyebrow">{pf.week === 1 ? 'AY BAŞI GÜNDEMİ' : `OLAY · ${pf.week}. HAFTA`}</span><h2>{view.title}</h2>{view.story && <span className="story-tag">{view.story.tag} · {view.story.clientName}</span>}</div>
+        <div className="event-head"><span className="eyebrow">{`OLAY · ${pf.week}. HAFTA`}</span><h2>{view.title}</h2>{view.story && <span className="story-tag">{view.story.tag} · {view.story.clientName}</span>}</div>
         <div className="sheet-body">
           {view.id === 'rival-attack' && <div className="rival-portrait"><Avatar look={employeeLook(rival.founder)} scale={2} label={rival.founder} /><strong>{rival.founder}<small>{rival.name}</small></strong></div>}
           <p className="event-body">{view.body}</p>

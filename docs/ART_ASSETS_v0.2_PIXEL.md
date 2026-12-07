@@ -6,11 +6,12 @@ Tarih: 30 Kasım 2026. Stil kararı: sanat dili yumuşak low-poly yerine **2:1 i
 Bütün sprite'lar `tools/pixel/generate_assets.py` ile kodla çizilir (yalnızca Python standart kütüphanesi, `pixlib.py` kendi küçük çizim ve PNG yazıcısını içerir). Dış varlık, model çıktısı veya üçüncü taraf lisansı yoktur. Yeniden üretmek için:
 
 ```bash
-python3 tools/pixel/generate_assets.py public/assets
+python3 tools/pixel/generate_assets.py --no-store
 ```
 
 ## Kurallar
-- Tuval 240×160 piksel (3:2), her katman aynı boyutta ve `inset: 0` ile üst üste biner; ekranda `image-rendering: pixelated` ile büyütülür.
+- Tuval 240×182 piksel (duvarlar 64 px; ilk sürümde 240×160). Katmanlar tuvale çizilir, opak sınırlarına kırpılıp saklanır ve `src/art/artRects.ts` dikdörtgeniyle yerine konur; ekranda `image-rendering: pixelated` ile tam sayı katıyla büyütülür.
+- **Üç çözünürlük (8 Aralık 2026, P2):** her dosya aynı adla 1× (`public/assets/`), 2× (`public/assets/x2/`) ve 3× (`public/assets/x3/`) olarak üretilir. Oyun `deviceScale`'i tam bölen en büyük seti gösterir (`docs/dev/PIXEL_ART.md` → Ölçekleme). Eski "2. kat 2× saklanır" özel durumu kalktı.
 - 2:1 izometri: yarım karo 20×10 px. Işık sol üstten; sol-ön yüzler açık, sağ-ön yüzler koyu.
 - Marka paleti (Navy, Teal, Cream, Frost, Coral, Sage, Wood, Slate) her renk için 2-3 tonla genişletildi. Kontur saf siyah değil koyu lacivert (`#1A2838`).
 
@@ -38,14 +39,14 @@ python3 tools/pixel/generate_assets.py public/assets
 
 ### Yeniden üretim
 ```bash
-python3 tools/pixel/generate_assets.py        # public/assets (+ şeritler) ve public/icons
+python3 tools/pixel/generate_assets.py --no-store   # public/assets, x2/, x3/ (+ şeritler), manifest, src/art/artRects.ts
 python3 tools/pixel/check_assets.py           # kural denetimi, hata varsa çıkış kodu 1
-PREVIEW=/tmp/p.png python3 tools/pixel/generate_assets.py /tmp/out   # 3-4x birleşik önizlemeler (p_s2, p_s3, p_s4, p_s7)
+PREVIEW=/tmp/p.png PREVIEW_RES=3 python3 tools/pixel/generate_assets.py --no-store /tmp/out   # seçilen setten birleşik önizlemeler (p_s2, p_s3, p_s4, p_s7)
 ```
 Bayraklar: `--no-strips` şeritleri yazmaz, `--no-store` simgeleri yazmaz, `--store=KLASÖR` simgeleri başka klasöre yazar. Çıktı klasörü verilirse simgeler yazılmaz. Üreteç deterministiktir; mevcut dosyalar bayt bayt aynı kalır.
 
 ### 5. kat: "Genel merkez" (`S7_`)
-`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×238, yerleşim 4. katla aynı (`POS[5] = POS[4]`). Oyuna bağlı: 5. kat ana ofisi `S7_` setini çizer (`FLOOR_PREFIX` in `OfficeScene.tsx`, yerleşim `LAYOUT[5] = LAYOUT[4]`, görünür pencere `sceneFit.ts` `VIEW[5]`); yazılım (`S5_`) ve şube (`S6_`) görünümleri 4. kat tuvalinde kalır. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
+`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×260, yerleşim 4. katla aynı (`POS[5] = POS[4]`). Oyuna bağlı: 5. kat ana ofisi `S7_` setini çizer (`FLOOR_PREFIX` in `OfficeScene.tsx`, yerleşim `LAYOUT[5] = LAYOUT[4]`, görünür pencere `sceneFit.ts` `VIEW[5]`); yazılım (`S5_`) ve şube (`S6_`) görünümleri 4. kat tuvalinde kalır. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
 Görünüm: açık traverten zemin ve pirinç şerit, koyu lacivert ve pirinç halılar, ceviz paneller, kabarık gündüz silueti (sol duvarın tamamı ve sağ duvarda ikinci panoramik pencere), pirinç şirket levhası, konyak deri koltuklar ve kanepe, cam sehpa, ayaklı lamba. `Decor_HappyHour` bu katta yarı saydam gölge çizmez.
 
 ### Adlı karakterler
@@ -60,10 +61,10 @@ Sabit paletleri vardır (`tools/pixel/characters.py`), çalışma zamanında boy
 | Elif | `S{3,4,7}_Elif_{a,b}` | hardal hırka, kızıl at kuyruğu, kulaklık ve mikrofon | 3+ |
 | Derya Hanım | `S{4,7}_Derya_{a,b}` | yeşil blazer, sarı topuz, kroki panosu | 4+ |
 
-Ayak noktaları (tuval pikseli, 2. katta çarpan 2 olarak depolanır): 
+Ayak noktaları (tuval pikseli, her sette aynı): 
 - 2. kat: Nermin (7.1, 3.3) karosu. 3. kat: Nermin (8.2, 6.2), Cem (8.4, 3.6), Elif (1.0, 4.4). 4. ve 5. kat: Nermin (4.2, 6.7), Cem (9.7, 2.7), Elif (2.0, 6.4), Derya (6.8, 6.8). Kesin piksel değerleri `manifest.json` içinde `characters.<ön ek>.<ad>.feet`.
 - Köksal çapası (4. ve 5. kat): `characters.S4_.Koksal.anchor`. Çizim sırası: sandalye, `Koksal_*`, `Desk_Analyst`, `Koksal_Hands_*`, evrak.
-- Ayakta karakterler katman olarak tuvalin tamamını kaplar; sahnedeki derinlik sırası için karo `u+v` toplamı kullanılır (büyük olan öne).
+- Ayakta karakterler kendi opak sınırlarına kırpılmış katmanlardır (dikdörtgen `artRects.ts`); sahnedeki derinlik sırası için karo `u+v` toplamı kullanılır (büyük olan öne).
 
 Portre büstleri: `PT_PIX_Bust_{Tekir,Koksal,Nermin,Cem,Elif,Derya}_v001.png`, 40×48, saydam arka plan, doğrudan kart üzerine çizilir (kırpma gerekmez).
 
@@ -74,7 +75,7 @@ Portre büstleri: `PT_PIX_Bust_{Tekir,Koksal,Nermin,Cem,Elif,Derya}_v001.png`, 4
 - Ad etiketleri ve baloncuklar görünür pencerenin içinde kalır (`src/sceneTags.ts`).
 
 ### Sprite şeritleri
-Her animasyonlu karakter ve kat için `PT_PIX_<ön ek>_<Ad>_strip_v001.png`: kareler yatay yan yana, karelerin opak piksellerinin birleşimine kırpılmış. `manifest.json` → `strips.<dosya>`: `frameCount`, `frameWidth`, `frameHeight`, `offset` (şeridin katın tuvalindeki sol üst konumu), `pixelsPerArtPixel` (2. katta 2). Kullanım: kutu `offset` konumuna konur, arka plan şeridi `steps(frameCount)` ile kaydırılır. Tekil kare dosyaları duruyor.
+Her animasyonlu karakter ve kat için `PT_PIX_<ön ek>_<Ad>_strip_v001.png`: kareler yatay yan yana, karelerin opak piksellerinin birleşimine kırpılmış. `manifest.json` → `strips.<dosya>`: `frameCount`, `frameWidth`, `frameHeight`, `offset` (şeridin katın tuvalindeki sol üst konumu); hepsi sanat pikseli, her setteki dosya bunların `res` katıdır. Kullanım: kutu `offset` konumuna konur, arka plan şeridi `steps(frameCount)` ile kaydırılır. Tekil kare dosyaları duruyor.
 
 ### Mağaza görselleri (`public/icons/`, `tools/pixel/store_art.py`)
 `app-icon-1024.png` (opak, 64×64 ana çizim ×16), `adaptive-foreground-1024.png` (saydam, işaret güvenli bölgenin içinde), `adaptive-background-1024.png`, `splash-2732.png` (düz lacivert `#24364b`, ortada ×24 büyütülmüş logo). `icon-180/192/512.png` yeni ana çizimden yeniden üretildi (512 ve 192 tam katlar, 180 en yakın komşu).

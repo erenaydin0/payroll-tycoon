@@ -802,12 +802,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .person-pay { margin: 0; }
 .person-team { margin-top: 12px; min-height: 44px; }
 
-/* Ten-year finale */
-.finale-score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; padding: 10px 14px; border-radius: var(--radius-m); background: var(--navy); color: var(--cream); }
-.finale-score span { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
-.finale-score strong { font-family: var(--font-pixel); font-size: 28px; }
-.finale-sheet .scene-facts { margin-bottom: 12px; }
-.finale-fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--text-muted); font-size: 14px; }
 /* Client story chapters (P36) */
 .story-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: var(--grey-50-a15); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; }
 .story-mark { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--grey-50-a15); font-size: 0.65rem; font-weight: 600; vertical-align: middle; }
@@ -970,6 +964,21 @@ button.month-tile:hover { filter: brightness(.96); }
 .month-actions button { min-height: 44px; padding: 6px; font-size: clamp(13px, 3.5vw, 15px); line-height: 1.2; }
 .month-tempo { display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--orange-75-2); border-radius: var(--radius-s); background: transparent; color: var(--dock-text); font-weight: 750; }
 .month-tempo.is-on { background: var(--warn-soft); border-color: var(--orange-74-2); color: var(--orange-29); }
+/* The month on the clock (ClockBar): status next to the tempo button, the time actions on a row below. */
+.clock-bar { display: contents; }
+.clock-status { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; padding: 4px 8px; border-radius: var(--radius-s); background: var(--month-color, var(--green-30-3)); color: var(--on-accent); }
+.clock-bar.is-closed .clock-status { background: var(--red-44); }
+.clock-text { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.clock-text strong { font-size: 14px; font-weight: 850; white-space: nowrap; }
+.clock-text small { overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; opacity: .92; }
+.clock-track { display: block; height: 5px; border-radius: 999px; background: rgb(255 255 255 / .3); overflow: hidden; }
+.clock-track span { display: block; height: 100%; border-radius: inherit; background: currentColor; transition: width 1s linear; }
+.clock-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
+.clock-actions:empty { display: none; }
+.clock-actions .chip { flex: 1 1 auto; }
+.clock-actions small { align-self: center; color: var(--dock-muted); font-size: 12px; }
+.away-decisions { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 14px; }
+.away-decisions small { color: var(--text-muted); }
 
 /* Dev-server debug session (debug.ts): a small reminder that this game is not the real save. */
 .debug-badge { position: fixed; z-index: 50; top: 4px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 999px; background: var(--violet-58); color: var(--on-accent); font-size: 11px; font-weight: 700; pointer-events: none; white-space: nowrap; opacity: .9 }

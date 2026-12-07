@@ -32,7 +32,7 @@ export function appReducer(state: GameState, action: AppAction): GameState {
   return action.type === 'LOAD_STATE' ? action.state : gameReducer(state, action)
 }
 
-/** The part of the state worth a save write; feedback and other passing fields do not trigger one. */
+/** The part of the state worth a save write; feedback, the last tick time and other passing fields do not trigger one. */
 export function meaningfulKey(state: GameState): string {
   return JSON.stringify({
     month: state.month,
@@ -47,6 +47,12 @@ export function meaningfulKey(state: GameState): string {
     profile: state.profile,
     portfolio: state.portfolio,
     payrollNotice: state.payrollNotice,
+    restructureNotice: state.restructureNotice,
+    orders: state.orders,
+    away: state.away,
+    vip: state.vip,
+    // A tick inside a week only moves `lastTickAt`: no write. A week boundary, a pause or a purchase changes the rest.
+    clock: state.clock && { ...state.clock, lastTickAt: 0 },
   })
 }
 

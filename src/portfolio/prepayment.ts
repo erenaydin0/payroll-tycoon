@@ -45,7 +45,6 @@ export function unearnedPrepayments(pf: Pick<Portfolio, 'prepayments'>): number 
 }
 
 export function prepaymentUnavailable(pf: Portfolio, client: PortfolioClient, month: number): string {
-  if (pf.week !== 1 || pf.event) return 'Teklif ay başında yapılır.'
   if (client.settled) return 'Bu ayın bordrosu zaten teslim edildi.'
   if (activePrepayment(pf, client.id)) return 'Peşin ödeme dönemi devam ediyor.'
   const last = pf.prepayments?.[client.id]

@@ -5,7 +5,7 @@ import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
 import { useState, type ReactNode } from 'react'
 import './lists.css'
-import type { GameAction, GameState } from '../game'
+import { canDecide, type GameAction, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
 import { officeLoad } from '../loadView'
 import { FinanceIcon, HeartIcon, MedalIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
@@ -70,8 +70,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
   }
   if (hiring) return <HireView state={state} pf={pf} dispatch={dispatch} back={() => setHiring(false)} />
   const plannedLeaves = pf.employees.filter((employee) => employee.leave && employee.leave.month >= state.month)
-  const firstWeek = pf.week === 1
-  const canEdit = state.phase === 'week' && firstWeek && !pf.event
+  const canEdit = canDecide(state)
   const canDistribute = (pf.clients.length > 0 || pf.level === 5) && boardOpen(pf)
   const founderName = state.profile?.founderName ?? 'Kurucu'
   return (
@@ -177,7 +176,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
               {!pf.tekin && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
               {pf.tekin && (
                 <div className="tea-plan">
-                  <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan bir ay geçerli ve ay başında yapılır.</p></HelpButton></strong>
+                  <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan o ayın sonuna kadar geçerlidir; ay içinde istediğin an başlatabilirsin.</p></HelpButton></strong>
                   {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
                     <div className="tea-options">
                       {TEA_PLANS.slice(1).map((plan, index) => (
@@ -210,7 +209,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           )}
         </Sheet>
       )}
-      {pf.level < 5 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
+      {pf.level < 5 && <UpgradeCard state={state} dispatch={dispatch} open={canEdit} />}
       {pf.level >= 5 && <DevPanel state={state} dispatch={dispatch} />}
       {pf.level >= 5 && <BranchPanel state={state} dispatch={dispatch} />}
     </div>
@@ -356,7 +355,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
     return (
       <div className="screen">
         <SubHead title="İşe al" back={back} />
-        <UpgradeCard state={state} dispatch={dispatch} open={pf.week === 1} />
+        <UpgradeCard state={state} dispatch={dispatch} open={canDecide(state)} />
       </div>
     )
   }
@@ -370,7 +369,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
         ))}
       </div>
       <ComputerChoice value={computer} state={state} pf={pf} onChange={setPick} />
-      {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
+      {pf.week > 1 && <p className="screen-note">Ay içinde işe alınan, başladığı haftadan itibaren çalışır ve o haftalar için maaş alır.</p>}
       {!full && pf.level >= HOT_DESK.fromLevel && payrollHeadcount(pf) >= OFFICES[pf.level].people && <p className="screen-note">Paylaşımlı çalışma · herkeste kapasite −%{Math.abs(HOT_DESK.capacityPercent)}.</p>}
       {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {countText(headcountLimit(pf.level))} kişi. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
@@ -395,7 +394,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               </dl>
               <div className="client-actions">
                 <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
-                <button type="button" className="chip chip-solid" disabled={full || state.phase !== 'week' || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{hirePrice(pf, state.month, computer) > 0 ? ` · ${tl(hirePrice(pf, state.month, computer))}` : ''}</button>
+                <button type="button" className="chip chip-solid" disabled={full || !canDecide(state)} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{hirePrice(pf, state.month, computer) > 0 ? ` · ${tl(hirePrice(pf, state.month, computer))}` : ''}</button>
               </div>
             </article>
           )
@@ -437,7 +436,7 @@ function BulkHire({ state, pf, dispatch, close }: { state: GameState; pf: Portfo
   const monthly = hires.reduce((sum, candidate) => sum + employerCost(candidate.salary), 0)
   const cost = hirePrice(pf, state.month, computer, count)
   const reason = slots === 0 ? 'Ofiste boş yer yok.'
-    : state.phase !== 'week' || pf.week !== 1 || !!pf.event ? 'İşe alım ay başında yapılır.'
+    : !canDecide(state) ? 'İşe alım yeni ay başlayınca yapılabilir.'
       : state.cash < 0 ? 'Kasa eksi bakiyede.'
         : count === 0 ? 'Bilgisayarlar için kasa yetmiyor.' : ''
 

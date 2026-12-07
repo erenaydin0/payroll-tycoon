@@ -1,0 +1,54 @@
+/**
+ * The default answers to decisions that would otherwise wait for the player: an event card after one game week,
+ * a due contract renewal. One rule set: the clock applies it, the balance bots and the screenshot scenarios call it.
+ */
+import type { GameState } from './game/state'
+import type { EventChoice } from './events'
+import { resolveEvent } from './eventRules'
+import { priceIndex } from './inflation'
+import { catalogEntry, newClient, weekPlan, type Portfolio, type PortfolioClient } from './portfolio'
+import { renewalOffer, type RenewalChoice } from './portfolio/renewal'
+
+const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
+
+/** The careful answer to the waiting event card: keep deliveries on time, take cheap help, avoid needless spending. */
+export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): EventChoice {
+  const pf = s.portfolio!
+  const ev = pf.event!
+  switch (ev.id) {
+    case 'referral': {
+      const entry = catalogEntry(ev.clientId!)
+      return entry && onTime({ ...pf, clients: [...pf.clients, newClient(entry, s.month, false, priceIndex(pf.seed, s.month))] }) ? 'a' : 'b'
+    }
+    case 'rival-attack': {
+      const service = resolveEvent(pf, 'b', s.month)
+      return service && onTime(service.portfolio) ? 'b' : 'a'
+    }
+    case 'intern':
+    case 'rush':
+    case 'idea':
+      return 'b'
+    case 'outage':
+      return 'a'
+    case 'collection':
+      return 'b'
+    case 'promotion':
+      return pf.level >= 3 && pf.employees.find((e) => e.id === ev.employeeId)?.level === 3 ? 'b' : 'a'
+    case 'sick':
+    case 'wedding':
+    case 'urgent':
+    case 'story': {
+      const first = resolveEvent(pf, 'a', s.month)
+      const second = resolveEvent(pf, 'b', s.month)
+      return first && second && !onTime(first.portfolio) && onTime(second.portfolio) ? 'b' : 'a'
+    }
+    default:
+      return 'a'
+  }
+}
+
+/** A due renewal: meet a rival's offer, otherwise renew at this year's prices (with the raise when `raises` and the client agrees). */
+export function renewalChoice(pf: Portfolio, client: PortfolioClient, raises = false): RenewalChoice {
+  const { rival, canRaise } = renewalOffer(pf, client)
+  return rival ? 'match' : raises && canRaise ? 'raise' : 'keep'
+}

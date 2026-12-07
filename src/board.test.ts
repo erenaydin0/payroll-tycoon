@@ -213,10 +213,10 @@ describe('board actions', () => {
     expect(run(auto, { type: 'CLEAR_ASSIGN' }).portfolio!.assign).toEqual({})
   })
 
-  it('is closed after week 1 and rejects strangers', () => {
+  it('stays open during the month and rejects strangers', () => {
     const s = begin()
     const later = run(s, { type: 'WORK_WEEK' })
-    expect(run(later, { type: 'AUTO_ASSIGN' }).feedback?.code).toBe('BOARD_CLOSED')
+    expect(run(later, { type: 'AUTO_ASSIGN' }).feedback?.code).toBe('AUTO_ASSIGNED')
     expect(run(s, { type: 'ASSIGN_CLIENT', clientId: 'ege-kirtasiye', personId: 'nobody' }).feedback?.code).toBe('UNKNOWN_EMPLOYEE')
     expect(run(s, { type: 'ASSIGN_CLIENT', clientId: 'kuzey-market', personId: 'e1' }).feedback?.code).toBe('UNKNOWN_CLIENT')
   })
