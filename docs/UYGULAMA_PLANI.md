@@ -7,7 +7,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
-| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A4 bitti) |
+| A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı | Sürüyor (A3, A4 bitti) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bekliyor |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bekliyor |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bekliyor |
@@ -143,3 +143,4 @@ Araştırma gerekirse bulgular bu bölüme eklenir.
 
 - 7 Aralık 2026: Keşif bitti, kurallar ve plan yazıldı, `mobil-v1` dalı açıldı.
 - 7 Aralık 2026: A4 birleşti. 5. kat çizimi `S7_` ön ekiyle, altı adlı karakter (ikişer kare, büst, şerit), 1024 px simge, uyarlanabilir simge katmanları, 2732 px açılış görseli, `check_assets.py`. Karakter konumları `manifest.json` içinde `characters` altında. Açık: Android 13 tek renk simge katmanı yok; 4. ve 5. katta ayakta duranlar sol önde sıkışık (E2 arayüz görevinde konumlar gözden geçirilecek).
+- 7 Aralık 2026: A3 birleşti. `src/platform/` (saklama, yaşam döngüsü, titreşim, yedek dosyası), Capacitor 8.6 (K10), `ios/` (SPM) ve `android/` projeleri. iOS simülatöründe açılış ve kayıt kalıcılığı kanıtlandı (dokunma sürülemedi; `VITE_NATIVE_PROBE=1` derlemesiyle gerçek saklama yolu sınandı). Android derlenmedi (K7). Açık: `App.tsx` içinde yedek dışa/içe aktarma `files.saveBackup`/`files.pickBackup` ile bağlanacak ve `storage.onWriteError` dinlenecek (A2 birleşince küçük görev).
