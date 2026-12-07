@@ -34,7 +34,7 @@ export function coachTips(state: GameState): Tip[] {
   if (state.month === 2 && pf.week === 1 && state.phase === 'week') {
     tips.push(
       { id: 'coach-start', title: 'İlk iş ayın', text: '1. ay hazırlık ve sözleşme ayıydı. Sözleşmeyi imzaladın, şimdi 2. ayda ilk gerçek iş ayın başlıyor.' },
-      { id: 'coach-job', title: 'İş puanı ve kapasite', text: `Her müşterinin bir iş puanı var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${example.payrolls} bordrosu ${workloadFor(example, example.payrolls)} sb tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
+      { id: 'coach-job', title: 'İş yükü ve kapasite', text: `Her müşterinin sb cinsinden bir iş yükü var: bordro sayısı ve işin zorluğundan çıkar. Örneğin bir fırının ${example.payrolls} bordrosu ${workloadFor(example, example.payrolls)} sb tutar. Kapasite, ekibin bir ayda çıkarabileceği sb miktarıdır. İş bitince ücret kasana girer.` },
       { id: 'coach-work', title: 'Bordroları hesapla', text: 'Alttaki düğmeye bas: ekip ayın dört haftasını çalışır, bir olay çıkarsa durur. Ödeme gününü kaçırmamaya çalış; gecikme itibarını düşürür.' },
       { id: 'coach-rep', title: 'İtibar', text: 'Sol üstteki madalya itibarın. Zamanında ve hatasız teslim artırır, gecikme ve hata düşürür. İtibar yükseldikçe daha büyük ve daha çok ödeyen müşteriler teklif gönderir.' },
       { id: 'coach-costs', title: 'Aylık giderler', text: `Her ay sonunda ofis kirası ve kurucu gideri (senin geçimin, ${tl(FOUNDER_DRAW[1])}’den başlar) kasadan düşer. Giderler ${inWords(PRICE_STEP_MONTHS)} ayda bir %${PRICE_STEP_PERCENT} artar. Ayın net sonucu, tahsilatlardan bu giderler çıkınca kalan tutardır.` },

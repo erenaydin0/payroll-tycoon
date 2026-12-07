@@ -239,7 +239,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
       {sheet === 'calendar' && note && pf && (
         <Sheet title={note.title} onClose={() => setSheet(null)}>
           <div className="calendar-info">
-            <p className="calendar-info-num"><b>{note.capacity}</b><span>puan kapasite<br />bu ay ({monthName(state.month)})</span><b>+{note.risk}</b><span>puan hata<br />riski</span></p>
+            <p className="calendar-info-num"><b>{note.capacity}</b><span>sb kapasite<br />bu ay ({monthName(state.month)})</span><b>+{note.risk}</b><span>puan hata<br />riski</span></p>
             <p>{note.text} Yeniden açılan dosyalarda yanlışlık da kolay olur: bu ay her teslimde hata riski {note.risk} puan yüksek.</p>
             <p className="sheet-note">Bu iş yükü ekibin aylık kapasitesinden düşülür; "Bu ay" kartındaki toplam bu kesintiden sonraki rakamdır. Mesaiyi artırmak ya da iş dağıtımını uzmanlığa göre yapmak açığı kapatabilir. Kesinti ve risk artışı yalnızca bu ay geçerli.</p>
           </div>
@@ -419,7 +419,7 @@ function OvertimePicker({ state, dispatch, close }: { state: GameState; dispatch
                 <span>
                   <span className="overtime-metric-label"><FinanceIcon />Kalan kapasite</span>
                   <b>{capacity} sb</b>
-                  {extraCapacity !== 0 && <small className={`impact-tone-${extraCapacity > 0 ? 'gain' : 'loss'}`}>{extraCapacity > 0 ? '+' : '−'}{Math.abs(extraCapacity)} puan</small>}
+                  {extraCapacity !== 0 && <small className={`impact-tone-${extraCapacity > 0 ? 'gain' : 'loss'}`}>{extraCapacity > 0 ? '+' : '−'}{Math.abs(extraCapacity)} sb</small>}
                 </span>
                 <span>
                   <span className="overtime-metric-label"><ShieldIcon />Hata riski</span>
@@ -449,7 +449,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   if (personId === 'tekin') {
     if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
     const tea = TEA_PLANS[pf.tea]
-    return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −{TEA_BREAK_CAPACITY} kapasite.</p></div>
+    return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} sb/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −{TEA_BREAK_CAPACITY} kapasite.</p></div>
   }
   if (personId === 'goksel') {
     return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} sb/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
