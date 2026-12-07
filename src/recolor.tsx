@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { currentThemeId, subscribeTheme, useThemeId } from './theme/theme'
+import { sceneRemap } from './theme/sceneMap'
+import { DEFAULT_THEME_ID, themeById, type ThemeId } from './theme/themes'
 import { HAIR_COLORS, OUTFIT_COLORS, SCARF_COLORS, SKIN_COLORS, type LookSkin, type LookStyle } from './look'
 
 type RGB = [number, number, number]
@@ -411,7 +414,8 @@ function drawTorsoAccessory(pt: Painter, top: NonNullable<Tint['top']>, k: numbe
   }
 }
 
-function render(src: string, tint: Tint): Promise<string> {
+/** Loads a sprite into a canvas, lets `edit` rewrite its pixels, and returns the result as a PNG data URL (the file itself if anything fails). */
+function paintImage(src: string, edit: (data: ImageData, width: number) => void): Promise<string> {
   return new Promise((resolve) => {
     const image = new Image()
     image.onload = () => {
@@ -422,40 +426,46 @@ function render(src: string, tint: Tint): Promise<string> {
       if (!ctx) { resolve(src); return }
       ctx.drawImage(image, 0, 0)
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      const pt = painter(data)
-      const k = artScale(canvas.width)
-      if (tint.top) drawTop(pt, tint.top, k)
-      const map = pairs(tint)
-      const px = data.data
-      const base = tint.outfit !== undefined ? hex(OUTFIT_COLORS[tint.outfit]) : WHITE
-      const fabric = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 190 ? INK : WHITE
-      const patternIndex = tint.pattern !== undefined ? tint.pattern - 1 : tint.outfit !== undefined ? Math.min(tint.outfit, 5) : -1
-      for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] === 0) continue
-        for (const [from, to] of map) {
-          if (px[i] === from[0] && px[i + 1] === from[1] && px[i + 2] === from[2]) {
-            let color = to
-            if (from === SOURCE_OUTFIT[0] && patternIndex >= 0 && tint.patternOrigin) {
-              const x = (i / 4) % canvas.width - (tint.patternOrigin.x - 30) * k
-              const y = Math.floor(i / 4 / canvas.width) - tint.patternOrigin.y * k
-              const amount = outfitPattern(patternIndex, x, y, k)
-              if (amount) color = mix(to, fabric, amount)
-            }
-            px[i] = color[0]; px[i + 1] = color[1]; px[i + 2] = color[2]
-            break
-          }
-        }
-      }
-      if (!tint.face?.scarf) drawHairstyle(pt, tint, k)
-      drawFace(pt, tint, k, 'under')
-      drawGlasses(pt, tint, k)
-      drawFace(pt, tint, k, 'over')
-      if (tint.top) drawTorsoAccessory(pt, tint.top, k)
+      edit(data, canvas.width)
       ctx.putImageData(data, 0, 0)
       resolve(canvas.toDataURL('image/png'))
     }
     image.onerror = () => resolve(src)
     image.src = src
+  })
+}
+
+function render(src: string, tint: Tint): Promise<string> {
+  return paintImage(src, (data, width) => {
+    const pt = painter(data)
+    const k = artScale(width)
+    if (tint.top) drawTop(pt, tint.top, k)
+    const map = pairs(tint)
+    const px = data.data
+    const base = tint.outfit !== undefined ? hex(OUTFIT_COLORS[tint.outfit]) : WHITE
+    const fabric = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 190 ? INK : WHITE
+    const patternIndex = tint.pattern !== undefined ? tint.pattern - 1 : tint.outfit !== undefined ? Math.min(tint.outfit, 5) : -1
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] === 0) continue
+      for (const [from, to] of map) {
+        if (px[i] === from[0] && px[i + 1] === from[1] && px[i + 2] === from[2]) {
+          let color = to
+          if (from === SOURCE_OUTFIT[0] && patternIndex >= 0 && tint.patternOrigin) {
+            const x = (i / 4) % width - (tint.patternOrigin.x - 30) * k
+            const y = Math.floor(i / 4 / width) - tint.patternOrigin.y * k
+            const amount = outfitPattern(patternIndex, x, y, k)
+            if (amount) color = mix(to, fabric, amount)
+          }
+          px[i] = color[0]; px[i + 1] = color[1]; px[i + 2] = color[2]
+          break
+        }
+      }
+    }
+    if (!tint.face?.scarf) drawHairstyle(pt, tint, k)
+    drawFace(pt, tint, k, 'under')
+    drawGlasses(pt, tint, k)
+    drawFace(pt, tint, k, 'over')
+    if (tint.top) drawTorsoAccessory(pt, tint.top, k)
   })
 }
 
@@ -508,5 +518,78 @@ export function TintedImg({ src, tint, style, className }: { src: string; tint: 
   const plain = Object.keys(tint).length === 0
   const tinted = useTinted(plain ? '' : src, tint)
   const url = plain ? src : tinted
+  return url ? <img className={className} src={url} alt="" draggable={false} style={style} /> : null
+}
+
+// ---------------------------------------------------------------- palette themes: room, furniture and decor layers
+// Only the current theme's canvases are kept: when the theme changes, the others are dropped. The default theme never
+// comes here (its layers are the art files themselves), so it costs no canvas and no memory.
+const sceneCache = new Map<string, string>()
+const scenePending = new Map<string, Promise<string>>()
+const remappers = new Map<ThemeId, ReturnType<typeof sceneRemap>>()
+const sceneKey = (themeId: ThemeId, src: string) => `${themeId}|${src}`
+subscribeTheme(() => {
+  const keep = `${currentThemeId()}|`
+  for (const key of [...sceneCache.keys()]) if (!key.startsWith(keep)) sceneCache.delete(key)
+})
+
+/** The layer's exact colours mapped through the theme's palette: colour in, colour out, alpha and every pixel position untouched. */
+function renderScene(src: string, themeId: ThemeId): Promise<string> {
+  const scene = themeById(themeId).scene
+  if (!scene) return Promise.resolve(src)
+  let remap = remappers.get(themeId)
+  if (!remap) { remap = sceneRemap(scene); remappers.set(themeId, remap) }
+  const map = remap
+  return paintImage(src, (data) => {
+    const px = data.data
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] === 0) continue
+      const [r, g, b] = map(px[i], px[i + 1], px[i + 2])
+      px[i] = r; px[i + 1] = g; px[i + 2] = b
+    }
+  })
+}
+
+function prepareScene(src: string, themeId: ThemeId): Promise<string> {
+  const key = sceneKey(themeId, src)
+  const ready = sceneCache.get(key)
+  if (ready) return Promise.resolve(ready)
+  let job = scenePending.get(key)
+  if (!job) {
+    job = renderScene(src, themeId).then((url) => {
+      scenePending.delete(key)
+      if (url !== src && themeId === currentThemeId()) sceneCache.set(key, url)
+      return url
+    })
+    scenePending.set(key, job)
+  }
+  return job
+}
+
+/** The art file's URL under the current theme: the file itself for the default theme, else the recoloured copy (the previous theme's while it renders). */
+function useSceneSrc(src: string): string | null {
+  const themeId = useThemeId()
+  const key = sceneKey(themeId, src)
+  const [, setTick] = useState(0)
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (themeId === DEFAULT_THEME_ID || sceneCache.has(key)) return
+    let alive = true
+    void prepareScene(src, themeId).then((url) => {
+      if (!alive) return
+      last.current = url // a failed render gives the file itself: better default colours than a missing desk
+      setTick((n) => n + 1)
+    })
+    return () => { alive = false }
+  }, [key, src, themeId])
+  if (themeId === DEFAULT_THEME_ID) return src
+  const ready = sceneCache.get(key)
+  if (ready) last.current = ready
+  return ready ?? last.current
+}
+
+/** A full-canvas room, furniture or decor layer in the current palette theme. */
+export function SceneImg({ src, className = '', style }: { src: string; className?: string; style?: React.CSSProperties }) {
+  const url = useSceneSrc(src)
   return url ? <img className={className} src={url} alt="" draggable={false} style={style} /> : null
 }

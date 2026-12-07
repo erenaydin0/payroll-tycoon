@@ -3,7 +3,7 @@ import './OfficeScene.css'
 import './monthClose.css'
 import { Fragment, type CSSProperties } from 'react'
 
-import { TintedLayer, type Tint } from './recolor'
+import { SceneImg, TintedLayer, type Tint } from './recolor'
 import { lookTints } from './lookTint'
 import { DEFAULT_LOOK, GOKSEL_LOOK, employeeLook, lookFor, type Look } from './look'
 import type { OfficeLevel } from './portfolio'
@@ -50,7 +50,12 @@ type OfficeSceneProps = {
 }
 
 const assets = `${import.meta.env.BASE_URL}assets/`
+/** A room, furniture or decor layer: recoloured by the palette theme. */
 const img = (name: string, className = '') => (
+  <SceneImg className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} />
+)
+/** A walking person's frame: people keep their own colours in every theme. */
+const personImg = (name: string, className = '') => (
   <img className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} alt="" draggable={false} />
 )
 
@@ -141,7 +146,7 @@ function DeskCoffee({ level, count, wide }: { level: ArtLevel; count: number; wi
     .sort((a, b) => depthOf(a) - depthOf(b))
   return spots.map((spot) => {
     const { x, y } = pixelOffset(spot)
-    return <img key={spot.du} className="office-scene__layer office-coffee-cup" src={layerSrc('OvertimeCup')} alt="" draggable={false} style={{
+    return <SceneImg key={spot.du} className="office-scene__layer office-coffee-cup" src={layerSrc('OvertimeCup')} style={{
       left: px(deskX + x - 5), top: px(deskY + y - 11),
       width: px(COFFEE_CUP.width), height: px(COFFEE_CUP.height),
     }} />
@@ -292,8 +297,8 @@ export default function OfficeScene({
           {!teamView && level >= 2 && tekin && (
             <div className="office-scene__layer office-scene__tekin" title="Tekir Abi" style={{ '--walk-x': px(TEKIN_WALK[level].x), '--walk-y': px(TEKIN_WALK[level].y), '--walk-steps': TEKIN_WALK[level].y } as CSSProperties}>
               <div className="office-scene__layer office-scene__tekin-flip" style={{ transformOrigin: `${px(WALKER_X)} ${px(TEKIN_FEET[level])}` }}>
-                {img(`${p}Tekin_a`, 'office-scene__tekin-a')}
-                {img(`${p}Tekin_b`, 'office-scene__tekin-b')}
+                {personImg(`${p}Tekin_a`, 'office-scene__tekin-a')}
+                {personImg(`${p}Tekin_b`, 'office-scene__tekin-b')}
               </div>
               <span className="name-tag" style={{ left: px(WALKER_X), top: px(TEKIN_FEET[level] + 12) }}>Tekir Abi</span>
               {onPersonActivate && <button type="button" className="scene-hotspot" style={{ left: px(WALKER_X + 6), top: px(TEKIN_FEET[level] - 22) }} aria-label="Tekir Abi ve çay planı ayrıntılarını aç" onClick={() => onPersonActivate('tekin')}></button>}
@@ -307,8 +312,8 @@ export default function OfficeScene({
             return (
               <div className="office-scene__layer office-scene__intern" style={vars} title="Stajyer">
                 <div className="office-scene__layer office-scene__intern-flip" style={{ transformOrigin: `${px(WALKER_X)} ${px(TEKIN_FEET[level])}` }}>
-                  {img(`${p}Intern_a`, 'office-scene__tekin-a')}
-                  {img(`${p}Intern_b`, 'office-scene__tekin-b')}
+                  {personImg(`${p}Intern_a`, 'office-scene__tekin-a')}
+                  {personImg(`${p}Intern_b`, 'office-scene__tekin-b')}
                 </div>
                 <span className="name-tag" style={{ left: px(WALKER_X), top: px(TEKIN_FEET[level] + 12) }}>Stajyer</span>
                 {onPersonActivate && <button type="button" className="scene-hotspot" style={{ left: px(WALKER_X + 1), top: px(TEKIN_FEET[level] - 17) }} aria-label="Stajyer ayrıntılarını aç" onClick={() => onPersonActivate('intern')}></button>}
