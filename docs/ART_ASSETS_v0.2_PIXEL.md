@@ -33,3 +33,42 @@ python3 tools/pixel/generate_assets.py public/assets
 - Yeni dosyalar `PT_PIX_S2_*`: oda (kitaplık, saat, geniş halı), dolap, sandalye, masa, kurucu katmanları, evrak yığınları ve `Tekin_a/b`.
 - İkinci masa ve çalışan ayrı dosya değildir: kurucu setinin (50, 25) piksel kaydırılmış kopyasıdır. Çalışan görünümü `employeeLook()` ile kurucudan farklı seçilir.
 - Tekin Abi yürüyüşü yalnızca CSS (26 sn döngü, kapıdan masaların önüne gidip döner). Hareketi azalt açıkken kapıda durur.
+
+## A4 envanteri: 5. kat, adlı karakterler, mağaza görselleri (7 Aralık 2026)
+
+### Yeniden üretim
+```bash
+python3 tools/pixel/generate_assets.py        # public/assets (+ şeritler) ve public/icons
+python3 tools/pixel/check_assets.py           # kural denetimi, hata varsa çıkış kodu 1
+PREVIEW=/tmp/p.png python3 tools/pixel/generate_assets.py /tmp/out   # 3-4x birleşik önizlemeler (p_s2, p_s3, p_s4, p_s7)
+```
+Bayraklar: `--no-strips` şeritleri yazmaz, `--no-store` simgeleri yazmaz, `--store=KLASÖR` simgeleri başka klasöre yazar. Çıktı klasörü verilirse simgeler yazılmaz. Üreteç deterministiktir; mevcut dosyalar bayt bayt aynı kalır.
+
+### 5. kat: "Genel merkez" (`S7_`)
+`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×238, yerleşim 4. katla aynı (`POS[5] = POS[4]`), yani koda bağlamak `OfficeScene.tsx` içindeki üst sınırı (`Math.min(officeLevel, 4)`) ve ön ek eşlemesini değiştirmekten ibarettir. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
+Görünüm: açık traverten zemin ve pirinç şerit, koyu lacivert ve pirinç halılar, ceviz paneller, kabarık gündüz silueti (sol duvarın tamamı ve sağ duvarda ikinci panoramik pencere), pirinç şirket levhası, konyak deri koltuklar ve kanepe, cam sehpa, ayaklı lamba. `Decor_HappyHour` bu katta yarı saydam gölge çizmez.
+
+### Adlı karakterler
+Sabit paletleri vardır (`tools/pixel/characters.py`), çalışma zamanında boyanmazlar. Hepsi `_a`/`_b` iki karelidir; tuval katın tuvalidir ve ayak konumu aşağıdaki gibidir (sanat pikseli; `manifest.json` → `characters` aynı bilgiyi verir).
+
+| Karakter | Dosya adı | İmza | Katlar |
+|---|---|---|---|
+| Tekir Abi | `S{2,3,4,7}_Tekir_{a,b}` (`Tekin_*` eski ad, kod geçene kadar duruyor) | çay tepsisi, bıyık | 2-5, kapı noktası (0.6, V-0.55) |
+| Köksal Bey | `S{4,7}_Koksal_{a,b}` (masa altı) + `Koksal_Hands_{a,b}` (masa üstü) | gümüş saç, yuvarlak altın çerçeveli gözlük, lacivert takım | 4, 5; (0, 3.0) koltuğu, `Desk_Analyst` ile |
+| Nermin Hanım | `S{2,3,4,7}_Nermin_{a,b}` | erguvan ceket, hesap makinesi, kulak arkası kalem | 2+ |
+| Cem | `S{3,4,7}_Cem_{a,b}` | koyu turkuaz tişört, açık dizüstü, mercan kablo sargısı | 3+ |
+| Elif | `S{3,4,7}_Elif_{a,b}` | hardal hırka, kızıl at kuyruğu, kulaklık ve mikrofon | 3+ |
+| Derya Hanım | `S{4,7}_Derya_{a,b}` | yeşil blazer, sarı topuz, kroki panosu | 4+ |
+
+Ayak noktaları (tuval pikseli, 2. katta çarpan 2 olarak depolanır): 
+- 2. kat: Nermin (7.1, 3.3) karosu. 3. kat: Nermin (8.2, 6.2), Cem (8.4, 3.6), Elif (1.0, 4.4). 4. ve 5. kat: Nermin (4.2, 6.7), Cem (9.7, 2.7), Elif (2.0, 6.4), Derya (6.8, 6.8). Kesin piksel değerleri `manifest.json` içinde `characters.<ön ek>.<ad>.feet`.
+- Köksal çapası (4. ve 5. kat): `characters.S4_.Koksal.anchor`. Çizim sırası: sandalye, `Koksal_*`, `Desk_Analyst`, `Koksal_Hands_*`, evrak.
+- Ayakta karakterler katman olarak tuvalin tamamını kaplar; sahnedeki derinlik sırası için karo `u+v` toplamı kullanılır (büyük olan öne).
+
+Portre büstleri: `PT_PIX_Bust_{Tekir,Koksal,Nermin,Cem,Elif,Derya}_v001.png`, 40×48, saydam arka plan, doğrudan kart üzerine çizilir (kırpma gerekmez).
+
+### Sprite şeritleri
+Her animasyonlu karakter ve kat için `PT_PIX_<ön ek>_<Ad>_strip_v001.png`: kareler yatay yan yana, karelerin opak piksellerinin birleşimine kırpılmış. `manifest.json` → `strips.<dosya>`: `frameCount`, `frameWidth`, `frameHeight`, `offset` (şeridin katın tuvalindeki sol üst konumu), `pixelsPerArtPixel` (2. katta 2). Kullanım: kutu `offset` konumuna konur, arka plan şeridi `steps(frameCount)` ile kaydırılır. Tekil kare dosyaları duruyor.
+
+### Mağaza görselleri (`public/icons/`, `tools/pixel/store_art.py`)
+`app-icon-1024.png` (opak, 64×64 ana çizim ×16), `adaptive-foreground-1024.png` (saydam, işaret güvenli bölgenin içinde), `adaptive-background-1024.png`, `splash-2732.png` (düz lacivert `#24364b`, ortada ×24 büyütülmüş logo). `icon-180/192/512.png` yeni ana çizimden yeniden üretildi (512 ve 192 tam katlar, 180 en yakın komşu).
