@@ -8,8 +8,8 @@
  * the office already closed, or in the garage's first three short months.
  *
  * Kinds (one id each, so planning again replaces instead of stacking): `trouble` (a restructuring or a lost client,
- * at the moment it happens), `milestone` (the December close, or the first month close after which the next
- * floor's move terms are met), `closing` (one hour before the office stops) and `summary` (when it stopped, with the
+ * at the moment it happens), `milestone` (the first month close after which the next
+ * floor's move terms are met; a year-end close is not one: a game year is 12 real hours, so it would fire every time), `closing` (one hour before the office stops) and `summary` (when it stopped, with the
  * real result of the absence). At most three go out, in that priority. Quiet hours (22:00-09:00 local) move a
  * notification to 09:00; of two that land on the same minute the higher priority stays; a `closing` that would move
  * is dropped because "bir saat sonra" would no longer be true.
@@ -114,8 +114,6 @@ function simulate(state: GameState, now: number): Absence | null {
       const target = s.portfolio.level < 5 ? ((s.portfolio.level + 1) as 2 | 3 | 4 | 5) : null
       if (!ready && nowReady && target) {
         result.milestone = { at: boundary, title: 'Taşınma şartları tamam', body: `${OFFICE_NAMES[target]} için şartlar sağlandı.` }
-      } else if (before.month % 12 === 0) {
-        result.milestone = { at: boundary, title: `${before.month / 12}. yıl kapandı`, body: 'Aralık ayı kapandı. Yıl sonu sonuçları seni bekliyor.' }
       }
       ready = nowReady
     }
