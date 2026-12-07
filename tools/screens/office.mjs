@@ -118,8 +118,9 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
       // The art set: each file is rect x res stored pixels, drawn at deviceScale / res device px each (a whole number).
       const deviceScale = Number(stage.dataset.deviceScale)
       const res = Number(stage.querySelector('[data-art-res]')?.dataset.artRes)
-      if (![1, 2, 3].includes(res) || deviceScale % res !== 0) problems.push(`RES set ${res} does not divide ${deviceScale} device px per art px`)
-      for (const [res2, set] of [[3, 'x3/'], [2, 'x2/']]) if (res !== res2 && [...stage.querySelectorAll('img')].some((img) => img.src.includes(`/assets/${set}`))) problems.push(`RES a ${set} file in a ${res}x scene`)
+      if (![1, 2, 3, 5, 7].includes(res) || deviceScale % res !== 0) problems.push(`RES set ${res} does not divide ${deviceScale} device px per art px`)
+      if (res === 1 && deviceScale > 1) problems.push(`RES the 1x set at ${deviceScale} device px per art px`)
+      for (const [res2, set] of [[7, 'x7/'], [5, 'x5/'], [3, 'x3/'], [2, 'x2/']]) if (res !== res2 && [...stage.querySelectorAll('img')].some((img) => img.src.includes(`/assets/${set}`))) problems.push(`RES a ${set} file in a ${res}x scene`)
       let checked = 0
       for (const img of stage.querySelectorAll('img[data-art]')) {
         const rect = rects[img.dataset.art]
