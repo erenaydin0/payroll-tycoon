@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { buildThemeCss, readColourTokens, themeTokens, type ColourToken } from './themeCss'
-import { THEMES, SCENE_KEEP, themeById } from './themes'
+import { THEMES, SCENE_KEEP, isDarkTheme, themeById } from './themes'
 import { contrast, parseColour, toHex, type Rgb } from './tone'
 
 const stylesCss = readFileSync('src/styles.css', 'utf8')
@@ -72,6 +72,12 @@ describe('theme contrast (WCAG AA)', () => {
       expect(theme.swatch).toEqual([toHex(colour('cream')), toHex(colour('slate')), toHex(colour('coral'))])
     })
   }
+})
+
+describe('status bar icons', () => {
+  it('are light only on the dark theme', () => {
+    expect(THEMES.filter(isDarkTheme).map((t) => t.id)).toEqual(['gece'])
+  })
 })
 
 describe('catalogue', () => {

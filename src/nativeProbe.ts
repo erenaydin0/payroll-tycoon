@@ -4,11 +4,15 @@
  * screenshot bot played for a few months, through the real storage path (gameStorage -> platform storage ->
  * Capacitor Preferences). Every boot counts itself and logs one line, so a relaunch shows whether the save came
  * back from the device instead of being seeded again.
+ * VITE_NATIVE_PROBE_THEME=<theme id> also picks that palette theme through the real storage path (and so switches
+ * the status bar icons), so a simulator screenshot can show a dark theme without tapping.
  */
 import { scenario } from '../tools/screens/scenario'
 import { storage } from './platform'
 import { loadGame, saveGame, SAVE_STORAGE_KEY } from './save'
 import { gameStorage } from './storage'
+import { chooseTheme, currentThemeId } from './theme/theme'
+import { themeById } from './theme/themes'
 
 const BOOTS_KEY = 'payroll-tycoon.probe-boots'
 const PROBE_MONTHS = 3
@@ -21,8 +25,10 @@ export async function runNativeProbe(): Promise<void> {
     const result = saveGame(gameStorage, scenario(PROBE_MONTHS))
     if (!result.ok) console.error('[probe] seeding failed', result.error.message)
   }
+  const themeId = import.meta.env.VITE_NATIVE_PROBE_THEME
+  if (themeId) chooseTheme(themeById(themeId).id)
   await storage.flush()
   const loaded = loadGame(gameStorage)
   const month = loaded.ok ? loaded.state.month : `error ${loaded.error.code}`
-  console.log(`[probe] boot=${boots} seeded=${seeded} month=${month}`)
+  console.log(`[probe] boot=${boots} seeded=${seeded} month=${month} theme=${currentThemeId()}`)
 }

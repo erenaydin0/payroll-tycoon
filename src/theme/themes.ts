@@ -2,7 +2,7 @@
  * The palette themes: the catalogue is the only place (besides the `:root` token block in styles.css and the
  * generated themes.css) where theme colours are written. To add a theme see "Temalar" in docs/dev/PIXEL_ART.md.
  */
-import type { Tone } from './tone'
+import { contrast, parseColour, type Tone } from './tone'
 
 export type ThemeId = 'varsayilan' | 'gece' | 'sepya' | 'nane' | 'gunbatimi'
 
@@ -65,3 +65,12 @@ export const THEMES: readonly Theme[] = [
 ]
 
 export const themeById = (id: string | null | undefined): Theme => THEMES.find((theme) => theme.id === id) ?? THEMES[0]
+
+/**
+ * True when the theme's top bar (its `themeColor`) is dark, so the status bar icons must be light. Derived from the
+ * colour itself, not a second flag that could disagree with it: whichever of white and black reads better on it.
+ */
+export function isDarkTheme(theme: Theme): boolean {
+  const bar = parseColour(theme.themeColor)!.rgb
+  return contrast(bar, [255, 255, 255]) > contrast(bar, [0, 0, 0])
+}
