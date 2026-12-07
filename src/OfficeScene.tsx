@@ -1,9 +1,11 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { SceneImg, TintedLayer, type Tint } from './recolor'
+import { SceneImg, type Tint } from './recolor'
+import { ArtResContext, LookLayer, PersonLayer, ThemedLayer, useArtUrl } from './art/ArtLayer'
+import { noteSceneBox } from './preloadOffice'
 import { lookTints } from './lookTint'
 import { DEFAULT_LOOK, employeeLook, lookFor, type Look } from './look'
 import type { OfficeLevel } from './portfolio'
@@ -52,15 +54,10 @@ type OfficeSceneProps = {
   maxHeight?: number // the tallest the stage may be, in CSS pixels (the width is measured)
 }
 
-const assets = `${import.meta.env.BASE_URL}assets/`
 /** A room, furniture or decor layer: recoloured by the palette theme. */
-const img = (name: string, className = '') => (
-  <SceneImg className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} />
-)
+const img = (name: string, className = '') => <ThemedLayer stem={name} className={className} />
 /** A person's frame: people keep their own colours in every theme. */
-const personImg = (name: string, className = '') => (
-  <img className={`office-scene__layer ${className}`.trim()} src={`${assets}PT_PIX_${name}_v001.png`} alt="" draggable={false} />
-)
+const personImg = (name: string, className = '') => <PersonLayer stem={name} className={className} />
 /**
  * The two frames (`_a`, `_b`) of a named character, shown one after the other: each frame is a full-canvas layer, and the
  * flip is one `steps()` jump per frame (no in-between), so the sprite never lands between canvas pixels.
@@ -85,7 +82,6 @@ const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
 const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 }, 5: { x: 163, y: 45 } }
-const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 const COFFEE_CUP = { width: 11, height: 13 }
 // Place each successive cup along the front edge, clear of hands and monitors.
 const CUP_SPOTS: readonly Pos[] = [
@@ -112,9 +108,9 @@ function Seated(person: Person) {
   const tints = lookTints(look, HEAD_ORIGIN[level])
   return (
     <div className="office-scene__layer office-scene__breath">
-      <TintedLayer src={layerSrc(`${p}Torso_${look.style}`)} tint={tints.torso} />
-      <TintedLayer src={layerSrc(`${p}Head_${tints.headStyle}1`)} tint={tints.head} />
-      <TintedLayer src={layerSrc(`${p}Blink_1`)} tint={tints.blink} className="office-scene__blink" />
+      <LookLayer stem={`${p}Torso_${look.style}`} tint={tints.torso} />
+      <LookLayer stem={`${p}Head_${tints.headStyle}1`} tint={tints.head} />
+      <LookLayer stem={`${p}Blink_1`} tint={tints.blink} className="office-scene__blink" />
       <Tags {...person} />
     </div>
   )
@@ -131,8 +127,8 @@ function AtDesk({ p, look, papers }: Person) {
   const body = look.style === 'f' ? 'f' : '' // a woman's sleeves start at her narrower shoulders
   return (
     <div className="office-scene__layer">
-      <TintedLayer src={layerSrc(`${p}Hands_${body}1a`)} tint={tint} className="office-scene__hands-a" />
-      <TintedLayer src={layerSrc(`${p}Hands_${body}1b`)} tint={tint} className="office-scene__hands-b" />
+      <LookLayer stem={`${p}Hands_${body}1a`} tint={tint} className="office-scene__hands-a" />
+      <LookLayer stem={`${p}Hands_${body}1b`} tint={tint} className="office-scene__hands-b" />
       {img(`${p}PaperStack_${papers}`)}
     </div>
   )
@@ -173,6 +169,7 @@ function At({ pos, children }: { pos: Pos; children: React.ReactNode }) {
 }
 
 function DeskCoffee({ level, count, wide }: { level: ArtLevel; count: number; wide: boolean }) {
+  const cup = useArtUrl('OvertimeCup')
   const head = HEAD_ORIGIN[level]
   // The desk plane's isometric origin sits 7 pixels left and 13 above the head sprite origin.
   const deskX = head.x - 7
@@ -182,7 +179,7 @@ function DeskCoffee({ level, count, wide }: { level: ArtLevel; count: number; wi
     .sort((a, b) => depthOf(a) - depthOf(b))
   return spots.map((spot) => {
     const { x, y } = pixelOffset(spot)
-    return <SceneImg key={spot.du} className="office-scene__layer office-coffee-cup" src={layerSrc('OvertimeCup')} style={{
+    return <SceneImg key={spot.du} className="office-scene__layer office-coffee-cup" src={cup} style={{
       left: px(deskX + x - 5), top: px(deskY + y - 11),
       width: px(COFFEE_CUP.width), height: px(COFFEE_CUP.height),
     }} />
@@ -250,6 +247,7 @@ export default function OfficeScene({
   const dpr = useDevicePixelRatio()
   const fit = sceneFit(level, size?.width || CANVAS[level].w, maxHeight, dpr)
   const { scale } = fit
+  useEffect(() => noteSceneBox(size?.width, maxHeight, dpr), [size?.width, maxHeight, dpr])
   // Whatever sits above or beside the scene (centring, text heights) may leave the stage between device pixels; a relative
   // nudge of less than one device pixel puts its corner back on the grid (measured after layout, every render).
   const stage = useRef<HTMLDivElement>(null)
@@ -308,7 +306,8 @@ export default function OfficeScene({
     >
       <div ref={stage} className={`office-scene__stage${completed ? ' is-done' : ''}`} data-device-scale={fit.deviceScale} style={{ '--s': scale, marginLeft: fit.offset, left: nudge.x, top: nudge.y, transition: 'none', width: fit.w * scale, height: fit.h * scale } as CSSProperties}>
         <div className="office-scene__art" style={{ '--s': fit.deviceScale, '--k': dpr, ...tagVars(fit.w * scale, dpr), width: fit.w * fit.deviceScale, height: fit.h * fit.deviceScale, transform: dpr === 1 ? undefined : `scale(${1 / dpr})` } as CSSProperties}>
-        <div className={`office-scene__canvas level-${level}`} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
+        <div className={`office-scene__canvas level-${level}`} data-art-res={fit.res} style={{ left: -fit.x * fit.deviceScale, top: -fit.y * fit.deviceScale, width: CANVAS[level].w * fit.deviceScale, height: CANVAS[level].h * fit.deviceScale }}>
+        <ArtResContext.Provider value={fit.res}>
           {level === 1 ? img('Room_S1') : img(`${p}Room`)}
           {img(`${p}Cabinet_Plant`)}
           {!teamView && level >= 2 && decor.map((id) => <Fragment key={id}>{img(`${p}Decor_${id}`)}</Fragment>)}
@@ -371,6 +370,7 @@ export default function OfficeScene({
               </div>
             )
           })()}
+        </ArtResContext.Provider>
         </div>
         </div>
         {pings.map((p) => <span key={p.id} className={`mood-bubble ping-bubble ping-${p.kind}`} style={{ left: px((p.x / 100) * fit.w), top: px((p.y / 100) * fit.h) }} role="img" aria-label={p.kind === 'ok' ? 'Teslim edildi' : 'Gecikti'}>{p.kind === 'ok' ? '✓' : '!'}</span>)}

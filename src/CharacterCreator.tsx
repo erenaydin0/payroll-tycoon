@@ -109,7 +109,7 @@ export default function CharacterCreator({ look, onChange, who = 'founder', offi
     <section className="creator" aria-label={who === 'founder' ? 'Kurucu karakteri' : 'Çalışan görünümü'}>
       <div className="creator-head">
       <div className="creator-stage">
-        <div className="creator-preview"><Avatar look={look} hires alive scale={4} label={who === 'founder' ? 'Kurucu önizlemesi' : 'Çalışan önizlemesi'} /></div>
+        <div className="creator-preview"><Avatar look={look} alive scale={4} label={who === 'founder' ? 'Kurucu önizlemesi' : 'Çalışan önizlemesi'} /></div>
         <div className="creator-actions">
           <button type="button" className="chip" onClick={() => change(randomLook(Math.random, look.style))}>🎲 Rastgele</button>
           <button type="button" className="chip" onClick={undo} disabled={history.current.length === 0}>↶ Geri al</button>
