@@ -13,8 +13,8 @@ import { COMPLETE_DISCOUNT_PERCENT, COMPUTERS, DECOR, DECOR_REPUTATION_GAIN, GEA
 export type ShopAction = Extract<GameAction, { type: 'UPGRADE_OFFICE' | 'BUY_PERK' | 'BUY_DESK' | 'BUY_PIECE' | 'BUY_COMPUTER' | 'COMPLETE_GEAR' | 'BUY_DECOR' | 'BUY_LATE' }>
 
 /** The person an equipment action is about: 'founder' or an employee id. */
-function personOf(state: GameState, pf: Portfolio, id: string): { name: string; gear: PersonGear } | null {
-  if (id === FOUNDER_ID) return { name: state.profile?.founderName ?? 'Kurucu', gear: pf.founderGear }
+function personOf(pf: Portfolio, id: string): { name: string; gear: PersonGear } | null {
+  if (id === FOUNDER_ID) return { name: 'Kurucu', gear: pf.founderGear }
   const employee = pf.employees.find((item) => item.id === id)
   return employee ? { name: employee.name, gear: employee.gear } : null
 }
@@ -76,7 +76,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
     case 'BUY_PIECE': {
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
       if (!(PIECE_IDS as readonly string[]).includes(action.piece)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir ekipman yok.')
-      const who = personOf(state, pf, action.person)
+      const who = personOf(pf, action.person)
       if (!who) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
       const month = portfolioMonth(pf)
       const piece = PIECES[action.piece]
@@ -96,7 +96,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (pf.level < GEAR_LEVEL) return rejected(state, 'LEVEL_REQUIRED', `Ekipman için ${GEAR_LEVEL}. seviye ofis gerekir.`)
       if (action.computer !== 'used' && action.computer !== 'new') return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir bilgisayar yok.')
       if (action.person === FOUNDER_ID) return rejected(state, 'FOUNDER_COMPUTER', 'Kurucunun bilgisayarı hep yeni sayılır; yenilemeye gerek yok.')
-      const who = personOf(state, pf, action.person)
+      const who = personOf(pf, action.person)
       if (!who) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
       const month = portfolioMonth(pf)
       const have = computerState(who.gear, month)
@@ -117,7 +117,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const month = portfolioMonth(pf)
       const everyone = action.person === undefined
       const targets = everyone ? [FOUNDER_ID, ...pf.employees.map((e) => e.id)] : [action.person!]
-      const people = targets.map((id) => ({ id, who: personOf(state, pf, id) }))
+      const people = targets.map((id) => ({ id, who: personOf(pf, id) }))
       if (people.some((entry) => !entry.who)) return rejected(state, 'UNKNOWN_EMPLOYEE', 'Bu kişi ekipte değil.')
       // The founder's computer always counts as new, so only their pieces can be missing.
       const needs = people.map(({ id, who }) => ({ id, name: who!.name, gear: who!.gear, items: missingGear(id === FOUNDER_ID ? founderGearView(pf) : who!.gear, month) })).filter((entry) => entry.items.length > 0)

@@ -135,6 +135,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="Kira" value={-report.rent} />
               <FinanceAmount label="Kurucu gideri" value={-report.founder} />
               {report.salary > 0 && <FinanceAmount label="Çalışan maaşları" value={-report.salary} />}
+              {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {report.prepayment && <>
