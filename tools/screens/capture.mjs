@@ -49,6 +49,61 @@ const problems = []
 const targets = []
 const contrastFindings = new Map() // finding -> screens it shows on
 
+// Overflow and touch-target checks on whatever is on screen; shared by the scenario walk and the time screens.
+async function audit(page, tag, name) {
+    const over = await page.evaluate(() => {
+      const w = document.documentElement.clientWidth
+      const out = []
+      for (const el of document.querySelectorAll('body *')) {
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        const style = getComputedStyle(el)
+        if (style.visibility === 'hidden') continue
+        // Sprites and scenes are deliberately cropped by a clipping parent; only unclipped overflow is a bug.
+        let clipped = false
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const o = getComputedStyle(a)
+          if (/(hidden|clip|auto|scroll)/.test(o.overflowX + o.overflow)) { const ar = a.getBoundingClientRect(); if (ar.right <= w + 1 && ar.left >= -1) { clipped = true; break } }
+        }
+        if (clipped) continue
+        if (r.right > w + 1 || r.left < -1) {
+          // Only report elements whose parent does not already overflow (the root cause).
+          const p = el.parentElement?.getBoundingClientRect()
+          if (p && (p.right > w + 1 || p.left < -1)) continue
+          out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.textContent ?? '').trim().slice(0, 40)}" ${Math.round(r.left)}..${Math.round(r.right)}`)
+        }
+      }
+      return out
+    })
+    for (const o of over) problems.push(`${tag} ${name}: overflow ${o}`)
+    // Touch targets: every visible control's hit area (its box, grown by an absolutely placed ::before/::after) is at least 44x44.
+    const small = await page.evaluate((min) => {
+      const out = []
+      const grow = (el, r) => {
+        let { left, top, right, bottom } = r
+        for (const pseudo of ['::before', '::after']) {
+          const s = getComputedStyle(el, pseudo)
+          if (s.content === 'none' || s.position !== 'absolute') continue
+          const n = (v) => (v.endsWith('px') ? parseFloat(v) : 0)
+          left = Math.min(left, r.left + n(s.left)); top = Math.min(top, r.top + n(s.top))
+          right = Math.max(right, r.right - n(s.right)); bottom = Math.max(bottom, r.bottom - n(s.bottom))
+        }
+        return { w: right - left, h: bottom - top }
+      }
+      for (const el of document.querySelectorAll('button, a[href], select, input:not([type="hidden"]), textarea, summary, [role="button"], [role="tab"], [role="radio"], [role="checkbox"]')) {
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0 || el.closest('[hidden], .visually-hidden')) continue
+        const style = getComputedStyle(el)
+        if (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none') continue
+        if (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) continue // the label is the target
+        const { w, h } = grow(el, r)
+        if (w < min - 0.5 || h < min - 0.5) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(w)}x${Math.round(h)}`)
+      }
+      return out
+    }, 44)
+    for (const o of small) targets.push(`${tag} ${name}: ${o}`)
+}
+
 for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
     const dir = `${OUT}/${sc.name}/${width}`
@@ -56,6 +111,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
+    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
       const { scenario } = await import('/tools/screens/scenario.ts')
@@ -86,57 +142,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
         else break
       }
       await page.waitForTimeout(150)
-      const over = await page.evaluate(() => {
-        const w = document.documentElement.clientWidth
-        const out = []
-        for (const el of document.querySelectorAll('body *')) {
-          const r = el.getBoundingClientRect()
-          if (r.width === 0 || r.height === 0) continue
-          const style = getComputedStyle(el)
-          if (style.visibility === 'hidden') continue
-          // Sprites and scenes are deliberately cropped by a clipping parent; only unclipped overflow is a bug.
-          let clipped = false
-          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-            const o = getComputedStyle(a)
-            if (/(hidden|clip|auto|scroll)/.test(o.overflowX + o.overflow)) { const ar = a.getBoundingClientRect(); if (ar.right <= w + 1 && ar.left >= -1) { clipped = true; break } }
-          }
-          if (clipped) continue
-          if (r.right > w + 1 || r.left < -1) {
-            // Only report elements whose parent does not already overflow (the root cause).
-            const p = el.parentElement?.getBoundingClientRect()
-            if (p && (p.right > w + 1 || p.left < -1)) continue
-            out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.textContent ?? '').trim().slice(0, 40)}" ${Math.round(r.left)}..${Math.round(r.right)}`)
-          }
-        }
-        return out
-      })
-      for (const o of over) problems.push(`${sc.name}@${width} ${name}: overflow ${o}`)
-      // Touch targets: every visible control's hit area (its box, grown by an absolutely placed ::before/::after) is at least 44x44.
-      const small = await page.evaluate((min) => {
-        const out = []
-        const grow = (el, r) => {
-          let { left, top, right, bottom } = r
-          for (const pseudo of ['::before', '::after']) {
-            const s = getComputedStyle(el, pseudo)
-            if (s.content === 'none' || s.position !== 'absolute') continue
-            const n = (v) => (v.endsWith('px') ? parseFloat(v) : 0)
-            left = Math.min(left, r.left + n(s.left)); top = Math.min(top, r.top + n(s.top))
-            right = Math.max(right, r.right - n(s.right)); bottom = Math.max(bottom, r.bottom - n(s.bottom))
-          }
-          return { w: right - left, h: bottom - top }
-        }
-        for (const el of document.querySelectorAll('button, a[href], select, input:not([type="hidden"]), textarea, summary, [role="button"], [role="tab"], [role="radio"], [role="checkbox"]')) {
-          const r = el.getBoundingClientRect()
-          if (r.width === 0 || r.height === 0 || el.closest('[hidden], .visually-hidden')) continue
-          const style = getComputedStyle(el)
-          if (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none') continue
-          if (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) continue // the label is the target
-          const { w, h } = grow(el, r)
-          if (w < min - 0.5 || h < min - 0.5) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(w)}x${Math.round(h)}`)
-        }
-        return out
-      }, 44)
-      for (const o of small) targets.push(`${sc.name}@${width} ${name}: ${o}`)
+      await audit(page, `${sc.name}@${width}`, name)
       if (process.env.CONTRAST) {
         for (const line of await page.evaluate(scanContrast)) {
           if (!contrastFindings.has(line)) contrastFindings.set(line, new Set())
@@ -212,6 +218,86 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     await page.locator('.top-profile').click(); await page.waitForTimeout(200); await shot('10-profile')
     const ach = page.locator('.achievement-card')
     if (await ach.count()) { await ach.click(); await shot('11-achievements'); await page.keyboard.press('Escape') }
+    await context.close()
+  }
+}
+
+// The time screens (clock mode, a fake clock): the month strip with its fill, the close card, the Gelişmeler feed, the
+// standing orders, the return summary, the closed office and the restructuring notice. Floor 1 and floor 2 states.
+const TIME_SCENARIOS = [
+  { name: 'time-garage', url: `${BASE}/?scenario=8&stop=midMonth&speed=1&tips=off` },
+  { name: 'time-floor2', url: `${BASE}/?scenario=30&stop=midMonth&speed=1&tips=off` },
+]
+for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter) || filter === 'time')) {
+  for (const width of WIDTHS) {
+    const dir = `${OUT}/${sc.name}/${width}`
+    mkdirSync(dir, { recursive: true })
+    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    const tag = `${sc.name}@${width}`
+    page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
+    if (THEME) await context.addInitScript((theme) => localStorage.setItem('payroll-tycoon.theme', theme), THEME)
+    await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+    await page.goto(sc.url)
+    await page.waitForTimeout(1200)
+    await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
+    const shot = async (name) => { await page.waitForTimeout(250); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
+    const visible = async (on) => {
+      await page.evaluate((v) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') })
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }, on)
+      await page.waitForTimeout(150)
+    }
+    const nudge = async () => { await page.clock.runFor(500); await page.waitForTimeout(250) }
+
+    await shot('t01-office-clock')
+    // the feed
+    await page.getByRole('button', { name: /Gelişmeler/ }).click(); await nudge()
+    await shot('t02-feed')
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+    // the standing orders, from the profile
+    await page.locator('.top-profile').click(); await nudge()
+    await shot('t03-profile')
+    await page.getByRole('button', { name: /Talimatlar/ }).first().click(); await nudge()
+    await shot('t04-orders')
+    await page.locator('.sheet-head .sheet-close').click().catch(() => {}); await page.waitForTimeout(200)
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200)
+    await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await page.waitForTimeout(200)
+    // a month closing in front of the player: the card
+    const month0 = await page.evaluate(() => window.GAME.state.month)
+    for (let i = 0; i < 800; i += 1) {
+      const { month, left } = await page.evaluate(() => { const s = window.GAME.state; return { month: s.month, left: s.clock.weekStartedAt + s.clock.weekMs - Date.now() } })
+      if (month !== month0) break
+      await page.clock.runFor(left > 12000 ? Math.min(left - 8000, 10 * 60 * 1000) : 1000); await page.waitForTimeout(30)
+    }
+    if (await page.locator('.close-banner').count()) await shot('t05-close-card')
+    else problems.push(`${tag}: the close card never appeared`)
+    // a long absence, then the return summary
+    await visible(false)
+    await page.clock.fastForward(5 * 3600 * 1000)
+    await visible(true); await nudge()
+    if (await page.locator('.away-summary').count()) {
+      await shot('t06-return-summary')
+      const ad = page.getByRole('button', { name: /2× al/ })
+      problems.push(...(sc.name === 'time-garage' && (await ad.count()) ? [`${tag}: a 2× offer in the garage`] : []))
+      await page.locator('.away-summary .sheet-body, .away-summary').first().evaluate((el) => el.scrollTo?.(0, el.scrollHeight)).catch(() => {})
+      await shot('t06b-return-summary-bottom')
+      await page.getByRole('button', { name: 'Ofise dön' }).click(); await page.waitForTimeout(200)
+    } else problems.push(`${tag}: no return summary after 5 hours away`)
+    // the office left open for 13 hours
+    await page.clock.fastForward(13 * 3600 * 1000); await page.clock.runFor(2000); await page.waitForTimeout(300)
+    if (await page.locator('.office-closed').count()) { await shot('t07-office-closed'); await page.getByRole('button', { name: 'Ofisi aç' }).click(); await page.waitForTimeout(300) }
+    else problems.push(`${tag}: the closed-office sign did not appear`)
+    // the restructuring notice (a setback, not game over)
+    await page.evaluate(() => {
+      const state = window.GAME.state
+      window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...state, restructureNotice: { month: state.month, debt: 180000, instalment: 15000, clientId: state.portfolio?.clients[0]?.id ?? null, employeeName: state.portfolio?.employees?.[0]?.name ?? null } } })
+    })
+    await nudge()
+    if (await page.getByRole('button', { name: 'Devam et' }).count()) await shot('t08-restructure')
+    else problems.push(`${tag}: no restructuring dialog`)
     await context.close()
   }
 }

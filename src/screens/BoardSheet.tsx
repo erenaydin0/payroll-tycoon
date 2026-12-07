@@ -1,3 +1,4 @@
+import { decisionLock } from '../game/timeView'
 import { countText, sbText } from '../format'
 import './board.css'
 import { canDecide, type GameAction, type GameState } from '../game'
@@ -106,7 +107,7 @@ export default function BoardSheet({ state, dispatch, onClose }: Props) {
           })}
         </div>
       </details>
-      {!open && <p className="screen-note">Atamalar yeni ay başlayınca düzenlenebilir.</p>}
+      {!open && <p className="screen-note">{decisionLock(state)}</p>}
       <h3 className="board-head">Müşteriler</h3>
       <div className="card-list">
         {order.map((client) => {

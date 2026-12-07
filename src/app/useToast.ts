@@ -1,28 +1,47 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GameState } from '../game'
 import { sfx } from '../sound'
+import type { FeedItem } from './feed'
 
+export const FEED_TOAST_CODE = 'FEED'
 export const FEEDBACK_VISIBLE_MS = 3800
 
-/** Turns each new piece of reducer feedback into a short toast (and its sound). */
-export function useToast(state: GameState) {
-  const [toast, setToast] = useState<GameState['feedback']>(null)
-  const lastFeedback = useRef(state.feedback)
-  const payrollNotice = state.payrollNotice
+type Toast = GameState['feedback']
 
-  // Payroll changes own the screen until acknowledged. Their feedback stays out of the toast on acknowledgement, too.
+/** Feedback that is not worth a toast: a week's result, and the standing orders' own echo (the switch shows it). */
+const SILENT = new Set(['WEEK_DONE', 'ORDERS_SET'])
+
+/**
+ * Turns each new piece of reducer feedback, and each new feed item the clock produced, into a short toast (and its
+ * sound). A month close the player watched has its own card (CloseBanner), so it is not toasted twice.
+ */
+export function useToast(state: GameState, announce: FeedItem | null) {
+  const [toast, setToast] = useState<Toast>(null)
+  const lastFeedback = useRef(state.feedback)
+  const lastAnnounce = useRef(announce)
+
   useEffect(() => {
-    if (state.feedback === lastFeedback.current) { setToast(null); return }
+    if (state.feedback === lastFeedback.current) return
     lastFeedback.current = state.feedback
-    // The weeks of a month play out on the home screen; their short results are not toasts.
-    if (state.feedback?.code === 'WEEK_DONE') { sfx('stamp'); setToast(null); return }
-    if (!state.feedback) { setToast(null); return }
-    setToast(payrollNotice ? null : state.feedback)
+    // What the office decided while the player was away is told by the return summary, not by the last message of it.
+    if (state.away) { setToast(null); return }
+    if (!state.feedback || SILENT.has(state.feedback.code)) { if (state.feedback?.code === 'WEEK_DONE') sfx('stamp'); setToast(null); return }
+    setToast(state.feedback)
     if (state.feedback.code !== 'MONTH_CLOSED') sfx(state.feedback.kind === 'error' ? 'bad' : state.feedback.kind === 'success' ? 'coin' : 'tap')
-    if (payrollNotice) return
     const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
     return () => window.clearTimeout(timer)
-  }, [state.feedback, payrollNotice])
+  }, [state.feedback])
+
+  // A feed item beats the plain feedback of the same step: it says what time did.
+  useEffect(() => {
+    if (announce === lastAnnounce.current) return
+    lastAnnounce.current = announce
+    if (!announce || announce.kind === 'close') return
+    setToast({ kind: announce.tone === 'warning' ? 'warning' : announce.tone === 'success' ? 'success' : 'info', code: FEED_TOAST_CODE, message: announce.text })
+    sfx(announce.tone === 'warning' ? 'bad' : 'tap')
+    const timer = window.setTimeout(() => setToast(null), FEEDBACK_VISIBLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [announce])
 
   return [toast, setToast] as const
 }

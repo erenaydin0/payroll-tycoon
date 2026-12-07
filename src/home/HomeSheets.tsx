@@ -10,8 +10,10 @@ import type { Look } from '../look'
 import OvertimePicker from './OvertimePicker'
 import { PersonCard, PersonDetails } from './PersonCard'
 import type { Note } from './homeNotes'
+import FeedSheet from './FeedSheet'
+import type { FeedState } from '../app/feed'
 
-export type HomeSheet = null | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
+export type HomeSheet = null | 'feed' | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
 
 type Props = {
   sheet: HomeSheet
@@ -23,6 +25,8 @@ type Props = {
   personId: string | null
   animateReport: boolean
   go: (tab: TabId) => void
+  feed: FeedState
+  onFeedRead: () => void
 }
 
 /** A notice on the home screen, styled like the toast: coloured icon, text, an action chip. */
@@ -35,11 +39,12 @@ function Hint({ kind, icon, action, onClick, children }: { kind: Note['kind']; i
 }
 
 /** The office's detail sheets: one open at a time. */
-export default function HomeSheets({ sheet, setSheet, state, dispatch, look, notes, personId, animateReport, go }: Props) {
+export default function HomeSheets({ sheet, setSheet, state, dispatch, look, notes, personId, animateReport, go, feed, onFeedRead }: Props) {
   const pf = state.portfolio
   const note = calendarNote(state.month)
   const close = () => setSheet(null)
   return <>
+    {sheet === 'feed' && <FeedSheet feed={feed} vip={!!state.vip} onRead={onFeedRead} onClose={close} />}
     {sheet === 'calendar' && note && pf && (
       <Sheet title={note.title} onClose={close}>
         <div className="calendar-info">

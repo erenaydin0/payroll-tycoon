@@ -1,0 +1,66 @@
+/* The time screens: month strip fill, speed-ups, closed office, waiting badges, the feed and the month-close card.
+   Colours come from the semantic variables only (they change with the theme). */
+
+/* The running week of the month strip fills up as time passes. */
+.month-strip-weeks li.is-now.has-fill .seg { animation: none; background: linear-gradient(90deg, var(--slate) var(--fill), var(--frost) var(--fill)); transition: background .6s linear; }
+.month-strip-head small { flex: 0 1 auto; min-width: 0; }
+.month-actions:not(.has-report) { grid-template-columns: minmax(0, 1fr); }
+.clock-report { display: flex; min-width: 0; }
+.clock-report .chip { flex: 1 1 auto; }
+.clock-actions { display: flex; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; gap: 6px; }
+.clock-actions:empty { display: none; }
+.clock-actions .chip { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; }
+.clock-actions .clock-muted { flex: 1 1 100%; color: var(--dock-muted, var(--text-muted)); font-size: 14px; }
+
+/* Office closed: a sign over the scene, one button in the lower half. */
+.office-closed { position: absolute; inset: 0; z-index: 8; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: var(--paper-a88); }
+.office-closed-card { display: grid; gap: 8px; justify-items: center; width: min(100%, 360px); padding: 14px 14px 12px; border: 2px solid var(--bad); border-radius: var(--radius-m); background: var(--surface); text-align: center; }
+.office-closed-card strong { font-size: 20px; }
+.office-closed-card p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--text-soft); }
+.office-closed-card .primary-button { width: 100%; }
+.office-closed-sign { padding: 2px 12px; border: 2px solid var(--bad); border-radius: 4px; color: var(--bad); font-size: 14px; font-weight: 900; letter-spacing: .14em; transform: rotate(-3deg); }
+
+/* A decision that waits: a clear badge under the chips, with the time left before its default applies. */
+.scene-attention { position: absolute; top: 46px; left: 8px; right: 8px; z-index: 6; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.attention-chip { pointer-events: auto; display: flex; align-items: center; gap: 10px; width: min(100%, 420px); min-height: 48px; padding: 6px 8px 6px 10px; border: 2px solid var(--warn); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); text-align: left; box-shadow: 0 2px 0 var(--grey-0-a20, var(--black-a18)); }
+.attention-chip i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--warn); color: var(--on-accent); font-style: normal; font-weight: 900; }
+.attention-chip span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.attention-chip strong { font-size: 14px; line-height: 1.2; }
+.attention-chip small { font-size: 13px; font-weight: 700; color: var(--text-muted); line-height: 1.2; }
+.attention-chip b { flex: none; padding: 5px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--navy); font-size: 13px; }
+
+.attention-chip.is-tip { border-color: var(--slate); min-height: 44px; }
+.attention-chip.is-tip i { background: var(--slate); }
+.attention-chip.is-tip b { background: var(--frost); }
+
+/* The feed chip and its unread badge. */
+.feed-chip { position: relative; min-width: 44px; justify-content: center; padding: 0 9px; }
+.feed-badge { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 99px; background: var(--bad); color: var(--on-accent); font-size: 12px; font-weight: 900; line-height: 1; }
+
+/* The feed sheet. */
+.feed-group { display: grid; gap: 6px; margin-bottom: 10px; }
+.feed-group .section-label { margin: 6px 0 0; }
+.feed-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.feed-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+.feed-item.is-unread { border-color: var(--slate); }
+.feed-item i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--slate); color: var(--on-accent); font-style: normal; font-size: 13px; font-weight: 900; }
+.feed-success i { background: var(--ok); }
+.feed-warning i { background: var(--warn); }
+.feed-item span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.feed-item strong { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.feed-item small { font-size: 13px; color: var(--text-muted); line-height: 1.3; overflow-wrap: anywhere; }
+
+/* The month close the player watched. */
+.close-banner { position: relative; display: flex; align-items: center; gap: 8px; overflow: hidden; width: min(100%, 480px); padding: 8px 6px 8px 12px; border: 2px solid var(--ok); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); pointer-events: auto; animation: close-in .35s ease-out; }
+.close-banner.is-neg { border-color: var(--warn); }
+.close-banner-body { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: 14px; }
+.close-banner-body strong { font-size: 15px; }
+.close-banner-body b { font-variant-numeric: tabular-nums; }
+.close-banner.is-pos .close-banner-body b:first-of-type { color: var(--ok); }
+.close-banner.is-neg .close-banner-body b:first-of-type { color: var(--bad); }
+.close-banner .chip { flex: none; }
+.close-banner-x { flex: none; width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--text-muted); font-size: 22px; }
+.close-banner-timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--ok); opacity: .55; transform-origin: left; animation: toast-timer linear forwards; }
+@keyframes close-in { from { transform: translateY(18px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .close-banner { animation: none; } .close-banner-timer { display: none; } .month-strip-weeks li.is-now.has-fill .seg { transition: none; } }
+.home-toast .close-banner { pointer-events: auto; }
