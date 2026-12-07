@@ -12,6 +12,7 @@
     "screens": "node tools/screens/capture.mjs",
     "themes": "UPDATE_THEMES=1 vitest run src/theme/themeCss.test.ts",
     "balance": "vitest run -c vitest.balance.config.ts",
+    "store-art": "python3 tools/pixel/store_art.py",
     "cap:sync": "npm run build && npx cap sync",
     "ios": "npm run cap:sync && npx cap run ios --no-sync",
     "android": "npm run cap:sync && npx cap run android --no-sync"
