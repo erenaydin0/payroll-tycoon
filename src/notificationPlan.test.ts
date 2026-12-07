@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { startClock } from './game/clockActions'
-import { DAY_MS, HOUR_MS, MINUTE_MS, OPENING_MONTHS_MS } from './game/clock'
+import { DAY_MS, HOUR_MS, MINUTE_MS, OPENING_MONTHS_MS, VACATION_KASE } from './game/clock'
 import { DEFAULT_PREFS, type NotificationKind, type NotificationPrefs } from './game/notificationPrefs'
 import { CLOSING_LEAD_MS, MAX_PER_ABSENCE, NOTIFICATION_IDS, planNotifications, quietShift, type PlannedNotification } from './game/notificationPlan'
 import { CLIENT_CATALOG, createPortfolio, newClient } from './portfolio'
@@ -79,7 +79,7 @@ describe('planner: when nothing is planned', () => {
   })
 
   it('a vacation plans nothing', () => {
-    const away = gameReducer(settled(), { type: 'START_VACATION', now: NOW, days: 3, paid: true })
+    const away = gameReducer(settled(), { type: 'START_VACATION', now: NOW, days: 3, kase: VACATION_KASE })
     expect(away.clock!.vacationUntil).toBeDefined()
     expect(planNotifications(away, NOW, ALL)).toEqual([])
   })
