@@ -2,8 +2,9 @@
  * Background music, synthesized like the sound effects (no audio files): a calm four-bar office loop.
  * The office grows the band: the garage has soft chords, then come bass, a melody and a light hi-hat.
  * Its own on/off switch in the profile, stored on this device. It waits for the first tap (iOS rule)
- * and pauses while the page is hidden.
+ * and pauses while the app is in the background.
  */
+import { lifecycle, storage } from './platform'
 import { audio, unlockAudioOnInteraction } from './sound'
 
 const KEY = 'payroll-tycoon-music-v1'
@@ -35,7 +36,7 @@ export function layersFor(level: number): Layer[] {
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
 export function musicOn(): boolean {
-  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+  try { return storage.getItem(KEY) !== 'off' } catch { return true }
 }
 
 let master: GainNode | null = null
@@ -45,6 +46,7 @@ let step = 0
 let nextAt = 0
 let layers: Layer[] = layersFor(1)
 let wanted = false // the game screen asked for music (set by startMusic)
+let backgrounded = typeof document !== 'undefined' && document.hidden
 
 function bus(c: AudioContext): GainNode {
   if (master) return master
@@ -111,7 +113,7 @@ function tick() {
 }
 
 function play() {
-  if (timer !== null || !wanted || !musicOn() || document.hidden) return
+  if (timer !== null || !wanted || !musicOn() || backgrounded) return
   const c = audio()
   if (!c || c.state !== 'running') return
   const gain = bus(c).gain
@@ -136,6 +138,9 @@ function pause() {
   }
 }
 
+lifecycle.onPause(() => { backgrounded = true; pause() })
+lifecycle.onResume(() => { backgrounded = false; play() })
+
 let listening = false
 /** Call from the game screen: music starts on the first tap (or now, if audio is already unlocked). */
 export function startMusic() {
@@ -144,7 +149,6 @@ export function startMusic() {
   if (listening) return
   listening = true
   unlockAudioOnInteraction(play)
-  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : play()))
 }
 
 export function setMusicLevel(level: number) {
@@ -152,7 +156,7 @@ export function setMusicLevel(level: number) {
 }
 
 export function setMusicOn(on: boolean) {
-  try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* private mode: keep default */ }
+  try { storage.setItem(KEY, on ? 'on' : 'off') } catch { /* storage unavailable: keep default */ }
   if (on) play()
   else pause()
 }

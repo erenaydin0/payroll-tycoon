@@ -12,6 +12,7 @@ import { setSoundOn, soundOn } from '../sound'
 import { musicOn, setMusicOn } from '../music'
 import { journeyYear } from '../finale'
 import { lookOf, type Look } from '../look'
+import ThemeSection from '../theme/ThemeSection'
 import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, UploadIcon } from '../icons'
 
 export type RestoreOption = { index: number; month: number; cash: number; level: number }
@@ -73,6 +74,8 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
           <ChevronIcon />
         </button>
       )}
+
+      <ThemeSection />
 
       <h3 className="section-label">KAYIT</h3>
       <div className="stack">

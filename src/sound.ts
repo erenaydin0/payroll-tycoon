@@ -1,20 +1,21 @@
 /**
- * Short synthesized sound effects (no audio files) and phone vibration.
+ * Short synthesized sound effects (no audio files) and phone vibration (platform haptics).
  * One on/off switch in the profile, stored on this device. iOS only lets a page play sound after a tap,
  * so the audio context is created during a user interaction.
- * Note: iPhones ignore the vibration API; vibration only works on Android.
  */
+import { haptics, lifecycle, storage, type HapticKind } from './platform'
+
 export type Sfx = 'keys' | 'stamp' | 'tick' | 'cash' | 'goal' | 'bad' | 'event' | 'coin' | 'tap'
 
 const KEY = 'payroll-tycoon-sound-v1'
 let ctx: AudioContext | null = null
 
 export function soundOn(): boolean {
-  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+  try { return storage.getItem(KEY) !== 'off' } catch { return true }
 }
 
 export function setSoundOn(on: boolean) {
-  try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* private mode: keep default */ }
+  try { storage.setItem(KEY, on ? 'on' : 'off') } catch { /* storage unavailable: keep default */ }
   if (on) sfx('tap')
 }
 
@@ -41,6 +42,8 @@ export function unlockAudioOnInteraction(onReady: () => void) {
       const ready = () => { if (ctx?.state === 'running') for (const callback of readyCallbacks) callback() }
       ctx.addEventListener('statechange', ready)
       ready()
+      // Back from the background (or a call): try to resume at once; a later tap still recovers it if iOS refuses.
+      lifecycle.onResume(() => { if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}) })
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
@@ -50,19 +53,19 @@ export function unlockAudioOnInteraction(onReady: () => void) {
 
 type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number }
 
-const SOUNDS: Record<Sfx, { notes: Note[]; buzz?: number | number[] }> = {
+const SOUNDS: Record<Sfx, { notes: Note[]; buzz?: HapticKind }> = {
   keys: { notes: [420, 560, 470, 610].map((f, index) => ({ f, at: index * 0.046, len: 0.025, type: 'triangle', vol: 0.03 })) },
   stamp: { notes: [{ f: 165, at: 0, len: 0.055, type: 'triangle', vol: 0.065 }, { f: 280, at: 0.012, len: 0.022, type: 'square', vol: 0.02 }] },
   tick: { notes: [{ f: 1568, at: 0, len: 0.04, type: 'square', vol: 0.05 }] },
   tap: { notes: [{ f: 880, at: 0, len: 0.05, type: 'triangle', vol: 0.1 }] },
-  coin: { notes: [{ f: 988, at: 0, len: 0.06, type: 'square', vol: 0.07 }, { f: 1319, at: 0.06, len: 0.12, type: 'square', vol: 0.07 }], buzz: 15 },
+  coin: { notes: [{ f: 988, at: 0, len: 0.06, type: 'square', vol: 0.07 }, { f: 1319, at: 0.06, len: 0.12, type: 'square', vol: 0.07 }], buzz: 'tap' },
   cash: {
     notes: [
       { f: 1319, at: 0, len: 0.07, type: 'square', vol: 0.07 },
       { f: 1760, at: 0.07, len: 0.07, type: 'square', vol: 0.07 },
       { f: 2093, at: 0.14, len: 0.25, type: 'triangle', vol: 0.1 },
     ],
-    buzz: [20, 40, 30],
+    buzz: 'success',
   },
   goal: {
     notes: [
@@ -71,16 +74,16 @@ const SOUNDS: Record<Sfx, { notes: Note[]; buzz?: number | number[] }> = {
       { f: 784, at: 0.2, len: 0.1, type: 'triangle', vol: 0.12 },
       { f: 1047, at: 0.3, len: 0.3, type: 'triangle', vol: 0.12 },
     ],
-    buzz: [30, 50, 30, 50, 60],
+    buzz: 'success',
   },
-  bad: { notes: [{ f: 330, at: 0, len: 0.14, type: 'sawtooth', vol: 0.06 }, { f: 220, at: 0.14, len: 0.28, type: 'sawtooth', vol: 0.06 }], buzz: [80, 60, 80] },
-  event: { notes: [{ f: 784, at: 0, len: 0.09, type: 'sine', vol: 0.14 }, { f: 1175, at: 0.1, len: 0.18, type: 'sine', vol: 0.14 }], buzz: 25 },
+  bad: { notes: [{ f: 330, at: 0, len: 0.14, type: 'sawtooth', vol: 0.06 }, { f: 220, at: 0.14, len: 0.28, type: 'sawtooth', vol: 0.06 }], buzz: 'warning' },
+  event: { notes: [{ f: 784, at: 0, len: 0.09, type: 'sine', vol: 0.14 }, { f: 1175, at: 0.1, len: 0.18, type: 'sine', vol: 0.14 }], buzz: 'tap' },
 }
 
 export function sfx(kind: Sfx) {
   if (!soundOn()) return
   const spec = SOUNDS[kind]
-  if (spec.buzz) navigator.vibrate?.(spec.buzz)
+  if (spec.buzz) haptics[spec.buzz]()
   const c = audio()
   if (!c || c.state !== 'running') return
   const now = c.currentTime + 0.01

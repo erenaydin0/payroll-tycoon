@@ -1,7 +1,9 @@
 /**
- * Where the game keeps its save and seen tips. Normally the browser's localStorage; a debug session
- * (see debug.ts, dev server only) swaps in a memory store so a test scenario never overwrites the real save.
+ * Where the game keeps its save, seen tips and sound switches: the platform storage (localStorage on the web,
+ * Capacitor Preferences in the app; see platform/storage.ts). A debug session (see debug.ts, dev server only)
+ * swaps in a memory store so a test scenario never overwrites the real save.
  */
+import { storage } from './platform'
 import type { SaveStorage } from './save'
 
 // Kept on the window so a hot update of this module (dev server) cannot forget the memory store
@@ -10,8 +12,8 @@ const kept = globalThis as { __payrollTycoonMemory?: { memory: Map<string, strin
 const store = (kept.__payrollTycoonMemory ??= { memory: null, tipsOff: false })
 
 export const gameStorage: SaveStorage = {
-  getItem: (key) => (store.memory ? store.memory.get(key) ?? null : window.localStorage.getItem(key)),
-  setItem: (key, value) => { if (store.memory) store.memory.set(key, value); else window.localStorage.setItem(key, value) },
+  getItem: (key) => (store.memory ? store.memory.get(key) ?? null : storage.getItem(key)),
+  setItem: (key, value) => { if (store.memory) store.memory.set(key, value); else storage.setItem(key, value) },
 }
 
 /** Debug only: keep this session's saves in memory and, if asked, hide the first-run tips. */

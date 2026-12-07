@@ -1,6 +1,7 @@
 // Offline support for the home-screen app.
 // Pages use the network first. Keep the previous offline page until the new app can boot offline.
-const CACHE = 'payroll-tycoon-v1'
+// v2: the Google Fonts entries of v1 are dropped with the old cache on activate.
+const CACHE = 'payroll-tycoon-v2'
 
 function usableAsset(path, response) {
   if (!response?.ok) return false
@@ -50,9 +51,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return
   const url = new URL(req.url)
-  const sameOrigin = url.origin === self.location.origin
-  const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'
-  if (!sameOrigin && !fonts) return
+  // Only the game's own files; the font ships inside the build, so no other host is cached.
+  if (url.origin !== self.location.origin) return
 
   if (req.mode === 'navigate') {
     const fresh = fetch(req).catch(() => Response.error())
@@ -66,13 +66,13 @@ self.addEventListener('fetch', (event) => {
   const cache = caches.open(CACHE)
   const fresh = fetch(req).catch(() => Response.error())
   event.waitUntil(fresh.then((res) => {
-    if (usableAsset(url.pathname, res) || res.type === 'opaque') {
+    if (usableAsset(url.pathname, res)) {
       const copy = res.clone()
       return cache.then((store) => store.put(req, copy))
     }
   }).catch(() => {}))
   event.respondWith(cache.then(async (store) => {
     const cached = await store.match(req)
-    return cached && (usableAsset(url.pathname, cached) || cached.type === 'opaque') ? cached : fresh
+    return cached && usableAsset(url.pathname, cached) ? cached : fresh
   }).catch(() => fresh))
 })

@@ -2,32 +2,32 @@
 .gear-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding-top: 6px; }
 .gear-slot {
   position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 64px; min-width: 0; padding: 4px 1px;
-  border: 1.5px solid #c9a35c; border-radius: 10px; background: var(--surface-warm); color: var(--navy); font: inherit;
+  border: 1.5px solid var(--amber-57); border-radius: 10px; background: var(--surface-warm); color: var(--navy); font: inherit;
 }
 .gear-slot .gear-icon { font-size: 22px; line-height: 1.1; }
 .gear-slot .gear-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 750; }
 .gear-slot .gear-state { font-size: 10px; font-weight: 700; color: var(--text-muted); }
-.gear-slot.is-missing { border: 1.5px dashed #b8c2c8; background: transparent; }
+.gear-slot.is-missing { border: 1.5px dashed var(--blue-75); background: transparent; }
 .gear-slot.is-missing .gear-icon { opacity: .3; filter: grayscale(1); }
 .gear-slot.is-missing .gear-name { color: var(--text-muted); }
-.gear-slot.is-active, .gear-slot.is-new { border-style: solid; background: #fff5dc; }
+.gear-slot.is-active, .gear-slot.is-new { border-style: solid; background: var(--amber-93-2); }
 .gear-slot.is-active .gear-state, .gear-slot.is-new .gear-state { color: var(--ok); }
-.gear-slot.is-used { border-style: solid; border-color: #b9a58c; background: #f1eadf; }
-.gear-slot.is-used .gear-state { color: #8a6a3c; }
+.gear-slot.is-used { border-style: solid; border-color: var(--orange-64); background: var(--paper-91); }
+.gear-slot.is-used .gear-state { color: var(--orange-39); }
 .gear-slot.is-worn { border-style: dashed; border-color: var(--coral); background: var(--bad-soft); }
 .gear-slot.is-worn .gear-icon { opacity: .55; }
 .gear-slot.is-worn .gear-state { color: var(--bad); }
 .gear-slot:disabled { opacity: .55; cursor: not-allowed; }
 .gear-reco {
-  position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 99px; background: var(--ok); color: #fff;
+  position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 99px; background: var(--ok); color: var(--on-accent);
   font-size: 9px; font-weight: 800; line-height: 15px; white-space: nowrap;
 }
 .gear-locked, .gear-full-note { display: block; }
-.gear-full-note { color: #7a5a14 !important; font-weight: 700; }
-.gear-full-tag { margin-left: 6px; background: #f3d98b; color: #5e430c; }
+.gear-full-note { color: var(--amber-28) !important; font-weight: 700; }
+.gear-full-tag { margin-left: 6px; background: var(--amber-75); color: var(--amber-21); }
 
 /* Gold frame for a full set. */
-.team-card.gear-gold, .person-row.gear-gold { border: 2px solid #d4a73a; box-shadow: 0 0 0 2px #f6e3a8 inset, 0 1px 8px #d4a73a44; background: linear-gradient(180deg, #fffaf0, var(--surface)); }
+.team-card.gear-gold, .person-row.gear-gold { border: 2px solid var(--amber-53); box-shadow: 0 0 0 2px var(--amber-81) inset, 0 1px 8px var(--amber-53-a27); background: linear-gradient(180deg, var(--amber-97), var(--surface)); }
 
 .gear-mini { display: flex; gap: 2px; margin-top: 3px; font-size: 12px; line-height: 1; }
 .gear-mini i { font-style: normal; }
@@ -37,10 +37,10 @@
 
 .gear-complete {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; margin-top: 4px;
-  border: 1px solid #d6ae70; border-radius: var(--radius-s); background: #fff2d9; color: #6e451d; font: inherit; text-align: left;
+  border: 1px solid var(--orange-64-2); border-radius: var(--radius-s); background: var(--amber-93); color: var(--orange-27); font: inherit; text-align: left;
 }
 .gear-complete span { display: grid; gap: 1px; min-width: 0; }
-.gear-complete small { color: #7a5a30 !important; }
+.gear-complete small { color: var(--orange-33) !important; }
 .gear-complete b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gear-complete:disabled { opacity: .6; cursor: not-allowed; }
 .gear-complete.is-team { margin: 0 0 12px; }
