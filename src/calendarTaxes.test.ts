@@ -75,14 +75,20 @@ describe('severance', () => {
 })
 
 describe('annual leave', () => {
-  it('gives 14 of 28 days off to people with a full year, in one summer month', () => {
-    expect(LEAVE_WORK_SHARE).toBe(0.5)
+  it('gives 14 days to people with a full year, as one week in the planned summer month and one in the next', () => {
+    expect(LEAVE_WORK_SHARE).toBe(0.75)
     expect(earnsLeave(LEAVE_MIN_TENURE - 1)).toBe(false)
     expect(earnsLeave(LEAVE_MIN_TENURE)).toBe(true)
     const pf = office(6, [person({ id: 'old', tenure: 11 }), person({ id: 'new', name: 'Can Er', tenure: 10 })])
     const june = startMonth(pf, 6, 0).portfolio
     expect(june.employees.find((e) => e.id === 'old')!.leave).toEqual({ month: 8, active: false })
     expect(june.employees.find((e) => e.id === 'new')!.leave).toBeUndefined()
+    const august = startMonth({ ...june, history: [{ ...june.history[0], month: 7 }] }, 8, 0).portfolio
+    expect(august.employees.find((e) => e.id === 'old')!.leave).toEqual({ month: 8, active: true })
+    const september = startMonth({ ...august, history: [{ ...august.history[0], month: 8 }] }, 9, 0).portfolio
+    expect(september.employees.find((e) => e.id === 'old')!.leave).toEqual({ month: 8, active: true })
+    const october = startMonth({ ...september, history: [{ ...september.history[0], month: 9 }] }, 10, 0).portfolio
+    expect(october.employees.find((e) => e.id === 'old')!.leave).toBeUndefined()
   })
 })
 

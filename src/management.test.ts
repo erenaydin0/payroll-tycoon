@@ -33,7 +33,7 @@ describe('personnel and financial management', () => {
     for (const snapshot of [law, automation, relations]) expect(validateGameState(snapshot).ok).toBe(true)
   })
 
-  it('offers summer leave once and applies its capacity cost in the booked month', () => {
+  it('offers summer leave once and applies its capacity cost in the booked month and the next', () => {
     const state = team(18)
     const june = startMonth(state.portfolio, 18, state.cash).portfolio
     expect(june.employees[0].leave).toEqual({ month: 20, active: false })
@@ -41,7 +41,8 @@ describe('personnel and financial management', () => {
     const july = startMonth(planned.portfolio!, 19, state.cash).portfolio
     expect(july.employees[0].leave).toEqual({ month: 19, active: true })
     expect(capacityOf(july)).toBeLessThan(capacityOf(june))
-    expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toBeUndefined()
+    expect(startMonth(july, 20, state.cash).portfolio.employees[0].leave).toEqual({ month: 19, active: true })
+    expect(startMonth(july, 21, state.cash).portfolio.employees[0].leave).toBeUndefined()
   })
 
   it('gives the systems founder extra monthly capacity', () => {

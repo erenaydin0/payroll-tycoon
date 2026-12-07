@@ -7,7 +7,7 @@ import { calendarMod, calendarRisk } from '../calendar'
 import { TRAITS, AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals, programDone } from '../dev'
 import { GOALS_PER_MONTH, goalCashTarget, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
-import { FINE_CHANCE, INSURANCE_COVERAGE, earnsLeave, regulatoryFine, summerStart, type FounderArchetype } from '../management'
+import { FINE_CHANCE, INSURANCE_COVERAGE, LEAVE_PARTS, earnsLeave, onLeave, regulatoryFine, summerStart, type FounderArchetype } from '../management'
 import { NO_LATE, fairBonus } from '../lateGame'
 import { nextRivalFirms, restoreRivalFirms, rivalFirms, rivalLoss } from '../rivals'
 import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, workloadOf } from './capacity'
@@ -306,7 +306,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     // January: every salary follows the year's inflation (the minimum wage rises with it).
     const salary = january ? januarySalary(employee.salary, salaryBand(employee.level, TRAITS[employee.trait].salaryPercent, wage), oldIndex, newIndex, portfolio.interim ?? 0) : employee.salary
     return { ...person, tenure, salary, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
-      ...(planned !== undefined && planned >= month && { leave: { month: planned, active: planned === month } }) }
+      ...(planned !== undefined && planned + LEAVE_PARTS > month && { leave: { month: planned, active: onLeave(planned, month) } }) }
   })
   const dev = advanceDev(portfolio.dev)
   return {

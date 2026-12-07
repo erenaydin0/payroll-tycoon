@@ -51,12 +51,18 @@ export const TRANSFER_CHANCE = 4
 export const TRANSFER_COOLDOWN = 18
 export const TRANSFER_MIN_TENURE = 12
 
-/** Annual leave: 14 days a year, owed after a full year of service (Turkish law), taken in one summer month. */
+/**
+ * Annual leave: 14 days a year, owed after a full year of service (Turkish law). The law lets it be split; here it
+ * is taken in two one-week parts, in the planned summer month and the month after.
+ */
 export const ANNUAL_LEAVE_DAYS = 14
+export const LEAVE_PARTS = 2
 export const LEAVE_MIN_TENURE = 12
 export const DAYS_PER_MONTH = 28 // four game weeks of seven days
-/** Share of a month someone on leave still works: 14 of 28 days are off. */
-export const LEAVE_WORK_SHARE = 1 - ANNUAL_LEAVE_DAYS / DAYS_PER_MONTH
+/** Share of a leave month someone still works: one part (7 of 28 days) is off. */
+export const LEAVE_WORK_SHARE = 1 - ANNUAL_LEAVE_DAYS / LEAVE_PARTS / DAYS_PER_MONTH
+/** Whether a leave planned to start in `planned` is running in `month` (the planned month and the next one). */
+export const onLeave = (planned: number, month: number): boolean => month >= planned && month < planned + LEAVE_PARTS
 /** Whether an employee with this tenure (months, counted at the June start of summer) has earned leave. */
 export const earnsLeave = (tenure: number): boolean => tenure >= LEAVE_MIN_TENURE
 
