@@ -896,9 +896,9 @@ VIP sahibi ödülleri reklam izlemeden alır. Garajda reklam görünmez.
 - **Ekonomi:**
   - İş yükü birimi standart bordro (sb) olur; kapasite, ücret ve büyüklük çarpanları tek bir tablodan gelir.
   - Maaşlar `minimumWage(year)` × seviye çarpanı olarak hesaplanır; asgari ücret her Ocak tohuma göre artar.
-  - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar. Ekipman kişiye bağlanır (`Employee.gear`: bilgisayar türü ve sahip olunan parçalar); bugünkü masa başına `Gear` yapısı göçle kişilere dağıtılır.
+  - Ofislere alan ve kişi sınırı eklenir; masa ve `desks` alanı kalkar. Ekipman kişiye bağlanır (`Employee.gear`: bilgisayar türü ve sahip olunan parçalar). Masa başına eski `Gear` yapısı kalkar.
   - Krediler `GameState.loans` listesinde tutulur (anapara, faiz, kalan taksit); kredi notu ve faiz dönemi tohuma bağlı.
-  - Eski kayıtlar yeni ölçeğe bir kerelik göçle çevrilir: müşteri büyüklükleri, maaşlar ve kasa yeni ölçeğe oranlanır.
+  - Eski kayıtlar çevrilmez: oyunun henüz oyuncusu yok. Kayıt sürümü 2 olur ve eski sürümlü kayıt yerine temiz bir oyun başlar.
   - 4. kattan itibaren ekipler bireyler yerine takımlar hâlinde yönetilir (bir takım lideri + üyeleri); takımın kapasitesi, morali ve hata payı ortalamayla hesaplanır.
 - **Paketleme:**
   - Capacitor ile Android ve iOS.
@@ -933,7 +933,7 @@ Hepsi tek seferde yapılmaz. Önce oynanabilir ve para kazandıran bir **v1.0** 
    - 2. ve 3. katın teşvikleri (prim indirimi, kadın, genç, ilave istihdam, asgari ücret desteği, engelli kotası, İŞKUR)
    - esnek hesap, KOBİ kredisi, KOSGEB; bina ve yatırım kredisi
    - yeni harcama yerleri
-   - kayıt göçü
+   - temiz kayıt (kayıt sürümü 2, eski kayıtlar çevrilmez)
 2. **Zaman:** Kendiliğinden akan aylar, ilk oturum temposu, kararların her an açılması, talimatlar, çevrimdışı akış, Dönüş özeti, yeniden yapılanma.
 3. **Uçsuz hedeflerin çekirdeği:** Şirket değeri, sektör sıralaması, yıllık tören. Final kalkar.
 4. **Kaşe ve başarımlar:** Ayrı cüzdan, başarım serileri, Kaşe harcamaları.

@@ -11,7 +11,7 @@ Ekonominin tamamı tek seferde yapılmaz. Bu plan yalnızca **E1**'i anlatır:
 
 | Aşama | İçerik | Doküman |
 |---|---|---|
-| **E1 · Yeni ölçek** (bu plan) | Standart bordro (sb) birimi ve gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, lisanslar, metrekareyle kişi sınırı ve kira, masaların kalkması, ekipmanın yeni fiyatları, kayıt göçü | 4.3–4.7, 4.9 |
+| **E1 · Yeni ölçek** (bu plan) | Standart bordro (sb) birimi ve gerçek müşteri büyüklükleri, asgari ücrete bağlı maaşlar, lisanslar, metrekareyle kişi sınırı ve kira, masaların kalkması, ekipmanın yeni fiyatları, temiz kayıt | 4.3–4.7, 4.9 |
 | E2 · Takvim ve vergiler | Enflasyon yolu, Ocak'ta asgari ücret ve maaş artışı, kurumlar vergisi, gerçek kıdem tazminatı, yıllık izin | 4.10–4.11 |
 | E3 · Teşvikler | Finans ekranında Teşvikler paneli: 2. ve 3. katın teşvikleri | 4.12 |
 | E4 · Kredi ve bina | Esnek hesap, KOBİ kredisi, KOSGEB, kredi notu, faiz dönemi, 4. ve 5. katta bina | 4.15, 4.8 |
@@ -127,16 +127,11 @@ Eğitim, kampanya, sigorta, çay planı, Happy Hour, olay kartları, hedef bonus
 
 Her tutarın eski ve yeni değeri bu planın "Sonuç" bölümüne bir tablo olarak yazılır.
 
-## Göç (eski kayıtlar)
-- **Kayıt sürümü 1 → 2.** Göç yükleme sırasında, yedekten içe aktarmada ve geri dönüş noktalarında bir kez yapılır.
-- **Müşteriler:**
-  - Çalışan sayısı, katalogdaki eski başlangıç büyüklüğüne oranlanarak yeni büyüklüğe çevrilir.
-  - Ücret yeni kuralla yeniden hesaplanır; yıl sonu zammı korunur.
-- **Çalışanlar:**
-  - Seviyesi, türü, kişiliği, morali ve ekipmanı korunur.
-  - Maaşı ve kapasitesi seviyesinden yeniden hesaplanır.
-- **Kasa:** Göç anındaki aylık ciroya göre oranlanır: `kasa × yeni aylık ciro / eski aylık ciro`. Geçmiş raporlar ve TL sayaçları da aynı oranla çevrilir.
-- **Masalar** silinir. Kişi sınırını aşan bir kayıt olursa kimse çıkarılmaz; yalnızca yeni işe alım kapanır.
+## Kayıt: temiz başlangıç
+Oyunun henüz oyuncusu yok, bu yüzden eski kayıtlar yeni ölçeğe çevrilmez.
+- Kayıt sürümü 2 olur.
+- Sürümü 1 olan bir kayıt, geri dönüş noktası ya da yedek yüklenmez: oyun temiz bir kayıtla, şirket kurma ekranından başlar.
+- Göç kodu yazılmaz. Ekipman adımında eklenen `migrateGear` da kaldırılır.
 
 ## Ölçüm kapısı
 E1, şunlar sağlanmadan bitmiş sayılmaz:
@@ -144,7 +139,7 @@ E1, şunlar sağlanmadan bitmiş sayılmaz:
 - **Batmama:** Akıllı oynayan bot 40 tohumda batmaz.
 - **Kat varış ayları:** Ölçülür ve plana yazılır. Hedef yaklaşık 16 / 60 / 112 / 235. Bu süreleri kasa şartları belirler; zaman aşamasında kesinleşir. 5. kata varmak için botlar 180 yerine 260 ay oynar.
 - **Geri dönüş:** Ekipman 3–7 ayda, program aboneliği 12–24 ayda kendini öder.
-- **Testler:** `npx tsc --noEmit` temiz, `npx vitest run` geçer. Göç testleri her kattan bir eski kayıtla yapılır; bu kayıtlar değişiklikten önce bugünkü `main`'den üretilir.
+- **Testler:** `npx tsc --noEmit` temiz, `npx vitest run` geçer. Sürümü 1 olan bir kaydın temiz oyuna döndüğü test edilir.
 - **Ekran:** 390 px telefon ekranında şunların ekran görüntüleri alınır:
   - milyonlu tutarlar ("1,68 mn TL" gibi)
   - 20 kişilik ekip listesi ve toplu işe alım
@@ -188,25 +183,23 @@ PortfolioReport.licences               // Excel + program
 | { type: 'HIRE_BULK'; level: number; count: number; computer?: ComputerId } // 3. kattan itibaren
 
 // src/save.ts
-SAVE_VERSION = 2; migrateV1toV2(save: SaveV1): SaveV2
+SAVE_VERSION = 2 // sürümü 1 olan kayıt yüklenmez, temiz oyun başlar
 ```
 
 ## İş bölümü
-Bu adım önceki ekipman işinden daha bağımlı olduğu için iki dalga hâlinde yürür.
+Bu adım önceki ekipman işinden daha bağımlı olduğu için iki dalga hâlinde yürür. Ajanlar Codex'tir: mantık işleri GPT-6.2-Sol, arayüz GPT-6.1-Terra.
 
 | Ajan | Kapsam | Dosyalar | Ne zaman |
 |---|---|---|---|
-| G0 · Eski kayıtlar | Bugünkü `main`'de botlara her kattan bir kayıt oynatıp göç testleri için JSON olarak saklar. Kod değiştirmez. | `src/__fixtures__/v1-*.json` | İlk, 10 dakikalık bir iş |
-| A · Çekirdek | `economy.ts`; katalog büyüklükleri; sb iş yükü ve ücret; seviyeye bağlı maaş ve kapasite; kurucu, Tekir Abi ve Köksal Bey; lisanslar ve program aboneliği; kişi sınırı, paylaşımlı masa, taşınma şartları; masaların kaldırılması; `HIRE_BULK`; rapor satırları; doğrulama; testler. Arayüzü derlenir hâlde tutacak kadar sadeleştirir. | `economy.ts`, `portfolio/*`, `game/*`, `shop.ts` (ekipman fiyatları), `crew.ts` | 1. dalga, tek başına |
-| M · Göç | Kayıt sürümü 2, `migrateV1toV2` ve G0 kayıtlarıyla testler. | `save.ts`, `portfolio/migrate*.ts`, `save.test.ts` | 2. dalga |
-| B · Arayüz | Milyonlu tutar biçimi; kalabalık ekip listesi ve toplu işe alım; taşınma kartı (sb, alan, kişi sınırı); rapor satırları; program aboneliği; ofiste "+N kişi"; ekipman sayfasında yeni fiyatlar. 390 px'de ekran görüntüsü. | `format.ts`, `screens/*`, `HomeScreen.tsx`, `OfficeScene.tsx`, `UpgradeCard.tsx`, CSS | 2. dalga |
-| D · Denge | Botlar (seviye karışımı, lisans, program, toplu alım, 260 ay); diğer TL tutarlarının çevrilmesi; ölçüm kapısı; `economy.report.ts`; vaat testleri. | `balanceBot.ts`, `balance*.ts`, `economy.report.ts`, `events.ts`, `eventRules.ts`, `achievements.ts`, `finale.ts`, `branch.ts`, `rivals.ts`, `lateGame.ts`, `dev.ts`, `management.ts`, `promises.test.ts` | 2. dalga |
+| A · Çekirdek (Sol, yüksek) | `economy.ts`; katalog büyüklükleri; sb iş yükü ve ücret; seviyeye bağlı maaş ve kapasite; kurucu, Tekir Abi ve Köksal Bey; lisanslar ve program aboneliği; kişi sınırı, paylaşımlı masa, taşınma şartları; masaların kaldırılması; `HIRE_BULK`; rapor satırları; doğrulama; testler. Arayüzü derlenir hâlde tutacak kadar sadeleştirir. | `economy.ts`, `portfolio/*`, `game/*`, `shop.ts` (ekipman fiyatları), `crew.ts` | 1. dalga, tek başına |
+| B · Arayüz (Terra, orta) | Milyonlu tutar biçimi; kalabalık ekip listesi ve toplu işe alım; taşınma kartı (sb, alan, kişi sınırı); rapor satırları; program aboneliği; ofiste "+N kişi"; ekipman sayfasında yeni fiyatlar. 390 px'de ekran görüntüsü. | `format.ts`, `screens/*`, `HomeScreen.tsx`, `OfficeScene.tsx`, `UpgradeCard.tsx`, CSS | 2. dalga |
+| D · Denge (Sol, yüksek) | Botlar (seviye karışımı, lisans, program, toplu alım, 260 ay); diğer TL tutarlarının çevrilmesi; ölçüm kapısı; `economy.report.ts`; vaat testleri. | `balanceBot.ts`, `balance*.ts`, `economy.report.ts`, `events.ts`, `eventRules.ts`, `achievements.ts`, `finale.ts`, `branch.ts`, `rivals.ts`, `lateGame.ts`, `dev.ts`, `management.ts`, `promises.test.ts` | 2. dalga |
 
 Kurallar:
 - Her ajan işini `npx tsc --noEmit` temiz ve `npx vitest run` geçer hâlde bitirir.
-- Her ajan kendi dalına commit eder, push etmez.
-- Ajanların dalları `ekonomi-olcek` dalından açılır (`git reset --hard ekonomi-olcek`). `node_modules` bağlantıyla paylaşılır.
-- İkinci dalgada M, B ve D farklı dosyalara dokunur. Birleştirmeyi ben yaparım.
+- Codex'in korumalı modu git kayıtlarına yazamadığı için ajanlar commit etmez; commit'leri ben atarım. Hiçbir şey pushlanmaz.
+- Ajanların kopyaları `ekonomi-olcek` dalından açılır; `node_modules` kopyaya klonlanır.
+- İkinci dalgada B ve D farklı dosyalara dokunur. Kayıt sürümünü 2'ye çıkarmayı ve birleştirmeyi ben yaparım.
 
 ## Sonuç
 (Uygulamadan sonra doldurulacak: ölçülen marjlar, kat varış ayları, eski ve yeni tutar tablosu, sapmalar.)
