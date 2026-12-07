@@ -9,13 +9,18 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 | Durum ve eylemler | `src/game/*` (`state.ts`, `reducer.ts`, `*Actions.ts`, `validate.ts`) | Tek giriş `gameReducer(state, action)`. Reddedilen eylem `feedback` döndürür, durumu bozmaz |
 | Kayıt | `src/save.ts`, `src/storage.ts` | Yazmadan önce doğrular, bozuk kayıtta geri yükleme noktasına düşer, hiçbir şeyi silmez |
 | Platform | `src/platform/*` (`index.ts` giriş ve açılış, `storage.ts`, `lifecycle.ts`, `haptics.ts`, `files.ts`, yerel uygulamalar `native.ts`) | Tarayıcı ve yerel (Capacitor) farkı burada biter: saklama, yaşam döngüsü, titreşim, yedek dosyası; sonra bildirim, reklam, satın alma. Arayüz ve açılış kodu `./platform` üzerinden kullanır; kurallar bu katmanı bilmez |
-| Arayüz | `src/App.tsx`, `src/screens/*`, bileşenler, CSS | Kural hesaplamaz; seçicileri (selector) ve eylemleri kullanır |
+| Arayüz | `src/App.tsx`, `src/app/*`, `src/home/*`, `src/screens/*`, bileşenler, CSS | Kural hesaplamaz; seçicileri (selector) ve eylemleri kullanır |
 | Araçlar | `tools/pixel` (çizim üreteci), `tools/screens` (ekran görüntüsü), `src/balanceBot.ts` (denge botları) | Botlar yalnızca `gameReducer` eylemleriyle oynar |
 
 ## Durum
 - `GameState` (`src/game/state.ts`): `profile`, `portfolio`, `month` (oyun 2. ayda başlar), `phase` (`offer` → `week` → `monthReport`), `cash`, `monthStartingCash`.
 - `Portfolio` (`src/portfolio/model.ts`): kat, hafta (1–4), müşteriler, teklifler, çalışanlar, adaylar, tohum, ay içi para (`collected`, `oneOff`, `eventNet`), bekleyen olay kartı, itibar, yatırımlar, özel personel, yazılım ofisi, şube, hikâyeler, `history` (son 12 rapor).
 - **Doğrulayıcılar çok sıkıdır** (`src/game/validate.ts`, `src/portfolio/validate.ts`, `src/guards.ts`): bilinmeyen alan reddedilir, türetilmiş değerler yeniden hesaplanır (maaş aralığı, rapor aritmetiği, ay içi kasa değişmezi `cash === monthStartingCash − oneOff + avans`). Her yeni alan ve ay içinde kasayı değiştiren her yeni yol doğrulayıcıya eklenir.
+
+## Arayüz düzeni
+- `src/App.tsx` yalnızca birleştirir: akış kancalarda (`src/app/use*.ts`: kayıt eşitleme, yedek ve geri yükleme, otomatik oynatma, taşınma, bildirim, müzik, arka planda animasyon durdurma), görünüm bileşenlerde (`src/app/*.tsx`: üst çubuk, iflas, final, taşınma ve kayıt diyalogları). Açılış ve uygulama indirgeyicisi `src/app/boot.ts` dosyasındadır.
+- Ofis ekranı `src/home/` altındadır: `HomeScreen.tsx` birleştirir, `HomeStage.tsx` sahneyi ölçer, ay şeridi, kişi kartı, çipler ve ay kapanışı ayrı dosyalardadır. Hiçbir arayüz dosyası 300 satırı geçmez.
+- Renkler `:root` değişkenlerindedir (`src/styles.css`); CSS dosyalarında onaltılık renk yazılmaz. Tema `:root[data-theme="..."]` altında bu değişkenleri ezer.
 
 ## Tur akışı
 - `WORK_WEEK` (`src/game/weekActions.ts`): `applyWeek` o haftanın kapasitesini harcar; 1–3. haftada sıradaki haftaya geçer ve `rollEvent` çağırır; 4. haftada `closeMonth` (`src/portfolio/month.ts`) ayı kapatır ve `phase = monthReport` olur.
@@ -34,6 +39,5 @@ Bütün tutarlar kuruş cinsinden tam sayıdır. Aylık gider formülünün tek 
 - Eski öğretici alanları (`client`, `invoice`, `payroll`, `reports`) durumda duruyor.
 - Ay iki yerden okunuyor (`GameState.month` ve `history`).
 - Köksal Bey kodda `goksel`, Tekir Abi çizimlerde `Tekin` adıyla geçiyor.
-- `App.tsx` ve `HomeScreen.tsx` çok büyük ve akış ile görünümü karıştırıyor.
 
 Bir borç kapandığında bu listeden silinir.

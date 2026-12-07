@@ -1,6 +1,6 @@
-.invest-tabs { display: flex; gap: 4px; padding: 4px; margin: 4px 0 12px; border-radius: var(--radius-m); background: rgba(127, 127, 127, 0.14); }
+.invest-tabs { display: flex; gap: 4px; padding: 4px; margin: 4px 0 12px; border-radius: var(--radius-m); background: var(--grey-50-a14); }
 .invest-tab { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.invest-tab.is-active { background: var(--surface, var(--surface)); color: var(--text, inherit); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.invest-tab.is-active { background: var(--surface, var(--surface)); color: var(--text, inherit); box-shadow: 0 1px 3px var(--black-a18); }
 .invest-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .invest-impact { display: block; margin: 6px 0 0; }
 .gear-row .invest-impact { grid-column: 1 / -1; margin: 0; }
@@ -11,8 +11,8 @@
 .gear-bulk button { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; text-align: left; }
 .gear-bulk button:disabled { opacity: .55; cursor: not-allowed; }
 .gear-bulk button b { white-space: nowrap; }
-.gear-bulk .gear-bulk-trigger { background: #fff2d9; border: 1px solid #d6ae70; color: #6e451d; }
-.gear-bulk .gear-bulk-trigger:not(:disabled):hover { background: #fbe8c6; }
+.gear-bulk .gear-bulk-trigger { background: var(--amber-93); border: 1px solid var(--orange-64-2); color: var(--orange-27); }
+.gear-bulk .gear-bulk-trigger:not(:disabled):hover { background: var(--amber-88-3); }
 .gear-bulk small { padding-inline: 2px; color: var(--text-muted); }
 .gear-bulk-confirm p { margin: 0 0 10px; }
 .gear-bulk-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -26,7 +26,7 @@
 .shop-main .invest-impact { margin: 0; }
 .shop-main .shop-note { color: var(--text-muted); font-style: italic; }
 .shop-buy { min-width: 84px; padding: 2px 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.owned-mark { color: #3c5a2a; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.owned-mark { color: var(--green-26); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .shop-row.is-owned .shop-main strong { color: var(--text-muted); }
 .shop-row.is-locked .shop-main strong { color: var(--text-muted); font-weight: 600; }
 .shop-row.is-locked .shop-buy { opacity: .45; }

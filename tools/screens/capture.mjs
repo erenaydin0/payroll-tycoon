@@ -2,7 +2,7 @@
 // Usage: npm run screens            (all scenarios)
 //        npm run screens -- late    (only scenarios whose name contains "late")
 //        SCREENS_LABEL=toast npm run screens   (names the run folder: shots/2026-12-06-1405-toast)
-// Output: shots/<date-time>[-label]/<scenario>/<width>/<screen>.png and a list of overflowing elements.
+// Output: shots/<date-time>[-label]/<scenario>/<width>/<screen>.png, a list of overflowing elements and of touch targets under 44 px.
 // Every run gets its own folder under shots/, so before/after runs sit side by side; SCREENS_OUT overrides the folder.
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
@@ -43,6 +43,7 @@ await new Promise((resolve, reject) => {
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
 rmSync(OUT, { recursive: true, force: true })
 const problems = []
+const targets = []
 
 for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
   for (const width of WIDTHS) {
@@ -67,7 +68,8 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       for (const id of ['coach-job', 'coach-work', 'coach-offers', 'coach-overtime', 'goals', 'load', 'invest', 'morale']) ids.add(id)
       for (const level of [2, 3, 4, 5]) { ids.add(`level-${level}`); ids.add(`level-${level}-next`) } // move-in tips (week phase only)
       localStorage.setItem('payroll-tycoon-tips-v1', JSON.stringify([...ids]))
-      localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: 1, current: state, restorePoints: [] }))
+      const { SAVE_VERSION } = await import('/src/save.ts')
+      localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: SAVE_VERSION, current: state, restorePoints: [] }))
     }, sc)
     await page.reload()
     await page.waitForTimeout(400)
@@ -105,6 +107,32 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
         return out
       })
       for (const o of over) problems.push(`${sc.name}@${width} ${name}: overflow ${o}`)
+      // Touch targets: every visible control's hit area (its box, grown by an absolutely placed ::before/::after) is at least 44x44.
+      const small = await page.evaluate((min) => {
+        const out = []
+        const grow = (el, r) => {
+          let { left, top, right, bottom } = r
+          for (const pseudo of ['::before', '::after']) {
+            const s = getComputedStyle(el, pseudo)
+            if (s.content === 'none' || s.position !== 'absolute') continue
+            const n = (v) => (v.endsWith('px') ? parseFloat(v) : 0)
+            left = Math.min(left, r.left + n(s.left)); top = Math.min(top, r.top + n(s.top))
+            right = Math.max(right, r.right - n(s.right)); bottom = Math.max(bottom, r.bottom - n(s.bottom))
+          }
+          return { w: right - left, h: bottom - top }
+        }
+        for (const el of document.querySelectorAll('button, a[href], select, input:not([type="hidden"]), textarea, summary, [role="button"], [role="tab"], [role="radio"], [role="checkbox"]')) {
+          const r = el.getBoundingClientRect()
+          if (r.width === 0 || r.height === 0 || el.closest('[hidden], .visually-hidden')) continue
+          const style = getComputedStyle(el)
+          if (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none') continue
+          if (el.matches('input[type="checkbox"], input[type="radio"]') && el.closest('label')) continue // the label is the target
+          const { w, h } = grow(el, r)
+          if (w < min - 0.5 || h < min - 0.5) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(w)}x${Math.round(h)}`)
+        }
+        return out
+      }, 44)
+      for (const o of small) targets.push(`${sc.name}@${width} ${name}: ${o}`)
       await page.screenshot({ path: `${dir}/${name}.png` })
     }
 
@@ -129,6 +157,13 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await shot(`01d-${card}`)
       await page.evaluate((kind) => window.GAME.dispatch(kind === 'event' ? { type: 'RESOLVE_EVENT', choice: 'a' } : { type: 'ACK_PAYROLL_NOTICE' }), card)
       await page.waitForTimeout(250)
+    }
+    // Contract renewals queue up at a month start (late game): keep one shot, then renew them all at the current fee.
+    for (let i = 0; i < 20; i += 1) {
+      const renew = page.locator('.event-choice', { hasText: 'Mevcut ücretle yenile' })
+      if (!(await renew.count())) break
+      if (i === 0) await shot('01e-renewal')
+      await renew.first().click(); await page.waitForTimeout(150)
     }
     const capCut = page.locator('.cap-change')
     if (await capCut.count()) { await capCut.click(); await page.waitForTimeout(200); await shot('01c-calendar'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
@@ -167,4 +202,5 @@ await browser.close()
 stop()
 console.log(`Screenshots: ${OUT}/`)
 console.log(problems.length ? `Problems (${problems.length}):\n${[...new Set(problems)].join('\n')}` : 'No overflow or page errors.')
+console.log(targets.length ? `Touch targets under 44 px (${new Set(targets).size}):\n${[...new Set(targets)].join('\n')}` : 'Every touch target is at least 44 px.')
 process.exit(0)

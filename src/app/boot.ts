@@ -1,0 +1,57 @@
+import { createInitialState, gameReducer, type GameState } from '../game'
+import { loadGame } from '../save'
+import { gameStorage } from '../storage'
+import type { DebugBoot } from '../debug'
+
+export type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
+
+/** Reads the save once at start-up; a broken or unreadable save leaves recovery to the player. */
+export function bootGame(debug: DebugBoot | null): BootState {
+  // Debug session (dev server only): the scenario plays in memory, see debug.ts.
+  if (debug) return { state: debug.state, restorePoints: [], issue: debug.label, fresh: true, recoveryRequired: false }
+  try {
+    const loaded = loadGame(gameStorage)
+    if (loaded.ok) {
+      const notice = loaded.warnings.map((warning) => warning.message).join(' ')
+      return { state: loaded.state, restorePoints: loaded.restorePoints, issue: notice || null, fresh: false, recoveryRequired: false }
+    }
+    if (loaded.error.code === 'NO_SAVE') {
+      return { state: createInitialState(), restorePoints: [], issue: null, fresh: true, recoveryRequired: false }
+    }
+    return { state: createInitialState(), restorePoints: loaded.restorePoints, issue: loaded.error.message, fresh: false, recoveryRequired: true }
+  } catch {
+    return { state: createInitialState(), restorePoints: [], issue: 'Yerel kayıt alanına erişilemedi. Bu oturumdaki ilerleme kaydedilemeyebilir.', fresh: false, recoveryRequired: true }
+  }
+}
+
+export type AppAction = Parameters<typeof gameReducer>[1] | { type: 'LOAD_STATE'; state: GameState }
+export type AppDispatch = (action: AppAction) => void
+
+// Loading a saved/imported state replaces the whole game state in place, so no page reload is needed.
+export function appReducer(state: GameState, action: AppAction): GameState {
+  return action.type === 'LOAD_STATE' ? action.state : gameReducer(state, action)
+}
+
+/** The part of the state worth a save write; feedback and other passing fields do not trigger one. */
+export function meaningfulKey(state: GameState): string {
+  return JSON.stringify({
+    month: state.month,
+    phase: state.phase,
+    cash: state.cash,
+    monthStartingCash: state.monthStartingCash,
+    paid: state.invoice.paid,
+    documentIssue: state.payroll.documentIssue,
+    calculatedNet: state.payroll.calculatedNet,
+    approved: state.payroll.approved,
+    reports: state.reports,
+    profile: state.profile,
+    portfolio: state.portfolio,
+    payrollNotice: state.payrollNotice,
+  })
+}
+
+/** How far the office scene's paper stacks have grown. */
+export function progressFor(state: GameState): number {
+  if (state.portfolio) return state.phase === 'monthReport' ? 1 : 0.1 + ((state.portfolio.week - 1) / 4) * 0.8
+  return 0.05
+}
