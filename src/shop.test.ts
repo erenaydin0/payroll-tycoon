@@ -1,3 +1,4 @@
+import { grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
@@ -21,13 +22,12 @@ function start(cash = 0, level: 1 | 2 = 1): GameState {
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio }
 }
 
-const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
-const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, desks: Math.max(1, s.portfolio!.desks), employees: [worker] } })
+const worker: Employee = { id: 'e1', name: 'Test Kişi', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
+const withTeam = (s: GameState): GameState => ({ ...s, portfolio: { ...s.portfolio!, employees: [worker] } })
 
 describe('perks', () => {
-  it('software and the sales corner need the modern office', () => {
+  it('the sales corner needs the modern office', () => {
     const level2 = start(20_000_000, 2)
-    expect(run(level2, { type: 'BUY_PERK', perkId: 'software' }).feedback?.code).toBe('LEVEL_REQUIRED')
     expect(run(level2, { type: 'BUY_PERK', perkId: 'sales' }).feedback?.code).toBe('LEVEL_REQUIRED')
     expect(PERKS.sales.level).toBe(3)
   })
@@ -53,7 +53,7 @@ describe('perks', () => {
 
 describe('training and Happy Hour', () => {
   it('a course raises capacity, lowers the error rate and costs that week', () => {
-    const s = withTeam(start(5_000_000, 2))
+    const s = withTeam(start(10_000_000, 2))
     const before = employeeErrorRate(worker, false)
     const trained = run(s, { type: 'TRAIN', target: 'e1' })
     const person = trained.portfolio!.employees[0]
@@ -75,7 +75,7 @@ describe('training and Happy Hour', () => {
   })
 
   it('refuses a course that would push the month capacity past the floor, and stays valid', () => {
-    const s = withTeam(start(5_000_000, 2))
+    const s = withTeam(start(10_000_000, 2))
     const low: GameState = { ...s, portfolio: { ...s.portfolio!, weekMod: WEEK_MOD_MIN + 1 } }
     const refused = run(low, { type: 'TRAIN', target: 'e1' })
     expect(refused.feedback?.code).toBe('TRAINING_TOO_MUCH')
@@ -92,7 +92,7 @@ describe('training and Happy Hour', () => {
   it('Happy Hour adds points for one month only and cannot be doubled', () => {
     expect(run(start(5_000_000), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // level 1
     expect(run(start(5_000_000, 2), { type: 'HAPPY_HOUR' }).feedback?.code).toBe('HAPPY_LOCKED') // nobody to treat
-    const s = withTeam(start(5_000_000, 2))
+    const s = withTeam(start(10_000_000, 2))
     const on = run(s, { type: 'HAPPY_HOUR' })
     expect(on.portfolio!.capBonus).toBe(HAPPY_HOUR_POINTS)
     expect(on.cash).toBe(s.cash - HAPPY_HOUR_COST)
@@ -115,8 +115,8 @@ describe('reputation', () => {
   })
 
   it('a clean month needs at least one delivery to count for moving up', () => {
-    const pf = { ...createPortfolio(7, 3, 0), level: 2 as const }
-    const report = { month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: 0, endingCash: 0, capacity: 48, workload: 0 }
+    const pf = createPortfolio(7, 3, 0)
+    const report = { month: 2, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: 0, endingCash: 0, capacity: 48, workload: 0 }
     expect(upgradeStatus({ ...pf, history: [report] }, 0).onTimeOk).toBe(false)
     const line = { clientId: 'mavi-firin', payrolls: 3, fee: 100_000, done: 10, paid: 100_000, late: false, penalty: 0 }
     expect(upgradeStatus({ ...pf, history: [{ ...report, lines: [line] }] }, 0).onTimeOk).toBe(true)

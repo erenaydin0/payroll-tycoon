@@ -3,19 +3,17 @@
  * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
  */
 import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
-import { SEATS, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
+import { hireSlots, capacityOf, catalogEntry, clientWorkload, workloadFor } from '../../src/portfolio'
 import { pendingRenewals, renewalOffer } from '../../src/portfolio/renewal'
-import { PEOPLE_PER_DESK, deskCost } from '../../src/shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
 function policy(s: GameState): GameAction[] {
   const pf = s.portfolio!
   const out: GameAction[] = [{ type: 'UPGRADE_OFFICE' }]
-  if (pf.level >= 2 && pf.employees.length < SEATS[pf.level]) {
+  if (pf.level >= 2 && hireSlots(pf) > 0) {
     const best = [...pf.candidates].sort((a, b) => b.capacity / b.salary - a.capacity / a.salary)[0]
     if (best) {
-      if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks && pf.desks < SEATS[pf.level] && s.cash > deskCost(pf.desks) + 1_000_000) out.push({ type: 'BUY_DESK' })
       out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer: 'new' })
     }
   }

@@ -65,7 +65,7 @@ export function weekActions(state: GameState, pf: Portfolio, action: WeekAction)
         cash: closed.report.endingCash,
         reputation: closed.reputation,
       })
-      // Purchases (desks, gear, a move) are investments: the toast leads with what running the office earned.
+      // Purchases (gear, a move) are investments: the toast leads with what running the office earned.
       const operatingNet = closed.report.net + closed.report.moveCost
       const wonText = won.length > 0 ? ` · Başarım: ${won.map((item) => item.title).join(', ')}` : ''
       return withFeedback(

@@ -17,6 +17,7 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   ACCEPT_OFFER: ['OFFERS_CLOSED', 'Teklifler yalnızca ay başında kabul edilir.'],
   OFFER_PREPAYMENT: ['PREPAYMENT_CLOSED', 'Peşin ödeme teklifi ay başında yapılır.'],
   DROP_CLIENT: ['DROP_CLOSED', 'Sözleşme yalnızca ay başında sonlandırılır.'],
+  HIRE_BULK: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
   HIRE_EMPLOYEE: ['HIRE_CLOSED', 'İşe alım yalnızca ay başında yapılır.'],
   FIRE_EMPLOYEE: ['FIRE_CLOSED', 'İşten çıkarma yalnızca ay başında yapılır.'],
   UPGRADE_OFFICE: ['MOVE_CLOSED', 'Taşınma yalnızca ay başında yapılır.'],
@@ -28,8 +29,8 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   SET_MANAGER: ['HIRE_CLOSED', 'Müdür değişikliği yalnızca ay başında yapılır.'],
   FIX_BRANCH: ['SHOP_CLOSED', 'Şube sorunları yalnızca ay başında çözülür.'],
   BUY_LATE: ['SHOP_CLOSED', 'Bu harcamalar yalnızca ay başında yapılır.'],
+  SET_PROGRAM: ['SHOP_CLOSED', 'Abonelik yalnızca ay başında değiştirilir.'],
   BUY_PERK: ['SHOP_CLOSED', 'Yatırımlar yalnızca ay başında yapılır.'],
-  BUY_DESK: ['SHOP_CLOSED', 'Masa yalnızca ay başında alınır.'],
   BUY_PIECE: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
   BUY_COMPUTER: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
   COMPLETE_GEAR: ['SHOP_CLOSED', 'Ekipman yalnızca ay başında alınır.'],
@@ -44,7 +45,6 @@ const MONTH_START_ONLY: Partial<Record<PortfolioAction['type'], readonly [string
   RENEW_CONTRACT: ['RENEWAL_CLOSED', 'Sözleşme yenileme kararı yalnızca ay başında alınır.'],
   HAPPY_HOUR: ['SHOP_CLOSED', 'Happy Hour yalnızca ay başında ayarlanır.'],
   SET_DEPARTMENT: ['BOARD_CLOSED', 'Departman yöneticisi ay başında atanır.'],
-  SWAP_SEATS: ['BOARD_CLOSED', 'Masa yerleri ay başında değiştirilir.'],
   ASSIGN_CLIENT: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
   AUTO_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
   CLEAR_ASSIGN: ['BOARD_CLOSED', 'İş dağıtımı yalnızca ay başında yapılır.'],
@@ -101,6 +101,7 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'NEGOTIATE':
     case 'RENEW_CONTRACT':
       return clientActions(state, pf, action)
+    case 'HIRE_BULK':
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':
     case 'TRAIN':
@@ -112,8 +113,8 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'HAPPY_HOUR':
       return teamActions(state, pf, action)
     case 'UPGRADE_OFFICE':
+    case 'SET_PROGRAM':
     case 'BUY_PERK':
-    case 'BUY_DESK':
     case 'BUY_PIECE':
     case 'BUY_COMPUTER':
     case 'COMPLETE_GEAR':
@@ -132,7 +133,6 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'WORK_WEEK':
       return weekActions(state, pf, action)
     case 'SET_DEPARTMENT':
-    case 'SWAP_SEATS':
     case 'ASSIGN_CLIENT':
     case 'AUTO_ASSIGN':
     case 'CLEAR_ASSIGN':

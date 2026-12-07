@@ -1,48 +1,56 @@
+import { TEKIN_SALARY } from '../economy'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
-import { MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
+import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
 import { WEEK_MOD_MIN } from '../events'
 import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
-import { employeeCapacity } from '../portfolio/capacity'
-import { SEATS, TEAM_CAP, TEKIN_SALARY, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
-import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, PEOPLE_PER_DESK, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
+import { employeeCapacity, hireSlots } from '../portfolio/capacity'
+import { bulkCandidates, WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
+import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_COST, HAPPY_HOUR_POINTS, MAX_TRAININGS, TRAINING_CAPACITY, founderCourseCost, trainingCost, type PersonGear } from '../shop'
 
-export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
+export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
 export function teamActions(state: GameState, pf: Portfolio, action: TeamAction): GameState {
   const update = portfolioUpdater(state)
   switch (action.type) {
-    case 'HIRE_EMPLOYEE': {
-      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Çalışan için önce 2. seviye ofise taşınmalısın.')
-      if (pf.employees.length >= TEAM_CAP[pf.level]) {
-        return rejected(state, 'TEAM_FULL', `Bu ofiste en fazla ${TEAM_CAP[pf.level]} çalışan olur: ${SEATS[pf.level]} masanın her birinde iki kişi.`)
+    case 'HIRE_EMPLOYEE':
+    case 'HIRE_BULK': {
+      const bulk = action.type === 'HIRE_BULK'
+      const required = bulk ? 3 : 2
+      if (pf.level < required) return rejected(state, 'LEVEL_REQUIRED', `İşe alım için önce ${required}. seviye ofise taşınmalısın.`)
+      const count = bulk ? action.count : 1
+      if (!Number.isSafeInteger(count) || count < 1 || (bulk && (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_LEVEL))) {
+        return rejected(state, 'BAD_HIRE', 'Geçerli bir seviye ve çalışan sayısı seç.')
       }
-      if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
-        return rejected(state, 'NO_DESK', pf.desks === 0 ? 'Önce bir masa almalısın; bir masaya en fazla iki kişi oturur.' : 'Masalar dolu: yeni bir masa al; bir masaya en fazla iki kişi oturur.')
-      }
-      const candidate = pf.candidates.find((item) => item.id === action.candidateId)
-      if (!candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
+      if (count > hireSlots(pf)) return rejected(state, 'TEAM_FULL', `Ofiste ${hireSlots(pf)} kişilik yer var.`)
+      const candidate = bulk ? undefined : pf.candidates.find((item) => item.id === action.candidateId)
+      if (!bulk && !candidate) return rejected(state, 'UNKNOWN_CANDIDATE', 'Bu aday artık listede yok.')
       const computer = action.computer ?? 'none'
       if (!COMPUTER_IDS.includes(computer)) return rejected(state, 'UNKNOWN_GEAR', 'Böyle bir bilgisayar yok.')
-      const price = COMPUTERS[computer].cost
+      const price = COMPUTERS[computer].cost * count
       const spent = price > 0 ? charge(state, price) : state.cash
       if (typeof spent !== 'number') return spent
-      const gear: PersonGear = computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} }
+      const month = portfolioMonth(pf)
+      const candidates = bulk ? bulkCandidates(pf, month, action.level, count) : [candidate!]
+      const employees = candidates.map((hire) => {
+        const gear: PersonGear = computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: month, pieces: {} }
+        return { ...hire, tenure: 0, trainings: 0, morale: MORALE_START, level: bulk ? action.level : START_LEVEL[hire.archetype], gear }
+      })
       return withFeedback(
         {
           ...state,
           cash: spent,
           portfolio: {
             ...pf,
-            employees: [...pf.employees, { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear }],
-            candidates: pf.candidates.filter((item) => item.id !== candidate.id),
+            employees: [...pf.employees, ...employees],
+            candidates: pf.candidates.filter((item) => item.id !== candidate?.id),
             oneOff: pf.oneOff + price,
           },
         },
         'success',
-        'EMPLOYEE_HIRED',
-        `${candidate.name} ekibe katıldı (${tl(candidate.salary)}/ay). ${computer === 'none' ? 'Bilgisayarı yok: bilgisayar alınana kadar kapasitesinin yalnızca %30\'unu verir. ' : `${COMPUTERS[computer].label} alındı (${tl(price)}). `}${pf.employees.length + 1 > pf.desks ? 'İki kişi bir masayı paylaşıyor: paylaşanların kapasitesi %5 azalır.' : 'Kapasite arttı.'}`,
+        bulk ? 'BULK_HIRED' : 'EMPLOYEE_HIRED',
+        candidate ? `${candidate.name} ekibe katıldı (aylık brüt ${tl(candidate.salary)}). ${computer === 'none' ? 'Bilgisayar alınana kadar kapasitesi %30.' : `${COMPUTERS[computer].label} alındı (${tl(price)}).`}` : `${count} çalışan ekibe katıldı. Bilgisayar gideri ${tl(price)}.`,
       )
     }
 

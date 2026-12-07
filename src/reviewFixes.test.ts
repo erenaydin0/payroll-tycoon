@@ -61,9 +61,9 @@ describe('general review fixes', () => {
     expect(at(13)).toBe(true)
   })
 
-  it('saves from the client-priority builds (Dec 2-3) load again', () => {
+  it('the new portfolio shape rejects the removed priority field', () => {
     const pf = createPortfolio(3, 2, 500_000)
-    expect(validatePortfolio({ ...pf, priorityId: null }).ok).toBe(true)
+    expect(validatePortfolio({ ...pf, priorityId: null }).ok).toBe(false)
   })
 
   it('the setup screen is replaced by the company’s first month as a restore point', () => {

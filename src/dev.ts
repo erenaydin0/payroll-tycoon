@@ -12,7 +12,6 @@ export const DEV_PROMOTION_MONTHS = 12 // tenure that earns the next level
 
 export const PROGRAM_POINTS = 90
 export const PROGRAM_COST = 2_500_000 // one-off start fee for the project
-export const PROGRAM_CAPACITY = 25 // capacity points the finished program is worth (it replaces the bought one)
 export const PROGRAM_ERROR = 3 // error-rate points removed
 export const PROGRAM_LICENCE = 1_000_000 // monthly income from licensing the program to other payroll offices
 export const PROGRAM_MAINTENANCE = 150_000 // monthly licence and server bill once it runs
@@ -25,7 +24,6 @@ export interface ModuleSpec {
   blurb: string
   cost: number // start fee
   points: number // project points needed
-  capacity: number
   error: number // error-rate points removed
   licence: number // extra monthly licence income
   loyalty: number // extra client satisfaction every month
@@ -34,11 +32,11 @@ export interface ModuleSpec {
 
 /** Follow-up projects, started one at a time once the payroll program runs. */
 export const MODULES: Record<ModuleId, ModuleSpec> = {
-  leave: { label: 'İzin Modülü', blurb: 'Yıllık izin, rapor ve mazeret günleri bordroya kendiliğinden işlenir.', cost: 1_500_000, points: 60, capacity: 8, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
-  overtime: { label: 'Fazla Mesai Modülü', blurb: 'Fazla mesai saatleri ve zamlı ödemeler elle hesaplanmaz.', cost: 2_000_000, points: 70, capacity: 10, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
-  portal: { label: 'Müşteri Portalı', blurb: 'Müşteriler bordro durumunu kendileri izler: memnuniyet her ay biraz artar.', cost: 3_000_000, points: 80, capacity: 0, error: 0, licence: 0, loyalty: 1, maintenance: 100_000 },
-  mobile: { label: 'Mobil Uygulama', blurb: 'Çalışanlar bordrosunu telefondan görür; lisans geliri artar.', cost: 4_000_000, points: 100, capacity: 0, error: 0, licence: 500_000, loyalty: 0, maintenance: 100_000 },
-  assistant: { label: 'Yapay Zeka Asistanı', blurb: 'Bordro kontrollerinin büyük kısmını sizin yerinize yapar.', cost: 6_000_000, points: 140, capacity: 20, error: 2, licence: 0, loyalty: 0, maintenance: 200_000 },
+  leave: { label: 'İzin Modülü', blurb: 'Yıllık izin, rapor ve mazeret günleri bordroya kendiliğinden işlenir.', cost: 1_500_000, points: 60, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
+  overtime: { label: 'Fazla Mesai Modülü', blurb: 'Fazla mesai saatleri ve zamlı ödemeler elle hesaplanmaz.', cost: 2_000_000, points: 70, error: 2, licence: 0, loyalty: 0, maintenance: 0 },
+  portal: { label: 'Müşteri Portalı', blurb: 'Müşteriler bordro durumunu kendileri izler: memnuniyet her ay biraz artar.', cost: 3_000_000, points: 80, error: 0, licence: 0, loyalty: 1, maintenance: 100_000 },
+  mobile: { label: 'Mobil Uygulama', blurb: 'Çalışanlar bordrosunu telefondan görür; lisans geliri artar.', cost: 4_000_000, points: 100, error: 0, licence: 500_000, loyalty: 0, maintenance: 100_000 },
+  assistant: { label: 'Yapay Zeka Asistanı', blurb: 'Bordro kontrollerinin büyük kısmını sizin yerinize yapar.', cost: 6_000_000, points: 140, error: 2, licence: 0, loyalty: 0, maintenance: 200_000 },
 }
 
 export interface Dev {
@@ -68,12 +66,13 @@ export const devTitle = (level: number): string => DEV_TITLES[Math.max(1, Math.m
 
 export const programDone = (dev: Pick<DevOffice, 'points'>): boolean => dev.points >= PROGRAM_POINTS
 export function moduleTotals(dev: Pick<DevOffice, 'modules'>) {
-  const sum = (key: 'capacity' | 'error' | 'licence' | 'loyalty' | 'maintenance') => dev.modules.reduce((n, id) => n + MODULES[id][key], 0)
-  return { capacity: sum('capacity'), error: sum('error'), licence: sum('licence'), loyalty: sum('loyalty'), maintenance: sum('maintenance') }
+  const sum = (key: 'error' | 'licence' | 'loyalty' | 'maintenance') => dev.modules.reduce((n, id) => n + MODULES[id][key], 0)
+  return { error: sum('error'), licence: sum('licence'), loyalty: sum('loyalty'), maintenance: sum('maintenance') }
 }
-export const devSalaryTotal = (dev: DevOffice): number => dev.team.reduce((sum, d) => sum + devSalary(d), 0) + (programDone(dev) ? PROGRAM_MAINTENANCE : 0) + moduleTotals(dev).maintenance
+export const devSalaryTotal = (dev: DevOffice): number => dev.team.reduce((sum, d) => sum + devSalary(d), 0)
 /** Monthly licence income of the program and its modules. */
 export const devLicence = (dev: DevOffice): number => (programDone(dev) ? PROGRAM_LICENCE : 0) + moduleTotals(dev).licence
+export const devMaintenance = (dev: DevOffice): number => (programDone(dev) ? PROGRAM_MAINTENANCE : 0) + moduleTotals(dev).maintenance
 export const teamPoints = (dev: DevOffice): number => dev.team.reduce((sum, d) => sum + devPoints(d), 0)
 
 /** Months the project still needs at today's team strength; null when nobody works on it. */

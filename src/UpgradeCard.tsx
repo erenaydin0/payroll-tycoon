@@ -1,13 +1,14 @@
+import { OFFICES, headcountLimit } from './economy'
 import DecisionImpacts from './ImpactLabels'
 import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { tl } from './format'
-import { GOKSEL_SALARY, OFFICE_NAMES, RENT, SEATS, TEAM_CAP, indexed, upgradeStatus } from './portfolio'
+import { GOKSEL_SALARY, OFFICE_NAMES, indexed, upgradeStatus, workloadOf } from './portfolio'
 
 const PERKS_TEXT: Record<2 | 3 | 4 | 5, string> = {
-  2: `${SEATS[2]} çalışan masası (masalar ayrıca alınır; masa paylaşırsa ${TEAM_CAP[2]} çalışan), ekipman, dekor ve ofisin çaycısı Tekir Abi.`,
-  3: `${SEATS[3]} çalışan masası (paylaşırsa ${TEAM_CAP[3]} çalışan), büyük müşteriler, her ay bir teklif daha, stajyer, satış köşesi ve Basit Bordro Programı.`,
-  4: `${SEATS[4]} çalışan masası (paylaşırsa ${TEAM_CAP[4]} çalışan), holding, hastane ve zincir müşterileri ve doğrudan rakip teklifleri; Köksal Bey ayrı masasında bordro karmaşıklığını azaltır (aylık ${tl(GOKSEL_SALARY)}).`,
+  2: 'Ekip, ekipman, dekor, Basit Bordro Programı ve Tekir Abi açılır.',
+  3: 'Büyük müşteriler, toplu işe alım, stajyer ve satış köşesi açılır.',
+  4: `Holding, hastane ve zincir müşterileri gelir. Köksal Bey bordro karmaşıklığını azaltır (aylık brüt ${tl(GOKSEL_SALARY)}).`,
   5: 'Bordro departmanlarına yönetici ata. Üst katta yazılımcı işe alıp kendi bordro programını geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
 }
 
@@ -18,20 +19,23 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
   const status = upgradeStatus(pf, state.cash)
   const { target, spec } = status
   if (!target || !spec) return null
-  const rentIncrease = indexed(RENT[target], state.month) - indexed(RENT[pf.level], state.month)
+  const { terms } = spec
+  const rentIncrease = indexed(spec.rent, state.month) - indexed(OFFICES[pf.level].rent, state.month)
   return (
     <div className="upgrade-card">
       <strong>{target}. seviye: {OFFICE_NAMES[target]}</strong>
+      <small>{spec.area} m² · {spec.people} kişi{headcountLimit(target) > spec.people ? ` · paylaşımlı ${headcountLimit(target)} kişi` : ''}</small>
       <ul className="checklist">
-        <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{spec.clients} müşteri</li>
-        <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash - status.advance))} / {tl(spec.cash)} kasa{status.advance > 0 ? ' (peşin alınan ücretler hariç)' : ''}</li>
-        {spec.reputation > 0 && <li className={status.reputationOk ? 'is-ok' : ''}>{pf.reputation}/{spec.reputation} itibar</li>}
-        <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>
+        {terms.clients !== undefined && <li className={status.clientsOk ? 'is-ok' : ''}>{pf.clients.length}/{terms.clients} müşteri</li>}
+        {terms.sb !== undefined && <li className={status.workloadOk ? 'is-ok' : ''}>{workloadOf(pf.clients)}/{terms.sb} sb</li>}
+        <li className={status.cashOk ? 'is-ok' : ''}>{tl(Math.max(0, state.cash - status.advance))} / {tl(terms.cash)} kasa{status.advance > 0 ? ' (peşin alınan ücretler hariç)' : ''}</li>
+        {terms.reputation > 0 && <li className={status.reputationOk ? 'is-ok' : ''}>{pf.reputation}/{terms.reputation} itibar</li>}
+        {target === 2 && <li className={status.onTimeOk ? 'is-ok' : ''}>Geçen ay gecikmesiz</li>}
       </ul>
       <button type="button" className="chip chip-solid" disabled={!status.ready || !open} onClick={() => dispatch({ type: 'UPGRADE_OFFICE' })}>Taşın</button>
       {!open && <small>Taşınma yalnızca ayın 1. haftasında yapılır.</small>}
       <DecisionImpacts effects={[
-        effect('cash', 'loss', `−${tl(spec.cost)} taşınma gideri`),
+        effect('cash', 'loss', `−${tl(spec.moveCost)} taşınma gideri`),
         effect('cash', 'loss', `−${tl(rentIncrease)}/ay ek kira`),
         effect('people', 'gain', PERKS_TEXT[target]),
       ]} />

@@ -12,7 +12,7 @@ import { GoalsList, MonthClose, PlanDetails, goalsHolding, loadSummary } from '.
 import { calendarNote, FILING_WEEK, monthName } from './calendar'
 import { tl } from './format'
 import { moraleBand, INTERN_CAPACITY, INTERN_PAY, OVERTIME_PLANS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, MENTEE_CAPACITY, MENTOR_CAPACITY, mentorships, moraleEffectText, titleOf } from './crew'
-import { ARCHETYPES, HOT_DESK_PERCENT, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, TEAM_CAP, founderCapacity, catalogEntry, employeeCapacity, errorRisk, nominalLoadPercent, riskBand, sharedPeople, weekPlan } from './portfolio'
+import { ARCHETYPES, capacityOutlook, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, founderCapacity, catalogEntry, employeeCapacity, errorRisk, nominalLoadPercent, riskBand, hireSlots, weekPlan } from './portfolio'
 import { PROGRAM_POINTS, programDone } from './dev'
 import { CITIES } from './branch'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, debtMonths } from './portfolio'
@@ -195,7 +195,6 @@ export default function HomeScreen({ active, state, dispatch, look, primary, go,
           employeeLooks={pf?.employees.map((e) => e.look) ?? []}
           founderGear={pf ? sceneGearOf(founderGearView(pf), portfolioMonth(pf)) : undefined}
           employeeGear={pf?.employees.map((e) => sceneGearOf(e.gear, portfolioMonth(pf))) ?? []}
-          desks={pf?.desks ?? 0}
           moods={moods}
           pings={pings}
           decor={pf?.decor ?? []}
@@ -309,7 +308,7 @@ function MonthStrip({ state, playing, closing, onOpen }: { state: GameState; pla
   const upcoming = calendarNote(state.month + 1)
   const late = new Set(plan.flatMap((row) => row.deliveries.filter((d) => d.late).map((d) => d.clientId)))
   // What the month start still has open, shown in the header instead of hint bars.
-  const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && pf.employees.length < TEAM_CAP[pf.level] && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
+  const open = state.phase === 'week' && pf.week === 1 ? [pf.level >= 2 && hireSlots(pf) > 0 && pf.candidates.length > 0 ? 'işe alım' : '', state.month % 12 === 1 ? 'zam pazarlığı' : ''].filter(Boolean) : []
   const where = report ? 'Ay kapandı' : pf.week === 1 && !playing ? (open.length ? `Ay başı · ${open.join(', ')}` : 'Ay başı') : `${pf.week}. hafta`
   return (
     <div className="month-cal">
@@ -368,7 +367,7 @@ function MonthStats({ state, summary, tone, onBoard }: {
   return <div className="month-stats" role="group" aria-label="Bu ay">
     {onBoard && board
       ? <button type="button" className={`month-tile month-tile--capacity${unassigned ? ' has-unassigned' : ''}`} onClick={onBoard}
-          aria-label={`Kapasite. ${loadWord[tone]} ${utilization}, ${workload}/${capacity} puan. ${board.assigned}/${board.total} müşteri atandı. İş dağıtımını aç`} title="İş dağıtımını aç">
+          aria-label={`Kapasite. ${loadWord[tone]} ${utilization}, ${workload}/${capacity} sb. ${board.assigned}/${board.total} müşteri atandı. İş dağıtımını aç`} title="İş dağıtımını aç">
           {capacityBody}<span className="month-board-cue" aria-hidden="true">›</span>
         </button>
       : <span className="month-tile month-tile--capacity">{capacityBody}</span>}
@@ -419,7 +418,7 @@ function OvertimePicker({ state, dispatch, close }: { state: GameState; dispatch
               <span className="overtime-metrics">
                 <span>
                   <span className="overtime-metric-label"><FinanceIcon />Kalan kapasite</span>
-                  <b>{capacity} puan</b>
+                  <b>{capacity} sb</b>
                   {extraCapacity !== 0 && <small className={`impact-tone-${extraCapacity > 0 ? 'gain' : 'loss'}`}>{extraCapacity > 0 ? '+' : '−'}{Math.abs(extraCapacity)} puan</small>}
                 </span>
                 <span>
@@ -445,7 +444,7 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const pf = state.portfolio
   if (personId === 'founder') {
     const trainings = pf?.founderTrainings ?? 0
-    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{pf ? founderCapacity(pf) : FOUNDER_CAPACITY} puan/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
+    return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{pf ? founderCapacity(pf) : FOUNDER_CAPACITY} sb/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
   }
   if (personId === 'tekin') {
     if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
@@ -453,16 +452,14 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
     return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacity ? `−${tea.capacity} puan/ay` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −{TEA_BREAK_CAPACITY} kapasite.</p></div>
   }
   if (personId === 'goksel') {
-    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} puan/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{GOKSEL_CAPACITY} sb/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{tl(GOKSEL_SALARY)}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0
-    return <div className="scene-detail"><h3>Stajyer</h3><p>Geçici ekip arkadaşı · kalan süre {months} ay.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{INTERN_CAPACITY} puan/ay</dd></div><div><dt>Aylık gider</dt><dd>{tl(INTERN_PAY)}</dd></div></dl><p className="screen-note">Stajyer kapasitesi ortak havuza eklenir; kişisel iş ataması yapılmaz.</p></div>
+    return <div className="scene-detail"><h3>Stajyer</h3><p>Geçici ekip arkadaşı · kalan süre {months} ay.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{INTERN_CAPACITY} sb/ay</dd></div><div><dt>Aylık gider</dt><dd>{tl(INTERN_PAY)}</dd></div></dl><p className="screen-note">Stajyer kapasitesi ortak havuza eklenir; kişisel iş ataması yapılmaz.</p></div>
   }
   const employee = pf?.employees.find((item) => item.id === personId)
   if (!pf || !employee) return <p>Bu ekip üyesi artık ofiste değil.</p>
-  const index = pf.employees.findIndex((item) => item.id === personId)
-  const shared = index < sharedPeople(pf.employees.length, pf.desks)
   const pairs = mentorships(pf.employees)
   const mentor = pairs.get(employee.id)
   const isMentor = [...pairs.values()].includes(employee.id)
@@ -473,13 +470,12 @@ function PersonDetails({ state, personId }: { state: GameState; personId: string
   const reasons = [
     TRAITS[employee.trait].blurb,
     employee.trainings > 0 ? `${employee.trainings} kurs` : '',
-    shared ? `Paylaşımlı masa · temel kapasite −%${100 - HOT_DESK_PERCENT}` : '',
     mentor ? `Mentorluk alan · kapasite +${MENTEE_CAPACITY}` : '',
     isMentor ? `Mentorluk veren · kapasite −${MENTOR_CAPACITY}` : '',
     moraleEffectText(employee.morale),
     fatigued ? `Doluluk %${load} · yorgun çalışan kapasitesi −%${FATIGUE_LOSS_PERCENT}` : '',
   ].filter(Boolean)
-  return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} puan/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><BoardLine pf={pf} personId={employee.id} specialty={employeeSpecialty(employee)} /></div>
+  return <div className="scene-detail"><h3>{employee.name}</h3><p>{ARCHETYPES[employee.archetype].label} · {titleOf(employee.level)}</p><dl className="scene-facts"><div><dt>Moral</dt><dd>{employee.morale}/100</dd></div><div><dt>Kapasite katkısı</dt><dd>{capacity} sb/ay · ekip havuzu</dd></div><div><dt>Deneyim</dt><dd>{employee.tenure} ay · {employee.trainings} kurs</dd></div></dl><ul className="scene-modifiers">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul><BoardLine pf={pf} personId={employee.id} specialty={employeeSpecialty(employee)} /></div>
 }
 
 

@@ -8,7 +8,7 @@ import OfficeScene, { type SceneGear } from './OfficeScene'
 import Avatar from './Avatar'
 import SectorIcon, { BY_SECTOR } from './SectorIcon'
 import { ACCESSORIES_BY_STYLE, ACCESSORY_LABELS, BEARD_LABELS, BROW_LABELS, DEFAULT_LOOK, FRAME_LABELS, GOKSEL_LOOK, HAIRSTYLES_BY_STYLE, HAIR_LABELS, OUTFIT_LABELS, PATTERN_LABELS, SCARF_LABELS, SKIN_LABELS, TOPS_BY_STYLE, employeeLook, hairstyleLabel, topLabel, type Look } from './look'
-import { CANDIDATE_NAMES, OFFICE_NAMES, SEATS, TEAM_CAP, type OfficeLevel } from './portfolio'
+import { CANDIDATE_NAMES, OFFICE_NAMES, type OfficeLevel } from './portfolio'
 import { DECOR_IDS } from './shop'
 
 type Fill = 'empty' | 'half' | 'full'
@@ -22,10 +22,9 @@ const SCENES: Scene[] = [
 const PEOPLE = CANDIDATE_NAMES.slice(0, 12).map((name, i) => ({ id: `g${i}`, name }))
 
 function teamFor(level: OfficeLevel, fill: Fill) {
-  const cap = TEAM_CAP[level]
+  const cap = level === 1 ? 0 : level === 2 ? 4 : level === 3 ? 8 : 12
   const count = fill === 'empty' ? 0 : fill === 'half' ? Math.ceil(cap / 2) : cap
-  const desks = fill === 'empty' ? 0 : fill === 'half' ? Math.ceil(SEATS[level] / 2) : SEATS[level]
-  return { people: PEOPLE.slice(0, count), desks }
+  return PEOPLE.slice(0, count)
 }
 
 const ALL_PIECES: SceneGear['pieces'] = ['keyboard', 'monitor', 'headset', 'chair', 'standing']
@@ -54,7 +53,7 @@ function GearDesk({ gear, zoom }: { gear: SceneGear; zoom: number }) {
   return (
     <div className="gallery__gear-desk" style={{ width: 100 * zoom, height: 90 * zoom }}>
       <div style={{ width: canvas.w * zoom, marginLeft: -canvas.x * zoom, marginTop: -canvas.y * zoom }}>
-        <OfficeScene progress={0.4} completed={false} month={12} level={2} founderName="Kurucu" employees={[]} employeeIds={[]} desks={0} founderGear={gear} caption={false} />
+        <OfficeScene progress={0.4} completed={false} month={12} level={2} founderName="Kurucu" employees={[]} employeeIds={[]} founderGear={gear} caption={false} />
       </div>
     </div>
   )
@@ -102,7 +101,7 @@ export default function Gallery() {
       <h2>Ofisler</h2>
       <section className="gallery__grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${width}px, 1fr))` }}>
         {SCENES.map((scene) => {
-          const { people, desks } = teamFor(scene.level, fill)
+          const people = teamFor(scene.level, fill)
           const names = people.map((p) => p.name)
           return (
             <figure key={scene.key} className="gallery__card" data-scene={scene.key}>
@@ -117,7 +116,6 @@ export default function Gallery() {
                 look={DEFAULT_LOOK}
                 employees={names}
                 employeeIds={people.map((p) => p.id)}
-                desks={desks}
                 founderGear={GEAR_CHOICES[gear]}
                 employeeGear={names.map(() => GEAR_CHOICES[gear])}
                 decor={extras ? [...DECOR_IDS] : []}
@@ -132,7 +130,7 @@ export default function Gallery() {
                 branchStaff={PEOPLE.slice(6, fill === 'empty' ? 6 : fill === 'half' ? 9 : 12)}
                 caption={false}
               />
-              <figcaption>{scene.title} · {scene.view && scene.view !== 'payroll' ? `${fill === 'empty' ? 0 : fill === 'half' ? 3 : 6} kişi` : `${names.length} çalışan, ${desks} masa`}</figcaption>
+              <figcaption>{scene.title} · {scene.view && scene.view !== 'payroll' ? `${fill === 'empty' ? 0 : fill === 'half' ? 3 : 6} kişi` : `${names.length} çalışan`}</figcaption>
             </figure>
           )
         })}

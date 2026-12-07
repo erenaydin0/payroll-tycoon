@@ -1,15 +1,16 @@
+import { OFFICES, employerCost } from './economy'
 /**
  * Balance bots: simple players that use the same actions as the real player. The guard-rail tests
  * (balance.test.ts) and the long printed report (balance.report.ts, `npm run balance`) both play them.
  */
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
-import { isBankrupt, UPGRADES, SEATS, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, founderCapacity, workloadFor } from './portfolio'
+import { isBankrupt, hireSlots, MAX_RAISE, averageLoyalty, catalogEntry, clientWorkload, createPortfolio, capacityOf, founderCapacity, workloadFor } from './portfolio'
 import { BRANCH_COST, PROBLEMS, managerCandidatesFor } from './branch'
 import { LATE_ITEMS, inSeason, monthsUntil } from './lateGame'
 import { marketPressure } from './rivals'
 import { pendingRenewals, renewalOffer } from './portfolio/renewal'
 import { MODULES, MODULE_IDS, PROGRAM_COST, devCandidatesFor, devSalary, programDone } from './dev'
-import { COMPUTERS, PIECES, PEOPLE_PER_DESK, PERKS, PERK_IDS, computerState, deskCost, founderCourseCost, recommendedItem, type ComputerId, type PersonGear } from './shop'
+import { COMPUTERS, PIECES, PERKS, PERK_IDS, computerState, founderCourseCost, recommendedItem, type ComputerId, type PersonGear } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
@@ -37,7 +38,7 @@ export type Policy = (s: GameState) => GameAction[]
 /** A used laptop when cash is tight, a new one when it is not; none when even a used one would eat the buffer. */
 const computerFor = (cash: number): ComputerId => cash >= COMPUTERS.new.cost + 1_000_000 ? 'new' : cash >= COMPUTERS.used.cost + 500_000 ? 'used' : 'none'
 
-/** Buys a desk when the team has outgrown them, then hires: a new hire needs a place to sit and a computer. */
+/** Hires into available office space when there is work and cash for a computer and the first month. */
 const staff = (s: GameState, pick: (c: NonNullable<GameState['portfolio']>['candidates'][number]) => number): GameAction[] => {
   const pf = s.portfolio!
   const out: GameAction[] = []
@@ -52,15 +53,15 @@ const staff = (s: GameState, pick: (c: NonNullable<GameState['portfolio']>['cand
       cash -= COMPUTERS[computer].cost
     }
   }
-  if (pf.level < 2 || pf.employees.length >= SEATS[pf.level]) return out
+  if (pf.level < 2 || hireSlots(pf) === 0) return out
   const best = [...pf.candidates].sort((a, b) => pick(b) - pick(a))[0]
   if (!best) return out
-  if (pf.employees.length >= PEOPLE_PER_DESK * pf.desks) {
-    if (pf.desks >= SEATS[pf.level] || cash < deskCost(pf.desks) + 1_000_000) return out
-    out.push({ type: 'BUY_DESK' })
-    cash -= deskCost(pf.desks)
+  const computer = computerFor(cash)
+  const usefulLoad = pf.clients.reduce((sum, client) => sum + clientWorkload(client), 0) +
+    pf.offerIds.reduce((sum, id) => sum + clientWorkload(catalogEntry(id)!), 0)
+  if (computer !== 'none' && cash >= COMPUTERS[computer].cost + employerCost(best.salary) && usefulLoad > capacityOf(pf)) {
+    out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer })
   }
-  out.push({ type: 'HIRE_EMPLOYEE', candidateId: best.id, computer: computerFor(cash) })
   return out
 }
 
@@ -206,7 +207,7 @@ export const withLate: Policy = (s) => {
     if (!inSeason(item, s.month)) continue
     if (item.kind === 'rival' && marketPressure(pf.late) < 30) continue
     if (item.kind === 'party' && pf.employees.length === 0) continue
-    const reserve = pf.level < 5 ? UPGRADES[(pf.level + 1) as 2 | 3 | 4 | 5].cash : 8_000_000 // keep saving for the next office
+    const reserve = pf.level < 5 ? OFFICES[(pf.level + 1) as 2 | 3 | 4 | 5].terms.cash : 8_000_000 // keep saving for the next office
     if (cash >= item.cost + reserve) { out.push({ type: 'BUY_LATE', itemId: item.id }); cash -= item.cost }
   }
   if (pf.level >= 5 && !pf.branch && pf.reputation >= 80 && cash >= BRANCH_COST + 10_000_000) {

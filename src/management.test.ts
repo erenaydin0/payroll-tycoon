@@ -1,3 +1,4 @@
+import { grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
@@ -6,13 +7,13 @@ import { TRANSFER_COOLDOWN } from './management'
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
-  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2, gear: { computer: 'new' as const, pieces: {} },
+  id: 'operator', name: 'Ayşe Koç', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 14, trainings: 0, trait: 'steady', morale: 70, level: 2, gear: { computer: 'new' as const, pieces: {} },
 }
 
 function team(month = 18) {
   const state = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
-  return { ...state, month, cash: 5_000_000, monthStartingCash: 5_000_000, portfolio: {
-    ...state.portfolio!, level: 2 as const, desks: 1, employees: [employee], assign: { 'mavi-firin': employee.id },
+  return { ...state, month, cash: 20_000_000, monthStartingCash: 20_000_000, portfolio: {
+    ...state.portfolio!, level: 2 as const, employees: [employee], assign: { 'mavi-firin': employee.id },
   } }
 }
 
@@ -59,9 +60,9 @@ describe('personnel and financial management', () => {
     const event = rollEvent(pf, 30, 4)!
     expect(rollEvent({ ...pf, eventsThisMonth: 1 }, 30, 4)).toBeNull()
     expect(rollEvent({ ...pf, lastTransferMonth: 30 - TRANSFER_COOLDOWN + 1 }, 30, 4)?.id).not.toBe('headhunt')
-    expect(resolveEvent({ ...pf, event }, 'a', 30)?.portfolio.employees[0].salary).toBe(144_000)
+    expect(resolveEvent({ ...pf, event }, 'a', 30)?.portfolio.employees[0].salary).toBe(Math.round(employee.salary * 1.2))
     const outgoing = resolveEvent({ ...pf, event }, 'b', 30)!
-    expect(outgoing.money).toBe(-120_000)
+    expect(outgoing.money).toBe(-employee.salary)
     expect(outgoing.portfolio.assign).toEqual({})
   })
 
@@ -78,7 +79,7 @@ describe('personnel and financial management', () => {
     expect(covered.net - bare.net).toBe(covered.insurance!.covered - 4_000)
   })
 
-  it('charges for reported clients, including departures, and keeps legacy premiums valid', () => {
+  it('charges for reported clients, including departures, and rejects legacy premiums in new reports', () => {
     const state = team()
     const departing = { ...newClient(catalogEntry('ege-kirtasiye')!, state.month), lateStreak: 1 }
     const portfolio = {
@@ -94,7 +95,7 @@ describe('personnel and financial management', () => {
     expect(report.insurance?.premium).toBe(8_000)
     expect(validatePortfolio({ ...portfolio, history: [report] }).ok).toBe(true)
 
-    for (const [premium, valid] of [[18_000, true], [4_000, false]] as const) {
+    for (const [premium, valid] of [[18_000, false], [4_000, false]] as const) {
       const delta = premium - report.insurance!.premium
       const savedReport = {
         ...report,

@@ -1,3 +1,4 @@
+import { grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { createPortfolio, startMonth, type Employee, type OfficeLevel } from './portfolio'
@@ -5,11 +6,11 @@ import { LATE_ITEMS, NO_LATE, fairBonus, lateItem } from './lateGame'
 import { RIVAL_IDS, marketPressure, nextRivalFirms, rivalFirms, rivalLoss } from './rivals'
 
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
-const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2, gear: { computer: 'new' as const, pieces: {} } })
+const person = (n: number): Employee => ({ id: `e${n}`, name: `Kişi ${n}`, archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 50, level: 2, gear: { computer: 'new' as const, pieces: {} } })
 
 function hq(level: OfficeLevel, cash = 90_000_000): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
-  const pf = { ...createPortfolio(9, s.month, s.cash), level, employees: [person(1), person(2)], desks: 1 }
+  const pf = { ...createPortfolio(9, s.month, s.cash), level, employees: [person(1), person(2)] }
   return { ...s, cash: s.cash + cash, monthStartingCash: s.monthStartingCash + cash, portfolio: pf }
 }
 

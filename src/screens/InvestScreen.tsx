@@ -1,3 +1,5 @@
+import { LICENCE, PROGRAM_LEVEL, PROGRAM_MULTIPLIER } from '../economy'
+import { programDone } from '../dev'
 import { effect } from '../decisionImpact'
 import { mentorships } from '../crew'
 import { COURSE_IDS, COURSES, lawCourses, type Course } from '../management'
@@ -90,6 +92,19 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
       </>}
       {tab === 'office' && <>
+      {pf.level >= PROGRAM_LEVEL && !programDone(pf.dev) && (
+        <div className="row-list">
+          <button type="button" className="client-row shop-item" aria-pressed={pf.program} disabled={!open || !!pf.event}
+            onClick={() => dispatch({ type: 'SET_PROGRAM', on: !pf.program })}>
+            <ItemTile icon="💾" tint="#e6e4f4" />
+            <span className="client-row-main">
+              <strong>Basit Bordro Programı</strong>
+              <small>{tl(LICENCE.program)} / kişi / ay · kapasite ×{PROGRAM_MULTIPLIER.toLocaleString('tr-TR')} · hata payı −{SOFTWARE_ERROR}</small>
+            </span>
+            <span className="row-status">{pf.program ? 'Kapat' : 'Aç'}</span>
+          </button>
+        </div>
+      )}
       <h3 className="section-label">KALICI YATIRIMLAR</h3>
       <div className="card-list">
         {PERK_IDS.map((id) => <PerkCard key={id} perk={PERKS[id]} pf={pf} cash={state.cash} open={open} dispatch={dispatch} />)}
@@ -126,7 +141,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
 }
 
 const DECOR_ICON: Record<string, string> = { plant: '🪴', frame: '🖼️', trophy: '🏆' }
-const PERK_ICON: Record<string, string> = { software: '💾', sales: '🤝' }
+const PERK_ICON: Record<string, string> = { sales: '🤝' }
 
 function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfolio; cash: number; open: boolean; dispatch: Props['dispatch'] }) {
   const owned = pf.perks.includes(perk.id)
@@ -135,8 +150,8 @@ function PerkCard({ perk, pf, cash, open, dispatch }: { perk: Perk; pf: Portfoli
   const poor = cash < perk.cost
   const note = lockedLevel ? `${perk.level}. seviye ofis gerekir` : lockedOrder ? `Önce ${PERKS[perk.requires!].label}` : poor ? 'Kasa yetmiyor' : ''
   return (
-    <ShopRow icon={PERK_ICON[perk.id] ?? '⭐'} tint="#e6e4f4" name={perk.label} effect={perk.id === 'software' ? 'Bordrolar hazır bir programda hazırlanır.' : 'Yeni müşteri görüşmeleri için ofiste bir alan açılır.'}
-      benefits={perk.id === 'software' ? [effect('capacity', 'gain', `Kapasite +${perk.capacity} puan`), effect('risk', 'gain', `Hata payı −${SOFTWARE_ERROR} puan`)] : [effect('people', 'gain', 'Her ay +1 müşteri teklifi')]} note={note} owned={owned} cost={perk.cost}
+    <ShopRow icon={PERK_ICON[perk.id] ?? '⭐'} tint="#e6e4f4" name={perk.label} effect={'Yeni müşteri görüşmeleri için ofiste bir alan açılır.'}
+      benefits={[effect('people', 'gain', 'Her ay +1 müşteri teklifi')]} note={note} owned={owned} cost={perk.cost}
       extra={<Impact pf={pf} apply={(p) => ({ ...p, perks: [...p.perks, perk.id] })} />}
       disabled={!open || lockedLevel || lockedOrder || poor} onBuy={() => dispatch({ type: 'BUY_PERK', perkId: perk.id })} />
   )

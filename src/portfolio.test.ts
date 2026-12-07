@@ -1,3 +1,5 @@
+import { FOUNDER_DRAW, LICENCE, OFFICES, employerCost, grossSalary } from './economy'
+import { TRAITS } from './crew'
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
@@ -9,19 +11,14 @@ import {
 import {
   CLIENT_CATALOG,
   FOUNDER_CAPACITY,
-  FOUNDER_LIVING,
-  MOVE_COST,
-  RENT,
   ARCHETYPES,
   CANDIDATE_NAMES,
-  MAX_EMPLOYEES,
   candidatesFor,
   capacityOf,
   capacityOutlook,
   effectiveCapacity,
   salaryTotal,
   type Employee,
-  UPGRADE_MIN_CASH,
   applyWeek,
   catalogEntry,
   clientFee,
@@ -43,7 +40,6 @@ import {
   type Portfolio,
 } from './portfolio'
 import { loadGame, saveGame, type SaveStorage } from './save'
-import { deskCost } from './shop'
 
 const run = (state: GameState, ...actions: GameAction[]) =>
   actions.reduce((current, action) => gameReducer(current, action), state)
@@ -75,8 +71,8 @@ const withClients = (pf: Portfolio, ids: string[]): Portfolio => ({
 describe('client terms', () => {
   it('fee and workload follow payroll count and complexity', () => {
     const mavi = catalogEntry('mavi-firin')!
-    expect(feeFor(mavi, 6)).toBe(150_000)
-    expect(workloadFor(mavi, 6)).toBe(10)
+    expect(feeFor(mavi, 12)).toBe(660_000)
+    expect(workloadFor(mavi, 12)).toBe(13.2)
     expect(feeFor(mavi, 7)).toBeGreaterThan(feeFor(mavi, 6))
     expect(workloadFor(mavi, 7)).toBeGreaterThanOrEqual(workloadFor(mavi, 6))
     for (const entry of CLIENT_CATALOG) {
@@ -100,11 +96,11 @@ describe('portfolio start', () => {
     const pf = state.portfolio!
     expect(state.phase).toBe('week')
     expect(pf.level).toBe(1)
-    expect(pf.clients.map((c) => [c.id, c.payrolls])).toEqual([['mavi-firin', 6]])
+    expect(pf.clients.map((c) => [c.id, c.payrolls])).toEqual([['mavi-firin', 12]])
     expect(pf.offerIds.length).toBeGreaterThanOrEqual(1)
     expect(pf.offerIds.length).toBeLessThanOrEqual(3)
     expect(portfolioStart().portfolio).toEqual(pf)
-    expect(offersFor(pf.seed, 2, ['mavi-firin'], 12)).toEqual(pf.offerIds)
+    expect(offersFor(pf.seed, 2, ['mavi-firin'], 12, [], 1)).toEqual(pf.offerIds)
   })
 })
 
@@ -139,18 +135,18 @@ describe('offers and limits', () => {
 describe('weekly work and collection', () => {
   it('collects a finished invoice in the week it is delivered', () => {
     const start = portfolioStart()
-    const after = weeks(start, 1) // Mavi: 10 points, 12 a week
+    const after = weeks(start, 1) // Mavi: 13.2 sb, 30 a week
     const mavi = after.portfolio!.clients[0]
     expect(mavi.settled).toBe(true)
-    expect(mavi.paid).toBe(150_000)
+    expect(mavi.paid).toBe(660_000)
     expect(after.cash).toBe(start.cash) // payments are booked at month end
-    expect(after.portfolio!.collected).toBe(150_000)
+    expect(after.portfolio!.collected).toBe(660_000)
     expect(validateGameState(after).ok).toBe(true)
     const closed = weeks(after, 3)
     const only = closed.portfolio!.history[0]
-    expect(only.income).toBe(150_000)
-    expect(closed.cash).toBe(start.cash + 150_000 + only.goalBonus - only.penalty - (RENT[1] + FOUNDER_LIVING))
-    expect(closed.portfolio!.history[0].income).toBe(150_000)
+    expect(only.income).toBe(660_000)
+    expect(closed.cash).toBe(start.cash + 660_000 + only.goalBonus - only.penalty - (OFFICES[1].rent + FOUNDER_DRAW[1] + LICENCE.excel))
+    expect(closed.portfolio!.history[0].income).toBe(660_000)
     expect(validateGameState(closed).ok).toBe(true)
   })
 
@@ -160,7 +156,7 @@ describe('weekly work and collection', () => {
     let pf = withClients(base, ['kuzey-market', 'cicek-atolyesi', 'ege-kirtasiye'])
     // Kuzey Market (d4) is listed first but Çiçek/Ege fall due earlier.
     let result = applyWeek(pf)
-    expect(result.done[0].id).not.toBe('kuzey-market')
+    expect(result.collectedNow[0].id).not.toBe('kuzey-market')
     pf = result.portfolio
     pf = { ...pf, week: 2 }
     result = applyWeek(pf)
@@ -172,13 +168,13 @@ describe('weekly work and collection', () => {
     const pf = withClients(createPortfolio(1, 2, 0), ['cicek-atolyesi']) // pay day: week 2
     const miss = applyWeek({ ...pf, week: 2, clients: [{ ...pf.clients[0], remaining: 5 }] })
     // 5 points left and 12 available: it is finished in the deadline week, so on time
-    expect(miss.portfolio.clients[0]).toMatchObject({ settled: true, late: false, paid: 120_000 })
+    expect(miss.portfolio.clients[0]).toMatchObject({ settled: true, late: false, paid: 312_000 })
 
-    const crowded = withClients(createPortfolio(1, 2, 0), ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto'])
+    const crowded = withClients({ ...createPortfolio(1, 2, 0), weekMod: -15 }, ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto'])
     const week2 = applyWeek({ ...crowded, week: 2, clients: crowded.clients.map((c) => ({ ...c, remaining: 9 })) })
     expect(week2.newlyLate.length).toBeGreaterThan(0)
     const lateOne = week2.portfolio.clients.find((c) => c.late)!
-    const week3 = applyWeek({ ...week2.portfolio, week: 3, clients: week2.portfolio.clients.map((c) => (c.late ? { ...c, remaining: 2 } : c)) })
+    const week3 = applyWeek({ ...week2.portfolio, week: 3, weekMod: 0, clients: week2.portfolio.clients.map((c) => (c.late ? { ...c, remaining: 2 } : c)) })
     const done = week3.portfolio.clients.find((c) => c.id === lateOne.id)!
     expect(done.settled).toBe(true)
     expect(done.paid).toBe(latePay(feeFor(catalogEntry(done.id)!, done.payrolls)))
@@ -225,7 +221,7 @@ describe('weekly work and collection', () => {
   })
 
   it('weekPlan flags a pay day that cannot be reached', () => {
-    const pf = withClients(createPortfolio(1, 2, 0), ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto']) // d2: 11 + 8 + 8 = 27 > 24
+    const pf = withClients({ ...createPortfolio(1, 2, 0), weekMod: -45 }, ['ege-kirtasiye', 'cicek-atolyesi', 'yesil-oto', 'yakamoz-cicek', 'kofteci-yasuf'])
     const plan = weekPlan(pf)
     expect(plan.find((row) => row.week === 2)!.risk).toBe(true)
     expect(plan.find((row) => row.week === 3)!.risk).toBe(false)
@@ -263,7 +259,7 @@ describe('weekly work and collection', () => {
 
 describe('payroll count drift', () => {
   it('is deterministic, bounded and reported', () => {
-    const base = withClients(createPortfolio(77, 2, 0), CLIENT_CATALOG.slice(0, 6).map((c) => c.id))
+    const base = withClients(createPortfolio(77, 2, 0), [...CLIENT_CATALOG.slice(0, 6).map((c) => c.id), 'ada-finans'])
     let pf = base
     let sawChange = false
     for (let month = 3; month < 40; month += 1) {
@@ -271,7 +267,7 @@ describe('payroll count drift', () => {
       expect(startMonth(pf, month, 0)).toEqual(a)
       for (const change of a.changes) {
         sawChange = true
-        expect(Math.abs(change.to - change.from)).toBe(1)
+        expect(Math.abs(change.to - change.from)).toBeLessThanOrEqual(Math.max(1, Math.round(change.from * 0.05)))
       }
       for (const client of a.portfolio.clients) {
         const { min, max } = payrollRange(catalogEntry(client.id)!)
@@ -286,25 +282,25 @@ describe('payroll count drift', () => {
 })
 
 describe('office upgrade and hiring', () => {
-  /** Month 3, week 1 with five clients, plenty of cash and a punctual previous month. */
+  /** Month 3, week 1 with eight clients, plenty of cash and a punctual previous month. */
   function readyToMove(): GameState {
     const closed = weeks(portfolioStart(), 4)
     const next = run(closed, { type: 'NEXT_MONTH' })
-    const cash = UPGRADE_MIN_CASH + 100_000
+    const cash = OFFICES[2].terms.cash + 100_000
     return {
       ...next,
       cash,
       monthStartingCash: cash,
-      portfolio: withClients(next.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto']),
+      portfolio: withClients(next.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']),
     }
   }
 
-  it('needs five clients, 25.000 TL and an on-time month', () => {
+  it('needs eight clients, 250.000 TL and an on-time month', () => {
     const ready = readyToMove()
     expect(validateGameState(ready).ok).toBe(true)
     expect(upgradeStatus(ready.portfolio!, ready.cash).ready).toBe(true)
-    expect(upgradeStatus({ ...ready.portfolio!, clients: ready.portfolio!.clients.slice(0, 4) }, ready.cash).clientsOk).toBe(false)
-    expect(upgradeStatus(ready.portfolio!, UPGRADE_MIN_CASH - 1).cashOk).toBe(false)
+    expect(upgradeStatus({ ...ready.portfolio!, clients: ready.portfolio!.clients.slice(0, 7) }, ready.cash).clientsOk).toBe(false)
+    expect(upgradeStatus(ready.portfolio!, OFFICES[2].terms.cash - 1).cashOk).toBe(false)
     const lateHistory = ready.portfolio!.history.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l, late: true })) }))
     expect(upgradeStatus({ ...ready.portfolio!, history: lateHistory }, ready.cash).onTimeOk).toBe(false)
     const refused = run({ ...ready, cash: 10, monthStartingCash: 10 }, { type: 'UPGRADE_OFFICE' })
@@ -316,23 +312,24 @@ describe('office upgrade and hiring', () => {
     const ready = readyToMove()
     const moved = run(ready, { type: 'UPGRADE_OFFICE' })
     expect(moved.portfolio!.level).toBe(2)
-    expect(moved.cash).toBe(ready.cash - MOVE_COST)
+    expect(moved.cash).toBe(ready.cash - OFFICES[2].moveCost)
     expect(validateGameState(moved).ok).toBe(true)
     expect(run(moved, { type: 'UPGRADE_OFFICE' }).feedback).toMatchObject({ code: 'UPGRADE_NOT_READY' }) // level 3 needs more
 
     const candidate = moved.portfolio!.candidates[0]
-    const withDesk = run(moved, { type: 'BUY_DESK' })
-    const hired = run(withDesk, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })
+    const hired = run(moved, { type: 'HIRE_EMPLOYEE', candidateId: candidate.id })
     expect(hired.portfolio!.employees.map((e) => e.name)).toEqual([candidate.name])
     expect(hired.portfolio!.candidates.some((c) => c.id === candidate.id)).toBe(false)
     expect(validateGameState(hired).ok).toBe(true)
     const closed = weeks(hired, 4)
     const report = closed.portfolio!.history.at(-1)!
-    expect(report.rent).toBe(RENT[2])
-    expect(report.moveCost).toBe(MOVE_COST + deskCost(0)) // moving plus the first desk
+    expect(report.rent).toBe(OFFICES[2].rent)
+    expect(report.moveCost).toBe(OFFICES[2].moveCost)
     expect(report.salary).toBe(candidate.salary)
+    expect(report.sgk).toBe(employerCost(candidate.salary) - candidate.salary)
+    expect(report.licences).toBe(LICENCE.excel * 2)
     expect(report.capacity).toBe(capacityOf(hired.portfolio!))
-    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (RENT[2] + FOUNDER_LIVING + candidate.salary + MOVE_COST + deskCost(0)))
+    expect(report.endingCash).toBe(ready.cash + report.income + report.eventNet + report.goalBonus - report.penalty - (OFFICES[2].rent + FOUNDER_DRAW[2] + employerCost(candidate.salary) + LICENCE.excel * 2 + OFFICES[2].moveCost))
     expect(validateGameState(closed).ok).toBe(true)
 
     const nextMonth = run(closed, { type: 'NEXT_MONTH' })
@@ -345,14 +342,14 @@ describe('office upgrade and hiring', () => {
 describe('employees', () => {
   const l2 = (): GameState => {
     const base = portfolioStart()
-    const cash = UPGRADE_MIN_CASH + 100_000
+    const cash = OFFICES[2].terms.cash + 100_000
     const ready: GameState = {
       ...base,
       month: base.month + 1,
       cash,
       monthStartingCash: cash,
       portfolio: {
-        ...withClients(base.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto']),
+        ...withClients(base.portfolio!, ['mavi-firin', 'cicek-atolyesi', 'yildiz-kuafor', 'deniz-kafe', 'yesil-oto', 'ege-kirtasiye', 'mert-nalbur', 'sahil-pansiyon']),
         history: weeks(base, 4).portfolio!.history,
       },
     }
@@ -375,23 +372,19 @@ describe('employees', () => {
     expect(seen.size).toBe(Object.keys(ARCHETYPES).length)
   })
 
-  it('second hire shares the desk (x0.95 each), a third needs another desk', () => {
+  it('adds each hire independently while the office has room', () => {
     const rich = l2()
-    let state = run({ ...rich, cash: rich.cash + 10_000_000, monthStartingCash: rich.monthStartingCash + 10_000_000 }, { type: 'BUY_DESK' })
+    let state = { ...rich, cash: rich.cash + 10_000_000, monthStartingCash: rich.monthStartingCash + 10_000_000 }
     const [a, b, c] = state.portfolio!.candidates
-    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id, computer: 'new' })
-    expect(capacityOf(state.portfolio!)).toBe(FOUNDER_CAPACITY + a.capacity)
-    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: b.id, computer: 'new' })
-    const shared = FOUNDER_CAPACITY + Math.floor(a.capacity * 0.95) + Math.floor(b.capacity * 0.95)
-    expect(capacityOf(state.portfolio!)).toBe(shared)
+    state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id, computer: 'new' }, { type: 'HIRE_EMPLOYEE', candidateId: b.id, computer: 'new' })
+    expect(capacityOf(state.portfolio!)).toBe(FOUNDER_CAPACITY + a.capacity + b.capacity + TRAITS[a.trait].capacity + TRAITS[b.trait].capacity)
     expect(salaryTotal(state.portfolio!)).toBe(a.salary + b.salary)
-    expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback).toMatchObject({ code: 'NO_DESK' })
-    expect(MAX_EMPLOYEES).toBe(2)
+    expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback?.code).toBe('EMPLOYEE_HIRED')
     expect(validateGameState(state).ok).toBe(true)
   })
 
   it('firing costs a month of salary once and shows in the report', () => {
-    let state = run(l2(), { type: 'BUY_DESK' })
+    let state = l2()
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: state.portfolio!.candidates[0].id })
     const person = state.portfolio!.employees[0]
     const before = state.cash
@@ -400,24 +393,24 @@ describe('employees', () => {
     expect(state.cash).toBe(before - person.salary)
     expect(validateGameState(state).ok).toBe(true)
     const closed = weeks(state, 4)
-    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(MOVE_COST + deskCost(0) + person.salary)
+    expect(closed.portfolio!.history.at(-1)!.moveCost).toBe(OFFICES[2].moveCost + person.salary)
     expect(validateGameState(closed).ok).toBe(true)
     expect(run(state, { type: 'FIRE_EMPLOYEE', employeeId: 'zzz' }).feedback).toMatchObject({ code: 'UNKNOWN_EMPLOYEE' })
   })
 
   it('a junior grows in months 2 and 4; a tired one loses capacity when the team is full', () => {
-    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 26, salary: 80_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
+    const junior: Employee = { id: 'j', name: 'Test Junior', archetype: 'junior', capacity: 100, salary: grossSalary(1), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
     let pf: Portfolio = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2, employees: [junior] }
     const caps: number[] = []
     for (let month = 3; month < 8; month += 1) {
       pf = startMonth(pf, month, 0).portfolio
       caps.push(pf.employees[0].capacity)
     }
-    expect(caps).toEqual([26, 29, 29, 32, 32])
+    expect(caps).toEqual([100, 103, 103, 106, 106])
 
-    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 40, salary: 135_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
+    const tired: Employee = { id: 't', name: 'Test Tired', archetype: 'tired', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }
     const light = { ...withClients(createPortfolio(1, 2, 0), ['mavi-firin']), level: 2 as const, employees: [tired] }
-    const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat']), level: 2 as const, employees: [tired] }
+    const full = { ...withClients(createPortfolio(1, 2, 0), ['kuzey-market', 'lale-eczanesi', 'mor-dershane', 'anka-nakliyat', 'bogaz-otel']), level: 2 as const, employees: [tired] }
     expect(effectiveCapacity(light)).toBe(capacityOf(light))
     expect(effectiveCapacity(full)).toBeLessThan(capacityOf(full) * 0.95)
   })
@@ -442,7 +435,7 @@ describe('portfolio saves', () => {
     expect(corrupt((s) => { s.cash += 1 })).toBe(false)
     expect(corrupt((s) => { s.portfolio!.history[0].income += 1 })).toBe(false)
     expect(corrupt((s) => { s.phase = 'offer' })).toBe(false)
-    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 34, salary: 120_000, tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }] }
+    const withEmployee = (s: GameState) => { s.portfolio!.employees = [{ id: 'x', name: 'Test Kişi', archetype: 'steady', capacity: 180, salary: grossSalary(2), tenure: 0, trainings: 0, trait: 'steady', morale: 60, level: 2, gear: { computer: 'new' as const, pieces: {} } }] }
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s) }, weeks(portfolioStart(), 1))).toBe(true)
     expect(corrupt(withEmployee, weeks(portfolioStart(), 1))).toBe(false)
     expect(corrupt((s) => { s.portfolio!.level = 2; withEmployee(s); s.portfolio!.employees[0].capacity = 99 }, weeks(portfolioStart(), 1))).toBe(false)

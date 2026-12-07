@@ -1,8 +1,8 @@
 import { hasExactKeys, isInt, isPlainObject } from './guards'
-import { FOUNDER_CAPACITY, FOUNDER_LIVING, RENT, TEAM_CAP, UPGRADES, indexed, type OfficeLevel } from './portfolio/model'
+import { indexed, type OfficeLevel } from './portfolio/model'
 import { mulberry32 } from './portfolio/random'
 import type { SpecialtyId } from './portfolio/specialty'
-import { clampReputation, deskCost } from './shop'
+import { clampReputation } from './shop'
 
 export const RIVAL_PROFILES = {
   kartal: { name: 'Kartal Bordro', founder: 'Selin Kartal', specialty: 'corporate', focus: 'Kurumsal · eski iş arkadaşın', maxLevel: 5, demand: 0.50, setbacks: 0.12, aggression: 3, discount: 15 },
@@ -35,6 +35,17 @@ export interface RivalFirm {
 
 export type RivalFirms = Record<RivalId, RivalFirm>
 type RivalSave = { rival?: number; firms?: RivalFirms }
+// Rival firms still run on the legacy balance model until their economy is retuned.
+const MARKET_FOUNDER_CAPACITY = 48
+const MARKET_FOUNDER_DRAW = 110_000
+const MARKET_RENT = [0, 35_000, 100_000, 300_000, 600_000, 1_000_000]
+const MARKET_STAFF_LIMIT = [0, 0, 4, 8, 12, 12]
+const MARKET_MOVES = {
+  2: { clients: 5, cash: 2_500_000, cost: 600_000, reputation: 0 },
+  3: { clients: 8, cash: 8_000_000, cost: 2_500_000, reputation: 50 },
+  4: { clients: 11, cash: 15_000_000, cost: 6_000_000, reputation: 70 },
+  5: { clients: 13, cash: 25_000_000, cost: 10_000_000, reputation: 85 },
+}
 const MARKET_WORKLOAD = [0, 8, 10, 13, 16, 19]
 const STAFF_CAPACITY = 34
 const STAFF_SALARY = 120_000
@@ -73,9 +84,9 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     const rand = mulberry32((seed * 593 + month * 43_019 + index * 8191) >>> 0)
     let { clients, staff, cash, level } = firms[id]
     const load = MARKET_WORKLOAD[level]
-    const capacity = () => FOUNDER_CAPACITY + staff * STAFF_CAPACITY
-    const hireCost = deskCost(Math.floor(staff / 2))
-    if (staff < TEAM_CAP[level] && (clients + 1) * load > capacity() * 0.85 && cash >= hireCost + 400_000) {
+    const capacity = () => MARKET_FOUNDER_CAPACITY + staff * STAFF_CAPACITY
+    const hireCost = 800_000 + Math.min(5, Math.floor(staff / 2)) * 200_000
+    if (staff < MARKET_STAFF_LIMIT[level] && (clients + 1) * load > capacity() * 0.85 && cash >= hireCost + 400_000) {
       staff += 1
       cash -= hireCost
     }
@@ -83,11 +94,11 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     const clean = clients * load <= capacity() && rand() >= profile.setbacks
     if (!clean && clients > 1 && rand() < 0.45) clients -= 1
     const revenue = Math.floor(clients * load * FEE_PER_WORK_POINT * (clean ? 1 : 0.8))
-    cash += revenue - indexed(RENT[level], month) - indexed(FOUNDER_LIVING, month) - staff * STAFF_SALARY
+    cash += revenue - indexed(MARKET_RENT[level], month) - indexed(MARKET_FOUNDER_DRAW, month) - staff * STAFF_SALARY
     const reputation = clampReputation(firms[id].reputation + (clean ? 2 : -5))
 
     const next = level < profile.maxLevel ? (level + 1) as 2 | 3 | 4 | 5 : null
-    const upgrade = next && UPGRADES[next]
+    const upgrade = next && MARKET_MOVES[next]
     if (next && upgrade && clean && clients >= upgrade.clients && reputation >= upgrade.reputation && cash >= upgrade.cash) {
       level = next
       cash -= upgrade.cost
@@ -118,7 +129,7 @@ export function isValidRivalFirms(value: unknown, playerLevel: number): value is
     const { level, clients, staff, cash, reputation, pressure, lastOffer } = firm
     return isInt(level) && level >= 1 && level <= RIVAL_PROFILES[id].maxLevel &&
       isInt(clients) && clients >= 1 && isInt(cash) &&
-      isInt(staff) && staff >= 0 && staff <= TEAM_CAP[level as OfficeLevel] &&
+      isInt(staff) && staff >= 0 && staff <= MARKET_STAFF_LIMIT[level as OfficeLevel] &&
       isInt(reputation) && reputation >= 0 && reputation <= 100 &&
       isInt(pressure) && pressure >= 0 && pressure <= (playerLevel >= 4 ? 100 : 0) &&
       isInt(lastOffer) && lastOffer >= 0

@@ -572,7 +572,7 @@ export default function App({ debug = null }: { debug?: DebugBoot | null }) {
             <div className="sheet-body">
               <section className="sheet-section">
                 {movedIn === 2
-                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Masalar henüz yok; Ekip sekmesinden önce bir masa alın, sonra aynı yerden ilk elemanınızı işe alabilirsiniz. Beni de oradan işe alırsanız çaylar benden.” (aylık {tl(TEKIN_SALARY)})</p>
+                  ? <p><strong>Tekir Abi</strong> kapıda, elinde çay tepsisi: “Hoş geldiniz! Ekip sekmesinden ilk elemanınızı işe alabilirsiniz. Beni de oradan işe alırsanız çaylar benden.” (aylık {tl(TEKIN_SALARY)})</p>
                   : movedIn === 3
                   ? (pf?.tekin
                     ? <p><strong>Tekir Abi</strong> camdan şehre bakıyor: “Garajdan buraya geldik, valla bravo. Dört masalık yer var, çaylar yine benden. Büyük müşteriler artık kapını çalacak.”</p>

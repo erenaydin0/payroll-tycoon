@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { BANKRUPTCY_FROM_MONTH, BANKRUPTCY_MONTHS, createPortfolio, debtMonths, isBankrupt, type PortfolioReport } from './portfolio'
 
-const report = (month: number, endingCash: number): PortfolioReport => ({ month, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: endingCash, endingCash, capacity: 0, workload: 0 })
+const report = (month: number, endingCash: number): PortfolioReport => ({ month, lines: [], departed: [], income: 0, rent: 0, founder: 0, salary: 0, sgk: 0, licences: 0, moveCost: 0, expenses: 0, eventNet: 0, goalBonus: 0, goals: [], penalty: 0, net: 0, startingCash: endingCash, endingCash, capacity: 0, workload: 0 })
 
 describe('bankruptcy', () => {
   it('counts only the latest month ends in a row below zero', () => {

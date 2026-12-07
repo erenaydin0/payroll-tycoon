@@ -1,6 +1,5 @@
 /** Old saves keep equipment per desk (`gear`) and employees without `gear`: convert them to per-person equipment on load. */
 import { DESK_IDS, isValidLegacyGear, type PersonGear, type PieceId } from '../shop'
-import { deskPieces } from './capacity'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -23,10 +22,10 @@ export function migrateGear(raw: Record<string, unknown>): Record<string, unknow
   const month = monthOf(raw.history)
   const levels = (legacy ? raw.gear : {}) as Record<string, number>
   const piecesOf = (level: number): Partial<Record<PieceId, number>> => ({ ...(level >= 1 && { chair: month }), ...(level >= 2 && { monitor: month }) })
-  const seats = deskPieces(raw.employees.length, raw.desks as number)
+  const sharedDesks = Math.max(0, raw.employees.length - (raw.desks as number))
   const employees = (raw.employees as unknown[]).map((employee, index) => {
     if (!isRecord(employee) || 'gear' in employee) return employee
-    const deskNumber = seats.findIndex((seat) => seat.people.includes(index)) + 1
+    const deskNumber = 1 + (index < sharedDesks * 2 ? Math.floor(index / 2) : index - sharedDesks)
     const level = deskNumber > 0 ? levels[DESK_IDS[deskNumber]] ?? 0 : 0
     const gear: PersonGear = { computer: 'new', computerMonth: month, pieces: piecesOf(level) }
     return { ...employee, gear }

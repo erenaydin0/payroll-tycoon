@@ -1,3 +1,4 @@
+import { HOT_DESK, OFFICES, headcountLimit } from '../economy'
 import { ImpactLabel } from '../ImpactLabels'
 import { monthName } from '../calendar'
 import { COURSE_IDS, COURSES, FOUNDER_ARCHETYPES, lawCourses, leaveOptions } from '../management'
@@ -6,25 +7,23 @@ import './lists.css'
 import type { GameAction, GameState } from '../game'
 import { tl } from '../format'
 import { officeLoad } from '../loadView'
-import { FinanceIcon, HeartIcon, MedalIcon, OfficeIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
+import { FinanceIcon, HeartIcon, MedalIcon, PlusIcon, ShieldIcon, WalletIcon } from '../icons'
 import DetailMetric from './DetailMetric'
 import SubHead from './SubHead'
 import ConfirmChip from '../ConfirmChip'
 import {
   ARCHETYPES,
-  sharedPeople,
+  hireSlots,
+  payrollHeadcount,
   founderCapacity,
   GOKSEL_CAPACITY,
   GOKSEL_ERROR,
   GOKSEL_HOLDING_ERROR,
   GOKSEL_SALARY,
-  SEATS,
-  TEAM_CAP,
   TEKIN_SALARY,
   capacityOf,
   employeeErrorRate,
   employeeCapacity,
-  deskMate,
   founderErrorRate,
   salaryTotal,
   portfolioMonth,
@@ -39,16 +38,15 @@ import UpgradeCard from '../UpgradeCard'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
 import { titleOf, INTERN_CAPACITY, INTERN_PAY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, MORALE_START, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, START_LEVEL, TALENTS, TEA_BREAK_CAPACITY, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
-import { COMPUTERS, PEOPLE_PER_DESK, deskCost } from '../shop'
+import { COMPUTERS } from '../shop'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
 import { GOKSEL_LOOK, employeeLook, lookFor, lookOf, type Look } from '../look'
 import CharacterCreator, { hasLocks } from '../CharacterCreator'
 import BoardSheet, { boardSummary } from './BoardSheet'
-import { HOT_DESK_PERCENT, boardLoads, capacityOutlook } from '../portfolio'
+import { boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
-import { ShopRow } from './LateSection'
 import { ComputerChoice, GearMini, GearSection, TeamGearComplete, bestAffordableComputer, isFullSet } from './GearPanel'
 import type { ComputerId } from '../shop'
 
@@ -79,12 +77,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
     <div className="screen team-screen">
       <header className="screen-head">
         <h2>Ekip</h2>
-        {SEATS[pf.level] === 0
+        {pf.level === 1
           ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="İşe alım kilitli: 2. seviye ofiste açılır"><span aria-hidden="true">🔒</span> İşe al · 2. seviye</button>
-          : pf.employees.length >= TEAM_CAP[pf.level]
-          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label={`Ekip dolu: bu ofiste en fazla ${TEAM_CAP[pf.level]} çalışan`}><span aria-hidden="true">🔒</span> Ekip dolu · {pf.employees.length}/{TEAM_CAP[pf.level]}</button>
-          : pf.employees.length >= PEOPLE_PER_DESK * pf.desks
-          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)} aria-label="Masalar dolu: işe almak için önce masa al"><span aria-hidden="true">🔒</span> Önce masa al</button>
+          : hireSlots(pf) === 0
+          ? <button type="button" className="head-action is-locked" onClick={() => setHiring(true)}><span aria-hidden="true">🔒</span> Ekip dolu · {payrollHeadcount(pf)}/{headcountLimit(pf.level)}</button>
           : <button type="button" className="head-action" onClick={() => setHiring(true)}><PlusIcon /> İşe al</button>}
       </header>
       <TeamSummary pf={pf} canEdit={canEdit} onBoard={canDistribute ? () => setBoard(true) : undefined} />
@@ -149,7 +145,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
           {open === 'founder' && (
             <StaffCard gold={isFullSet(pf, 'founder')} role={pf.founderArchetype ? FOUNDER_ARCHETYPES[pf.founderArchetype].label : 'Kurucu'} detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
               <dl className="team-metrics">
-                <div><dt>Kapasite</dt><dd>{founderCapacity(pf)} puan</dd></div>
+                <div><dt>Kapasite</dt><dd>{founderCapacity(pf)} sb</dd></div>
                 <div><dt>Hata payı</dt><dd>%{founderErrorRate(pf.history.length, lawCourses(pf.founderTrainings, pf.founderCourses), pf.founderArchetype === 'inspector')}</dd></div>
                 <div><dt>Eğitim</dt><dd>{pf.founderTrainings} kurs</dd></div>
               </dl>
@@ -158,12 +154,12 @@ export default function TeamScreen({ state, dispatch }: Props) {
             </StaffCard>
           )}
           {pf.employees.filter((e) => e.id === open).map((employee) => (
-            <EmployeeCard key={employee.id} state={state} dispatch={dispatch} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onSwap={canEdit ? (otherId) => dispatch({ type: 'SWAP_SEATS', personId: employee.id, otherId }) : undefined} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
+            <EmployeeCard key={employee.id} state={state} dispatch={dispatch} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
           ))}
           {open === 'tekin' && (
             <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar tekin scale={1.25} label="Tekir Abi" />}>
               <dl className="team-metrics">
-                <div><dt>Aylık maaş</dt><dd>{tl(TEKIN_SALARY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(TEKIN_SALARY)}</dd></div>
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
                 <div><dt>Mola kapasitesi</dt><dd>−{TEA_BREAK_CAPACITY} puan</dd></div>
               </dl>
@@ -187,7 +183,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <dl className="team-metrics">
                 <div><dt>Kapasite</dt><dd>+{GOKSEL_CAPACITY} puan</dd></div>
                 <div><dt>Hata payı</dt><dd>−{GOKSEL_ERROR} puan</dd></div>
-                <div><dt>Aylık maaş</dt><dd>{tl(GOKSEL_SALARY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(GOKSEL_SALARY)}</dd></div>
               </dl>
               <small>Holding dosyalarında hata riskini {GOKSEL_HOLDING_ERROR} puan daha düşürür.</small>
             </StaffCard>
@@ -197,25 +193,11 @@ export default function TeamScreen({ state, dispatch }: Props) {
               <dl className="team-metrics">
                 <div><dt>Kalan süre</dt><dd>{pf.intern} ay</dd></div>
                 <div><dt>Kapasite</dt><dd>+{INTERN_CAPACITY} puan</dd></div>
-                <div><dt>Aylık maaş</dt><dd>{tl(INTERN_PAY)}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(INTERN_PAY)}</dd></div>
               </dl>
             </StaffCard>
           )}
         </Sheet>
-      )}
-      {pf.level >= 2 && (
-        <div className="row-list">
-          <ShopRow
-            icon="🗄️" tint="#e3ebef"
-            name="Çalışan masaları"
-            effect={`${pf.desks}/${SEATS[pf.level]} masa · Masa başına ${PEOPLE_PER_DESK} kişi. ${sharedPeople(pf.employees.length, pf.desks) > 0 ? `Masa paylaşanların kapasitesi %${100 - HOT_DESK_PERCENT} düşer, moralleri biraz bozulur.` : ''}`}
-            owned={pf.desks >= SEATS[pf.level]}
-            note={!firstWeek ? 'Masa ay başında alınır.' : state.cash < deskCost(pf.desks) ? 'Kasa yetmiyor.' : ''}
-            cost={deskCost(pf.desks)} label="Masa al"
-            disabled={!firstWeek || state.cash < deskCost(pf.desks)}
-            onBuy={() => dispatch({ type: 'BUY_DESK' })}
-          />
-        </div>
       )}
       {pf.level < 5 && <UpgradeCard state={state} dispatch={dispatch} open={firstWeek} />}
       {pf.level >= 5 && <DevPanel state={state} dispatch={dispatch} />}
@@ -232,11 +214,11 @@ function TeamSummary({ pf, canEdit, onBoard }: { pf: Portfolio; canEdit: boolean
   const board = onBoard ? boardSummary(pf) : null
   return (
     <section className="team-card" aria-label="Ekip özeti">
-      <div className="team-card-head"><strong>Sen + {pf.employees.length} çalışan</strong>{pf.employees.length < TEAM_CAP[pf.level] && <small>En fazla {TEAM_CAP[pf.level]} çalışan</small>}</div>
+      <div className="team-card-head"><strong>Sen + {pf.employees.length} çalışan</strong><small>{payrollHeadcount(pf)}/{headcountLimit(pf.level)} kişi</small></div>
       <dl className="team-metrics">
-        <div><dt>Aylık kapasite</dt><dd>{capacityOf(pf)} puan</dd></div>
+        <div><dt>Aylık kapasite</dt><dd>{capacityOf(pf)} sb</dd></div>
         <div><dt>Ort. moral</dt><dd className={`loyalty-dot loyalty-${moraleBand(average)}`}>{average}/100</dd></div>
-        <div><dt>Aylık maaş</dt><dd>{tl(salaryTotal(pf))}</dd></div>
+        <div><dt>Aylık brüt maaş</dt><dd>{tl(salaryTotal(pf))}</dd></div>
       </dl>
       {support.length > 0 && <small>{support.join(', ')} maaş toplamına dahil.</small>}
       {unhappy > 0 && <small className="team-warn">{unhappy} çalışanın morali düşük.</small>}
@@ -287,10 +269,9 @@ function StaffCard({ gold, avatar, role, detail, children }: { gold?: boolean; a
   )
 }
 
-function EmployeeCard({ state, dispatch, pf, employee, onFire, onSwap, onRestyle }: { state: GameState; dispatch: Props['dispatch']; pf: Portfolio; employee: Employee; onFire?: () => void; onSwap?: (otherId: string) => void; onRestyle?: () => void }) {
+function EmployeeCard({ state, dispatch, pf, employee, onFire, onRestyle }: { state: GameState; dispatch: Props['dispatch']; pf: Portfolio; employee: Employee; onFire?: () => void; onRestyle?: () => void }) {
   const archetype = ARCHETYPES[employee.archetype]
   const trait = TRAITS[employee.trait]
-  const mate = deskMate(pf, employee.id)
   const pairs = mentorships(pf.employees)
   const mentor = pf.employees.find((e) => e.id === pairs.get(employee.id))
   const mentee = pf.employees.find((e) => pairs.get(e.id) === employee.id)
@@ -301,13 +282,12 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onSwap, onRestyle
   const moraleEffect = moraleEffectText(employee.morale)
   const studied = COURSE_IDS.filter((course) => employee.courses?.[course])
   const legacyCourses = employee.trainings - studied.reduce((sum, course) => sum + (employee.courses?.[course] ?? 0), 0)
-  const canShareDesk = sharedPeople(pf.employees.length, pf.desks) > 0
   return (
     <StaffCard gold={isFullSet(pf, employee.id)} role={titleOf(employee.level)} detail={`${SPECIALTIES[employeeSpecialty(employee)].label} · ${employee.tenure} aydır ekipte`} avatar={<Avatar look={lookFor(employee)} scale={1.25} label={employee.name} />}>
       <dl className="team-metrics detail-metrics">
         <DetailMetric label="Moral" icon={<HeartIcon />} tone={`loyalty-dot loyalty-${moraleBand(employee.morale)}`}>{employee.morale}/100</DetailMetric>
         <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{errorRate}</DetailMetric>
-        <DetailMetric label="Aylık maaş" icon={<WalletIcon />}>{tl(employee.salary)}</DetailMetric>
+        <DetailMetric label="Aylık brüt maaş" icon={<WalletIcon />}>{tl(employee.salary)}</DetailMetric>
       </dl>
       <WorkLoad pf={pf} personId={employee.id} />
       <GearSection state={state} pf={pf} personId={employee.id} dispatch={dispatch} />
@@ -338,21 +318,6 @@ function EmployeeCard({ state, dispatch, pf, employee, onFire, onSwap, onRestyle
         </dl>
       </section>
 
-      <section className="detail-section" aria-label="Masa düzeni">
-        <h3><OfficeIcon />Masa düzeni</h3>
-        <p>{mate ? <>Masa arkadaşı <b>{mate.name}</b></> : 'Kendi masasında'}</p>
-        {mate && employee.trait === 'cheerful' && mate.trait === 'cheerful' && <p>Birlikte ay sonunda +2 moral alırlar.</p>}
-        {mate?.trait === 'steady' && <p>Yoğun ayda masa arkadaşından +1 moral alır.</p>}
-        {canShareDesk && onSwap && <label className="board-field">
-          Masa yerini değiştir
-          <select value="" onChange={(event) => { if (event.target.value) onSwap(event.target.value) }}>
-            <option value="">Çalışan seç</option>
-            {pf.employees.filter((e) => e.id !== employee.id).map((e) => <option key={e.id} value={e.id}>{e.name} · {TRAITS[e.trait].label}</option>)}
-          </select>
-        </label>}
-        {canShareDesk && !onSwap && <p>Masa değişimi ay başında yapılır.</p>}
-      </section>
-
       {(onRestyle || onFire) && <div className="employee-actions">
         {onRestyle && <button type="button" className="chip" onClick={onRestyle}>👔 Görünümü değiştir</button>}
         {onFire && <ConfirmChip label={`İşten çıkar · ${tl(employee.salary)} tazminat`} onConfirm={onFire} />}
@@ -368,8 +333,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
   const [pick, setPick] = useState<ComputerId | null>(null)
   // The default is the best computer the cash allows; a pick the cash no longer covers falls back to it.
   const computer = pick ?? bestAffordableComputer(state.cash)
-  const full = pf.employees.length >= TEAM_CAP[pf.level]
-  const noDesk = pf.employees.length >= PEOPLE_PER_DESK * pf.desks
+  const full = hireSlots(pf) === 0
   const candidates = pf.candidates.map((candidate) => {
     const employee: Employee = { ...candidate, tenure: 0, trainings: 0, morale: MORALE_START, level: START_LEVEL[candidate.archetype] ?? 1, gear: computer === 'none' ? { computer, pieces: {} } : { computer, computerMonth: portfolioMonth(pf), pieces: {} } }
     const hiringPlan = { ...pf, employees: [...pf.employees, employee] }
@@ -396,9 +360,8 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
       </div>
       <ComputerChoice value={computer} cash={state.cash} onChange={setPick} />
       {pf.week !== 1 && <p className="screen-note">İşe alım ay başında yapılır.</p>}
-      {noDesk && !full && <p className="screen-note">Masalar dolu: işe almak için önce Ekip sayfasından bir masa al.</p>}
-      {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {TEAM_CAP[pf.level]} çalışan ({SEATS[pf.level]} masada ikişer kişi). Birini işten çıkarıp yenisini alabilirsin.</p>}
-      {!noDesk && !full && pf.employees.length >= pf.desks && <p className="screen-note">Boş masa yok: yeni gelen bir masayı paylaşır. Paylaşan iki kişinin kapasitesi %{100 - HOT_DESK_PERCENT} düşer, morali biraz bozulur.</p>}
+      {!full && pf.level >= HOT_DESK.fromLevel && payrollHeadcount(pf) >= OFFICES[pf.level].people && <p className="screen-note">Paylaşımlı çalışma · herkeste kapasite −%{Math.abs(HOT_DESK.capacityPercent)}.</p>}
+      {full && <p className="screen-note">Ekip dolu: bu ofiste en fazla {headcountLimit(pf.level)} kişi. Birini işten çıkarıp yenisini alabilirsin.</p>}
       <div className="card-list">
         {candidates.map(({ employee: c, hiringPlan, capacity }) => {
           const archetype = ARCHETYPES[c.archetype]
@@ -411,9 +374,9 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
                 <div><strong>{c.name}</strong><small>{titleOf(c.level)} · {SPECIALTIES[employeeSpecialty(c)].label}</small></div>
               </div>
               <dl className="team-metrics detail-metrics">
-                <DetailMetric label="Kapasite" icon={<FinanceIcon />} tone="impact-tone-gain">{capacity} puan</DetailMetric>
+                <DetailMetric label="Kapasite" icon={<FinanceIcon />} tone="impact-tone-gain">{capacity} sb</DetailMetric>
                 <DetailMetric label="Hata payı" icon={<ShieldIcon />}>%{employeeErrorRate(c, false, mentorships(hiringPlan.employees).has(c.id))}</DetailMetric>
-                <DetailMetric label="Aylık maaş" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(c.salary)}</DetailMetric>
+                <DetailMetric label="Aylık brüt maaş" icon={<WalletIcon />} tone="impact-tone-loss">−{tl(c.salary)}</DetailMetric>
               </dl>
               <dl className="employee-effects candidate-effects">
                 <div><dt>{archetype.label}</dt><dd>{archetype.blurb}</dd></div>
@@ -421,7 +384,7 @@ function HireView({ state, pf, dispatch, back }: { state: GameState; pf: Portfol
               </dl>
               <div className="client-actions">
                 <ImpactLabel kind="capacity" tone={after < officeLoad(pf) ? 'gain' : 'neutral'} text={`Ekip doluluğu %${officeLoad(pf)} → %${after}`} />
-                <button type="button" className="chip chip-solid" disabled={full || noDesk || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{COMPUTERS[computer].cost > 0 ? ` · ${tl(COMPUTERS[computer].cost)}` : ''}</button>
+                <button type="button" className="chip chip-solid" disabled={full || state.phase !== 'week' || pf.week !== 1 || !!pf.event} onClick={() => { dispatch({ type: 'HIRE_EMPLOYEE', candidateId: c.id, computer }); back() }}>İşe al{COMPUTERS[computer].cost > 0 ? ` · ${tl(COMPUTERS[computer].cost)}` : ''}</button>
               </div>
             </article>
           )

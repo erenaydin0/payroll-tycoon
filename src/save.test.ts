@@ -91,6 +91,7 @@ function lossMonth(): GameState {
 function monthStarts(count: number): GameState[] {
   const states: GameState[] = [createInitialState()]
   let state = gameReducer(states[0], { type: 'ACCEPT_CLIENT' })
+  state = { ...state, cash: 150_000_000, monthStartingCash: 150_000_000 }
   states.push(state)
   while (states.length < count) {
     for (let guard = 0; state.phase !== 'monthReport' && guard < 20; guard += 1) {

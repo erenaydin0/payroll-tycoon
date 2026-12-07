@@ -84,14 +84,14 @@ export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState;
               <span className="week-due" style={{ width: `${(row.due / scale) * 100}%` }} />
               <i className="week-cap" style={{ left: `${(row.budget / scale) * 100}%` }} />
             </div>
-            <small>{row.due > 0 ? `${row.due} puan teslim` : 'teslim yok'} · kap. {row.budget}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
+            <small>{row.due > 0 ? `${row.due} sb teslim` : 'teslim yok'} · kap. {row.budget}{row.week === FILING_WEEK && ` · Muhtasar / SGK (−%${100 - FILING_CAPACITY_PERCENT} kapasite)`}</small>
             {(busy || assigned.length > 0) && <div className="week-names decision-inline">
               {busy && <ImpactLabel kind="schedule" tone="caution" text={row.risk ? 'Gecikme riski' : 'Yoğun hafta'} />}
               {assigned.map((delivery) => {
                 const name = catalogEntry(delivery.clientId)?.name ?? delivery.clientId
                 const recordedLate = pf.clients.some((client) => client.id === delivery.clientId && client.late)
                 return <ImpactLabel key={delivery.clientId} kind={recordedLate ? 'risk' : 'schedule'} tone={recordedLate ? 'loss' : delivery.late || delivery.alreadyLate ? 'caution' : 'neutral'}
-                  text={`${name} ${delivery.points} puan${recordedLate ? ' · gecikti' : delivery.late || delivery.alreadyLate ? ' · gecikme riski' : delivery.completed ? ' · teslim bekleniyor' : ''}`} />
+                  text={`${name} ${delivery.points} sb${recordedLate ? ' · gecikti' : delivery.late || delivery.alreadyLate ? ' · gecikme riski' : delivery.completed ? ' · teslim bekleniyor' : ''}`} />
               })}
             </div>}
 
@@ -132,7 +132,7 @@ export function goalsHolding(state: GameState): { holding: number; total: number
 }
 
 /** The rest of the month under the payments: costs, the result against last month, reputation and year-end notes. */
-/** The month's result from running the office: the net before one-off spending (desks, gear, moves, courses), which is an investment, not a loss. */
+/** The month's result from running the office: the net before one-off spending (gear, moves, courses), which is an investment, not a loss. */
 function operating(report: { net: number; moveCost: number }): number {
   return report.net + report.moveCost
 }
@@ -154,7 +154,10 @@ function MonthCosts({ state }: { state: GameState }) {
     report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,
     { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
-    report.salary > 0 ? { label: 'Çalışan maaşları', note: '', value: -report.salary } : null,
+    { label: 'Maaşlar (brüt)', note: '', value: -report.salary },
+    { label: 'SGK işveren payı', note: '', value: -report.sgk },
+    { label: 'Yazılım lisansları', note: '', value: -report.licences },
+    report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   const diff = prev ? operating(report) - operating(prev) : 0
