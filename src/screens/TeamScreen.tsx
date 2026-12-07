@@ -43,7 +43,7 @@ import { COMPUTERS } from '../shop'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
-import { GOKSEL_LOOK, employeeLook, lookFor, lookOf, type Look } from '../look'
+import { employeeLook, lookFor, lookOf, type Look } from '../look'
 import CharacterCreator, { hasLocks } from '../CharacterCreator'
 import BoardSheet, { boardSummary } from './BoardSheet'
 import { boardLoads, capacityOutlook } from '../portfolio'
@@ -145,10 +145,10 @@ export default function TeamScreen({ state, dispatch }: Props) {
         })}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
-          <PersonRow avatar={<Avatar tekin scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
+          <PersonRow avatar={<Avatar person="tekir" scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
             side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{tl(TEKIN_SALARY)}/ay</span>} onOpen={() => setOpen('tekin')} />
         )}
-        {pf.goksel && <PersonRow avatar={<Avatar look={GOKSEL_LOOK} scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(GOKSEL_CAPACITY)}`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
+        {pf.goksel && <PersonRow avatar={<Avatar person="koksal" scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(GOKSEL_CAPACITY)}`} side={<span className="row-status">{tl(GOKSEL_SALARY)}</span>} onOpen={() => setOpen('goksel')} />}
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${sbText(INTERN_CAPACITY)}`} side={<span className="row-status">{tl(INTERN_PAY)}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       {pf.level === 1 && <p className="screen-note">İşe alım 2. seviye ofiste açılır.</p>}
@@ -169,7 +169,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             <EmployeeCard key={employee.id} state={state} dispatch={dispatch} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
           ))}
           {open === 'tekin' && (
-            <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar tekin scale={1.25} label="Tekir Abi" />}>
+            <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar person="tekir" scale={1.25} label="Tekir Abi" />}>
               <dl className="team-metrics">
                 <div><dt>Aylık brüt maaş</dt><dd>{tl(TEKIN_SALARY)}</dd></div>
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
@@ -191,7 +191,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
             </StaffCard>
           )}
           {open === 'goksel' && (
-            <StaffCard role="Bordro analisti" detail="Kendi masasında" avatar={<Avatar look={GOKSEL_LOOK} scale={1.25} label="Köksal Bey" />}>
+            <StaffCard role="Bordro analisti" detail="Kendi masasında" avatar={<Avatar person="koksal" scale={1.25} label="Köksal Bey" />}>
               <dl className="team-metrics">
                 <div><dt>Kapasite</dt><dd>+{sbText(GOKSEL_CAPACITY)}</dd></div>
                 <div><dt>Hata payı</dt><dd>−{GOKSEL_ERROR} puan</dd></div>

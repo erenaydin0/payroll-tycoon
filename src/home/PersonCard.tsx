@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { sbText, tl } from '../format'
 import { INTERN_CAPACITY, INTERN_PAY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from '../crew'
 import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, GOKSEL_SALARY, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
-import { GOKSEL_LOOK, lookFor, type Look } from '../look'
+import { lookFor, type Look } from '../look'
 import Avatar from '../Avatar'
 import type { GameState } from '../game'
 
@@ -26,9 +26,9 @@ export function PersonCard({ state, look, personId }: { state: GameState; look: 
   const [pick] = useState(() => Math.random())
   const lines = QUIPS[kind]
   const quip = lines[Math.floor(pick * lines.length)]
-  const portrait = personId === 'tekin' ? <Avatar tekin scale={2} label="Tekir Abi" />
+  const portrait = personId === 'tekin' ? <Avatar person="tekir" scale={2} label="Tekir Abi" />
     : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
-    : personId === 'goksel' ? <Avatar look={GOKSEL_LOOK} scale={2} label="Köksal Bey" />
+    : personId === 'goksel' ? <Avatar person="koksal" scale={2} label="Köksal Bey" />
     : employee ? <Avatar look={lookFor(employee)} scale={2} label={employee.name} /> : null
   return (
     <div className="person-card">

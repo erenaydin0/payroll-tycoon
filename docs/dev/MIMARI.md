@@ -38,6 +38,6 @@ Bütün tutarlar kuruş cinsinden tam sayıdır. Aylık gider formülünün tek 
 - Ay kapanış gider formülü dört yerde (`month.ts`, `forecast.ts`, `balanceBot.ts`, `rivals.ts`), tazminat dört yerde kopya. E2 aşamasında teke iner.
 - Eski öğretici alanları (`client`, `invoice`, `payroll`, `reports`) durumda duruyor.
 - Ay iki yerden okunuyor (`GameState.month` ve `history`).
-- Köksal Bey kodda `goksel`, Tekir Abi çizimlerde `Tekin` adıyla geçiyor.
+- Köksal Bey ve Tekir Abi durum alanlarında ve kurallarda hâlâ eski adlarıyla (`goksel`, `tekin`, `HIRE_TEKIN`) geçiyor; çizim ve arayüz tarafı `koksal`/`tekir` (`src/cast.ts`) kullanıyor. Çekirdek göçünde adlar düzeltilecek.
 
 Bir borç kapandığında bu listeden silinir.

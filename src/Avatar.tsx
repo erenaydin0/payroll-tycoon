@@ -1,6 +1,7 @@
 import { prepareTinted, TintedImg, type Tint } from './recolor'
 import { ProfileIcon } from './icons'
-import type { Look } from './look'
+import { GOKSEL_LOOK, type Look } from './look'
+import { castById } from './cast'
 import { lookTints } from './lookTint'
 
 const assets = `${import.meta.env.BASE_URL}assets/`
@@ -11,16 +12,19 @@ const WINDOW = { x: 109, y: 55, w: 32, h: 43, canvasW: 240, canvasH: 160 }
 // Head only (creator tiles): room above for buns and headsets, below for beards and a headscarf's drape.
 const HEAD_WINDOW = { x: 109, y: 53, w: 32, h: 30, canvasW: 240, canvasH: 160 }
 const HEAD_ORIGIN = { x: 117, y: 59 }
-// Tekir Abi lives on the 280x190 canvas of the second office.
-const TEKIN = { x: 24, y: 50, w: 36, h: 36, canvasW: 290, canvasH: 188 }
+// The named characters' portraits are 40x48 busts on their own canvas (PT_PIX_Bust_<sprite>), drawn straight onto the card.
+const BUST = { w: 40, h: 48 }
+/** The named characters that have a bust (ids in src/cast.ts). */
+export type NamedPerson = 'tekir' | 'koksal'
+const bustUrl = (person: NamedPerson) => src(`Bust_${castById(person)?.sprite ?? 'Tekir'}`)
 const decoded = new Set<string>()
 
 // The creator's big preview uses the sharper second-office sprites (stored at 2x).
 const HIRES_WINDOW = { x: 111, y: 41, w: 32, h: 43, canvasW: 290, canvasH: 188 }
 const HIRES_ORIGIN = { x: 119, y: 45 }
 
-function portraitLayers(look?: Look, tekin = false, hires = false, blink = false): { url: string; tint: Tint; className?: string }[] {
-  if (tekin || !look) return [{ url: src('S2_Tekin_a'), tint: {} }]
+function portraitLayers(look?: Look, hires = false, blink = false): { url: string; tint: Tint; className?: string }[] {
+  if (!look) return []
   const p = hires ? 'S2_' : ''
   const tints = lookTints(look, hires ? HIRES_ORIGIN : HEAD_ORIGIN)
   return [
@@ -30,9 +34,12 @@ function portraitLayers(look?: Look, tekin = false, hires = false, blink = false
   ]
 }
 
-export function preloadAvatar(look?: Look, tekin = false) {
-  for (const { url, tint } of portraitLayers(look, tekin)) {
-    const colored = look && !tekin ? prepareTinted(url, tint) : Promise.resolve(url)
+/** Warms the decode cache. A second argument of `true`, or Köksal Bey's look, preloads that named character's bust (existing callers in src/app keep working). */
+export function preloadAvatar(look?: Look, tekir = false) {
+  const named: NamedPerson | undefined = tekir ? 'tekir' : look === GOKSEL_LOOK ? 'koksal' : undefined
+  const layers = named ? [{ url: bustUrl(named), tint: {} as Tint }] : portraitLayers(look)
+  for (const { url, tint } of layers) {
+    const colored = look && !named ? prepareTinted(url, tint) : Promise.resolve(url)
     void colored.then((source) => {
       if (decoded.has(source)) return
       decoded.add(source)
@@ -43,16 +50,16 @@ export function preloadAvatar(look?: Look, tekin = false) {
   }
 }
 
-type Props = { look?: Look; tekin?: boolean; scale?: number; label?: string; hires?: boolean; alive?: boolean; crop?: 'portrait' | 'head' }
+type Props = { look?: Look; person?: NamedPerson; scale?: number; label?: string; hires?: boolean; alive?: boolean; crop?: 'portrait' | 'head' }
 
 /** A small portrait of a character: head and shoulders from the same sprites as the office scene. */
-export default function Avatar({ look, tekin = false, scale = 2, label, hires = false, alive = false, crop = 'portrait' }: Props) {
-  const win = tekin ? TEKIN : hires ? HIRES_WINDOW : crop === 'head' ? HEAD_WINDOW : WINDOW
+export default function Avatar({ look, person, scale = 2, label, hires = false, alive = false, crop = 'portrait' }: Props) {
+  const win = person ? { ...BUST, x: 0, y: 0, canvasW: BUST.w, canvasH: BUST.h } : hires ? HIRES_WINDOW : crop === 'head' ? HEAD_WINDOW : WINDOW
   return (
     <span className={`avatar-box${alive ? ' avatar-box--alive' : ''}`} role="img" aria-label={label ?? 'Karakter'} style={{ width: win.w * scale, height: win.h * scale, ['--px' as string]: `${scale}px` }}>
       <span className="avatar-placeholder"><ProfileIcon /></span>
       <span className="avatar-body">
-        {portraitLayers(look, tekin, hires, alive).map(({ url, tint, className }, index) => <TintedImg key={index} className={className} src={url} tint={tint} style={{ position: 'absolute', left: -win.x * scale, top: -win.y * scale, width: win.canvasW * scale, height: win.canvasH * scale, imageRendering: 'pixelated', maxWidth: 'none' }} />)}
+        {(person ? [{ url: bustUrl(person), tint: {} as Tint, className: undefined }] : portraitLayers(look, hires, alive)).map(({ url, tint, className }, index) => <TintedImg key={index} className={className} src={url} tint={tint} style={{ position: 'absolute', left: -win.x * scale, top: -win.y * scale, width: win.canvasW * scale, height: win.canvasH * scale, imageRendering: 'pixelated', maxWidth: 'none' }} />)}
       </span>
     </span>
   )

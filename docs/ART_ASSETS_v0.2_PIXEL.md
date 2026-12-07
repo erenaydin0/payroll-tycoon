@@ -45,7 +45,7 @@ PREVIEW=/tmp/p.png python3 tools/pixel/generate_assets.py /tmp/out   # 3-4x birl
 Bayraklar: `--no-strips` şeritleri yazmaz, `--no-store` simgeleri yazmaz, `--store=KLASÖR` simgeleri başka klasöre yazar. Çıktı klasörü verilirse simgeler yazılmaz. Üreteç deterministiktir; mevcut dosyalar bayt bayt aynı kalır.
 
 ### 5. kat: "Genel merkez" (`S7_`)
-`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×238, yerleşim 4. katla aynı (`POS[5] = POS[4]`), yani koda bağlamak `OfficeScene.tsx` içindeki üst sınırı (`Math.min(officeLevel, 4)`) ve ön ek eşlemesini değiştirmekten ibarettir. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
+`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×238, yerleşim 4. katla aynı (`POS[5] = POS[4]`). Oyuna bağlı: 5. kat ana ofisi `S7_` setini çizer (`FLOOR_PREFIX` in `OfficeScene.tsx`, yerleşim `LAYOUT[5] = LAYOUT[4]`, görünür pencere `sceneFit.ts` `VIEW[5]`); yazılım (`S5_`) ve şube (`S6_`) görünümleri 4. kat tuvalinde kalır. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
 Görünüm: açık traverten zemin ve pirinç şerit, koyu lacivert ve pirinç halılar, ceviz paneller, kabarık gündüz silueti (sol duvarın tamamı ve sağ duvarda ikinci panoramik pencere), pirinç şirket levhası, konyak deri koltuklar ve kanepe, cam sehpa, ayaklı lamba. `Decor_HappyHour` bu katta yarı saydam gölge çizmez.
 
 ### Adlı karakterler
@@ -53,7 +53,7 @@ Sabit paletleri vardır (`tools/pixel/characters.py`), çalışma zamanında boy
 
 | Karakter | Dosya adı | İmza | Katlar |
 |---|---|---|---|
-| Tekir Abi | `S{2,3,4,7}_Tekir_{a,b}` (`Tekin_*` eski ad, kod geçene kadar duruyor) | çay tepsisi, bıyık | 2-5, kapı noktası (0.6, V-0.55) |
+| Tekir Abi | `S{2,3,4,7}_Tekir_{a,b}` (eski `Tekin_*` dosyaları silindi) | çay tepsisi, bıyık | 2-5, kapı noktası (0.6, V-0.55) |
 | Köksal Bey | `S{4,7}_Koksal_{a,b}` (masa altı) + `Koksal_Hands_{a,b}` (masa üstü) | gümüş saç, yuvarlak altın çerçeveli gözlük, lacivert takım | 4, 5; (0, 3.0) koltuğu, `Desk_Analyst` ile |
 | Nermin Hanım | `S{2,3,4,7}_Nermin_{a,b}` | erguvan ceket, hesap makinesi, kulak arkası kalem | 2+ |
 | Cem | `S{3,4,7}_Cem_{a,b}` | koyu turkuaz tişört, açık dizüstü, mercan kablo sargısı | 3+ |
@@ -66,6 +66,12 @@ Ayak noktaları (tuval pikseli, 2. katta çarpan 2 olarak depolanır):
 - Ayakta karakterler katman olarak tuvalin tamamını kaplar; sahnedeki derinlik sırası için karo `u+v` toplamı kullanılır (büyük olan öne).
 
 Portre büstleri: `PT_PIX_Bust_{Tekir,Koksal,Nermin,Cem,Elif,Derya}_v001.png`, 40×48, saydam arka plan, doğrudan kart üzerine çizilir (kırpma gerekmez).
+
+### Oyuna bağlı olanlar (7 Aralık 2026, E2a)
+- Tekir Abi (2-5. kat) ve Köksal Bey (4-5. kat, kendi masasında) kendi sprite'larıyla çizilir; kartlarda ve diyaloglarda `Bust_Tekir` / `Bust_Koksal` görünür (`Avatar person=`). Veri: `src/cast.ts` (`CAST`).
+- Animasyon `_a`/`_b` kare dosyalarıyla, `steps()` ile (`.office-scene__frame-a/-b`); şeritler oyunda kullanılmıyor, yalnızca manifestte duruyor.
+- Henüz oyuna bağlı olmayanlar: Nermin, Cem, Elif, Derya (oyun durumunda karşılıkları yok). Eklemek `CAST` içine bir kayıt (`kind: 'stander'`, `feet` ve `tile` değerleri `manifest.json` → `characters` içinden) ve `HomeStage.tsx` içinde `cast` listesine bir satırdır.
+- Ad etiketleri ve baloncuklar görünür pencerenin içinde kalır (`src/sceneTags.ts`).
 
 ### Sprite şeritleri
 Her animasyonlu karakter ve kat için `PT_PIX_<ön ek>_<Ad>_strip_v001.png`: kareler yatay yan yana, karelerin opak piksellerinin birleşimine kırpılmış. `manifest.json` → `strips.<dosya>`: `frameCount`, `frameWidth`, `frameHeight`, `offset` (şeridin katın tuvalindeki sol üst konumu), `pixelsPerArtPixel` (2. katta 2). Kullanım: kutu `offset` konumuna konur, arka plan şeridi `steps(frameCount)` ile kaydırılır. Tekil kare dosyaları duruyor.
