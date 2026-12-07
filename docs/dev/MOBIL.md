@@ -12,11 +12,15 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - Üzerine gelme (hover) ile açılan bilgi yok; bilgi dokununca açılır.
 
 ## Performans ve pil
-- Açılış: ilk boyama için tek JS paketi 700 KB'yi (sıkıştırılmamış) geçmez; ağır ekranlar gerektiğinde yüklenir.
+- Açılış: ilk boyama için tek JS paketi 700 KB'yi (sıkıştırılmamış) geçmez; ana paket 560 KB'yi geçmez. Ağır ekranlar ve pencereler `React.lazy` ile ayrı parçadır (`src/app/lazy.tsx`); yedek parça boşta (`requestIdleCallback`) önden yüklenir, böylece sekme değişiminde boş ekran görünmez. Pencereler yüklenirken hiçbir şey, sekmeler piksel yükleyici (`PixelLoader`) gösterir.
 - Sonsuz CSS animasyonları uygulama arka plandayken ve sahne görünmüyorken durur (`animation-play-state`, `visibilitychange`, Capacitor `pause`).
 - `prefers-reduced-motion` açıkken sahne animasyonları kapalıdır.
 - Zamanlayıcı: oyun saati için saniyede en çok bir `TICK`; arka planda zamanlayıcı çalışmaz, dönüşte tek `TICK` aradaki süreyi işler.
 - Görseller küçük PNG katmanlarıdır; ağdan yazı tipi ya da başka dosya istenmez (yazı tipi pakete gömülü).
+
+## Zaman hiçbir şeyi kendi başına açmaz
+- Zamanın kendiliğinden yaptığı hiçbir şey pencere (modal) açmaz: ay başı notu, ay kapanışı, otomatik kararlar kısa toast, `Gelişmeler` zilindeki okunmamış rozet ve (izlenen ay kapanışında) 9 sn'lik kart olur. Oyuncunun kendi dokunuşu dışında yalnızca dönüş özeti, yeniden yapılandırma bildirimi ve taşınma diyaloğu kendiliğinden açılır. Bekleyen olay kartı sahnede rozettir ve dokununca açılır.
+- Zamanlı arayüz saniyede en çok bir kez güncellenir ve uygulama gizliyken zamanlayıcı çalışmaz (`src/app/useNow.ts`). Ay kapanışında titreşim `platform.haptics`, hareketli kutlama `prefers-reduced-motion` açıkken kapalıdır.
 
 ## Yaşam döngüsü ve kayıt güvenliği
 - Kayıt her anlamlı değişiklikte yazılır; ayrıca uygulama arka plana geçerken (`visibilitychange: hidden`, `pagehide`, Capacitor `App.pause`) bekleyen yazma boşaltılır.
