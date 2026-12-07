@@ -13,3 +13,7 @@
 .gallery__strip { display: flex; flex-wrap: wrap; gap: 12px; }
 .gallery__portrait { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 92px; margin: 0; font-size: 11px; text-align: center; }
 .gallery__portrait figcaption { overflow-wrap: anywhere; }
+
+.gallery__gear-desk { overflow: hidden; border-radius: 6px; background: #d9cfbd; image-rendering: pixelated; }
+.gallery__gear-desk .office-scene { margin: 0; }
+.gallery__portrait--gear { width: auto; }

@@ -834,39 +834,30 @@ def desk(span=1):
     for i in range(span):
         d = SLOT * i
         quad(cv, [(u0 + .4 + d, v1, 1), (u1 - .5 - SLOT * (span - 1 - i), v1, 1), (u1 - .5 - SLOT * (span - 1 - i), v1, h - 5), (u0 + .4 + d, v1, h - 5)], C['slate_d'] if wood else C['navy'], C['ink'])
-        if wood:
-            box(cv, 1.4 + d, 1.85 + d, 2.05, 2.4, h, h + 2, C['ink'], C['navy'], C['ink'], C['ink'])
-            quad(cv, [(1.45 + d, 2.1, h + 2), (1.8 + d, 2.1, h + 2), (1.8 + d, 2.18, h + 2), (1.45 + d, 2.18, h + 2)], C['sage'])
-            for a in (1.47 + d, 1.59 + d, 1.71 + d):
-                for b in (2.24, 2.32):
-                    cv.set(*P(a, b, h + 2), C['cream'])
-        else:
-            for (a0, a1) in ((1.32 + d, 1.64 + d),):
-                box(cv, a0, a1, 2.1, 2.45, h, h + 4, C['ink'], C['navy'], C['ink'], C['ink'])
-                quad(cv, [(a0 + .04, 2.1, h + 1), (a1 - .04, 2.1, h + 1), (a1 - .04, 2.1, h + 3), (a0 + .04, 2.1, h + 3)], C['teal_l'])
+        # no built-in screen: each person's computer is a separate laptop layer (Laptop_Used / Laptop_New)
         box(cv, 2.7 + d, 2.9 + d, 1.95, 2.15, h, h + 4, C['cream'], C['cream_d'], C['cream_dd'], C['cream_dd'])
     return cv
 
 
+def _screen(cv, u0, u1, v, top, glow, h=16):
+    """A flat panel facing the viewer: ink bezel, lit screen and a small stand."""
+    quad(cv, [(u0, v, h + 1), (u1, v, h + 1), (u1, v, h + top), (u0, v, h + top)], C['navy'], C['ink'])
+    quad(cv, [(u0 + .05, v, h + 2), (u1 - .05, v, h + 2), (u1 - .05, v, h + top - 1), (u0 + .05, v, h + top - 1)], glow)
+    cv.line(P(u0 + .1, v, h + top - 2), P(u0 + .25, v, h + top - 3), C['white'])
+    box(cv, (u0 + u1) / 2 - .06, (u0 + u1) / 2 + .06, v, v + .12, h, h + 1, C['ink'], C['navy'], C['navy'], C['ink'])
+
+
 def gear_monitor():
-    """Second screen bought with the equipment: sits beside the first one, as low as it so nobody is hidden."""
+    """Second screen bought with the equipment: stands behind-left of the laptop, clear of the typing hands."""
     cv = Canvas(W, H, RES)
-    h = 16
-    if LEVEL == 2:
-        box(cv, 1.93, 2.38, 2.05, 2.4, h, h + 2, C['ink'], C['navy'], C['ink'], C['ink'])
-        quad(cv, [(1.98, 2.1, h + 2), (2.33, 2.1, h + 2), (2.33, 2.18, h + 2), (1.98, 2.18, h + 2)], C['sage'])
-    else:
-        box(cv, 1.7, 2.02, 2.1, 2.45, h, h + 4, C['ink'], C['navy'], C['ink'], C['ink'])
-        quad(cv, [(1.74, 2.1, h + 1), (1.98, 2.1, h + 1), (1.98, 2.1, h + 3), (1.74, 2.1, h + 3)], C['teal_l'])
+    _screen(cv, 1.34, 1.84, 1.86, 9, C['sage'] if LEVEL == 2 else C['teal_l'])
     return cv
 
 
 def gear_monitor_exec():
-    """Second screen on the founder's executive desk, next to the big one."""
+    """Second screen on the founder's executive desk, left of the big one."""
     cv = Canvas(W, H, RES)
-    h = 16
-    box(cv, 2.32, 2.72, 2.1, 2.45, h, h + 5, C['ink'], C['navy'], C['ink'], C['ink'])
-    quad(cv, [(2.36, 2.1, h + 1), (2.68, 2.1, h + 1), (2.68, 2.1, h + 4), (2.36, 2.1, h + 4)], C['teal_l'])
+    _screen(cv, 1.05, 1.5, 2.1, 7, C['teal_l'])
     return cv
 
 
@@ -879,6 +870,75 @@ def chair_ergo():
     cv.rect(cx - 13, top + 25, 26, 3, accent)
     cv.rect(cx - 18, top + 22, 3, 9, C['ink'])
     cv.rect(cx + 15, top + 22, 3, 9, C['ink'])
+    return cv
+
+
+# --------------------------------------------------------------------------- per-person gear (levels 2 and up)
+def laptop(kind):
+    """The person's own computer, drawn where the desk's built-in monitor used to stand. 'used': thick, grey, scuffed. 'new': slim, light, bright screen."""
+    cv = Canvas(W, H, RES)
+    h = 16
+    u0, u1 = 1.28, 1.88
+    lv = 2.2                                   # plane of the lid; the screen faces the viewer like every other monitor
+    if kind == 'used':
+        lid_h, deck_h = 8, 2
+        quad(cv, [(u0, lv, h + .5), (u1, lv, h + .5), (u1, lv, h + lid_h), (u0, lv, h + lid_h)], C['conc_d'], C['ink'])
+        quad(cv, [(u0 + .07, lv, h + 2.4), (u1 - .07, lv, h + 2.4), (u1 - .07, lv, h + lid_h - .9), (u0 + .07, lv, h + lid_h - .9)], C['slate_d'])
+        cv.line(P(u0 + .14, lv, h + 3.2), P(u0 + .32, lv, h + 5.6), C['slate'])            # dull glare
+        cv.set(*P(u1 - .14, lv, h + 3.2), C['mint'])
+        box(cv, u0 - .03, u1 + .03, lv, 2.5, h, h + deck_h, C['conc_l'], C['conc'], C['conc_dd'], C['ink'])
+        quad(cv, [(u1 - .24, 2.3, h + deck_h), (u1 - .1, 2.3, h + deck_h), (u1 - .1, 2.4, h + deck_h), (u1 - .24, 2.4, h + deck_h)], C['coral_d'])   # sticker
+        cv.line(P(u0 + .05, 2.5, h + 1), P(u0 + .2, 2.5, h + 1), C['conc_dd'])           # scuffed edge
+        cv.set(*P(u0 + .45, lv, h + lid_h), C['conc_dd'])
+    else:
+        lid_h, deck_h = 8, 1
+        quad(cv, [(u0, lv, h + .5), (u1, lv, h + .5), (u1, lv, h + lid_h), (u0, lv, h + lid_h)], C['frost'], C['ink'])
+        quad(cv, [(u0 + .05, lv, h + 1.3), (u1 - .05, lv, h + 1.3), (u1 - .05, lv, h + lid_h - .6), (u0 + .05, lv, h + lid_h - .6)], C['mint'])
+        quad(cv, [(u0 + .05, lv, h + 4.6), (u1 - .05, lv, h + 4.6), (u1 - .05, lv, h + lid_h - .6), (u0 + .05, lv, h + lid_h - .6)], C['glass_l'])
+        for k in range(3):
+            cv.set(*P(u0 + .12 + k * .14, lv, h + 3 - (k % 2)), C['white'])
+        box(cv, u0 - .02, u1 + .02, lv, 2.48, h, h + deck_h, C['white'], C['frost'], C['frost_dd'], C['ink'])
+    return cv
+
+
+def gear_keyboard():
+    """Keyboard and mouse set in front of the laptop."""
+    cv = Canvas(W, H, RES)
+    h = 16
+    box(cv, 1.28, 1.88, 2.55, 2.72, h, h + 1, C['white'], C['cream_d'], C['cream_dd'], C['ink'])
+    for a in (1.38, 1.5, 1.62, 1.74):
+        cv.set(*P(a, 2.72, h + 1), C['slate_l'])
+    box(cv, 1.98, 2.1, 2.58, 2.72, h, h + 1, C['teal_l'], C['teal'], C['teal_d'], C['ink'])
+    return cv
+
+
+def gear_headset(exec_desk=False):
+    """Headset resting on the desk: a light band over two coral ear cups with dark rims, kept small."""
+    cv = Canvas(W, H, RES)
+    h = 16
+    a = 3.0 if exec_desk else 2.34
+    b = 2.56
+    for da in (0, .46):
+        box(cv, a + da, a + da + .2, b, b + .18, h, h + 3.5, C['coral'], C['coral'], C['coral_d'], C['ink'])
+    top = h + 6.5
+    for (p0, p1) in (((a + .1, h + 3.5), (a + .1, top)), ((a + .1, top), (a + .56, top)), ((a + .56, top), (a + .56, h + 3.5))):
+        cv.line(P(p0[0], b + .09, p0[1]), P(p1[0], b + .09, p1[1]), C['ink'])
+        cv.line(P(p0[0], b + .09, p0[1] - .5), P(p1[0], b + .09, p1[1] - .5), C['cream'])
+    return cv
+
+
+def gear_standing(exec_desk=False):
+    """Standing-desk marker at the person's own front edge: a steel pad under the desktop lip with an up and a down arrow, and a light telescopic column beside it."""
+    cv = Canvas(W, H, RES)
+    h = 16
+    c = 2.45 if exec_desk else 2.0                    # centre of the person's own slot on the front edge
+    quad(cv, [(c + .22, 2.75, 1), (c + .42, 2.75, 1), (c + .42, 2.75, h - 3), (c + .22, 2.75, h - 3)], C['frost'], C['ink'])
+    quad(cv, [(c + .22, 2.75, 6), (c + .42, 2.75, 6), (c + .42, 2.75, 7.5), (c + .22, 2.75, 7.5)], C['steel_d'], C['ink'])
+    box(cv, c - .2, c + .16, 2.75, 2.86, h - 6, h - 2, C['steel'], C['frost'], C['steel_d'], C['ink'])
+    cv.set(*P(c - .12, 2.86, h - 3), C['mint'])        # up arrow
+    cv.set(*P(c - .02, 2.86, h - 3), C['mint'])
+    cv.set(*P(c - .07, 2.86, h - 4), C['mint'])
+    cv.set(*P(c + .08, 2.86, h - 5), C['coral'])      # down arrow
     return cv
 
 
@@ -1111,9 +1171,16 @@ def main():
         if LEVEL >= 2:
             layers[f'PT_PIX_{prefix}Gear_Monitor_v001.png'] = gear_monitor()
             layers[f'PT_PIX_{prefix}Chair_Ergo_v001.png'] = chair_ergo()
+            layers[f'PT_PIX_{prefix}Laptop_Used_v001.png'] = laptop('used')
+            layers[f'PT_PIX_{prefix}Laptop_New_v001.png'] = laptop('new')
+            layers[f'PT_PIX_{prefix}Gear_Keyboard_v001.png'] = gear_keyboard()
+            layers[f'PT_PIX_{prefix}Gear_Headset_v001.png'] = gear_headset()
+            layers[f'PT_PIX_{prefix}Gear_Standing_v001.png'] = gear_standing()
         if LEVEL >= 3:
             layers[f'PT_PIX_{prefix}Gear_MonitorExec_v001.png'] = gear_monitor_exec()
             layers[f'PT_PIX_{prefix}Desk_Exec_v001.png'] = desk_exec()
+            layers[f'PT_PIX_{prefix}Gear_HeadsetExec_v001.png'] = gear_headset(True)
+            layers[f'PT_PIX_{prefix}Gear_StandingExec_v001.png'] = gear_standing(True)
         if LEVEL >= 4:
             layers[f'PT_PIX_{prefix}Desk_Analyst_v001.png'] = desk_analyst()
         if LEVEL >= 3:
