@@ -10,7 +10,7 @@ python3 tools/pixel/generate_assets.py public/assets
 ```
 
 ## Kurallar
-- Tuval 240×160 piksel (3:2), her katman aynı boyutta ve `inset: 0` ile üst üste biner; ekranda `image-rendering: pixelated` ile büyütülür.
+- Tuval 240×182 piksel (duvarlar 64 px; ilk sürümde 240×160), her katman aynı boyutta ve `inset: 0` ile üst üste biner; ekranda `image-rendering: pixelated` ile büyütülür.
 - 2:1 izometri: yarım karo 20×10 px. Işık sol üstten; sol-ön yüzler açık, sağ-ön yüzler koyu.
 - Marka paleti (Navy, Teal, Cream, Frost, Coral, Sage, Wood, Slate) her renk için 2-3 tonla genişletildi. Kontur saf siyah değil koyu lacivert (`#1A2838`).
 
@@ -45,7 +45,7 @@ PREVIEW=/tmp/p.png python3 tools/pixel/generate_assets.py /tmp/out   # 3-4x birl
 Bayraklar: `--no-strips` şeritleri yazmaz, `--no-store` simgeleri yazmaz, `--store=KLASÖR` simgeleri başka klasöre yazar. Çıktı klasörü verilirse simgeler yazılmaz. Üreteç deterministiktir; mevcut dosyalar bayt bayt aynı kalır.
 
 ### 5. kat: "Genel merkez" (`S7_`)
-`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×238, yerleşim 4. katla aynı (`POS[5] = POS[4]`). Oyuna bağlı: 5. kat ana ofisi `S7_` setini çizer (`FLOOR_PREFIX` in `OfficeScene.tsx`, yerleşim `LAYOUT[5] = LAYOUT[4]`, görünür pencere `sceneFit.ts` `VIEW[5]`); yazılım (`S5_`) ve şube (`S6_`) görünümleri 4. kat tuvalinde kalır. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
+`S5_` yazılım ekibi, `S6_` şube odası olduğu için ön ek **`S7_`**. Tuval 390×260, yerleşim 4. katla aynı (`POS[5] = POS[4]`). Oyuna bağlı: 5. kat ana ofisi `S7_` setini çizer (`FLOOR_PREFIX` in `OfficeScene.tsx`, yerleşim `LAYOUT[5] = LAYOUT[4]`, görünür pencere `sceneFit.ts` `VIEW[5]`); yazılım (`S5_`) ve şube (`S6_`) görünümleri 4. kat tuvalinde kalır. Parçalar 4. katla aynı adlarla: `Room, Cabinet_Plant, Chair, Chair_Ergo, Desk_Basic, Desk_Wide, Desk_Exec, Desk_Analyst, Gear_*, Laptop_Used/New, PaperStack_1..5, Decor_{plant,frame,trophy,sales,HappyHour}, Blink_1..3, Hands_*, Head_*, Torso_*, Intern_a/b, Tekir_a/b`.
 Görünüm: açık traverten zemin ve pirinç şerit, koyu lacivert ve pirinç halılar, ceviz paneller, kabarık gündüz silueti (sol duvarın tamamı ve sağ duvarda ikinci panoramik pencere), pirinç şirket levhası, konyak deri koltuklar ve kanepe, cam sehpa, ayaklı lamba. `Decor_HappyHour` bu katta yarı saydam gölge çizmez.
 
 ### Adlı karakterler

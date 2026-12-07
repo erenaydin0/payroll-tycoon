@@ -84,7 +84,7 @@ const FLOOR_PREFIX: Record<ArtLevel, string> = { 1: '', 2: 'S2_', 3: 'S3_', 4: '
 const px = (canvasPixels: number) => `calc(var(--s) * ${Math.round(canvasPixels)}px)`
 
 /** Head sprite origin on each level's canvas (where the glasses are drawn). */
-const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 59 }, 2: { x: 119, y: 45 }, 3: { x: 159, y: 45 }, 4: { x: 163, y: 45 }, 5: { x: 163, y: 45 } }
+const HEAD_ORIGIN: Record<ArtLevel, { x: number; y: number }> = { 1: { x: 117, y: 81 }, 2: { x: 119, y: 67 }, 3: { x: 159, y: 67 }, 4: { x: 163, y: 67 }, 5: { x: 163, y: 67 } }
 const layerSrc = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 const COFFEE_CUP = { width: 11, height: 13 }
 // Place each successive cup along the front edge, clear of hands and monitors.

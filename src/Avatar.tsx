@@ -9,11 +9,11 @@ import { useDevicePixelRatio } from './useDevicePixelRatio'
 const assets = `${import.meta.env.BASE_URL}assets/`
 const src = (name: string) => `${assets}PT_PIX_${name}_v001.png`
 
-// The founder-sized sprite set draws a seated person on a 240x160 canvas; this window shows head and shoulders.
-const WINDOW = { x: 109, y: 55, w: 32, h: 43, canvasW: 240, canvasH: 160 }
+// The founder-sized sprite set draws a seated person on a 240x182 canvas; this window shows head and shoulders.
+const WINDOW = { x: 109, y: 77, w: 32, h: 43, canvasW: 240, canvasH: 182 }
 // Head only (creator tiles): room above for buns and headsets, below for beards and a headscarf's drape.
-const HEAD_WINDOW = { x: 109, y: 53, w: 32, h: 30, canvasW: 240, canvasH: 160 }
-const HEAD_ORIGIN = { x: 117, y: 59 }
+const HEAD_WINDOW = { x: 109, y: 75, w: 32, h: 30, canvasW: 240, canvasH: 182 }
+const HEAD_ORIGIN = { x: 117, y: 81 }
 // The named characters' portraits are 40x48 busts on their own canvas (PT_PIX_Bust_<sprite>), drawn straight onto the card.
 const BUST = { w: 40, h: 48 }
 /** The named characters that have a bust (ids in src/cast.ts). */
@@ -22,8 +22,8 @@ const bustUrl = (person: NamedPerson) => src(`Bust_${castById(person)?.sprite ??
 const decoded = new Set<string>()
 
 // The creator's big preview uses the sharper second-office sprites (stored at 2x).
-const HIRES_WINDOW = { x: 111, y: 41, w: 32, h: 43, canvasW: 290, canvasH: 188 }
-const HIRES_ORIGIN = { x: 119, y: 45 }
+const HIRES_WINDOW = { x: 111, y: 63, w: 32, h: 43, canvasW: 290, canvasH: 210 }
+const HIRES_ORIGIN = { x: 119, y: 67 }
 
 function portraitLayers(look?: Look, hires = false, blink = false): { url: string; tint: Tint; className?: string }[] {
   if (!look) return []
