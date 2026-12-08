@@ -1,3 +1,4 @@
+import type { StaffId } from './staff'
 import { sbText } from '../format'
 import { LEVEL_CAPACITY } from '../economy'
 import type { Prepayment, PrepaymentCash } from './prepayment'
@@ -10,6 +11,9 @@ import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../
 import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
+import type { PersonCard } from './card'
+import type { Leaver } from './leavers'
+import type { Pity } from './recruiting'
 import type { Restructuring } from './restructuring'
 import type { Credit, CreditFlow, CreditLines } from './creditRules'
 import type { SpecialtyId } from './specialty'
@@ -32,9 +36,9 @@ export const MAX_HISTORY = 12
 /** Moving office takes a week: that week the team works at this share of its capacity. */
 export const MOVE_CAPACITY_PERCENT = 50
 
-export const GOKSEL_CAPACITY = 40 // monthly sb his simpler files are worth
-export const GOKSEL_HOLDING_ERROR = 6
-export const GOKSEL_ERROR = 2 // error-rate points removed
+export const KOKSAL_CAPACITY = 40 // monthly sb his simpler files are worth
+export const KOKSAL_HOLDING_ERROR = 6
+export const KOKSAL_ERROR = 2 // error-rate points removed
 export const ERROR_PENALTY_PERCENT = 25
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
 export const LOYALTY_START = 50
@@ -75,6 +79,7 @@ export interface Candidate {
   born: number // game month of birth (can be negative): age grows with the game years (see people.ts)
   disabled?: true // a disabled person from the İŞKUR list: counts toward the quota, employer premium paid by the state
   iskur?: true // finished the İŞKUR on-the-job training here: 12 months of employer premium support once hired
+  card?: PersonCard // skills, rarity, card traits and the hidden trait (card.ts); absent only in hand-built test people
 }
 
 export interface Employee extends Candidate {
@@ -213,8 +218,8 @@ export interface Portfolio {
   monthMod: number // percentage of monthly capacity lost to the calendar (0 or negative)
   decor: DecorId[] // office decorations bought
   milestones: string[] // company milestones reached (goals/milestones.ts)
-  tekin: boolean // Tekir Abi works here (hired for a one-off fee)
-  goksel: boolean // Goksel Bey (level 4): fixed salary, simpler payroll files
+  tekir: boolean // Tekir Abi works here (hired for a one-off fee)
+  koksal: boolean // Koksal Bey (level 4): fixed salary, simpler payroll files
   intern: number // months of the yearly internship still to run (0 = none)
   dev: DevOffice // level 5: the software office and the payroll program project
   late: LateState // late-game spending history and the rival's pressure
@@ -242,6 +247,13 @@ export interface Portfolio {
   benefits?: Benefits // team benefits switched on, with the month each started (E5, spendingRules.ts)
   marketing?: number // the marketing budget step (1..MAX_MARKETING); absent means none
   documents?: Documents // KVKK and ISO 27001: the last month each is valid in
+  poolDraw?: number // times this month's pool was drawn again (re-advertised or refreshed): the next draw's salt
+  readvertised?: number // TL re-advertisements this month (recruiting.ts, READVERTISE.perMonth)
+  pity?: Pity // paid refreshes since the last card of at least each rarity (recruiting.ts, PITY)
+  secondIntern?: true // the second intern bought with Kaşe works while the yearly internship runs
+  staff?: StaffId[] // named staff on the team (staff.ts): Nermin Hanım, Cem, Elif, Derya Hanım, in STAFF_IDS order
+  fair?: true // Derya Hanım's career fair was held this month (Kaşe, once a month)
+  leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
   credit?: Credit // E4 (creditRules.ts): score, loans, KOSGEB application, owned building; absent until the first close
   creditFlow?: CreditFlow // credit cash moved this month (loans drawn, repaid early, building bought or sold)
 }

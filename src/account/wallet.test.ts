@@ -79,7 +79,7 @@ describe('wallet reducer', () => {
     expect(walletReducer(w, { type: 'SPEND', reason: 'speed-up', itemId: 'finish-month', amount: 11 })).toEqual({ ok: false, wallet: w, refusal: expect.objectContaining({ code: 'NOT_ENOUGH_KASE' }) })
     const spent = apply(w, { type: 'SPEND', reason: 'speed-up', itemId: 'finish-month', amount: 10 })
     expect([spent.balance, spent.earned, spent.spent, spent.owned]).toEqual([0, 10, 10, []])
-    expect(code(w, { type: 'SPEND', reason: 'service', itemId: 'candidate-refresh', amount: 10 })).toBe('ITEM_UNAVAILABLE')
+    expect(code(w, { type: 'SPEND', reason: 'service', itemId: 'prep-file', amount: 10 })).toBe('ITEM_UNAVAILABLE')
     expect(code(w, { type: 'SPEND', reason: 'service', itemId: 'cash', amount: 1 })).toBe('UNKNOWN_ITEM')
     expect(code(w, { type: 'SPEND', reason: 'service', itemId: 'finish-month', amount: 0 })).toBe('BAD_AMOUNT')
     expect(code(w, { type: 'SPEND', reason: 'service', itemId: 'finish-month', amount: -5 })).toBe('BAD_AMOUNT')
@@ -193,6 +193,7 @@ describe('Kaşe price table', () => {
       expect(Number.isInteger(item.price) && item.price > 0, item.id).toBe(true)
       expect(item.available || !!item.needs, item.id).toBe(true)
     }
-    expect(KASE_ITEMS.filter((i) => i.available).map((i) => i.id)).toEqual(['finish-month', 'vacation', 'theme:gece', 'theme:sepya', 'theme:nane', 'theme:gunbatimi'])
+    expect(KASE_ITEMS.filter((i) => i.available).map((i) => i.id)).toEqual(['finish-month', 'vacation', 'theme:gece', 'theme:sepya', 'theme:nane', 'theme:gunbatimi',
+      'reference-check', 'candidate-refresh', 'derya-fair', 'second-intern', 'headhunter', 'headhunter-epic', 'tekir', 'create:rare', 'create:epic', 'create:legendary'])
   })
 })

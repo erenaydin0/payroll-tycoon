@@ -1,15 +1,16 @@
+import { PEOPLE_KASE } from './portfolio/recruiting'
 import { describe, expect, it } from 'vitest'
 import {
   STARTER_IDS,
   createInitialState,
   gameReducer,
   validateGameState,
-  type GameAction,
+  type CoreAction,
   type GameState,
 } from './game'
 import {
   MAX_RAISE,
-  TEKIN_SALARY,
+  TEKIR_SALARY,
   salaryTotal,
   catalogEntry,
   clientFee,
@@ -22,9 +23,10 @@ import {
   weekCapacityBudget,
   type OfficeLevel,
 } from './portfolio'
-import { describeEvent, resolveEvent, rollEvent } from './eventRules'
+import { resolveEvent, rollEvent } from './eventRules'
+import { describeEvent } from './eventView'
 
-const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+const run = (state: GameState, ...actions: CoreAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 const week = (s: GameState) => gameReducer(s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s, { type: 'WORK_WEEK' })
 
 function tutorial(starter?: string): GameState {
@@ -62,18 +64,18 @@ describe('first client choice', () => {
 describe('Tekir Abi', () => {
   it('is hired once at level 2 or higher and paid monthly with the salaries', () => {
     const s = atMonth(5)
-    const hired = run(s, { type: 'HIRE_TEKIN' })
-    expect(hired.portfolio!.tekin).toBe(true)
+    const hired = run(s, { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir })
+    expect(hired.portfolio!.tekir).toBe(true)
     expect(hired.cash).toBe(s.cash)
-    expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIN_SALARY)
+    expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIR_SALARY)
     expect(validateGameState(hired).ok).toBe(true)
-    expect(run(hired, { type: 'HIRE_TEKIN' }).feedback?.code).toBe('TEKIN_HIRED')
-    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIN' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(hired, { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir }).feedback?.code).toBe('TEKIR_HIRED_ALREADY')
+    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir }).feedback?.code).toBe('LEVEL_REQUIRED')
   })
 
   it('a level 1 save cannot claim him', () => {
-    const s = JSON.parse(JSON.stringify(atMonth(5, 1))) as { portfolio: { tekin: boolean } }
-    s.portfolio.tekin = true
+    const s = JSON.parse(JSON.stringify(atMonth(5, 1))) as { portfolio: { tekir: boolean } }
+    s.portfolio.tekir = true
     expect(validateGameState(s).ok).toBe(false)
   })
 })

@@ -22,7 +22,7 @@ export function homeNotes(state: GameState, go: (tab: TabId) => void): Note[] {
   const sad = pf ? [...pf.employees].filter((e) => moraleBand(e.morale) === 'low').sort((a, b) => a.morale - b.morale) : []
   if (sad.length > 0) {
     const names = sad.slice(0, 2).map((e) => `${e.name.split(' ')[0]} (${e.morale})`).join(', ') + (sad.length > 2 ? ` +${sad.length - 2}` : '')
-    notes.push({ key: 'morale', kind: sad[0].morale < 25 ? 'bad' : 'warn', icon: '♥', action: 'Ekip', run: () => go('team'), text: `Morali düşük: ${names}. Düşük moral kapasiteyi azaltır, hatayı artırır; ${pf?.tekin ? 'bir çay molası' : 'mesaiyi hafifletmek'} iyi gelir.` })
+    notes.push({ key: 'morale', kind: sad[0].morale < 25 ? 'bad' : 'warn', icon: '♥', action: 'Ekip', run: () => go('team'), text: `Morali düşük: ${names}. Düşük moral kapasiteyi azaltır, hatayı artırır; ${pf?.tekir ? 'bir çay molası' : 'mesaiyi hafifletmek'} iyi gelir.` })
   }
   return notes
 }

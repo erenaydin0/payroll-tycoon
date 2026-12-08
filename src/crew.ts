@@ -172,6 +172,14 @@ export const MENTOR_CAPACITY = 10 // the mentor's time spent teaching
 export const MENTEE_ERROR = 1
 export const MENTEE_MORALE = 1 // extra morale per month
 
+/** The "Mentor ruhlu" card trait (portfolio/traits.ts) mentors from this level without being Usta. */
+export const MENTOR_SOUL_LEVEL = 3
+// Read structurally: crew.ts sits below the card module and must not import it.
+const mentorSoul = (e: object): boolean => {
+  const card = (e as { card?: { traits?: readonly string[]; hidden?: string } }).card
+  return !!card && (card.traits?.includes('mentorSoul') || card.hidden === 'mentorSoul')
+}
+
 /** Mentee id -> mentor id. Each mentor takes the lowest-level colleague who is not already a mentor or mentored (ties: earlier hire). */
 /** Pairs per team array: capacity asks once per employee, so the same team would be paired again and again. Read-only. */
 const pairsOf = new WeakMap<readonly object[], Map<string, string>>()
@@ -185,8 +193,9 @@ export function mentorships(employees: readonly { id: string; level: number }[])
 
 function pairPeople(employees: readonly { id: string; level: number }[]): Map<string, string> {
   const pairs = new Map<string, string>()
-  const pool = employees.filter((e) => e.level < MENTOR_LEVEL).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
-  for (const mentor of employees.filter((e) => e.level >= MENTOR_LEVEL)) {
+  const mentors = employees.filter((e) => e.level >= MENTOR_LEVEL || (e.level >= MENTOR_SOUL_LEVEL && mentorSoul(e)))
+  const pool = employees.filter((e) => !mentors.includes(e)).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
+  for (const mentor of mentors) {
     const next = pool.shift()
     if (!next) break
     pairs.set(next.e.id, mentor.id)

@@ -1,5 +1,6 @@
 import { FOUNDER_DRAW, LICENCE, OFFICES, employerCost, grossSalary } from './economy'
-import { TRAITS } from './crew'
+import { cardCapacityPercent } from './portfolio/card'
+import { TRAITS, START_LEVEL } from './crew'
 import { describe, expect, it } from 'vitest'
 import {
   createInitialState,
@@ -386,7 +387,9 @@ describe('employees', () => {
     let state = { ...rich, cash: rich.cash + 10_000_000, monthStartingCash: rich.monthStartingCash + 10_000_000 }
     const [a, b, c] = state.portfolio!.candidates
     state = run(state, { type: 'HIRE_EMPLOYEE', candidateId: a.id, computer: 'new' }, { type: 'HIRE_EMPLOYEE', candidateId: b.id, computer: 'new' })
-    expect(capacityOf(state.portfolio!)).toBe(FOUNDER_CAPACITY + a.capacity + b.capacity + TRAITS[a.trait].capacity + TRAITS[b.trait].capacity)
+    // Each person's base scales with their card's Hız and capacity traits (card.ts).
+    const own = (c: typeof a) => ((c.capacity + TRAITS[c.trait].capacity) * (100 + cardCapacityPercent({ ...c, level: START_LEVEL[c.archetype] }, false))) / 100
+    expect(capacityOf(state.portfolio!)).toBe(Math.floor(FOUNDER_CAPACITY + own(a) + own(b) + 1e-9))
     expect(salaryTotal(state.portfolio!)).toBe(a.salary + b.salary)
     expect(run(state, { type: 'HIRE_EMPLOYEE', candidateId: c.id }).feedback?.code).toBe('EMPLOYEE_HIRED')
     expect(validateGameState(state).ok).toBe(true)

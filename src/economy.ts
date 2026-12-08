@@ -75,8 +75,8 @@ export function employerCost(gross: number): number {
 /** Corporate tax on a month's profit, from the second floor on; the garage is a sole trader and pays none here. */
 export const CORPORATE_TAX_PERCENT = 22
 export const CORPORATE_TAX_LEVEL = 2
-export function corporateTax(level: number, profit: number): number {
-  return level >= CORPORATE_TAX_LEVEL && profit > 0 ? Math.round(profit * CORPORATE_TAX_PERCENT / 100) : 0
+export function corporateTax(level: number, profit: number, percent: number = CORPORATE_TAX_PERCENT): number {
+  return level >= CORPORATE_TAX_LEVEL && profit > 0 ? Math.round(profit * percent / 100) : 0
 }
 
 /** Severance for someone who leaves the company: the one rule every dismissal uses. Months of service before it is owed (Turkish law: one full year). */
@@ -94,10 +94,10 @@ export const FOUNDER_DRAW: Record<OfficeLevel, number> = {
   1: 3_000_000, 2: 6_000_000, 3: 10_000_000, 4: 16_000_000, 5: 30_000_000,
 }
 /** Köksal Bey's and Tekir Abi's monthly gross pay in first-year prices; both rise with the price level. */
-export const GOKSEL_SALARY = 25_000_000
-export const TEKIN_SALARY = MINIMUM_WAGE
-export const gokselSalary = (index: number): number => priced(GOKSEL_SALARY, index)
-export const tekinSalary = (index: number): number => minimumWage(index)
+export const KOKSAL_SALARY = 25_000_000
+export const TEKIR_SALARY = MINIMUM_WAGE
+export const koksalSalary = (index: number): number => priced(KOKSAL_SALARY, index)
+export const tekirSalary = (index: number): number => minimumWage(index)
 
 export const OFFICES: Record<OfficeLevel, { area: number; people: number; rent: number; moveCost: number; terms: { clients?: number; sb?: number; cash: number; reputation: number } }> = {
   1: { area: 0, people: 1, rent: 300_000, moveCost: 0, terms: { cash: 0, reputation: 0 } },

@@ -18,7 +18,8 @@ import {
   benefitPrice, certPrice, docPrice, docsRequired, marketingPrice, opportunityMonth,
 } from './portfolio/spendingRules'
 import { OFFER_TAKE_PERCENT, SPENDING_LINE_LABELS, clientPayback, offerDocTerms, rampPayback, spendingStatus } from './portfolio/spending'
-import { describeEvent, resolveEvent } from './eventRules'
+import { resolveEvent } from './eventRules'
+import { describeEvent } from './eventView'
 import { opportunityCard } from './opportunity'
 import { defaultEventChoice } from './defaultChoices'
 import { fairBonus, lateItem } from './lateGame'
@@ -44,7 +45,7 @@ function office(level: OfficeLevel, over: Partial<Portfolio> = {}, cash = RICH):
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const report = { ...closeMonth(base, MONTH - 1, 0).report, month: MONTH - 1 }
   const employees = level === 1 ? [] : [person('e1'), person('e2')]
-  const pf = atPrices({ ...base, level, reputation: 60, tekin: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
+  const pf = atPrices({ ...base, level, reputation: 60, tekir: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
   return { ...start, phase: 'week', month: MONTH, cash, monthStartingCash: cash, portfolio: pf }
 }
 

@@ -9,7 +9,8 @@ import {
 } from './game'
 import { incentiveNet } from './portfolio/incentives'
 import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, goalCashTarget, goalRewardFor, revenueShare, type PendingEvent } from './events'
-import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
+import { resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
+import { describeEvent } from './eventView'
 import {
   closeMonth,
   createPortfolio,
@@ -155,7 +156,7 @@ describe('event cards', () => {
 
   it('is deterministic, covers every event and only draws eligible ones', () => {
     const b0 = base()
-    const pf = { ...b0, level: 3 as const, tekin: true, employees: b0.employees.map((e) => ({ ...e, tenure: 12, morale: 70 })) }
+    const pf = { ...b0, level: 3 as const, tekir: true, employees: b0.employees.map((e) => ({ ...e, tenure: 12, morale: 70 })) }
     const seen = new Set<string>()
     let drawn = 0
     for (let seed = 0; seed < 400; seed += 1) {

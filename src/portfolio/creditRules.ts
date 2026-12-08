@@ -162,7 +162,7 @@ export const KOSGEB = { amount: 50_000_000, grace: 6, months: 18, every: 12, min
 /** The smallest loan a bank writes: one minimum wage. */
 export const MIN_LOAN_WAGES = 1
 
-type ScorePortfolio = Pick<Portfolio, 'credit' | 'goksel'>
+type ScorePortfolio = Pick<Portfolio, 'credit' | 'koksal'>
 
 export const creditOf = (pf: Pick<Portfolio, 'credit'>): Credit => pf.credit ?? { score: SCORE_START, loans: [], next: 1 }
 
@@ -173,7 +173,7 @@ export const creditOf = (pf: Pick<Portfolio, 'credit'>): Credit => pf.credit ?? 
 export function productRateQuote(pf: ScorePortfolio & Pick<Portfolio, 'seed'>, month: number, product: ProductId, floating = false): { rate: number; floorBound: boolean } {
   if (product === 'kosgeb') return { rate: 0, floorBound: false }
   const policy = policyRate(pf.seed, yearOf(month)) * 100
-  const base = policy + SPREAD[product] + scoreBand(creditOf(pf).score).rate - (pf.goksel ? KOKSAL_DISCOUNT : 0)
+  const base = policy + SPREAD[product] + scoreBand(creditOf(pf).score).rate - (pf.koksal ? KOKSAL_DISCOUNT : 0)
   const fixed = Math.max(policy + RATE_FLOOR_MARGIN, base)
   return { rate: fixed - (floating ? FLOATING_DISCOUNT : 0), floorBound: base < policy + RATE_FLOOR_MARGIN }
 }
@@ -288,7 +288,7 @@ export interface CreditPlan {
 }
 
 /** The close's credit costs, known before anything is paid: interest on the opening deficit and on the loans. */
-export function creditPlan(pf: Pick<Portfolio, 'credit' | 'goksel' | 'seed' | 'history'>, month: number, openingCash: number, overdraft: boolean): CreditPlan {
+export function creditPlan(pf: Pick<Portfolio, 'credit' | 'koksal' | 'seed' | 'history'>, month: number, openingCash: number, overdraft: boolean): CreditPlan {
   const limit = overdraft ? kmhLimit(pf) : 0
   const deficit = Math.max(0, -openingCash)
   const inside = Math.min(deficit, limit)

@@ -5,12 +5,12 @@ import { effect } from './decisionImpact'
 import type { GameAction, GameState } from './game'
 import { countText, sbText, tl, tlShort } from './format'
 import { OFFICE_NAMES, upgradeStatus, workloadOf } from './portfolio'
-import { gokselPay, movePrice, officeRent } from './prices'
+import { koksalPay, movePrice, officeRent } from './prices'
 
-const PERKS_TEXT = (goksel: number): Record<2 | 3 | 4 | 5, string> => ({
+const PERKS_TEXT = (koksal: number): Record<2 | 3 | 4 | 5, string> => ({
   2: 'Ekip, ekipman, dekor, Basit Bordro Programı ve Tekir Abi açılır.',
   3: 'Büyük müşteriler, toplu işe alım, stajyer ve satış köşesi açılır.',
-  4: `Holding, hastane ve zincir müşterileri gelir. Köksal Bey bordro karmaşıklığını azaltır (aylık brüt ${tl(goksel)}).`,
+  4: `Holding, hastane ve zincir müşterileri gelir. Köksal Bey bordro karmaşıklığını azaltır (aylık brüt ${tl(koksal)}).`,
   5: 'Bordro departmanlarına yönetici ata. Üst katta yazılımcı işe alıp kendi bordro programını geliştir. Ekranın iki yanındaki oklarla ofisler arasında geçiş yaparsın.',
 })
 
@@ -41,7 +41,7 @@ export default function UpgradeCard({ state, dispatch, open }: { state: GameStat
       <DecisionImpacts effects={[
         effect('cash', 'loss', `−${tl(moveCost)} taşınma gideri`),
         effect('cash', 'loss', `−${tl(rentIncrease)}/ay ek kira`),
-        effect('people', 'gain', PERKS_TEXT(gokselPay(pf, state.month))[target]),
+        effect('people', 'gain', PERKS_TEXT(koksalPay(pf, state.month))[target]),
       ]} />
     </div>
   )

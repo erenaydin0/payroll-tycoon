@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SGK_EMPLOYER_PERCENT, corporateTax, grossSalary, minimumWage } from './economy'
 import { depositInterest } from './bank'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
-import { resolveEvent, rollEvent, describeEvent } from './eventRules'
+import { resolveEvent, rollEvent } from './eventRules'
+import { describeEvent } from './eventView'
 import { forecast } from './forecast'
 import { priceIndex, priced } from './inflation'
 import {
@@ -49,7 +50,7 @@ describe('incentives: floors and the two-point discount', () => {
   })
 
   it('saves two points of every gross wage, support staff included', () => {
-    const pf = office(2, team, { tekin: true })
+    const pf = office(2, team, { tekir: true })
     const salary = salaryTotal(pf, priceIndex(7, MONTH))
     const discount = row(pf, 'discount')
     expect(discount.active).toBe(true)
@@ -271,7 +272,9 @@ describe('candidate pool guarantees', () => {
   it('the guarantees keep the names, kinds and pay of the pool as before', () => {
     const plain = candidatesFor(11, 5, [], 1)
     const third = candidatesFor(11, 5, [], 3)
-    expect(third.map(({ disabled: _d, ...c }) => c)).toEqual(plain)
+    // The card's rarity odds and hidden trait follow the floor (card.ts), so the asking pay can differ with the rarity.
+    const plainOf = ({ disabled: _d, card: _c, salary: _s, ...c }: (typeof third)[number]) => c
+    expect(third.map(plainOf)).toEqual(plain.map(plainOf))
   })
 
   it('the intern whose programme ends asks to stay: a fourth, young candidate from İŞKUR', () => {

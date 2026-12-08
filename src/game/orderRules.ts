@@ -9,6 +9,8 @@ import { capacityOf, catalogEntry, clientFee, monthCosts, newClient, utilization
 import { computerPrice, piecePrice, teaPrice } from '../prices'
 import { GEAR_LEVEL, PIECES, PIECE_IDS, computerState, pieceState } from '../shop'
 import { TEA_ORDER_MORALE } from './orders'
+import { hireSlots } from '../portfolio/capacity'
+import { openVacancies, replacementFor } from '../portfolio/leavers'
 import { PRODUCTS, creditOf, kmhLimit, minLoan } from '../portfolio/creditRules'
 import { tl } from './shared'
 import type { AutoDecision, AutoDecisionKind } from './summary'
@@ -53,7 +55,7 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
   // are billed for every week they ran, so switching them off would not save this month and only cost their build-up.
   if (guarded() && (pf().marketing ?? 0) > 0) act({ type: 'SET_MARKETING', step: 0 }, 'cash', 'Kasa eksiye düşecekti: pazarlama bütçesi kapatıldı.')
 
-  if (orders.tea && pf().tekin && pf().tea === 0 && pf().employees.length > 0) {
+  if (orders.tea && pf().tekir && pf().tea === 0 && pf().employees.length > 0) {
     const mood = pf().employees.reduce((sum, e) => sum + e.morale, 0) / pf().employees.length
     const price = teaPrice(pf(), s.month, 1)
     if (mood < TEA_ORDER_MORALE && (!orders.cashGuard || projectedCash(s) - price >= 0)) act({ type: 'SET_TEA', level: 1 }, 'tea', `Moral düştü (ortalama ${Math.round(mood)}): sık çay molası başladı.`)
@@ -75,6 +77,29 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
       if (act({ type: 'ACCEPT_OFFER', offerId: client.id }, 'offer', `${catalogEntry(client.id)!.name} ile sözleşme imzalandı.`)) {
         capacity = capacityOf(pf())
         late = lateCount(pf())
+      }
+    }
+  }
+
+  // A vacancy (retirement, resignation, a rival's offer taken) is filled from the pool, or by an agency hire at the
+  // leaver's grade from the third floor, so an unattended office does not hollow out. A departure lowers the payroll,
+  // so the cash guard only stops a replacement that would itself take the month below zero.
+  if (orders.replace) {
+    for (const vacancy of openVacancies(pf())) {
+      if (hireSlots(pf()) <= 0) break
+      const pick = replacementFor(pf(), s.month, vacancy)
+      if (!pick) break
+      const computer = s.cash - computerPrice(pf(), s.month, 'used') >= monthCosts(pf(), s.month).total ? 'used' : 'none'
+      const action: StepAction = pick.kind === 'pool'
+        ? { type: 'HIRE_EMPLOYEE', candidateId: pick.candidate.id, computer }
+        : { type: 'HIRE_BULK', level: pick.level, count: 1, computer }
+      const before = s
+      const hired = act(action, 'people', pick.kind === 'pool' ? `${vacancy.name} yerine ${pick.candidate.name} işe alındı.` : `${vacancy.name} yerine ajanstan bir ${pick.title} işe alındı.`)
+      if (!hired) break
+      if (orders.cashGuard && projectedCash(s) < 0) {
+        s = before
+        decisions.pop()
+        break
       }
     }
   }

@@ -8,12 +8,14 @@ import { spendingActions, type SpendingAction } from './spendingActions'
 import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
+import { peopleActions, type PeopleAction } from './peopleActions'
+import type { PaidPeopleAction } from './state'
 import { NO_PREPAYMENT_CASH, refundablePrepayment } from '../portfolio/prepayment'
 import { tl } from './shared'
 import { pruneBoard } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction | PeopleAction | PaidPeopleAction
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -66,7 +68,8 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'TRAIN':
     case 'PLAN_LEAVE':
     case 'SET_INSURANCE':
-    case 'HIRE_TEKIN':
+    case 'HIRE_STAFF':
+    case 'DISMISS_STAFF':
     case 'SET_TEA':
     case 'SET_OVERTIME':
     case 'HAPPY_HOUR':
@@ -106,6 +109,15 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'AUTO_ASSIGN':
     case 'CLEAR_ASSIGN':
       return boardActions(state, pf, action)
+    case 'READVERTISE':
+    case 'REFRESH_CANDIDATES':
+    case 'REFERENCE_CHECK':
+    case 'HEADHUNT':
+    case 'CREATE_EMPLOYEE':
+    case 'SECOND_INTERN':
+    case 'HIRE_TEKIR':
+    case 'CAREER_FAIR':
+      return peopleActions(state, pf, action)
   }
 }
 

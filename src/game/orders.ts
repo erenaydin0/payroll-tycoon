@@ -15,6 +15,8 @@ export interface Orders {
   kmh: boolean // "Esnek hesabı kullan": the overdraft covers a deficit at the close (off: any deficit is a missed payment)
   repay: boolean // "Taksitleri erken öde": cash above the reserve pays the dearest loan down...
   repayReserve: number // ...keeping this many months of running costs in the cash
+  replace: boolean // fill a vacancy (retirement, resignation, a rival's offer taken) from the candidate pool
+  counter: boolean // answer a rival's offer to a good employee with the counter raise when it pays (people.ts, offerAnswer)
 }
 
 /**
@@ -22,7 +24,7 @@ export interface Orders {
  * Early repayment is on with a six-month reserve: every loan costs more than the deposit rate earns, and the reserve
  * is twice the equipment order's, so equipment is bought first.
  */
-export const DEFAULT_ORDERS: Orders = { offers: true, maxLoad: 85, overtime: true, tea: true, gear: true, gearReserve: 3, cashGuard: true, kmh: true, repay: true, repayReserve: 6 }
+export const DEFAULT_ORDERS: Orders = { offers: true, maxLoad: 85, overtime: true, tea: true, gear: true, gearReserve: 3, cashGuard: true, kmh: true, repay: true, repayReserve: 6, replace: true, counter: true }
 export const MAX_LOAD_RANGE = { min: 50, max: 100 } as const
 export const GEAR_RESERVE_RANGE = { min: 1, max: 12 } as const
 export const REPAY_RESERVE_RANGE = { min: 1, max: 24 } as const
@@ -32,7 +34,7 @@ const ORDER_KEYS = Object.keys(DEFAULT_ORDERS)
 
 export function isValidOrders(value: unknown): value is Orders {
   return isPlainObject(value) && hasKeys(value, ORDER_KEYS, []) &&
-    ['offers', 'overtime', 'tea', 'gear', 'cashGuard', 'kmh', 'repay'].every((key) => typeof value[key] === 'boolean') &&
+    ['offers', 'overtime', 'tea', 'gear', 'cashGuard', 'kmh', 'repay', 'replace', 'counter'].every((key) => typeof value[key] === 'boolean') &&
     isInt(value.repayReserve) && value.repayReserve >= REPAY_RESERVE_RANGE.min && value.repayReserve <= REPAY_RESERVE_RANGE.max &&
     isInt(value.maxLoad) && value.maxLoad >= MAX_LOAD_RANGE.min && value.maxLoad <= MAX_LOAD_RANGE.max &&
     isInt(value.gearReserve) && value.gearReserve >= GEAR_RESERVE_RANGE.min && value.gearReserve <= GEAR_RESERVE_RANGE.max

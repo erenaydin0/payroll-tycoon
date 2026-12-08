@@ -9,11 +9,14 @@ import { priceIndex } from './inflation'
 import { catalogEntry, newClient, weekPlan, type Portfolio, type PortfolioClient } from './portfolio'
 import { incentiveStatus } from './portfolio/incentives'
 import { renewalOffer, type RenewalChoice } from './portfolio/renewal'
+import { monthCosts } from './portfolio/costs'
 
 const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
 
 /** The careful answer to the waiting event card: keep deliveries on time, take cheap help, avoid needless spending. */
-export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): EventChoice {
+export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'> & { orders?: Pick<GameState['orders'], 'counter'>; cash?: number }): EventChoice {
+  const deputy = koksalChoice(s)
+  if (deputy) return deputy
   const pf = s.portfolio!
   const ev = pf.event!
   switch (ev.id) {
@@ -37,6 +40,9 @@ export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): E
       return 'a'
     case 'collection':
       return 'b'
+    case 'headhunt':
+      // A rival's offer: the `counter` order (on by default) keeps the person with the counter raise.
+      return s.orders?.counter === false ? 'b' : 'a'
     case 'promotion':
       return pf.level >= 3 && pf.employees.find((e) => e.id === ev.employeeId)?.level === 3 ? 'b' : 'a'
     case 'sick':
@@ -56,4 +62,21 @@ export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'>): E
 export function renewalChoice(pf: Portfolio, client: PortfolioClient, raises = false): RenewalChoice {
   const { rival, canRaise } = renewalOffer(pf, client)
   return rival ? 'match' : raises && canRaise ? 'raise' : 'keep'
+}
+
+/**
+ * Köksal Bey as deputy (MOBIL_GECIS.md 6.2, E1, partly built): with him in the office an unanswered card is decided by
+ * him where a better answer than the careful default is clear. Today that is the opportunity card: he takes the closing
+ * office's clients when the team still delivers every payroll on time and the cash keeps a month of costs after the
+ * price. Other cards keep the careful default.
+ */
+export function koksalChoice(s: Pick<GameState, 'portfolio' | 'month'> & { cash?: number }): EventChoice | null {
+  const pf = s.portfolio
+  if (!pf?.koksal || !pf.event || s.cash === undefined) return null
+  if (pf.event.id === 'opportunity') {
+    const taken = resolveEvent(pf, 'a', s.month)
+    if (!taken || !onTime(taken.portfolio)) return null
+    return s.cash - (taken.cost ?? 0) >= monthCosts(pf, s.month).total ? 'a' : null
+  }
+  return null
 }

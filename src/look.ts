@@ -118,7 +118,7 @@ export function withoutLocks(look: Look, officeLevel: number): Look {
 export const DEFAULT_LOOK: Look = { style: 'f', skin: 1, hair: 1, hairstyle: 0, outfit: 0, glasses: false, pattern: 1, top: 1, brows: 0, beard: 0, scarf: 0, frame: 0, accessory: 0 }
 
 /** Köksal Bey's former generic look. He is drawn from his own sprites now; this only identifies him for Avatar's preloading (src/app/usePreloadPeople.ts) until that hook asks for his bust by name. */
-export const GOKSEL_LOOK: Look = { style: 'm', skin: 2, hair: 6, hairstyle: 1, outfit: 5, glasses: true, pattern: 6, top: 5, brows: 1, beard: 1, scarf: 0, frame: 1, accessory: 0 }
+export const KOKSAL_LOOK: Look = { style: 'm', skin: 2, hair: 6, hairstyle: 1, outfit: 5, glasses: true, pattern: 6, top: 5, brows: 1, beard: 1, scarf: 0, frame: 1, accessory: 0 }
 
 export type LooseLook = { style: LookStyle; skin: number; hair?: number; hairstyle?: number; outfit?: number; glasses?: boolean } & Partial<Record<'pattern' | 'top' | 'brows' | 'beard' | 'scarf' | 'frame' | 'accessory', number>>
 
@@ -240,4 +240,16 @@ export function employeeLook(name: string): Look {
 /** A person's look: the one picked in the creator if saved, otherwise the stable one from the name. */
 export function lookFor(person: { name: string; look?: Look }): Look {
   return person.look ? fitLook(person.look) : employeeLook(person.name)
+}
+
+/** Ages at which the founder's hair turns grey, white, and reading glasses appear (cosmetic only). */
+export const AGEING = { grey: 50, glasses: 55, white: 65 } as const
+const GREY_HAIR = 6
+const WHITE_HAIR = 7
+
+/** The founder's look at an age: greying hair from AGEING.grey, glasses from AGEING.glasses, white hair from AGEING.white. */
+export function agedLook(look: Look, age: number): Look {
+  const hair = age >= AGEING.white ? WHITE_HAIR : age >= AGEING.grey && look.hair !== WHITE_HAIR ? GREY_HAIR : look.hair
+  const glasses = look.glasses || age >= AGEING.glasses
+  return hair === look.hair && glasses === look.glasses ? look : { ...look, hair, glasses }
 }

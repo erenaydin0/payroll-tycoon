@@ -5,7 +5,7 @@
  * after each game action; no clock is read, items carry the game's own month and week.
  */
 import { calendarNote, monthName } from '../calendar'
-import { describeEvent } from '../eventRules'
+import { eventTitle } from '../eventRules'
 import { signedTl } from '../format'
 import type { CoreAction, GameState } from '../game'
 import { officeClosed } from '../game/clock'
@@ -101,10 +101,10 @@ export function diffFeed(prev: GameState, next: GameState, action: CoreAction): 
       out.push({ month: next.month, week, kind: 'payroll', tone: 'info', text: `Müşteri bordroları değişti (${next.payrollNotice.length} müşteri)`, lines })
     }
     if (after.event && after.event !== before.event) {
-      out.push({ month: next.month, week, kind: 'event', tone: 'warning', text: `Olay kartı bekliyor: ${describeEvent(after.event, after, next.month).title}` })
+      out.push({ month: next.month, week, kind: 'event', tone: 'warning', text: `Olay kartı bekliyor: ${eventTitle(after.event, after, next.month)}` })
     }
     if (timed && before.event && after.event !== before.event) {
-      out.push({ month: prev.month, week: before.week, kind: 'decision', tone: 'info', text: `Olay kartı bir hafta bekledi, varsayılan seçenek uygulandı: ${describeEvent(before.event, before, prev.month).title}` })
+      out.push({ month: prev.month, week: before.week, kind: 'decision', tone: 'info', text: `Olay kartı bir hafta bekledi, varsayılan seçenek uygulandı: ${eventTitle(before.event, before, prev.month)}` })
     }
     if (timed) {
       const waiting = pendingRenewals(before, prev.month)
