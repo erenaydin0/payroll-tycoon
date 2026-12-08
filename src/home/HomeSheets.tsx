@@ -5,7 +5,10 @@ import { GoalsList, MonthClose, PlanDetails } from '../PortfolioPanel'
 import { calendarNote, monthName } from '../calendar'
 import BoardSheet from '../screens/BoardSheet'
 import type { TabId } from '../BottomNav'
-import type { GameAction, GameState } from '../game'
+import type { GameState } from '../game'
+import type { AccountDispatch } from '../account/accountReducer'
+import type { Wallet } from '../account/wallet'
+import SpeedUpSheet from './SpeedUpSheet'
 import type { Look } from '../look'
 import OvertimePicker from './OvertimePicker'
 import { PersonCard, PersonDetails } from './PersonCard'
@@ -13,13 +16,16 @@ import type { Note } from './homeNotes'
 import FeedSheet from './FeedSheet'
 import type { FeedState } from '../app/feed'
 
-export type HomeSheet = null | 'feed' | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
+export type HomeSheet = null | 'speedups' | 'feed' | 'reputation' | 'overtime' | 'details' | 'goals' | 'report' | 'person' | 'board' | 'notes' | 'calendar'
 
 type Props = {
   sheet: HomeSheet
   setSheet: (sheet: HomeSheet) => void
   state: GameState
-  dispatch: (action: GameAction) => void
+  dispatch: AccountDispatch
+  wallet: Wallet
+  now: () => number
+  speed: number
   look: Look
   notes: Note[]
   personId: string | null
@@ -39,11 +45,12 @@ function Hint({ kind, icon, action, onClick, children }: { kind: Note['kind']; i
 }
 
 /** The office's detail sheets: one open at a time. */
-export default function HomeSheets({ sheet, setSheet, state, dispatch, look, notes, personId, animateReport, go, feed, onFeedRead }: Props) {
+export default function HomeSheets({ sheet, setSheet, state, dispatch, wallet, now, speed, look, notes, personId, animateReport, go, feed, onFeedRead }: Props) {
   const pf = state.portfolio
   const note = calendarNote(state.month)
   const close = () => setSheet(null)
   return <>
+    {sheet === 'speedups' && <SpeedUpSheet state={state} wallet={wallet} dispatch={dispatch} now={now} speed={speed} onClose={close} />}
     {sheet === 'feed' && <FeedSheet feed={feed} vip={!!state.vip} onRead={onFeedRead} onClose={close} />}
     {sheet === 'calendar' && note && pf && (
       <Sheet title={note.title} onClose={close}>

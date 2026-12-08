@@ -10,12 +10,13 @@ import { signedTl } from '../format'
 import type { CoreAction, GameState } from '../game'
 import { officeClosed } from '../game/clock'
 import { limitHours } from '../game/timeView'
+import { ceremonyHistory } from '../account/selectors'
 import { catalogEntry } from '../portfolio'
 import { pendingRenewals } from '../portfolio/renewal'
 
 export const FEED_CAP = 30
 
-export type FeedKind = 'close' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed'
+export type FeedKind = 'close' | 'ceremony' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed'
 export type FeedTone = 'info' | 'success' | 'warning'
 
 export interface FeedItem {
@@ -50,7 +51,7 @@ export const storedFeed = (items: unknown): FeedState => {
   return { ...emptyFeed(), items: valid.map((item) => ({ ...item, unread: false })), serial: valid.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1 }
 }
 
-const KINDS: readonly string[] = ['close', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed']
+const KINDS: readonly string[] = ['close', 'ceremony', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed']
 const TONES: readonly string[] = ['info', 'success', 'warning']
 
 function isFeedItem(value: unknown): value is FeedItem {
@@ -74,6 +75,11 @@ export function diffFeed(prev: GameState, next: GameState, action: CoreAction): 
   const after = next.portfolio
   if (!before || !after) return out
   const quiet = action.type === 'APP_RESUME' || !!prev.clock?.away
+  // The yearly ceremony is not in the return summary, so it is told here whether or not the player was away.
+  const newest = ceremonyHistory(next)[0]
+  if (newest && newest.year > (ceremonyHistory(prev)[0]?.year ?? 0)) {
+    out.push({ month: newest.month, week: 4, kind: 'ceremony', tone: newest.rank <= 3 ? 'success' : 'info', text: `Yılın Bordrocusu ${newest.year}. yıl: ${newest.rank}. sıra, ${newest.title}`, lines: ['Ofiste sonucu görebilirsin.'] })
+  }
   const timed = TIMED.includes(action.type)
   const week = after.week
 
@@ -125,7 +131,7 @@ export function awayItems(state: GameState): Draft[] {
 }
 
 /** The feed's single toast: a month close first, then what needs a look, then the rest. */
-const PRIORITY: Record<FeedKind, number> = { close: 0, event: 1, closed: 2, client: 3, decision: 4, payroll: 5, month: 6, away: 7 }
+const PRIORITY: Record<FeedKind, number> = { close: 0, ceremony: 1, event: 1, closed: 2, client: 3, decision: 4, payroll: 5, month: 6, away: 7 }
 
 export function toastPick(items: readonly FeedItem[]): FeedItem | null {
   return [...items].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind])[0] ?? null

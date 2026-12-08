@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { MAX_RESTORE_POINTS } from '../save'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX, type GameState } from '../game'
-import { MILESTONES as ACHIEVEMENTS } from '../goals/milestones' // interim: the account achievements screen (D2) replaces this card
+import type { AccountDispatch } from '../account/accountReducer'
+import { achievementsView } from '../account/selectors'
+import type { Wallet } from '../account/wallet'
 import { OFFICE_NAMES } from '../portfolio'
 import { monthName } from '../calendar'
 import { tl } from '../format'
@@ -32,11 +34,14 @@ type Props = {
   onLookChange: (look: Look) => void
   onFresh: () => void
   onOrders: () => void
+  wallet: Wallet
+  dispatch: AccountDispatch
+  onAchievements: () => void
 }
 
-export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onRename, onLookChange, onFresh, onOrders }: Props) {
+export default function ProfileScreen({ state, saveMessage, importMessage, restoreOptions, onDownload, onUpload, onRestore, onRename, onLookChange, onFresh, onOrders, wallet, dispatch, onAchievements }: Props) {
   const [confirming, setConfirming] = useState(false)
-  const [sheet, setSheet] = useState<'achievements' | 'restore' | null>(null)
+  const [sheet, setSheet] = useState<'restore' | null>(null)
   const [editing, setEditing] = useState(false)
   const [appearance, setAppearance] = useState<Look | null>(null)
   const [sound, setSound] = useState(soundOn)
@@ -45,7 +50,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
   const alerts = useNotificationSnapshot()
   const profile = state.profile
   const initials = (profile?.founderName ?? '?').slice(0, 1).toLocaleUpperCase('tr-TR')
-  const got = state.portfolio?.milestones ?? []
+  const ach = achievementsView(wallet, state)
   return (
     <div className="screen">
       <header className="screen-head"><h2>Profil</h2></header>
@@ -70,18 +75,18 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       </Sheet>}
 
       {state.portfolio && (
-        <button type="button" className="achievement-card" onClick={() => setSheet('achievements')}>
+        <button type="button" className="achievement-card" onClick={onAchievements}>
           <span className="achievement-medal"><MedalIcon /></span>
           <span className="achievement-sum">
             <strong>Başarımlar</strong>
-            <small>{got.length}/{ACHIEVEMENTS.length} açıldı</small>
-            <i className="achievement-bar"><b style={{ width: `${(got.length / ACHIEVEMENTS.length) * 100}%` }} /></i>
+            <small>{ach.earned}/{ach.total} açıldı · {ach.kaseEarned} Kaşe kazanıldı</small>
+            <i className="achievement-bar"><b style={{ width: `${ach.total > 0 ? (ach.earned / ach.total) * 100 : 0}%` }} /></i>
           </span>
           <ChevronIcon />
         </button>
       )}
 
-      <ThemeSection />
+      <ThemeSection wallet={wallet} dispatch={dispatch} />
 
       <h3 className="section-label">KAYIT</h3>
       <div className="stack">
@@ -115,21 +120,6 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
 
       {notifying && <Lazy><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
 
-      {sheet === 'achievements' && state.portfolio && (
-        <Sheet full title={`Başarımlar ${got.length}/${ACHIEVEMENTS.length}`} onClose={() => setSheet(null)}>
-          <ul className="achievement-list">
-            {[...ACHIEVEMENTS].sort((a, b) => Number(got.includes(b.id)) - Number(got.includes(a.id))).map((item) => {
-              const has = got.includes(item.id)
-              return (
-                <li key={item.id} className={has ? 'is-got' : ''}>
-                  <span aria-hidden="true">{has ? '★' : '☆'}</span>
-                  <div><strong>{item.title}</strong><small>{item.text}</small></div>
-                </li>
-              )
-            })}
-          </ul>
-        </Sheet>
-      )}
 
       {sheet === 'restore' && (
         <Sheet full title="Önceki bir aya dön" onClose={() => setSheet(null)}>

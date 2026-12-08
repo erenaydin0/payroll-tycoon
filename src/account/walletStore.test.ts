@@ -21,7 +21,8 @@ function memory(failingKeys: string[] = []): SaveStorage & { values: Map<string,
 function rich(): Wallet {
   let w = emptyWallet()
   for (const step of [
-    { type: 'EARN', reason: 'purchase', amount: 300, ref: 'test' },
+    { type: 'GRANT_PURCHASE', productId: 'kase_medium', transactionId: 'store-1', mode: 'purchase' },
+    { type: 'GRANT_PURCHASE', productId: 'vip', transactionId: 'store-2', mode: 'restore' },
     { type: 'EARN', reason: 'achievement', id: 'floor-1', now: 10 },
     { type: 'SPEND', reason: 'unlock', itemId: themeItemId('nane'), amount: 150 },
   ] as const) {

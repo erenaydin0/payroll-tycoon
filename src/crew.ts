@@ -89,6 +89,7 @@ export const MAX_TEA = TEA_PLANS.length - 1
 // ---------------------------------------------------------------- monthly overtime
 export interface OvertimePlan {
   label: string
+  short: string // the dock's one-word name (the full label stays the accessible name and the picker's)
   blurb: string
   capacity: number // percent more capacity this month
   risk: number // error-risk points added this month
@@ -96,9 +97,9 @@ export interface OvertimePlan {
 }
 
 export const OVERTIME_PLANS: readonly OvertimePlan[] = [
-  { label: 'Normal tempo', blurb: 'Mesai yok: ekip her zamanki gibi çalışır.', capacity: 0, risk: 0, morale: 0 },
-  { label: 'Yoğun mesai', blurb: 'Akşamlara kalınır. Biraz daha iş çıkar, hata ve yorgunluk artar.', capacity: 12, risk: 4, morale: 3 },
-  { label: 'Çok yoğun mesai', blurb: 'Hafta sonu da çalışılır. Büyük destek ama hata riski ve moral kaybı da büyük.', capacity: 25, risk: 10, morale: 8 },
+  { label: 'Normal tempo', short: 'Normal', blurb: 'Mesai yok: ekip her zamanki gibi çalışır.', capacity: 0, risk: 0, morale: 0 },
+  { label: 'Yoğun mesai', short: 'Yoğun', blurb: 'Akşamlara kalınır. Biraz daha iş çıkar, hata ve yorgunluk artar.', capacity: 12, risk: 4, morale: 3 },
+  { label: 'Çok yoğun mesai', short: 'Çok yoğun', blurb: 'Hafta sonu da çalışılır. Büyük destek ama hata riski ve moral kaybı da büyük.', capacity: 25, risk: 10, morale: 8 },
 ]
 export const MAX_OVERTIME = OVERTIME_PLANS.length - 1
 
