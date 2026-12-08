@@ -231,7 +231,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       if (await b.count()) { await b.click(); await shot(`0${7 + i}-invest-${t.toLowerCase()}`) }
     }
     await tab('İşletme'); await shot('09-finance')
-    await page.locator('.top-profile').click(); await page.waitForTimeout(200); await shot('10-profile')
+    await page.locator('.top-title.is-profile').click(); await page.waitForTimeout(200); await shot('10-profile')
     const ach = page.locator('.achievement-card')
     if (await ach.count()) { await ach.click(); await shot('11-achievements'); await page.keyboard.press('Escape') }
     await context.close()
@@ -282,7 +282,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     await shot('t02-feed')
     await page.keyboard.press('Escape'); await framesOf(page, 5)
     // the standing orders, from the profile
-    await page.locator('.top-profile').click(); await nudge()
+    await page.locator('.top-title.is-profile').click(); await nudge()
     await shot('t03-profile')
     await page.getByRole('button', { name: /Talimatlar/ }).first().click(); await nudge()
     await shot('t04-orders')
@@ -384,7 +384,7 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
     }
     await closeAll()
 
-    await page.locator('.top-profile').click(); await nudge()
+    await page.locator('.top-title.is-profile').click(); await nudge()
     await page.locator('.theme-grid').scrollIntoViewIfNeeded(); await shot('g04-profile-themes')
     if (sc.rich) {
       const buy = page.getByRole('button', { name: /Kaşe ile aç/ }).first()

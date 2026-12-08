@@ -3,6 +3,7 @@ import Sheet from '../Sheet'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
 import { ceremonyReward, whenText } from '../account/kaseView'
+import { ceremonyTexts } from '../goals/ceremony'
 import { leagueView, type CeremonyView } from '../account/selectors'
 import type { Wallet } from '../account/wallet'
 import { tlShort } from '../format'
@@ -25,14 +26,16 @@ export default function CeremonyDialog({ ceremony, state, wallet, now, dispatch 
   const close = () => dispatch({ type: 'ACK_CEREMONY' })
   const reward = ceremonyReward(wallet, ceremony, now(), utcOffset())
   const league = leagueView(state)
+  const texts = ceremonyTexts(ceremony.rank, ceremony.titleIndex)
   return (
     <Sheet title={`Yılın Bordrocusu · ${ceremony.year}. yıl`} onClose={close} footer={<button type="button" className="primary-button" onClick={close}>Tamam</button>}>
       <section className="ceremony-hero" aria-label="Sonuç">
         {ceremony.rank <= 3 && <Confetti />}
-        <small>{ceremony.rank}. sıra</small>
-        <strong>{ceremony.title}</strong>
-        <p>{ceremony.blurb}</p>
-        <p className="ceremony-line">{ceremony.playerWon ? 'Yılın Bordrocusu sensin.' : `Yılın Bordrocusu: ${ceremony.winner}.`} Şirket değerin {tlShort(ceremony.value)}.</p>
+        <small>{ceremony.year}. yıl</small>
+        <strong>{texts.headline}</strong>
+        <p>{texts.rankLine}</p>
+        <p className="ceremony-title"><b>{texts.titleLine}</b> · {texts.blurb}</p>
+        <p className="ceremony-line">{ceremony.playerWon ? '' : `Yılın Bordrocusu: ${ceremony.winner}. `}Şirket değerin {tlShort(ceremony.value)}.</p>
       </section>
 
       <p className="ceremony-kase" role="status">
