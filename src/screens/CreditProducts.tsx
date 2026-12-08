@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { tl } from '../format'
 import type { GameAction } from '../game'
 import {
-  clampAmount, kosgebLine, loanBounds, loanQuote, productRateText, productTermsText, stepAmount, termText, termsOf, type LoanBounds,
+  RATE_FLOOR_TEXT, clampAmount, kosgebLine, loanBounds, loanQuote, productRateText, productTermsText, stepAmount, termText, termsOf, type LoanBounds,
 } from '../game/creditView'
 import type { ProductRow } from '../portfolio/credit'
 import Sheet from '../Sheet'
@@ -27,6 +27,7 @@ function LoanSheet({ row, bounds, enabled, lockNote, dispatch, onClose }: { row:
       <button type="button" className="primary-button" disabled={!enabled} onClick={submit}>{kosgeb ? 'Başvur' : 'Krediyi al'} · {tl(amount)}</button>
     }>
       <p className="cr-note">{kosgeb ? `${row.purpose} En çok ${tl(bounds.max)}.` : `${row.purpose} ${productRateText(row)}; en çok ${tl(bounds.max)}.`}</p>
+      {row.floorBound && <p className="cr-note">{RATE_FLOOR_TEXT}</p>}
       <h4 className="cr-sub">Tutar</h4>
       <AmountStepper label="Kredi tutarı" text={tl(amount)} canDecrease={amount > bounds.min} canIncrease={amount < bounds.max}
         onDecrease={() => setAmount(stepAmount(bounds, amount, -1))} onIncrease={() => setAmount(stepAmount(bounds, amount, 1))} />
@@ -62,6 +63,7 @@ function ProductCard({ row, bounds, enabled, lockNote, dispatch }: { row: Produc
           <div><dt>Limit</dt><dd>{tl(row.limit)}</dd></div>
           <div><dt>Faiz</dt><dd>{productRateText(row)}</dd></div>
         </dl>
+        {row.floorBound && <small className="cr-terms-line">{RATE_FLOOR_TEXT}</small>}
         <small className="cr-terms-line">{productTermsText(row)}</small>
         {kosgeb && <small className="cr-terms-line">{kosgebLine(row)}</small>}
       </> : <>
