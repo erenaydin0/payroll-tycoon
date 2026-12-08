@@ -687,7 +687,7 @@ Kurallar ve değişen sabitler `docs/dev/EKONOMI_KURALLARI.md` içinde. Ölçüm
 
 | Sabit | Eski | Yeni |
 |---|---|---|
-| `OFFICES[5].terms.cash` | 35.000.000.000 kuruş (350 mn TL) | 50.000.000.000 (500 mn TL) |
+| `OFFICES[5].terms.cash` | 35.000.000.000 kuruş (350 mn TL) | 50.000.000.000 (500 mn TL); H1b'de 58.000.000.000 (580 mn TL) |
 | `RARITIES.*.wagePercent` (Nadir / Epik / Efsanevi) | 10 / 25 / 50 | 5 / 18 / 47 |
 | `TRANSFER_CHANCE` / `TRANSFER_COOLDOWN` | 4 / 18 | 25 / 12 |
 | `counter` talimatı | her teklife karşı zam | Nadir ve üstüne karşı zam, Sıradan gider |
@@ -776,3 +776,19 @@ Bot ve ölçüm kapısı bu hizmetlerin hiçbirini kullanmaz. Köksal Bey kural�
 - Ana paket 452,9 → 456,0 kB (+3,1 kB; hedef < 3 kB, sınır 460): Nermin Hanım uyarısı Gelişmeler'de olduğu için ana pakette; hizmet kuralları ve kedi tembel parçada.
 - `CAST_LOADING` H3b'de kalktı: hizmetler indirgeyiciye durağan bağlı (`src/salesWiring.test.ts`).
 - Kedinin dolaşma animasyonu ekran görüntülerinde (azaltılmış hareket) duruyor; canlı hareket elle denenmedi.
+
+### H1b sonuçları · E3 sonrası 5. kat varışı (8 Aralık 2026)
+
+E3 Köksal Bey'in tasarım etkisini getirdi (bütün ekibe +%5 kapasite, hata −2); 5. kata varış 204'ten 191'e indi (pencerenin alt sınırı 188). Tek kaldıraç: 5. kat taşınma şartındaki kasa 500 → **580 mn TL** (`OFFICES[5].terms.cash`). Yalnızca 4 → 5. kat geçişini etkiler; 1–4. katlar ve dolu ofis marjları değişmedi. 560 mn ile 203, 580 mn ile 207.
+
+| Ölçüt | E3 sonrası | H1b sonu | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 58 / 113 / 191 | 18 / 58 / 113 / 207 (5. katta p10/p90 192 / 215) | 5. kat ~200–215; 1–4. kat ±2 ay |
+| 5. kata varan · yeniden yapılandırma | 40/40 · 0/40 | 40/40 · 0/40 | ≥ 36 · 0 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,5 / 25,5 / 16,7 / 39,5 | aynı | 44 / 25 / 24 / 13 / 37 (±5) |
+| 5. kat canlı işletme marjı | %67,4 | %66,4 | – (kovalanmadı) |
+| 120. ayda moral | – | 79,8 | 60–85 |
+
+- `TICK_HASH` 401c2254f56bb69d → 8debf176f5dba381 (iki günlük yakalama başka bir oyunu oynuyor).
+- `away.report.ts` TICK sınırı artık 15 tekrarın medyanını alıyor (5 yerine; plandaki "tekrar sayısı artırılacak" kararı). Tam koşuda medyan 98,4 ms (sınır 100, yük ~6), tek başına 49 ms: tam koşuda sınır hâlâ kıl payı.
+- Tutulmayan: lig. E3 sonrası akıllı bot 4. yıldan sonra yılların %65'inde birinci (H1 sonunda %47, hedef %30–50). Tek kaldıraç kuralı gereği dokunulmadı; `RIVAL_MOVE_CASH_SHARE` (0,32) ile ayarlanabilir.

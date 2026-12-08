@@ -15,7 +15,7 @@ import { median, play, playLong, policies, reportSeeds, say, withLate } from './
 const T0 = Date.UTC(2026, 0, 5, 9, 0, 0)
 const MONTHS = 60
 // The end state of the two-day catch-up: a balance change moves it (update it with the reason), a speed-up never does.
-const TICK_HASH = '401c2254f56bb69d'
+const TICK_HASH = '8debf176f5dba381'
 
 /** The managed bot's office just after it reaches the fifth floor (seed 7), with the clock running and the player away at T0. */
 let topFloor: GameState | undefined
@@ -91,7 +91,9 @@ describe('away report (informational)', () => {
     const away = fifthFloorAway()
     const times: number[] = []
     let after = away
-    for (let i = 0; i < 5; i += 1) {
+    // Fifteen repetitions on the same state: the full balance run plays six other reports beside this one, and a
+    // median of five could land on the moments they all compete for the CPU (plan: more repetitions under load).
+    for (let i = 0; i < 15; i += 1) {
       const t = performance.now()
       after = gameReducer(away, { type: 'TICK', now: T0 + 12 * HOUR_MS })
       times.push(performance.now() - t)
