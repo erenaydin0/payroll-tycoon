@@ -148,10 +148,10 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 <span className="client-row-main">
                   <strong>{entry.name}</strong>
                   {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
-                  {docTerms && <span className="tag" aria-label={`Eksik belge: ücret %${docTerms.discountPercent} düşük`}>belge eksik −%{docTerms.discountPercent}</span>}
                   <small>
                     {countText(client.payrolls)} çalışan · {SIZE_BANDS[sizeOf(client.payrolls)].label} · {sbText(workload)}/ay · {tlShort(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                     {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
+                    {docTerms && <>{' · '}<span className="doc-flag" aria-label={`Eksik belge: ücret %${docTerms.discountPercent} düşük`}>belge eksik −%{docTerms.discountPercent}</span></>}
                   </small>
                 </span>
                 <span className="client-detail-chevron"><ChevronIcon /></span>

@@ -196,7 +196,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">
-              <span>Yatırım ve tek seferlik<small> · ekipman, taşınma, kurs, sertifika, belge, etkinlik, kıdem tazminatı…</small></span>
+              <span>Yatırım ve tek seferlik<small> · ekipman, taşınma, kurs, sertifika, belge, tazminat…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
             </li>}
             {!!report.prepayment?.received && <li className="mc-row"><span>Peşin tahsilat</span><b>{signedTl(report.prepayment.received)}</b></li>}

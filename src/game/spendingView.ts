@@ -3,7 +3,7 @@
  * the rules and every number stay in portfolio/spending.ts, this file groups the rows, picks the words and answers the
  * few questions the status does not (is the office at capacity, which clients ask for a missing document).
  */
-import { countText } from '../format'
+import { countText, tl } from '../format'
 import { officeLoad } from '../loadView'
 import { catalogEntry, loadBand, type Portfolio, type PortfolioClient } from '../portfolio'
 import { feeDiscount } from '../portfolio/prepayment'
@@ -57,12 +57,22 @@ export function marketingView(pf: Portfolio, status: SpendingStatus): MarketingV
   }
 }
 
+/** "Türk Hava Yolları, Tepsigo ve 6 diğeri": the first names of a long list, the rest counted. */
+export function namesText(names: readonly string[], shown = 2): string {
+  if (names.length <= shown + 1) return names.join(', ')
+  return `${names.slice(0, shown).join(', ')} ve ${countText(names.length - shown)} diğeri`
+}
+
+/** "Sentence case": the status writes some effects in lower case because they read on after a label. */
+export const sentence = (text: string): string => text.charAt(0).toLocaleUpperCase('tr') + text.slice(1)
+
 export interface DocumentView {
   doc: DocId
   row: SpendingRow
   clients: string[] // names of the current clients that ask for it
   offers: string[] // names of the open offers that ask for it
   monthlyLoss: number
+  needText: string | null // who asks for it and what the lack costs a month; null when nobody does
 }
 
 /** The documents with the clients and open offers that ask for each (a client or an offer is listed while the office lacks the document). */
@@ -71,11 +81,11 @@ export function documentViews(pf: Portfolio, status: SpendingStatus, month: numb
     const row = status.rows.find((r) => r.category === 'document' && r.id === need.doc)
     if (!row) return []
     const wanting = (id: string, payrolls: number) => docsRequired(payrolls).includes(need.doc) ? [catalogEntry(id)?.name ?? id] : []
-    return [{
-      doc: need.doc, row, monthlyLoss: need.monthlyLoss,
-      clients: docValid(pf.documents, need.doc, month) ? [] : pf.clients.flatMap((c) => wanting(c.id, c.payrolls)),
-      offers: docValid(pf.documents, need.doc, month) ? [] : pf.offerIds.flatMap((id) => wanting(id, catalogEntry(id)?.payrolls ?? 0)),
-    }]
+    const held = docValid(pf.documents, need.doc, month)
+    const clients = held ? [] : pf.clients.flatMap((c) => wanting(c.id, c.payrolls))
+    const offers = held ? [] : pf.offerIds.flatMap((id) => wanting(id, catalogEntry(id)?.payrolls ?? 0))
+    const parts = [clients.length > 0 && `${countText(clients.length)} müşteri (${namesText(clients)})`, offers.length > 0 && `${countText(offers.length)} açık teklif (${namesText(offers)})`].filter(Boolean)
+    return [{ doc: need.doc, row, monthlyLoss: need.monthlyLoss, clients, offers, needText: parts.length > 0 ? `İsteyen: ${parts.join(', ')}. Belgesiz ayda ${tl(need.monthlyLoss)} eksik gelir.` : null }]
   })
 }
 

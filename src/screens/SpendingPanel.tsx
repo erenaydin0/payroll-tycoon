@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { canDecide, type GameAction, type GameState } from '../game'
-import { paybackText, rowStateText, spendingPanel, type DocumentView, type MarketingView } from '../game/spendingView'
+import { paybackText, rowStateText, sentence, spendingPanel, type DocumentView, type MarketingView } from '../game/spendingView'
 import type { SpendingRow } from '../portfolio/spending'
 import { countText, tl } from '../format'
 import './spending.css'
@@ -19,11 +19,11 @@ function Ramp({ percent, label }: { percent: number; label: string }) {
 }
 
 function Effects({ row }: { row: SpendingRow }) {
-  return <ul className="sp-effects">{row.effects.map((e) => <li key={e.kind + e.text}>{e.text}</li>)}</ul>
+  return <ul className="sp-effects">{row.effects.map((e) => <li key={e.kind + e.text}>{sentence(e.text)}</li>)}</ul>
 }
 
 /** The frame every spending row shares: name, what it does, the state, the payback and one action on the right. */
-function Row({ row, month, price, action, children }: { row: SpendingRow; month: number; price: string; action: ReactNode; children?: ReactNode }) {
+function Row({ row, month, price, action, children }: { row: SpendingRow; month: number; price?: string; action: ReactNode; children?: ReactNode }) {
   const state = rowStateText(row, month)
   if (!row.unlocked) {
     return <li className="sp-row is-off"><span className="sp-main"><strong>{row.label}</strong><small>{state}</small></span><span className="sp-lock" aria-hidden="true">🔒</span></li>
@@ -32,13 +32,13 @@ function Row({ row, month, price, action, children }: { row: SpendingRow; month:
     <li className={`sp-row${row.active ? ' is-active' : ''}`}>
       <span className="sp-main">
         <strong>{row.label}</strong>
-        <small className="sp-price">{price}</small>
+        {price && <small className="sp-price">{price}</small>}
         <Effects row={row} />
         {state && <small className="sp-state">{state}</small>}
         {row.rampPercent !== null && row.rampPercent < 100 && <Ramp percent={row.rampPercent} label={row.label} />}
         {children}
         <small className="sp-payback">{paybackText(row.payback)}</small>
-        {row.reason && !row.active && <small className="sp-reason">{row.reason}</small>}
+        {row.reason && !row.active && row.validUntil === null && <small className="sp-reason">{row.reason}</small>}
       </span>
       {action}
     </li>
@@ -57,7 +57,7 @@ function BenefitRow({ row, month, enabled, dispatch }: { row: SpendingRow; month
 
 function BuyRow({ row, month, enabled, label, dispatch, children }: { row: SpendingRow; month: number; enabled: boolean; label: string; dispatch: () => void; children?: ReactNode }) {
   const action = <button type="button" className="chip chip-solid sp-buy" disabled={!enabled || !row.available} aria-label={`${row.label}: ${label}, ${tl(row.price)}`} onClick={dispatch}><b>{tl(row.price)}</b><span>{label}</span></button>
-  return <Row row={row} month={month} action={action} price={`Tek seferlik ${tl(row.price)}`}>{children}</Row>
+  return <Row row={row} month={month} action={action}>{children}</Row>
 }
 
 function Marketing({ view, row, enabled, dispatch }: { view: MarketingView; row: SpendingRow; enabled: boolean; dispatch: Dispatch }) {
@@ -71,7 +71,7 @@ function Marketing({ view, row, enabled, dispatch }: { view: MarketingView; row:
             <span className="sp-main">
               <strong>{step.label}</strong>
               <small>{step.step === 0 ? 'Ek teklif yok' : `+${countText(step.offers)} teklif/ay · ${tl(step.monthly)}/ay`}</small>
-              {step.step > 0 && <small className="sp-payback">{view.atCapacity ? 'Ofis doluyken kendini ödemez' : paybackText(step.payback)}</small>}
+              {step.step > 0 && <small className={`sp-payback${view.atCapacity ? ' is-none' : ''}`}>{view.atCapacity ? 'Ofis doluyken kendini ödemez' : paybackText(step.payback)}</small>}
             </span>
             <span className="sp-radio" aria-hidden="true" />
           </button>
@@ -87,14 +87,8 @@ function Documents({ docs, month, enabled, dispatch }: { docs: DocumentView[]; m
     <ul className="sp-rows">
       {docs.map((doc) => (
         <BuyRow key={doc.doc} row={doc.row} month={month} enabled={enabled} label={doc.row.validUntil === null ? 'Al' : 'Yenile'} dispatch={() => dispatch({ type: 'BUY_DOCUMENT', doc: doc.doc })}>
-          {doc.row.unlocked && (doc.clients.length > 0 || doc.offers.length > 0) && (
-            <small className="sp-need">
-              {doc.clients.length > 0 && <>Müşteri: {doc.clients.join(', ')}. </>}
-              {doc.offers.length > 0 && <>Teklif: {doc.offers.join(', ')}. </>}
-              Belgesiz ayda {tl(doc.monthlyLoss)} eksik gelir.
-            </small>
-          )}
-          {doc.row.unlocked && doc.clients.length === 0 && doc.offers.length === 0 && doc.row.validUntil === null && <small className="sp-need">Şu an isteyen müşteri ya da teklif yok.</small>}
+          {doc.row.unlocked && doc.needText && <small className="sp-need">{doc.needText}</small>}
+          {doc.row.unlocked && !doc.needText && doc.row.validUntil === null && <small className="sp-need">Şu an isteyen müşteri ya da teklif yok.</small>}
         </BuyRow>
       ))}
     </ul>

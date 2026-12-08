@@ -7,7 +7,7 @@ import { DOCUMENTS, discounted, docsRequired, monthYearText } from '../portfolio
 import { spendingStatus } from '../portfolio/spending'
 import { atPrices } from '../testing/atPrices'
 import { priceIndex } from '../inflation'
-import { certificateSummary, clientDocTerms, documentViews, marketingView, opportunityText, paybackText, personCertificates, rowStateText, spendingPanel } from './spendingView'
+import { certificateSummary, clientDocTerms, documentViews, marketingView, namesText, sentence, opportunityText, paybackText, personCertificates, rowStateText, spendingPanel } from './spendingView'
 
 const SEED = 7
 const MONTH = 51
@@ -73,6 +73,7 @@ describe('documents', () => {
     const [kvkk] = documentViews(pf, spendingStatus(pf, MONTH), MONTH).filter((d) => d.doc === 'kvkk')
     expect(kvkk.clients).toEqual([entry.name])
     expect(kvkk.monthlyLoss).toBeGreaterThan(0)
+    expect(kvkk.needText).toMatch(new RegExp(`^İsteyen: 1 müşteri \\(${entry.name}\\)\\. Belgesiz ayda `))
     const held = { ...pf, documents: { kvkk: { from: MONTH - 1, until: MONTH + 34 } } }
     expect(documentViews(held, spendingStatus(held, MONTH), MONTH).find((d) => d.doc === 'kvkk')!.clients).toEqual([])
   })
@@ -88,6 +89,15 @@ describe('documents', () => {
     expect(terms.fee).toBeLessThan(terms.fullFee)
     const held = { ...pf, documents: Object.fromEntries(docsRequired(entry.payrolls).map((id) => [id, { from: MONTH - 1, until: MONTH + 40 }])) }
     expect(clientDocTerms(held, client, MONTH)).toBeNull()
+  })
+})
+
+describe('namesText and sentence', () => {
+  it('lists up to three names and counts the rest', () => {
+    expect(namesText(['A', 'B', 'C'])).toBe('A, B, C')
+    expect(namesText(['A', 'B', 'C', 'D', 'E'])).toBe('A, B ve 3 diğeri')
+    expect(sentence('ısı ve işık')).toBe('Isı ve işık')
+    expect(sentence('iyi')).toBe('İyi')
   })
 })
 
