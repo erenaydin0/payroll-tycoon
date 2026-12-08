@@ -5,11 +5,11 @@
  * reason 'service' under the price-list row of the service).
  */
 import { gameReducer, type GameState } from '../game'
-import { salesPrice } from '../game/salesActions'
+import { salesPrice, type SalesRequest } from '../game/salesActions'
 import type { PaidSalesAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
 
-export type SalesRequest = PaidSalesAction extends infer A ? (A extends PaidSalesAction ? Omit<A, 'kase'> : never) : never
+export type { SalesRequest }
 export type BuySalesAction = { type: 'BUY_SALES'; request: SalesRequest; now?: number; utcOffset?: number }
 
 /** The price list row (prices.ts) each paid sales action is sold under. */

@@ -8,7 +8,8 @@
  * `weekIndex(now) < lead.until`. A lead with no entry in `sales.leads` is a reputation lead that ends with its month.
  * Texts live in src/sales/texts.ts (screens only).
  */
-import { BIG_CLIENT_PAYROLLS, minReputationFor } from '../shop'
+import { minReputationFor } from '../shop'
+import { SIZE_BANDS } from '../economy'
 import { RIVAL_IDS, restoreRivalFirms, type RivalId } from '../rivals'
 import { catalogEntry, CLIENT_CATALOG } from './catalog'
 import { cardTraits } from './card'
@@ -18,7 +19,7 @@ import { sectorSpecialty } from './specialty'
 import { docValid, docsRequired } from './spendingRules'
 import { programDone } from '../dev'
 import { coolingOff, type Employee, type Portfolio } from './model'
-import { LIST_PREMIUM, QUICK_PERCENT, dealRaise, personalityOf, shuffleDeck, talkSeed, type CardId, type TableClient, type TalkKind } from './negotiation'
+import { DEAL_RANGE, LIST_PREMIUM, QUICK_PERCENT, dealRaise, personalityOf, shuffleDeck, talkSeed, type CardId, type TableClient, type TalkKind } from './negotiation'
 
 export const LEAD_SOURCES = ['reputation', 'marketing', 'sales', 'referral', 'fair', 'gossip', 'kase'] as const
 export type LeadSource = (typeof LEAD_SOURCES)[number]
@@ -85,9 +86,11 @@ export const MAX_OPEN_LEADS = 30
 /** A month brings Tekir Abi's gossip about a rival's unhappy client with this chance, from the second floor. */
 export const GOSSIP_CHANCE = 1 / 3
 export const GOSSIP_LEVEL = 2
-/** From the third floor a large client's lead is a sealed tender with this chance. */
+/** A corporate or giant client's lead (floor 4 on) is a sealed tender with this chance. */
 export const TENDER_CHANCE = 1 / 3
-export const TENDER_LEVEL = 3
+export const TENDER_LEVEL = 4
+/** Corporate and giant clients (1,000+ payrolls): tenders, and the documents card speaks to them. */
+export const isCorporate = (payrolls: number): boolean => payrolls >= SIZE_BANDS.corporate.min
 
 export const weekIndex = (month: number, week: number): number => month * WEEKS + week - 1
 export const monthEnd = (month: number): number => (month + 1) * WEEKS
@@ -134,7 +137,7 @@ export function leadPool(pf: Portfolio, month: number, offerIds: readonly string
  * The lead book after a month start. `prev` is the portfolio as the month closed, `fresh` the month's new offers
  * (offersFor) and `labels` how many of them the fairs, the marketing budget and the sales team brought (they are the
  * tail of the list). Leads still open carry over; the rest lapse. Tekir Abi's gossip may add a rival's client, and
- * on the third floor some large clients' leads are tenders. The table and the second chance end with the month.
+ * some corporate and giant clients' leads are tenders. The table and the second chance end with the month.
  */
 export function rollLeads(prev: Portfolio, next: Portfolio, month: number, fresh: readonly string[], labels: { fair: number; marketing: number; sales: number }): Pick<Portfolio, 'offerIds' | 'sales'> {
   const now = weekIndex(month, 1)
@@ -153,18 +156,19 @@ export function rollLeads(prev: Portfolio, next: Portfolio, month: number, fresh
   added.forEach((id, i) => {
     const fromEnd = added.length - 1 - i
     const source: LeadSource = fromEnd < tail.length ? tail[fromEnd] : 'reputation'
-    const big = (catalogEntry(id)?.payrolls ?? 0) >= BIG_CLIENT_PAYROLLS
+    const big = isCorporate(catalogEntry(id)?.payrolls ?? 0)
     const tender = next.level >= TENDER_LEVEL && big && rand() < TENDER_CHANCE
     if (source !== 'reputation' || tender || until !== monthEnd(month)) leads[id] = { source, until, ...(tender && { kind: 'tender' as const }) }
   })
   const offerIds = [...keep, ...added]
-  if (next.tekir && next.level >= GOSSIP_LEVEL && rand() < GOSSIP_CHANCE && offerIds.length < MAX_OPEN_LEADS) {
-    const pool = leadPool(next, month, offerIds)
+  // Tekir Abi's gossip: one of the month's reputation leads turns out to be a rival's unhappy client. It does not add a
+  // lead (the month brings as many as before); that client only comes over through the table.
+  const plain = added.filter((id) => !leads[id] || (leads[id].source === 'reputation' && !leads[id].kind))
+  if (next.tekir && next.level >= GOSSIP_LEVEL && plain.length > 0 && rand() < GOSSIP_CHANCE) {
     const firms = restoreRivalFirms(next.late, next.seed, month, next.rivalOfferMonth)
     const rivals = RIVAL_IDS.filter((id) => firms[id].clients >= 2)
-    if (pool.length > 0 && rivals.length > 0) {
-      const id = pool[Math.floor(rand() * pool.length)]
-      offerIds.push(id)
+    if (rivals.length > 0) {
+      const id = plain[Math.floor(rand() * plain.length)]
       leads[id] = { source: 'gossip', until, kind: 'rival', rival: rivals[Math.floor(rand() * rivals.length)] }
     }
   }
@@ -236,7 +240,7 @@ export function tableClient(pf: Portfolio, table: Pick<TableState, 'id' | 'kind'
   const client = pf.clients.find((c) => c.id === table.id)
   const payrolls = client?.payrolls ?? catalogEntry(table.id)?.payrolls ?? 0
   return {
-    id: table.id, kind: table.kind, personality: personalityOf(pf.seed, table.id), corporate: payrolls >= BIG_CLIENT_PAYROLLS,
+    id: table.id, kind: table.kind, personality: personalityOf(pf.seed, table.id), corporate: isCorporate(payrolls),
     ...(client && { loyalty: client.loyalty }),
     patience: (hasStaff(pf, 'elif') ? 1 : 0) + (table.extra ?? 0),
   }
@@ -274,13 +278,13 @@ export type Bid = { price: number; guarantee: boolean; extras: number }
 export const TENDER_SCORE = { base: 60, pricePerPercent: 2, reputationDivisor: 4, document: 8, guarantee: 10, extra: 5 } as const
 /** What the package costs off the fee: the delivery guarantee and each extra service, percent of the list price. */
 export const TENDER_COST = { guarantee: 3, extra: 2 } as const
-const RIVAL_SCORE = { min: 64, spread: 30 }
+const RIVAL_SCORE = { min: 80, spread: 36 }
 
 export const validBid = (bid: Bid): boolean =>
   (TENDER_PRICES as readonly number[]).includes(bid.price) && typeof bid.guarantee === 'boolean' && Number.isInteger(bid.extras) && bid.extras >= 0 && bid.extras <= TENDER_EXTRAS_MAX
 
 /** The percent of the list price a bid signs at (the package's cost taken off). */
-export const bidPercent = (bid: Bid): number => bid.price - (bid.guarantee ? TENDER_COST.guarantee : 0) - bid.extras * TENDER_COST.extra
+export const bidPercent = (bid: Bid): number => Math.max(DEAL_RANGE.min, bid.price - (bid.guarantee ? TENDER_COST.guarantee : 0) - bid.extras * TENDER_COST.extra)
 
 export function tenderParts(pf: Pick<Portfolio, 'reputation' | 'documents'>, month: number, id: string, bid: Bid) {
   const payrolls = catalogEntry(id)?.payrolls ?? 0
@@ -312,8 +316,8 @@ export function tenderResult(pf: Portfolio, month: number, id: string, bid: Bid)
   const ours = parts.price + parts.reputation + parts.documents + parts.guarantee
   const best = rivalBids(pf.seed, id, lead.until)[0]
   const won = ours >= best.score
-  // The reason: our weakest part against a rival's typical one (price 60, reputation 15, documents 8, guarantee 5).
-  const gaps = { price: parts.price - 60, reputation: parts.reputation - 15, documents: parts.documents - 8, guarantee: parts.guarantee - 5 }
+  // The reason: our weakest part against a rival's typical one (price 60, reputation 20, documents 16, guarantee 5).
+  const gaps = { price: parts.price - 60, reputation: parts.reputation - 20, documents: parts.documents - 16, guarantee: parts.guarantee - 5 }
   const reason = (Object.keys(gaps) as (keyof typeof gaps)[]).sort((a, b) => won ? gaps[b] - gaps[a] : gaps[a] - gaps[b])[0]
   return { id, month, won, ours, best: best.score, winner: won ? null : best.rival, price: bid.price, reason }
 }

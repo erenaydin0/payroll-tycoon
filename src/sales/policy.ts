@@ -77,10 +77,15 @@ export function bestPlay(seed: number, client: TableClient, deck: readonly CardI
 /** How the balance bots sign leads: 'never' takes the quick path only, 'bot' plays the table, 'oracle' plays it perfectly. */
 export const botTable: { mode: 'never' | 'bot' | 'oracle' } = { mode: 'bot' }
 
-/** The bot reaches for the table once the company brings more than the four cards every office has. */
-export const TABLE_DECK_MIN = 5
+/**
+ * The bot reaches for the table from the third floor (where the sales department opens), when the company brings at
+ * least two cards beyond the four every office has. Below that it signs at the average result: the gate measures the
+ * economy for a player who negotiates like the average, and a careful table player on floors 1–2 moves floor 3 earlier.
+ */
+export const TABLE_LEVEL = 3
+export const TABLE_DECK_MIN = 6
 /** The bot's envelope aims for this score: it sees its own score, never the rival bids. */
-export const BOT_TENDER_TARGET = 92
+export const BOT_TENDER_TARGET = 108
 
 /** The bot's tender envelope: the best fee whose score reaches the target, else the highest score. */
 export function botBid(pf: Portfolio, month: number, id: string): Bid {
@@ -122,7 +127,7 @@ export function signLead(state: GameState, id: string): { state: GameState; acti
   const seed = tableSeed(pf, stub)
   let plan: CardId[] | null = null
   if (botTable.mode === 'oracle') plan = bestPlay(seed, client, deck).moves
-  else if (kind === 'rival' || deck.length >= TABLE_DECK_MIN) plan = botTalk(seed, client, deck).moves
+  else if (kind === 'rival' || (pf.level >= TABLE_LEVEL && deck.length >= TABLE_DECK_MIN)) plan = botTalk(seed, client, deck).moves
   if (!plan) {
     if (kind === 'new') act({ type: 'ACCEPT_OFFER', offerId: id })
     return { state: s, actions }

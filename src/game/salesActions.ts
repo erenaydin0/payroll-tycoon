@@ -21,6 +21,9 @@ import { restoreRivalFirms } from '../rivals'
 import { nameOf, portfolioUpdater, tl } from './shared'
 import { rejected, safeAdd, type GameAction, type GameState, type PaidSalesAction } from './state'
 
+/** A paid sales action as a screen asks for it (the account reducer adds the `kase` it took). */
+export type SalesRequest = PaidSalesAction extends infer A ? (A extends PaidSalesAction ? Omit<A, 'kase'> : never) : never
+
 export type SalesAction = Extract<GameAction, { type: 'OPEN_TABLE' | 'PLAY_CARD' | 'DECLINE_LEAD' | 'SUBMIT_TENDER' | 'FAIR_STAND' | 'SET_SALES' }>
 
 const withSales = (pf: Portfolio, sales: SalesState): Portfolio => ({ ...pf, sales: tidySales(sales) })
@@ -265,7 +268,7 @@ export function salesActions(state: GameState, pf: Portfolio, action: SalesActio
 }
 
 /** The Kaşe price of a paid sales service (SALES_KASE). */
-export function salesPrice(action: Omit<PaidSalesAction, 'kase'>): number {
+export function salesPrice(action: SalesRequest): number {
   switch (action.type) {
     case 'PREP_FILE': return SALES_KASE.prep
     case 'RECALL_LEAD': return SALES_KASE.recall
