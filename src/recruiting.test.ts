@@ -10,7 +10,8 @@ import { hireSlots } from './portfolio/capacity'
 import { FIRST_SKILLS, RARITIES, SKILL_IDS, cardOf, rarityRank, type Skills } from './portfolio/card'
 import { employeeCard } from './portfolio/cardView'
 import { validatePortfolio, type Portfolio } from './portfolio'
-import { CREATE_TRAITS, MAX_CREATED_LEGENDARY, PEOPLE_KASE, PITY, READVERTISE, recruitView, refreshPool, type CreateRequest } from './portfolio/recruiting'
+import { CREATE_TRAITS, MAX_CREATED_LEGENDARY, PEOPLE_KASE, PITY, READVERTISE, refreshPool, type CreateRequest } from './portfolio/recruiting'
+import { recruitView } from './portfolio/recruitView'
 import { playMonth, policies, resolveAgenda, startGame } from './balanceBot'
 
 let floor3: GameState

@@ -202,12 +202,12 @@
       },
       "Nermin": {
         "tile": [
-          4.2,
-          6.7
+          4.85,
+          6.15
         ],
         "feet": [
-          106,
-          179
+          130,
+          180
         ],
         "layers": [
           "Nermin_a",
@@ -230,12 +230,12 @@
       },
       "Elif": {
         "tile": [
-          2.0,
-          6.4
+          2.05,
+          5.95
         ],
         "feet": [
-          68,
-          154
+          78,
+          150
         ],
         "layers": [
           "Elif_a",
@@ -244,12 +244,12 @@
       },
       "Derya": {
         "tile": [
-          6.8,
-          6.8
+          8.05,
+          6.35
         ],
         "feet": [
-          156,
-          206
+          190,
+          214
         ],
         "layers": [
           "Derya_a",
@@ -288,12 +288,12 @@
       },
       "Nermin": {
         "tile": [
-          4.2,
-          6.7
+          4.85,
+          6.15
         ],
         "feet": [
-          106,
-          179
+          130,
+          180
         ],
         "layers": [
           "Nermin_a",
@@ -316,12 +316,12 @@
       },
       "Elif": {
         "tile": [
-          2.0,
-          6.4
+          2.05,
+          5.95
         ],
         "feet": [
-          68,
-          154
+          78,
+          150
         ],
         "layers": [
           "Elif_a",
@@ -330,12 +330,12 @@
       },
       "Derya": {
         "tile": [
-          6.8,
-          6.8
+          8.05,
+          6.35
         ],
         "feet": [
-          156,
-          206
+          190,
+          214
         ],
         "layers": [
           "Derya_a",
@@ -1288,14 +1288,14 @@
       "h": 18
     },
     "PT_PIX_S4_Derya_a_v001.png": {
-      "x": 146,
-      "y": 157,
+      "x": 180,
+      "y": 165,
       "w": 21,
       "h": 49
     },
     "PT_PIX_S4_Derya_b_v001.png": {
-      "x": 146,
-      "y": 156,
+      "x": 180,
+      "y": 164,
       "w": 21,
       "h": 50
     },
@@ -1324,14 +1324,14 @@
       "h": 62
     },
     "PT_PIX_S4_Elif_a_v001.png": {
-      "x": 58,
-      "y": 109,
+      "x": 68,
+      "y": 105,
       "w": 22,
       "h": 45
     },
     "PT_PIX_S4_Elif_b_v001.png": {
-      "x": 58,
-      "y": 108,
+      "x": 68,
+      "y": 104,
       "w": 21,
       "h": 46
     },
@@ -1534,14 +1534,14 @@
       "h": 18
     },
     "PT_PIX_S4_Nermin_a_v001.png": {
-      "x": 96,
-      "y": 135,
+      "x": 120,
+      "y": 136,
       "w": 26,
       "h": 44
     },
     "PT_PIX_S4_Nermin_b_v001.png": {
-      "x": 96,
-      "y": 134,
+      "x": 120,
+      "y": 135,
       "w": 26,
       "h": 45
     },
@@ -2224,14 +2224,14 @@
       "h": 18
     },
     "PT_PIX_S7_Derya_a_v001.png": {
-      "x": 146,
-      "y": 157,
+      "x": 180,
+      "y": 165,
       "w": 21,
       "h": 49
     },
     "PT_PIX_S7_Derya_b_v001.png": {
-      "x": 146,
-      "y": 156,
+      "x": 180,
+      "y": 164,
       "w": 21,
       "h": 50
     },
@@ -2260,14 +2260,14 @@
       "h": 62
     },
     "PT_PIX_S7_Elif_a_v001.png": {
-      "x": 58,
-      "y": 109,
+      "x": 68,
+      "y": 105,
       "w": 22,
       "h": 45
     },
     "PT_PIX_S7_Elif_b_v001.png": {
-      "x": 58,
-      "y": 108,
+      "x": 68,
+      "y": 104,
       "w": 21,
       "h": 46
     },
@@ -2470,14 +2470,14 @@
       "h": 18
     },
     "PT_PIX_S7_Nermin_a_v001.png": {
-      "x": 96,
-      "y": 135,
+      "x": 120,
+      "y": 136,
       "w": 26,
       "h": 44
     },
     "PT_PIX_S7_Nermin_b_v001.png": {
-      "x": 96,
-      "y": 134,
+      "x": 120,
+      "y": 135,
       "w": 26,
       "h": 45
     },
@@ -2684,8 +2684,8 @@
       "frameWidth": 21,
       "frameHeight": 50,
       "offset": {
-        "x": 146,
-        "y": 156
+        "x": 180,
+        "y": 164
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S4_Derya_strip_v001.png"
@@ -2699,8 +2699,8 @@
       "frameWidth": 22,
       "frameHeight": 46,
       "offset": {
-        "x": 58,
-        "y": 108
+        "x": 68,
+        "y": 104
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S4_Elif_strip_v001.png"
@@ -2759,8 +2759,8 @@
       "frameWidth": 26,
       "frameHeight": 45,
       "offset": {
-        "x": 96,
-        "y": 134
+        "x": 120,
+        "y": 135
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S4_Nermin_strip_v001.png"
@@ -2804,8 +2804,8 @@
       "frameWidth": 21,
       "frameHeight": 50,
       "offset": {
-        "x": 146,
-        "y": 156
+        "x": 180,
+        "y": 164
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S7_Derya_strip_v001.png"
@@ -2819,8 +2819,8 @@
       "frameWidth": 22,
       "frameHeight": 46,
       "offset": {
-        "x": 58,
-        "y": 108
+        "x": 68,
+        "y": 104
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S7_Elif_strip_v001.png"
@@ -2879,8 +2879,8 @@
       "frameWidth": 26,
       "frameHeight": 45,
       "offset": {
-        "x": 96,
-        "y": 134
+        "x": 120,
+        "y": 135
       },
       "loop": "steps(2)",
       "filename": "PT_PIX_S7_Nermin_strip_v001.png"

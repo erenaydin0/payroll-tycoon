@@ -51,6 +51,18 @@ export const WALKER_X = 35
 export const DOOR_FEET_Y: Record<ArtLevel, number> = { 1: 0, 2: 120, 3: 140, 4: 142, 5: 142 }
 const doorFeet = (level: ArtLevel): Pt => ({ x: WALKER_X, y: DOOR_FEET_Y[level] })
 
+/** A named person who stands on the floors given: per floor `[feet x, feet y, tile du, tile dv]`. */
+type Spot = [number, number, number, number]
+const both = (spot: Spot): Partial<Record<ArtLevel, Spot>> => ({ 4: spot, 5: spot })
+function stander(id: string, name: string, sprite: string, spots: Partial<Record<ArtLevel, Spot>>): FloorCast {
+  const at = Object.entries(spots) as unknown as [ArtLevel, Spot][]
+  return {
+    kind: 'stander', id, personId: id, name, sprite,
+    feet: Object.fromEntries(at.map(([level, [x, y]]) => [level, { x, y }])) as PerLevel<Pt>,
+    tile: Object.fromEntries(at.map(([level, [, , du, dv]]) => [level, { du, dv }])) as PerLevel<Pos>,
+  }
+}
+
 export const CAST: readonly CastMember[] = [
   {
     kind: 'walker', id: 'tekir', personId: 'tekir', name: 'Tekir Abi', sprite: 'Tekir',
@@ -58,6 +70,10 @@ export const CAST: readonly CastMember[] = [
     walk: { 2: { x: 128, y: 64 }, 3: { x: 160, y: 80 }, 4: { x: 180, y: 90 }, 5: { x: 180, y: 90 } },
   },
   { kind: 'seated', id: 'koksal', personId: 'koksal', name: 'Köksal Bey', sprite: 'Koksal', floors: [4, 5], desk: 'Analyst' },
+  stander('nermin', 'Nermin Hanım', 'Nermin', { 2: [188, 174, 7.1, 3.3], 3: [192, 214, 8.2, 6.2], ...both([130, 180, 4.85, 6.15]) }),
+  stander('cem', 'Cem', 'Cem', { 3: [248, 190, 8.4, 3.6], ...both([296, 194, 9.7, 2.7]) }),
+  stander('elif', 'Elif', 'Elif', { 3: [84, 124, 1.0, 4.4], ...both([78, 150, 2.05, 5.95]) }),
+  stander('derya', 'Derya Hanım', 'Derya', both([190, 214, 8.05, 6.35])),
 ]
 
 export const castById = (id: string): CastMember | undefined => CAST.find((member) => member.id === id)

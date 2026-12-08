@@ -4,7 +4,9 @@ import { INTERN_CAPACITY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_P
 import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, KOKSAL_CAPACITY, KOKSAL_HOLDING_ERROR, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
 import { koksalPay, internMonthlyPay } from '../prices'
 import { lookFor, type Look } from '../look'
-import Avatar from '../Avatar'
+import Avatar, { type NamedPerson } from '../Avatar'
+import { castView } from '../portfolio/castRows'
+import { isStaffId } from '../portfolio/staff'
 import type { GameState } from '../game'
 
 /** One-liners shown when a person in the scene is tapped; a new one each time. */
@@ -12,6 +14,10 @@ const QUIPS: Record<string, readonly string[]> = {
   founder: ['"Bu ay da maaşlar zamanında yatacak. Yatacak, değil mi?"', '"Garajdan buraya geldik, daha da gideriz."', '"Bir SGK bildirgesi daha, bir çay daha."'],
   tekir: ['"Çay taze, demlik dolu. Bordro bekler, çay beklemez."', '"Abi bir şeker mi iki şeker mi, söyle de karışmasın."', '"Ben otuz yıldır çay veriyorum, bu ofis gibisini görmedim."', '"Kim ince belli istedi? Hepsi aynı anda istedi."'],
   koksal: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Excel\'de makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
+  nermin: ['"Beyannameyi ben veririm, siz faturaları unutmayın."', '"Teşvik takvimini kaçırmayalım."', '"Kurumlar vergisinde indirimi hak ettik."'],
+  cem: ['"Bilgisayarlar benden sorulur."', '"Yedeği aldım mı? Aldım tabii."', '"Sunucu mu çöktü? Yok, kablo."'],
+  elif: ['"Arayan müşteriyi ben karşılarım."', '"Ziyaretçi geldi, çay söyleyeyim."', '"Randevu defteri tıkır tıkır."'],
+  derya: ['"Kadro güçlü, ama kimin morali düşük, bakmak lazım."', '"İyi aday kapıdan bir kez girer."', '"Bir görüşme, çoğu istifayı önler."'],
   intern: ['"Bu bordro neden üç sayfa? Sormam yasak mı?"', '"Fotokopi makinesiyle aramız iyi."', '"Staj defterime ne yazayım sizce?"'],
   low: ['"Biraz yoruldum açıkçası."', '"Bu ay mesai bitmedi bir türlü."', '"Bir çay molası iyi gelirdi."'],
   high: ['"Bugün iyi gidiyor, dosyalar akıyor!"', '"Bu ekiple çalışmak güzel."', '"Ay sonunu iple çekiyorum."'],
@@ -21,7 +27,7 @@ const QUIPS: Record<string, readonly string[]> = {
 /** Portrait and a one-liner above the person's numbers. */
 export function PersonCard({ state, look, personId }: { state: GameState; look: Look; personId: string }) {
   const employee = state.portfolio?.employees.find((item) => item.id === personId)
-  const kind = personId === 'founder' || personId === 'tekir' || personId === 'koksal' || personId === 'intern'
+  const kind = personId === 'founder' || personId === 'tekir' || personId === 'koksal' || personId === 'intern' || isStaffId(personId)
     ? personId
     : employee ? (employee.morale < 40 ? 'low' : employee.morale >= 75 ? 'high' : 'mid') : 'mid'
   const [pick] = useState(() => Math.random())
@@ -30,6 +36,7 @@ export function PersonCard({ state, look, personId }: { state: GameState; look: 
   const portrait = personId === 'tekir' ? <Avatar person="tekir" scale={2} label="Tekir Abi" />
     : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
     : personId === 'koksal' ? <Avatar person="koksal" scale={2} label="Köksal Bey" />
+    : isStaffId(personId) ? <Avatar person={personId as NamedPerson} scale={2} label={castView(state).rows.find((row) => row.id === personId)?.name} />
     : employee ? <Avatar look={lookFor(employee)} scale={2} label={employee.name} /> : null
   return (
     <div className="person-card">
@@ -54,6 +61,11 @@ export function PersonDetails({ state, personId }: { state: GameState; personId:
   }
   if (personId === 'koksal') {
     return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(KOKSAL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(koksalPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{KOKSAL_HOLDING_ERROR} puan.</p></div>
+  }
+  if (isStaffId(personId)) {
+    const row = castView(state).rows.find((r) => r.id === personId)
+    if (!row || !row.hired) return <p>Bu karakter henüz ofiste çalışmıyor.</p>
+    return <div className="scene-detail"><h3>{row.name}</h3><p>{row.role} · {row.seat ? 'kadroda bir masası var' : 'dışarıdan çalışır'}</p><ul className="scene-modifiers">{row.does.map((line) => <li key={line}>{line}</li>)}</ul><dl className="scene-facts"><div><dt>{row.seat ? 'Aylık brüt maaş' : 'Aylık ücret'}</dt><dd>{tl(row.monthly)}</dd></div></dl></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0

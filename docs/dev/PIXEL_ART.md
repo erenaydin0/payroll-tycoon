@@ -51,6 +51,9 @@ Karakterler ve mekânlar pixel art'tır. Çizimler elle değil, depodaki ürete�
 ## Adlandırma
 `PT_PIX_<Kat ya da küme>_<Parça>_<değişke>_v001.png`. Adlı karakterler oyundaki adlarıyla: `Tekir`, `Koksal`, `Nermin`, `Cem`, `Elif`, `Derya`.
 
+## Adlı kadro sahnede (E2)
+Tekir, Köksal, Nermin, Cem, Elif ve Derya `src/cast.ts` içindeki `CAST` listesinden çizilir; satırlar `generate_assets.py` içindeki `STATIONS` ile aynı yerleşimi kullanır (karo, `x=156+20(du−dv)`, `y=70+10(du+dv)`). 4. ve 5. kat konumları (ayak noktası px, karo): Nermin (130,180) / (4,85; 6,15), Elif (78,150) / (2,05; 5,95), Derya (190,214) / (8,05; 6,35). Konum değişince `generate_assets.py` yeniden çalıştırılır (`public/assets/manifest.json` ve `src/art/artRects.ts` üretilir), sonra `check_assets.py` ve `tools/screens/people.mjs` (sahne senaryoları) koşulur. Ölçekleme yalnızca tam sayıdır; ad etiketleri `placeTags` ile pencereye sığdırılır.
+
 ## Doğrulama
 - Üretilen her yeni parçanın 4× önizlemesine bakılır (görüntü dosyası açılıp incelenir).
 - Oyunda 360 ve 390 px ekran görüntüsünde sahne piksel ızgarası eşit mi (titreme, bulanıklık yok mu) kontrol edilir.

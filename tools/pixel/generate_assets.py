@@ -1422,8 +1422,8 @@ def _intern_flat(frame):
 STATIONS = {
     2: {'Nermin': (7.1, 3.3)},
     3: {'Nermin': (8.2, 6.2), 'Cem': (8.4, 3.6), 'Elif': (1.0, 4.4)},
-    4: {'Nermin': (4.2, 6.7), 'Cem': (9.7, 2.7), 'Elif': (2.0, 6.4), 'Derya': (6.8, 6.8)},
-    5: {'Nermin': (4.2, 6.7), 'Cem': (9.7, 2.7), 'Elif': (2.0, 6.4), 'Derya': (6.8, 6.8)},
+    4: {'Nermin': (4.85, 6.15), 'Cem': (9.7, 2.7), 'Elif': (2.05, 5.95), 'Derya': (8.05, 6.35)},
+    5: {'Nermin': (4.85, 6.15), 'Cem': (9.7, 2.7), 'Elif': (2.05, 5.95), 'Derya': (8.05, 6.35)},
 }
 KOKSAL_SEAT = (0, 3.0)      # POS[4][1]: the front-left seat of the top floors, at an Analyst desk
 
