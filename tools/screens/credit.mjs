@@ -80,8 +80,9 @@ async function audit(page, tag) {
       if (right - left < 43.5 || bottom - top < 43.5) out.push(`target ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(right - left)}x${Math.round(bottom - top)}`)
     }
     const small = []
-    for (const el of document.querySelectorAll('.cr-panel *, .sheet .cr-card *, .sheet .cr-note, .sheet .cr-quote, .sheet .cr-warning, .sheet .cr-term, .sheet .cr-facts *, .sheet .order-stepper *, .order-row *, .finance-report *, .standing-card *, .mc-costs .mc-row *')) {
+    for (const el of document.querySelectorAll('.cr-panel *, .sheet .cr-card *, .sheet .cr-note, .sheet .cr-quote, .sheet .cr-warning, .sheet .cr-term, .sheet .cr-facts *, .sheet .order-stepper *, .order-row *, .finance-report *, .standing-card *, .mc-costs .mc-row *, .restructure-notice *, .away-summary *, .feed-item *')) {
       if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
+      if (el.matches('.eyebrow, .section-label, .feed-item > i')) continue // tags and markers (12 px is allowed), not content text
       const size = parseFloat(getComputedStyle(el).fontSize)
       if (size < 13.99) small.push(`text ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${size}px "${el.textContent.trim().slice(0, 30)}"`)
     }
