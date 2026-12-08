@@ -30,7 +30,7 @@ const HISTORY = history()
 function office(level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio {
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const employees = level === 1 ? [] : [person('e1'), person('e2')]
-  return atPrices({ ...base, level, reputation: 60, tekin: level >= 2, goksel: level >= 4, employees, history: HISTORY, week: 1, ...over }, MONTH)
+  return atPrices({ ...base, level, reputation: 60, tekir: level >= 2, koksal: level >= 4, employees, history: HISTORY, week: 1, ...over }, MONTH)
 }
 const credit = (over: Partial<Credit> = {}): Credit => ({ score: 1_100, loans: [], next: 1, ...over })
 const statusOf = (pf: Portfolio, cash = RICH, overdraft = true) => creditStatus(pf, MONTH, cash, overdraft)
