@@ -32,7 +32,7 @@
 ## "Bitti" tanımı (her görev)
 1. `npx tsc -b` temiz.
 2. `npx vitest run` tamamı geçiyor.
-3. `npm run build` hatasız.
+3. `npm run build` hatasız ve ardından `npm run size` geçiyor (ana paket bütçesi, 700 kB tavanı).
 4. Ekrana dokunan işte `npm run screens` çalıştırıldı, 360 ve 390 px görüntüleri açılıp bakıldı, taşma listesi boş.
 5. Ekonomiye dokunan işte `docs/dev/EKONOMI_KURALLARI.md` ölçüm kapısı sağlandı.
 6. Kayıt şekli değiştiyse `SAVE_VERSION` arttı.
