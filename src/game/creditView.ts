@@ -7,7 +7,7 @@
 import { countText, tl } from '../format'
 import type { BuildingOffer, CreditStatus, LoanRow, ProductRow } from '../portfolio/credit'
 import {
-  KOSGEB, LATE_SPREAD, PRODUCTS, SCORE_BANDS, SCORE_MAX, annuity, minLoan, monthlyInterest,
+  FLOATING_DISCOUNT, KOSGEB, LATE_SPREAD, PRODUCTS, RATE_FLOOR_MARGIN, SCORE_BANDS, SCORE_MAX, annuity, minLoan, monthlyInterest,
 } from '../portfolio/creditRules'
 
 const decimal = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 })
@@ -154,6 +154,11 @@ export function productTermsText(row: ProductRow): string {
 }
 
 export const productRateText = (row: ProductRow): string => row.id === 'kosgeb' ? 'Faizsiz' : `Yıllık ${ratePercent(row.rate)}`
+
+/** Shown where a rate sits on the bank's floor: a better score or Köksal Bey does not lower it any further. */
+export const RATE_FLOOR_TEXT = `Banka, politika faizinin ${RATE_FLOOR_MARGIN / 100} puan üstünden ucuza kredi vermiyor: not ve Köksal Bey indirimi burada durur.`
+/** The floating-rate help in the building sheet (true on the floor too: floating is always the fixed rate less the discount). */
+export const FLOATING_HELP_TEXT = `Değişken faiz sabitten ${FLOATING_DISCOUNT / 100} puan düşük başlar; her Ocak politika faizine göre yeniden hesaplanır, taksit değişir.`
 
 /** The KOSGEB application's odds (the date of the next chance is the row's `why` while it cannot be asked). */
 export function kosgebLine(row: ProductRow): string | null {

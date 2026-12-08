@@ -549,6 +549,8 @@ Bina 108–147. aylarda (4. kat) alındı. Tutarlar reel (ilk yıl fiyatı), med
 
 5. kata varış farkı p10 / medyan / p90: −10 / −9 / −5 ay (12 ay sınırı içinde). İlk iki yıl kasada geride (tutuyor). **5. yılda kasada önde değil**: kasa farkı 60. ayda hâlâ −26,5 mn TL, 72. ayda 5. kat binası alındığı için yeniden açılıyor, 84. ayda öne geçiyor. Şirket değerinde (bina değeri dahil) ilk yıldan önde. 72. ay sonrası farklar 5. kata taşınma zamanı farkını da taşıyor.
 
+**Faiz tabanı (C3b, 8 Aralık 2026).** Hiçbir kredi politika faizi + 3 puanın altında değil (değişken + 1 puan); KOSGEB faizsiz kalır. Örnek (tohum 10065, 115. ay, politika %6): bina kredisi "Çok iyi" + Köksal Bey sabit %2 / değişken %0 iken %9 / %7 oldu. Akıllı botun kapısı değişmedi (2 / 3 / 4 / 5. kat 18 / 65 / 120 / 197, 40/40, yapılandırma 0/40, canlı marjlar aynı; bot yalnızca KOSGEB kullanıyor). Bina mı kira mı: 60. ayda kasa farkı −26,5 → −29,5 mn TL, şirket değeri farkı +95,9 → +92,4 mn TL, 5. kata varış farkı −9 ay (aynı). Hiç karar vermeyen oyuncu 0/40.
+
 ### E1 sonuçları · İnsanlar: kart, işe alım, kayıp, adlı kadro (8 Aralık 2026)
 
 Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("İnsanlar (E1)"), alanlar ve seçiciler `docs/dev/MIMARI.md` ("İnsanlar (E1)"). Tasarım `MOBIL_GECIS.md` 6.2–6.6. Ekran yok; ekranlar E2'de seçicilerin üstüne kurulur.

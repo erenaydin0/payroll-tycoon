@@ -1,8 +1,8 @@
 import { FinanceIcon, HeartIcon, ShieldIcon } from '../icons'
-import type { loadSummary } from '../PortfolioPanel'
+import type { loadSummary } from './monthLoad'
 import { countText, sbText } from '../format'
 import { riskBand } from '../portfolio'
-import { boardSummary } from '../screens/BoardSheet'
+import { boardSummary } from '../screens/boardView'
 import type { GameState } from '../game'
 
 const loadWord = { ok: 'Rahat', tight: 'Sınıra yakın', over: 'Taşıyor' } as const

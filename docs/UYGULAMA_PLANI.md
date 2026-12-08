@@ -9,7 +9,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
-| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C2, C3 ve arayüzleri C4a, C4b, C4c birleşti; C3b faiz tabanı düzeltmesi sürüyor) |
+| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bitti (C1, C2, C3, C3b ve arayüzleri C4a, C4b, C4c birleşti; ince ayar H1'de) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bitti (D1, D2, D2b birleşti; lig dengesi H1'de) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Sürüyor (E1) |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
@@ -326,4 +326,7 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Doğrulama (orkestratör): `tsc` temiz, 781 test, derleme, ana paket 661,1 kB (kredi ekranı tembel parçada: FinanceScreen 48,4 kB). 360 px not paneli, Talimatlar, bina teklifi ve satın alma sayfasına bakıldı.
   - **İncelemede bulunan kural açığı:** 4. katta en iyi bant (−6 puan) ve Köksal Bey indirimi (−6 puan) ile yatırım kredisi sabit %2, değişken %0; politika faizi (mevduat getirisi) %6. Kredi alıp mevduatta tutmak bedava para. **Karar:** hiçbir kredi faizi politika faizi + banka payının altına inmez (öneri: sabit ≥ politika + 3 puan, değişken ≥ politika + 1 puan); taban bağlayınca arayüz söyler. Düzeltme C3 ajanına geri gönderildi (**C3b**, `mv1/c3b-rate-floor`), bina-kira ve E4 kapısı yeniden ölçülecek.
   - Açık (H2): teklif kartında fiyat iki kez yazıyor (C3b'de düzeltilecek); 390/430 ve Gece'de kat 4–5 görüntülerinin hepsi gözle açılmadı; eski stillerde 11–12 px metinler (akış, dönüş özeti, yeniden yapılandırma) küçük metin denetiminin dışında tutuldu.
+- 8 Aralık 2026: **C3b birleşti** (Opus, 2 commit). `RATE_FLOOR_MARGIN = 300`: KMH, KOBİ ve yatırım kredisinin sabit faizi hiçbir bantta ve Köksal Bey ile politika faizi + 3 puanın altına inmez; değişken = sabit − 2 puan (en az politika + 1). Değişken kredi imzadaki etkin farkı saklar, her Ocak aynı tabanla yeniden fiyatlanır; doğrulayıcı 100 bp altı farkı reddeder (`SAVE_VERSION` değişmedi). KOSGEB faizsiz kalır. `floorBound` ürün satırında ve bina teklifinde; taban bağlayınca arayüz söyler ("Banka, politika faizinin 3 puan üstünden ucuza kredi vermiyor…"). Tarama testi 40.000 oran: kredi her zaman mevduattan pahalı. Kat 4, 115. ay, Çok iyi + Köksal: %2/%0 → %9/%7. Fiyat satırı teke indi.
+  - Yeniden ölçüm: akıllı bot aynı (18/65/120/197, 40/40, 0/40; yalnızca faizsiz KOSGEB kullanıyor). Bina-kira: 60. ayda kasa farkı −26,5 → −29,5 mn TL, şirket değeri farkı +95,9 → +92,4 mn, 5. kata 9 ay erken (aynı). H1 kaldıraçları: bakım ‰2 → ‰1,5, sonra peşinat %30 → %20; yatırım farkına dokunulmayacak.
+  - Doğrulama (orkestratör): `tsc` temiz, 784 test, derleme, ana paket 661,3 kB. `TICK` yine tam koşuda 116,6 ms, tek başına 72,8 ms (H1 görevi duruyor).
 

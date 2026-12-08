@@ -127,8 +127,18 @@ export function scoreChange(score: number, close: { paid: number; missed: number
 // ---------------------------------------------------------------- products and rates
 /** Spreads over the policy rate (yearly basis points) before the score band. */
 export const SPREAD: Record<ProductId, number> = { kmh: 2_400, kobi: 1_400, invest: 800, kosgeb: 0 }
-/** A floating investment loan starts this much cheaper; then it follows every January's policy rate. */
+/** A floating investment loan starts this much below the fixed rate; then it follows every January's policy rate. */
 export const FLOATING_DISCOUNT = 200
+/**
+ * The bank's minimum margin: no fixed rate (KMH, KOBİ, investment) is ever below the policy rate plus this, after
+ * the score band and Köksal Bey. A floating loan is the fixed rate less FLOATING_DISCOUNT, so it stays at least
+ * RATE_FLOOR_MARGIN − FLOATING_DISCOUNT (1 point) over the policy rate, also when it is re-priced each January.
+ * Deposits earn the policy rate (bank.ts), so borrowing always costs more than the cash earns. KOSGEB is the one
+ * exception: a small, interest-free state support on floors 2–3.
+ */
+export const RATE_FLOOR_MARGIN = 300
+/** The smallest spread a floating loan keeps over the policy rate. */
+export const FLOATING_FLOOR_MARGIN = RATE_FLOOR_MARGIN - FLOATING_DISCOUNT
 /** Köksal Bey (floor 4) knows the bankers: every rate this much lower. */
 export const KOKSAL_DISCOUNT = 600
 /** The opening deficit beyond the overdraft limit (or all of it with the overdraft off) costs the overdraft rate plus this. */
@@ -156,12 +166,20 @@ type ScorePortfolio = Pick<Portfolio, 'credit' | 'koksal'>
 
 export const creditOf = (pf: Pick<Portfolio, 'credit'>): Credit => pf.credit ?? { score: SCORE_START, loans: [], next: 1 }
 
-/** A product's yearly rate in basis points for this company in `month` (fixed loans keep the rate they were signed at). */
-export function productRate(pf: ScorePortfolio & Pick<Portfolio, 'seed'>, month: number, product: ProductId, floating = false): number {
-  if (product === 'kosgeb') return 0
-  const base = policyRate(pf.seed, yearOf(month)) * 100 + SPREAD[product] + scoreBand(creditOf(pf).score).rate - (pf.koksal ? KOKSAL_DISCOUNT : 0)
-  return Math.max(0, base - (floating ? FLOATING_DISCOUNT : 0))
+/**
+ * A product's yearly rate in basis points for this company in `month` (fixed loans keep the rate they were signed at),
+ * and whether the bank's floor (policy + RATE_FLOOR_MARGIN) set it: then a better band or Köksal Bey lowers it no further.
+ */
+export function productRateQuote(pf: ScorePortfolio & Pick<Portfolio, 'seed'>, month: number, product: ProductId, floating = false): { rate: number; floorBound: boolean } {
+  if (product === 'kosgeb') return { rate: 0, floorBound: false }
+  const policy = policyRate(pf.seed, yearOf(month)) * 100
+  const base = policy + SPREAD[product] + scoreBand(creditOf(pf).score).rate - (pf.koksal ? KOKSAL_DISCOUNT : 0)
+  const fixed = Math.max(policy + RATE_FLOOR_MARGIN, base)
+  return { rate: fixed - (floating ? FLOATING_DISCOUNT : 0), floorBound: base < policy + RATE_FLOOR_MARGIN }
 }
+
+export const productRate = (pf: ScorePortfolio & Pick<Portfolio, 'seed'>, month: number, product: ProductId, floating = false): number =>
+  productRateQuote(pf, month, product, floating).rate
 
 const average = (values: number[]) => values.length === 0 ? 0 : Math.round(values.reduce((sum, v) => sum + v, 0) / values.length)
 const recentIncome = (pf: Pick<Portfolio, 'history'>, n: number) => average(pf.history.slice(-n).map((report) => report.income))
@@ -355,7 +373,7 @@ const isLoan = (value: unknown, month: number): value is Loan =>
   isInt(value.grace) && value.grace >= 0 && value.grace <= KOSGEB.grace && (value.grace === 0 || value.product === 'kosgeb') &&
   isInt(value.rate) && value.rate >= 0 && value.rate <= 100_000 && (value.product !== 'kosgeb' || value.rate === 0) &&
   isInt(value.instalment) && value.instalment > 0 &&
-  (value.spread === undefined || (isInt(value.spread) && value.product === 'invest')) &&
+  (value.spread === undefined || (isInt(value.spread) && value.spread >= FLOATING_FLOOR_MARGIN && value.product === 'invest')) &&
   (value.missed === undefined || (isInt(value.missed) && value.missed >= 1))
 
 export function isValidCredit(value: unknown, month: number, level: OfficeLevel): value is Credit {

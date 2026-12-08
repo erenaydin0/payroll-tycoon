@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { tl } from '../format'
 import type { GameAction } from '../game'
 import {
-  BUILDING_LOAN_MONTHS, MOVE_UP_NOTE, buildingQuote, paybackText, ratePercent, rentVersusUpkeep, saleView, type Financing,
+  BUILDING_LOAN_MONTHS, FLOATING_HELP_TEXT, MOVE_UP_NOTE, RATE_FLOOR_TEXT, buildingQuote, paybackText, ratePercent, rentVersusUpkeep, saleView, type Financing,
 } from '../game/creditView'
 import type { BuildingOffer, LoanRow } from '../portfolio/credit'
 import { BUILDING_TERMS_TEXT } from '../portfolio/credit'
@@ -16,7 +16,6 @@ function Facts({ offer }: { offer: BuildingOffer }) {
   const rent = rentVersusUpkeep(offer)
   return (
     <dl className="cr-facts">
-      <div><dt>Bina fiyatı</dt><dd>{tl(offer.value)}</dd></div>
       <div><dt>Kalkan kira (aylık)</dt><dd>{tl(rent.rent)}</dd></div>
       <div><dt>Bakım ve vergi (aylık)</dt><dd>{tl(rent.upkeep)}</dd></div>
       <div><dt>Aylık tasarruf</dt><dd className={rent.saving > 0 ? 'cr-saved' : 'is-neg'}>{tl(rent.saving)}</dd></div>
@@ -51,11 +50,12 @@ function BuySheet({ offer, cash, enabled, initial, dispatch, onClose }: { offer:
           <button type="button" role="radio" aria-checked={!floating} className={`cr-term${!floating ? ' is-on' : ''}`} onClick={() => setFloating(false)}>Sabit {ratePercent(offer.rate)}</button>
           <button type="button" role="radio" aria-checked={floating} className={`cr-term${floating ? ' is-on' : ''}`} onClick={() => setFloating(true)}>Değişken {ratePercent(offer.floatingRate)}</button>
         </div>
-        <p className="cr-note">{floating ? 'Değişken faiz iki puan ucuz başlar; her Ocak politika faizine göre yeniden hesaplanır, taksit değişir.' : 'Sabit faiz imzadaki oranda kalır.'}</p>
+        <p className="cr-note">{floating ? FLOATING_HELP_TEXT : 'Sabit faiz imzadaki oranda kalır.'}</p>
+        {offer.floorBound && <p className="cr-note">{RATE_FLOOR_TEXT}</p>}
       </>}
       <dl className="cr-facts">
         {financing === 'loan'
-          ? <><div><dt>Peşinat</dt><dd>{tl(quote.down)}</dd></div><div><dt>Kredi</dt><dd>{tl(quote.loan)}</dd></div></>
+          ? <><div><dt>Bina fiyatı</dt><dd>{tl(offer.value)}</dd></div><div><dt>Peşinat</dt><dd>{tl(quote.down)}</dd></div><div><dt>Kredi</dt><dd>{tl(quote.loan)}</dd></div></>
           : <div><dt>Bina bedeli</dt><dd>{tl(quote.down)}</dd></div>}
         <div><dt>Tapu masrafı</dt><dd>{tl(quote.fee)}</dd></div>
         <div><dt>Bugün kasadan çıkan</dt><dd>{tl(quote.cashNow)}</dd></div>
@@ -125,6 +125,7 @@ export function BuildingCard({ offer, loans, cash, enabled, dispatch }: { offer:
         <div><dt>Aylık taksit (sabit)</dt><dd>{tl(loan.instalment)}</dd></div>
         <div><dt>Faiz</dt><dd>Sabit {ratePercent(offer.rate)} · değişken {ratePercent(offer.floatingRate)}</dd></div>
       </dl>
+      {offer.floorBound && <small className="cr-terms-line">{RATE_FLOOR_TEXT}</small>}
       <Facts offer={offer} />
       <p className="cr-quote">{paybackText(offer)}</p>
       <small className="cr-terms-line">{BUILDING_TERMS_TEXT}</small>

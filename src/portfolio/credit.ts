@@ -8,9 +8,9 @@ import { policyRate } from '../bank'
 import { priceIndex, yearOf } from '../inflation'
 import { officeCosts } from './costs'
 import {
-  BUILDING_FEE_PERCENT, DOWN_PAYMENT_PERCENT, FLOATING_DISCOUNT, KOSGEB, PRODUCTS, SCORE, SCORE_BANDS, SCORE_START, annuity, buildingFee, buildingSale,
+  BUILDING_FEE_PERCENT, DOWN_PAYMENT_PERCENT, KOSGEB, PRODUCTS, SCORE, SCORE_BANDS, SCORE_START, annuity, buildingFee, buildingSale,
   buildingUpkeep, buildingValue, creditOf, downPayment, isBuildingFloor, kmhLimit, kobiLimit, kosgebAmount, kosgebChance, kosgebNext, loanDebt, loanDue,
-  monthlyInterest, ownedBuilding, productRate, rateNews, scoreBand, scoreChange, type Loan, type LoanProduct, type ScoreReason,
+  monthlyInterest, ownedBuilding, productRate, productRateQuote, rateNews, scoreBand, scoreChange, type Loan, type LoanProduct, type ScoreReason,
 } from './creditRules'
 import type { Portfolio } from './model'
 import { monthYearText } from './spendingRules'
@@ -25,6 +25,7 @@ export interface ProductRow {
   why: string | null // in Turkish, when not available
   limit: number // the most it can lend now (kuruş)
   rate: number // yearly, basis points (KOSGEB 0)
+  floorBound: boolean // the bank's floor (policy + RATE_FLOOR_MARGIN) sets the rate: band and Köksal Bey lower it no further
   terms: { months: number; instalment: number }[] // the instalment for the whole limit at each term
   chance?: number // KOSGEB: approval chance in percent
   nextApplication?: number // KOSGEB: the first month a new application is accepted
@@ -60,6 +61,7 @@ export interface BuildingOffer {
   loan: number
   rate: number // fixed investment loan, yearly basis points
   floatingRate: number
+  floorBound: boolean // the investment rate sits on the bank's floor
   instalment: number // of the fixed loan
   rent: number // the rent it replaces each month
   upkeep: number
@@ -131,10 +133,10 @@ export function creditStatus(pf: StatusPortfolio, month: number, cash: number, o
     return null
   }
   const row = (id: LoanProduct, lend: number, extra: Partial<ProductRow> = {}, block: { code: string; why: string } | null = gate(id)): ProductRow => {
-    const rate = productRate(pf, month, id)
+    const { rate, floorBound } = productRateQuote(pf, month, id)
     const spec = PRODUCTS[id]
     const terms = id === 'kosgeb' ? [{ months: spec.terms[0], instalment: annuity(lend, 0, KOSGEB.months) }] : spec.terms.map((months) => ({ months, instalment: annuity(lend, rate, months) }))
-    return { id, label: spec.label, purpose: spec.purpose, floor: spec.floor, available: block === null, code: block?.code ?? null, why: block?.why ?? null, limit: block ? 0 : lend, rate, terms, ...extra }
+    return { id, label: spec.label, purpose: spec.purpose, floor: spec.floor, available: block === null, code: block?.code ?? null, why: block?.why ?? null, limit: block ? 0 : lend, rate, floorBound, terms, ...extra }
   }
 
   const kobiRoom = kobiLimit(pf)
@@ -175,7 +177,7 @@ function buildingOffer(pf: StatusPortfolio, month: number, restructured: boolean
   const value = buildingValue(pf.seed, month, level)
   const fee = buildingFee(value)
   const down = downPayment(value)
-  const rate = productRate(pf, month, 'invest')
+  const { rate, floorBound } = productRateQuote(pf, month, 'invest')
   const rent = officeCosts(level, priceIndex(pf.seed, month)).rent
   const upkeep = owned ? buildingUpkeep(pf, month) : buildingUpkeep({ ...pf, credit: { ...creditOf(pf), building: { level, since: month, price: value } } }, month)
   const saving = rent - upkeep
@@ -186,7 +188,7 @@ function buildingOffer(pf: StatusPortfolio, month: number, restructured: boolean
     : null
   return {
     level, owned: !!owned, since: owned?.since ?? null, value, downPayment: down, fee, loan: value - down, rate,
-    floatingRate: Math.max(0, rate - FLOATING_DISCOUNT), instalment: annuity(value - down, rate, PRODUCTS.invest.terms[0]),
+    floatingRate: productRate(pf, month, 'invest', true), floorBound, instalment: annuity(value - down, rate, PRODUCTS.invest.terms[0]),
     rent, upkeep, payback: saving > 0 ? Math.ceil((value + fee) / saving) : null, saleValue: buildingSale(pf.seed, month, level),
     available: block === null, code: block?.code ?? null, why: block?.why ?? null,
   }

@@ -12,7 +12,7 @@ import { stepReducer } from './game/stepReducer'
 import { sellBuilding } from './game/creditActions'
 import { creditNews } from './game/creditNews'
 import { emptySummary, isValidSummary as isValidAwaySummary } from './game/summary'
-import { policyRate } from './bank'
+import { monthlyDepositRate, policyRate } from './bank'
 import { yearOf } from './inflation'
 import { grossSalary } from './economy'
 import { forecast } from './forecast'
@@ -22,7 +22,7 @@ import {
 } from './portfolio'
 import {
   BUILDING_FEE_PERCENT, CLEAN_CAP, DOWN_PAYMENT_PERCENT, FLOATING_DISCOUNT, KOKSAL_DISCOUNT, KOSGEB, LATE_SPREAD, MISSED_FEE_PERCENT, NO_FLOW, PRODUCTS,
-  SCORE, SCORE_BANDS, SCORE_MAX, SCORE_START, SPREAD, UPKEEP_PERMILLE, annuity, buildingFee, buildingSale, buildingValue, creditOf, creditPlan, distressed,
+  FLOATING_FLOOR_MARGIN, RATE_FLOOR_MARGIN, productRateQuote, SCORE, SCORE_BANDS, SCORE_MAX, SCORE_START, SPREAD, UPKEEP_PERMILLE, annuity, buildingFee, buildingSale, buildingValue, creditOf, creditPlan, distressed,
   downPayment, flowNet, isValidCredit, isValidCreditLines, isValidFlow, kmhLimit, kobiLimit, kosgebAmount, kosgebApproved, kosgebChance, loanDue, loanDebt,
   minLoan, monthlyInterest, netCredit, newLoan, policyChange, productRate, rateNews, scoreBand, scoreChange, settleCredit, type Credit, type Loan,
 } from './portfolio/creditRules'
@@ -579,5 +579,86 @@ describe('defaults', () => {
     expect(creditOf(s.portfolio!)).toEqual({ score: SCORE_START, loans: [], next: 1 })
     expect(s.orders).toMatchObject({ kmh: true, repay: true, repayReserve: 6 })
     expect(PRODUCTS.kosgeb).toMatchObject({ floor: 2, maxFloor: 3 })
+  })
+})
+
+describe('rate floor: borrowing always costs more than a deposit earns', () => {
+  const YEARS = Array.from({ length: 25 }, (_, i) => i + 1)
+  const SEEDS = Array.from({ length: 40 }, (_, i) => 1 + i * 37)
+  const bandScores = SCORE_BANDS.map((band) => band.min)
+  const pfOf = (seed: number, score: number, koksal: boolean) => ({ seed, koksal, credit: credit({ score }) })
+
+  it('every seed year 1–25 × band × Köksal × product × fixed/floating, also after the floating re-pricing', () => {
+    let checked = 0
+    for (const seed of SEEDS) for (const year of YEARS) {
+      const month = 12 * (year - 1) + 1
+      const policy = policyRate(seed, year) * 100
+      // Deposits: the monthly rate compounds to the policy rate; a loan's monthly interest is rate / 12.
+      const deposit = monthlyDepositRate(seed, month) / 1_000_000
+      for (const score of bandScores) for (const koksal of [false, true]) {
+        const pf = pfOf(seed, score, koksal)
+        expect(productRate(pf, month, 'kosgeb')).toBe(0)
+        for (const product of ['kmh', 'kobi', 'invest'] as const) for (const floating of product === 'invest' ? [false, true] : [false]) {
+          const rate = productRate(pf, month, product, floating)
+          const where = `seed ${seed} year ${year} score ${score} Köksal ${koksal} ${product} floating ${floating}`
+          expect(rate, where).toBeGreaterThanOrEqual(policy + (floating ? FLOATING_FLOOR_MARGIN : RATE_FLOOR_MARGIN))
+          expect(rate / 120_000, where).toBeGreaterThan(deposit)
+          checked += 1
+          if (!floating) continue
+          // A floating loan signed now keeps its spread over every later year's policy rate.
+          const loan = newLoan(credit(), 'invest', month, 10_000_000, 60, rate, rate - policy)
+          expect(isValidCredit(credit({ loans: [loan], next: 2 }), month, 4), where).toBe(true)
+          for (const later of YEARS.filter((y) => y > year && y <= year + 5)) {
+            const at = 12 * (later - 1) + 1
+            const due = loanDue(loan, seed, at)
+            expect(due.rate, where).toBeGreaterThanOrEqual(policyRate(seed, later) * 100 + FLOATING_FLOOR_MARGIN)
+            expect(due.rate / 120_000, where).toBeGreaterThan(monthlyDepositRate(seed, at) / 1_000_000)
+          }
+        }
+      }
+    }
+    expect(checked).toBe(SEEDS.length * YEARS.length * bandScores.length * 2 * 4)
+  })
+
+  it('the discounts still matter where there is room: a better band or Köksal Bey is never dearer, and cheaper off the floor', () => {
+    let strict = 0
+    let bound = 0
+    for (const seed of SEEDS.slice(0, 10)) for (const year of YEARS) {
+      const month = 12 * (year - 1) + 1
+      for (const product of ['kmh', 'kobi', 'invest'] as const) for (const floating of product === 'invest' ? [false, true] : [false]) for (const koksal of [false, true]) {
+        const quotes = bandScores.map((score) => productRateQuote(pfOf(seed, score, koksal), month, product, floating))
+        for (let i = 1; i < quotes.length; i += 1) {
+          expect(quotes[i].rate).toBeLessThanOrEqual(quotes[i - 1].rate)
+          if (!quotes[i].floorBound) { expect(quotes[i].rate).toBeLessThan(quotes[i - 1].rate); strict += 1 } else bound += 1
+        }
+        if (!koksal) continue
+        for (const score of bandScores) {
+          const without = productRateQuote(pfOf(seed, score, false), month, product, floating)
+          const withKoksal = productRateQuote(pfOf(seed, score, true), month, product, floating)
+          expect(withKoksal.rate).toBeLessThanOrEqual(without.rate)
+          if (!withKoksal.floorBound) expect(withKoksal.rate).toBe(without.rate - KOKSAL_DISCOUNT)
+        }
+      }
+    }
+    expect(strict).toBeGreaterThan(0)
+    expect(bound).toBeGreaterThan(0)
+  })
+
+  it('the floating rate is always the fixed rate less the discount; the stored spread is the effective one', () => {
+    const top = office(4, { credit: credit({ score: SCORE_MAX }) })
+    const fixed = productRateQuote(top.portfolio!, MONTH, 'invest')
+    const floating = productRate(top.portfolio!, MONTH, 'invest', true)
+    expect(floating).toBe(fixed.rate - FLOATING_DISCOUNT)
+    const bought = run(top, { type: 'BUY_BUILDING', financing: 'loan', floating: true })
+    const loan = bought.portfolio!.credit!.loans[0]
+    expect(loan.rate).toBe(floating)
+    expect(loan.spread).toBe(floating - policyRate(SEED, yearOf(MONTH)) * 100)
+    expect(loan.spread).toBeGreaterThanOrEqual(FLOATING_FLOOR_MARGIN)
+    expect(isValidCredit({ ...bought.portfolio!.credit!, loans: [{ ...loan, spread: FLOATING_FLOOR_MARGIN - 1 }] }, MONTH, 4)).toBe(false)
+    const status = creditStatus(top.portfolio!, MONTH, RICH)
+    expect(status.building!.floorBound).toBe(fixed.floorBound)
+    expect(status.building!.floatingRate).toBe(floating)
+    expect(status.products.find((p) => p.id === 'invest')!.floorBound).toBe(fixed.floorBound)
+    expect(status.products.find((p) => p.id === 'kosgeb')!.floorBound).toBe(false)
   })
 })
