@@ -11,6 +11,7 @@ import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
 import type { Restructuring } from './restructuring'
+import type { Credit, CreditFlow, CreditLines } from './creditRules'
 import type { SpecialtyId } from './specialty'
 import type { BenefitId, Benefits, CertId, Documents } from './spendingRules'
 import type { DecorId, PerkId, PersonGear } from '../shop'
@@ -156,20 +157,22 @@ export interface PortfolioReport {
   moveCost: number
   benefits?: number // the team's benefits billed this month (part of expenses)
   marketing?: number // the marketing budget billed this month (part of expenses)
-  expenses: number // rent + founder + salary + sgk + licences + devMaintenance + moveCost + premium + repair + benefits + marketing
+  upkeep?: number // the owned building's upkeep this month (part of expenses; its rent is then 0)
+  expenses: number // rent + founder + salary + sgk + licences + devMaintenance + moveCost + premium + repair + benefits + marketing + upkeep
   eventNet: number // money from event cards (signed)
   goalBonus: number
   goals: GoalResult[]
   penalty: number // total error compensation
   interest: number // deposit interest on the month's opening cash (taxable)
   tax: number // corporate tax on the month's profit (from the second floor on)
-  net: number // after tax: income + eventNet + goalBonus + interest - penalty - expenses - fine + covered - tax
+  net: number // after tax: income + eventNet + goalBonus + interest - penalty - expenses - fine + covered + incentives - credit costs - tax
   startingCash: number
   endingCash: number
   capacity: number
   workload: number
   staff: number // payroll team size (employees, without the founder) at the close: the additional-employment baseline
   incentives?: IncentiveLines // state incentives booked at this close (incentives.ts); net is added to the result
+  credit?: CreditLines // E4 (creditRules.ts): interest is part of the result, instalments and loan cash are flows
 }
 
 export interface JourneyStats {
@@ -239,6 +242,8 @@ export interface Portfolio {
   benefits?: Benefits // team benefits switched on, with the month each started (E5, spendingRules.ts)
   marketing?: number // the marketing budget step (1..MAX_MARKETING); absent means none
   documents?: Documents // KVKK and ISO 27001: the last month each is valid in
+  credit?: Credit // E4 (creditRules.ts): score, loans, KOSGEB application, owned building; absent until the first close
+  creditFlow?: CreditFlow // credit cash moved this month (loans drawn, repaid early, building bought or sold)
 }
 
 

@@ -8,6 +8,7 @@ import { isValidMilestoneList } from '../goals/milestones'
 import { isValidBranch } from '../branch'
 import { MONTH_MOD_MIN } from '../calendar'
 import { isValidRestructuring } from './restructuring'
+import { isValidCredit, isValidCreditLines, isValidFlow } from './creditRules'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, PROMOTION_MONTHS, START_LEVEL, TRAITS, isTraitId } from '../crew'
 import { isValidDevOffice, programDone } from '../dev'
 import { type GoalId, GOALS_PER_MONTH, goalReward, goalRewardsAt, MAX_EVENTS_PER_MONTH, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, isGoalResult, isPendingEvent, isPortfolioGoal, isValidStories, type GoalResult, type PendingEvent } from '../events'
@@ -55,7 +56,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'credit', 'creditFlow'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -81,6 +82,9 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (value.documents !== undefined && !isValidDocuments(value.documents, level, month)) return bad('Belge kaydı geçersiz.')
   if (value.windfall !== undefined && (!isInt(value.windfall) || value.windfall <= 0)) return bad('Ödül kaydı geçersiz.')
   if (value.restructuring !== undefined && !isValidRestructuring(value.restructuring, month)) return bad('Yeniden yapılandırma kaydı geçersiz.')
+  // E4 credit: score, loans and the owned building; the month's credit cash flows.
+  if (value.credit !== undefined && !isValidCredit(value.credit, month, level)) return bad('Kredi kaydı geçersiz.')
+  if (value.creditFlow !== undefined && !isValidFlow(value.creditFlow)) return bad('Kredi hareketi kaydı geçersiz.')
   if (value.ownPayroll !== undefined && (!isSb(value.ownPayroll) || value.ownPayroll <= 0 || value.ownPayroll > MAX_OWN_PAYROLL || level < INCENTIVE_FLOOR.discount)) return bad('Kendi bordro kaydı geçersiz.')
   if (value.informal !== undefined && (!isInt(value.informal) || value.informal < month - 1 || value.informal > month + INFORMAL.months || level < INCENTIVE_FLOOR.discount)) return bad('Kayıt dışı çalışan kaydı geçersiz.')
   if (value.incentiveBan !== undefined && (!isInt(value.incentiveBan) || value.incentiveBan < month - 1 || value.incentiveBan > month + INFORMAL.banMonths)) return bad('Teşvik yasağı kaydı geçersiz.')
@@ -266,7 +270,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   for (const raw of value.history as unknown[]) {
     if (
       !isPlainObject(raw) ||
-      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'interest', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload', 'staff'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance', 'debtPayment', 'windfall', 'incentives', 'benefits', 'marketing'])
+      !hasKeys(raw, ['month', 'lines', 'departed', 'income', 'rent', 'founder', 'salary', 'sgk', 'licences', 'moveCost', 'expenses', 'eventNet', 'goalBonus', 'goals', 'penalty', 'interest', 'tax', 'net', 'startingCash', 'endingCash', 'capacity', 'workload', 'staff'], ['insurance', 'prepayment', 'repair', 'repairs', 'devMaintenance', 'debtPayment', 'windfall', 'incentives', 'benefits', 'marketing', 'upkeep', 'credit'])
     ) {
       return bad('Dönem raporu geçersiz.')
     }
@@ -315,8 +319,13 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     const repair = isInt(raw.repair) ? raw.repair : 0
     if (raw.devMaintenance !== undefined && (!isInt(raw.devMaintenance) || raw.devMaintenance <= 0)) return bad('Program bakım gideri geçersiz.')
     const maintenance = raw.devMaintenance ?? 0
-    if ([raw.benefits, raw.marketing].some((amount) => amount !== undefined && (!isInt(amount) || amount <= 0))) return bad('Harcama gideri geçersiz.')
-    const spending = Number(raw.benefits ?? 0) + Number(raw.marketing ?? 0)
+    if ([raw.benefits, raw.marketing, raw.upkeep].some((amount) => amount !== undefined && (!isInt(amount) || amount <= 0))) return bad('Harcama gideri geçersiz.')
+    const spending = Number(raw.benefits ?? 0) + Number(raw.marketing ?? 0) + Number(raw.upkeep ?? 0)
+    if (raw.credit !== undefined && !isValidCreditLines(raw.credit)) return bad('Kredi satırları geçersiz.')
+    const credit = isValidCreditLines(raw.credit) ? raw.credit : null
+    // Interest and late charges are expenses of the result; instalment principal and the loan cash are flows.
+    const creditCost = credit ? credit.kmh + credit.interest + credit.late : 0
+    const creditCash = credit ? credit.unpaid - credit.principal + credit.drawn - credit.repaid - credit.property : 0
     const policy = raw.insurance
     if (policy !== undefined && (!isPlainObject(policy) || !hasExactKeys(policy, ['premium', 'fine', 'covered']) ||
       (policy.premium !== 0 && policy.premium !== insurancePremium(raw.lines.length, reportIndex)) ||
@@ -338,7 +347,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
       !Object.entries(lines).every(([id, amount]) => (INCENTIVE_LINE_IDS as readonly string[]).includes(id) && isInt(amount) && amount > 0))) return bad('Teşvik satırları geçersiz.')
     const windfall = isInt(raw.windfall) ? raw.windfall : 0
     // Corporate tax: nothing, or exactly the rate on a positive profit (the garage and loss months pay none).
-    const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet + incentiveNet(lines as IncentiveLines | undefined)
+    const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet + incentiveNet(lines as IncentiveLines | undefined) - creditCost
     if (
       raw.interest !== depositInterest(seed, raw.month, raw.startingCash) ||
       (raw.tax !== 0 && (profit <= 0 || raw.tax !== corporateTax(2, profit))) ||
@@ -348,7 +357,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
       raw.goalBonus !== expectedBonus ||
       raw.penalty !== penaltySum ||
       raw.net !== profit - raw.tax ||
-      raw.endingCash !== raw.startingCash + raw.net + advanceCashNet - debtPaid + windfall
+      raw.endingCash !== raw.startingCash + raw.net + advanceCashNet - debtPaid + windfall + creditCash
     ) {
       return bad('Dönem raporu aritmetiği tutarsız.')
     }

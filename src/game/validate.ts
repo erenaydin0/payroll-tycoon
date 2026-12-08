@@ -9,6 +9,7 @@ import { catalogEntry, clientPayrollMax, payrollRange } from '../portfolio/catal
 import { isContractAnniversary } from '../portfolio/renewal'
 import { validatePortfolio } from '../portfolio/validate'
 import { isValidRestructureNotice } from '../portfolio/restructuring'
+import { flowNet } from '../portfolio/creditRules'
 import { isValidCareer } from '../goals/career'
 import { isValidClock } from './clock'
 import { isValidOrders } from './orders'
@@ -178,7 +179,8 @@ export function validateGameState(value: unknown): GameStateValidation {
       const start = value.monthStartingCash as number
       const advance = pf.prepaymentCash ?? NO_PREPAYMENT_CASH
       // A claimed return bonus is paid at once and shown again in the month report.
-      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff + advance.received - advance.refunded + (pf.windfall ?? 0)) {
+      // Loans drawn or repaid and a building bought or sold move the cash at once (E4).
+      if (paidSum !== pf.collected || value.cash !== start - pf.oneOff + advance.received - advance.refunded + (pf.windfall ?? 0) + flowNet(pf.creditFlow)) {
         return invalid('Kasa tutarı ay başı kasası ve haftalık tahsilatla uyuşmuyor.')
       }
     } else {

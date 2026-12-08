@@ -44,7 +44,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
     )
   }
   const workedPortfolio = result.portfolio
-  const closed = closeMonth(workedPortfolio, state.month, state.monthStartingCash)
+  const closed = closeMonth(workedPortfolio, state.month, state.monthStartingCash, state.orders.kmh)
   if (!Number.isSafeInteger(closed.report.endingCash)) {
     return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor; ay kapatılamadı.')
   }
@@ -71,6 +71,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
     history,
     journey: updateJourney(journeyStats(workedPortfolio), closed.report, workedPortfolio.clients),
     restructuring: afterDebtPayment(workedPortfolio.restructuring, closed.report.debtPayment ?? 0),
+    credit: closed.credit,
     // Caught by the SGK inspection: the worker is registered from now on and the incentives stop.
     ...(closed.incentiveBan !== undefined && { incentiveBan: closed.incentiveBan, informal: undefined }),
   }
