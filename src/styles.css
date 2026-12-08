@@ -491,9 +491,6 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* Top-right profile button (P5) */
 .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
-.top-profile { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--surface-a20); border-radius: 50%; background: transparent; color: var(--cream); }
-.top-profile[aria-pressed='true'] { background: var(--surface-a15); }
-.top-profile svg { width: 22px; height: 22px; }
 .starter-list { display: grid; gap: 8px; margin: 8px 0; }
 .starter { display: grid; gap: 2px; width: 100%; padding: 9px 12px; border: 2px solid var(--blue-79); border-radius: 9px; background: var(--surface); color: var(--navy); text-align: left; }
 .starter[aria-checked='true'] { border-color: var(--slate); background: var(--frost); box-shadow: inset 0 0 0 1px var(--slate); }
@@ -905,9 +902,18 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .cash-float.is-neg { background: var(--red-45); }
 @keyframes cash-float { 0% { opacity: 0; transform: translateY(-6px); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(4px); } 100% { opacity: 0; transform: translateY(8px); } }
 @keyframes coin-bounce { 40% { transform: translateY(-4px) rotate(-12deg); } 100% { transform: none; } }
-.top-profile { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--navy); }
-.top-profile[aria-pressed='true'] { background: var(--blue-91); }
+.top-title.is-profile { justify-items: stretch; min-height: 44px; padding: 0 4px 0 0; margin: 0; border: 0; border-radius: var(--radius-s); background: transparent; color: inherit; text-align: left; font: inherit; }
+.top-title.is-profile[aria-pressed='true'] { background: var(--blue-91); }
+.top-title small svg { display: inline-block; width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
 @media (prefers-reduced-motion: reduce) { .cash-float, .cash-pill .coin-icon { animation: none !important; } }
+/* Under 400 px the name needs the room: no coin, no office name in the sub-line, tighter pill. */
+@media (max-width: 399px) {
+  .topbar, .topbar:has(.kase-chip) { gap: 8px; padding-inline: 10px; }
+  .top-office, .cash-pill .coin-icon { display: none; }
+  .cash-pill { padding: 4px 10px; }
+  .cash-pill strong { font-size: 15px; }
+  .top-title strong { font-size: 17px; }
+}
 
 .status-go { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--blue-91); color: var(--slate); font-size: 12.5px; font-weight: 850; }
 

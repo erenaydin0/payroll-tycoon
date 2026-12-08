@@ -125,7 +125,8 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
     ? <CloseBanner key={time.banner.id} item={time.banner} onReport={() => { time.openSheet('report'); time.dismissBanner() }} onDismiss={time.dismissBanner} />
     : null
   const notice = bannerNode ?? toastNode
-  const topLabel = onboarding ? 'Kurulum' : pf ? `${OFFICE_NAMES[pf.level]} · ${state.month}. ay` : `${state.month}. ay · ${PHASE_TEXT[state.phase]}`
+  const topOffice = !onboarding && pf ? OFFICE_NAMES[pf.level] : null
+  const topLabel = onboarding ? 'Kurulum' : pf ? `${state.month}. ay` : `${state.month}. ay · ${PHASE_TEXT[state.phase]}`
   const restoreOptions: RestoreOption[] = save.restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
     .sort((a, b) => b.month - a.month)
@@ -138,6 +139,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       {debug && <div className="debug-badge" role="note">{debug.label}</div>}
       <TopBar
         title={state.profile?.companyName ?? 'Payroll Tycoon'}
+        office={topOffice}
         subtitle={topLabel}
         cash={state.cash}
         pending={pending}

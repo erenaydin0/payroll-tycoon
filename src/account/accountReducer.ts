@@ -96,15 +96,20 @@ function watchedNightClose(before: GameState, after: GameState, action: AccountA
   return Math.floor((((ms % DAY_MS) + DAY_MS) % DAY_MS) / HOUR_MS) === NIGHT_OWL_HOUR
 }
 
+/** From this many achievements in one step the notice is one summary line. */
+const SUMMARY_FROM = 3
+
 /** Ceremony Kaşe still due, then achievements newly satisfied. */
 function collect(before: Account, game: GameState, start: Wallet, action: AccountAction, notice: AccountNotice | null): Account {
   let wallet = start
-  const earnedText: string[] = []
+  const earnedText: string[] = [] // the ceremony part
+  const achievementText: string[] = []
+  let achievementKase = 0
   const earn = (walletAction: WalletAction, text: (amount: number) => string) => {
     const result = walletReducer(wallet, walletAction)
     if (!result.ok) return false
     wallet = result.wallet
-    earnedText.push(text(result.amount))
+    if (walletAction.type === 'EARN' && walletAction.reason === 'achievement') { achievementText.push(text(result.amount)); achievementKase += result.amount } else earnedText.push(text(result.amount))
     return true
   }
   const held = 'now' in action && typeof action.now === 'number' ? newCeremonies(before.game, game) : []
@@ -120,12 +125,14 @@ function collect(before: Account, game: GameState, start: Wallet, action: Accoun
       if (earn({ type: 'EARN', reason: 'achievement', id: tier.id, now }, (amount) => `Başarım: ${achievementById(tier.id)!.title} +${amount} Kaşe`)) awarded.push(tier.id)
     }
   }
-  const message = [notice?.message, ...earnedText].filter(Boolean).join(' · ')
+  // One or two achievements keep their own texts; three or more become one short line (the sheet lists them all).
+  const achievements = achievementText.length >= SUMMARY_FROM ? [`${achievementText.length} başarım kazandın · +${achievementKase} Kaşe`] : achievementText
+  const message = [notice?.message, ...earnedText, ...achievements].filter(Boolean).join(' · ')
   return {
     game,
     wallet,
     awarded,
-    notice: earnedText.length > 0 ? { kind: notice?.kind ?? 'success', code: notice?.code ?? 'KASE_EARNED', message } : notice,
+    notice: earnedText.length + achievementText.length > 0 ? { kind: notice?.kind ?? 'success', code: notice?.code ?? 'KASE_EARNED', message } : notice,
   }
 }
 
