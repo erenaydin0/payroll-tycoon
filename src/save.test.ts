@@ -596,3 +596,16 @@ describe('storage failures', () => {
     expect(reloaded.restorePoints.map((p) => p.month)).toEqual([next.month, goodHistory.month])
   })
 })
+
+describe('a founded company that has not picked its first client', () => {
+  it('reloads with its profile, so the setup wizard is not shown again', () => {
+    const founded = gameReducer(createInitialState(), { type: 'SET_PROFILE', companyName: 'Dataoffice', founderName: 'Eren', style: 'm', skin: 2 })
+    const storage = createTestStorage()
+    expect(saveGame(storage, createInitialState())).toMatchObject({ ok: true })
+    expect(saveGame(storage, founded)).toMatchObject({ ok: true })
+    const loaded = expectLoaded(loadGame(storage))
+    expect(loaded.state.profile).toBeDefined()
+    expect(loaded.state.portfolio).toBeUndefined()
+    expect(loaded.state.month).toBe(1)
+  })
+})
