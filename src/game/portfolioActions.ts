@@ -9,13 +9,15 @@ import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
 import { peopleActions, type PeopleAction } from './peopleActions'
-import type { PaidPeopleAction } from './state'
+import type { PaidPeopleAction, PaidSalesAction } from './state'
+import { salesActions, type SalesAction } from './salesActions'
 import { NO_PREPAYMENT_CASH, refundablePrepayment } from '../portfolio/prepayment'
 import { tl } from './shared'
 import { pruneBoard } from '../portfolio/board'
+import { syncLeads } from '../portfolio/sales'
 import type { Portfolio } from '../portfolio/model'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction | PeopleAction | PaidPeopleAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction | PeopleAction | PaidPeopleAction | SalesAction | PaidSalesAction
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -26,7 +28,8 @@ export function portfolioReducer(state: GameState, action: PortfolioAction): Gam
   // Decisions are open at any time (the clock never waits); their effects start with the week in progress.
   const next = route(state, pf, action)
   if (!next.portfolio || next.portfolio === pf) return next
-  const pruned = withoutStaleEvent(pruneBoard(next.portfolio))
+  // F1: the lead book follows the offer list (a move to a new floor redraws the month's offers, they are not referrals).
+  const pruned = withoutStaleEvent(pruneBoard(syncLeads(pf, next.portfolio, next.month, action.type !== 'UPGRADE_OFFICE')))
   if (next.phase !== 'week' || pruned.clients === pf.clients) return { ...next, portfolio: pruned }
   const currentClients = new Set(pruned.clients.map((client) => client.id))
   const departed = pf.clients.filter((client) => !currentClients.has(client.id))
@@ -62,6 +65,17 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'NEGOTIATE':
     case 'RENEW_CONTRACT':
       return clientActions(state, pf, action)
+    case 'OPEN_TABLE':
+    case 'PLAY_CARD':
+    case 'DECLINE_LEAD':
+    case 'SUBMIT_TENDER':
+    case 'FAIR_STAND':
+    case 'SET_SALES':
+    case 'PREP_FILE':
+    case 'RECALL_LEAD':
+    case 'FIND_LEAD':
+    case 'KOKSAL_AGAIN':
+      return salesActions(state, pf, action)
     case 'HIRE_BULK':
     case 'HIRE_EMPLOYEE':
     case 'FIRE_EMPLOYEE':

@@ -1,7 +1,7 @@
 import { SB_FEE, SIZE_BANDS } from '../economy'
 import { INDEX_BASE } from '../inflation'
 import { catalogEntry, clientFee, clientPayrollMax, feeFor, payrollRange } from './catalog'
-import { MAX_RAISE, portfolioMonth, type Portfolio, type PortfolioClient } from './model'
+import { MAX_RAISE, MIN_RAISE, portfolioMonth, type Portfolio, type PortfolioClient } from './model'
 import { discounted, docDiscountPercent } from './spendingRules'
 
 export const PREPAY_MONTHS = 3
@@ -72,7 +72,7 @@ export function validPrepaymentFee(id: string, baseFee: number, feeIndex: number
     const low = Math.max(min, band.min)
     const high = Math.min(max, band.max)
     if (low > high) continue
-    for (let raise = 0; raise <= MAX_RAISE; raise += 1) {
+    for (let raise = MIN_RAISE; raise <= MAX_RAISE; raise += 1) {
       const perHead = entry.complexity * band.sb * SB_FEE * (100 + raise) / 1000 * feeIndex / INDEX_BASE
       const count = Math.round(baseFee / perHead)
       if (count >= low && count <= high && feeFor(entry, count, raise, feeIndex) === baseFee) return true

@@ -7,6 +7,7 @@ import { priceIndex, risePercent } from '../inflation'
 import { MAX_RAISE, RAISE_ASKS, coolingOff, type Portfolio } from '../portfolio/model'
 import { pendingRenewals, renewalOffer, RENEWAL_RAISE } from '../portfolio/renewal'
 import { restoreRivalFirms } from '../rivals'
+import { countWin, leadOf, quickRaise, tidySales } from '../portfolio/sales'
 
 export type ClientAction = Extract<GameAction, { type: 'ACCEPT_OFFER' | 'OFFER_PREPAYMENT' | 'DROP_CLIENT' | 'NEGOTIATE' | 'RENEW_CONTRACT' }>
 
@@ -18,11 +19,21 @@ export function clientActions(state: GameState, pf: Portfolio, action: ClientAct
       if (!entry || coolingOff(pf, state.month).has(entry.id)) return rejected(state, 'UNKNOWN_OFFER', 'Bu teklif artık geçerli değil.')
       // Mid-month the new client's work starts with the week in progress; a payday already behind us cannot be met.
       if (entry.deadline < pf.week) return rejected(state, 'OFFER_PAYDAY_PASSED', `${entry.name} için bu ayın ödeme günü (${entry.deadline}. hafta) geçti; teklif gelecek ay yeniden değerlendirilebilir.`)
+      // F1: the quick path signs at the average result (list −5 %, the standard fee; the sales team lifts it a little).
+      // A rival's client only comes over through the table and a tender only through a sealed bid.
+      const lead = leadOf(pf, entry.id, state.month)
+      if (lead.kind === 'rival') return rejected(state, 'TABLE_ONLY', `${entry.name} rakibinden ancak pazarlık masasında koparılır.`)
+      if (lead.kind === 'tender') return rejected(state, 'TENDER_ONLY', `${entry.name} kapalı zarfla ihaleye çıktı; teklif zarfı ver.`)
+      if (pf.sales?.table?.id === entry.id) return rejected(state, 'TABLE_OPEN', `${entry.name} masada; görüşmeyi bitir.`)
+      const leads = { ...pf.sales?.leads }
+      delete leads[entry.id]
+      const signed = { ...newClient(entry, state.month, pf.founderArchetype === 'sales', priceIndex(pf.seed, state.month)), raise: quickRaise(pf) }
       return update(
         {
           ...pf,
-          clients: [...pf.clients, newClient(entry, state.month, pf.founderArchetype === 'sales', priceIndex(pf.seed, state.month))],
+          clients: [...pf.clients, signed],
           offerIds: pf.offerIds.filter((id) => id !== entry.id),
+          sales: tidySales(countWin({ ...pf.sales, leads }, 'quick')),
         },
         'success',
         'OFFER_ACCEPTED',

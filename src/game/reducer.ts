@@ -7,14 +7,15 @@
  *   by itself (`PASSIVE_ACTIONS`).
  */
 import { arrive, clockReducer, startClock } from './clockActions'
-import { rejected, type ClockAction, type CoreAction, type GameState, type PaidClockAction, type PaidPeopleAction } from './state'
+import { rejected, type ClockAction, type CoreAction, type GameState, type PaidClockAction, type PaidPeopleAction, type PaidSalesAction } from './state'
 import { stepReducer } from './stepReducer'
 import { portfolioReducer } from './portfolioActions'
 
-const CLOCK_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<(ClockAction | PaidClockAction)['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
+const CLOCK_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<(ClockAction | PaidClockAction)['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'SECOND_CHANCE', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
 
 const PAID_PEOPLE: ReadonlySet<CoreAction['type']> = new Set<PaidPeopleAction['type']>(['REFRESH_CANDIDATES', 'REFERENCE_CHECK', 'HEADHUNT', 'CREATE_EMPLOYEE', 'SECOND_INTERN', 'HIRE_TEKIR', 'CAREER_FAIR'])
-const isPaidPeopleAction = (action: CoreAction): action is PaidPeopleAction => PAID_PEOPLE.has(action.type)
+const PAID_SALES: ReadonlySet<CoreAction['type']> = new Set<PaidSalesAction['type']>(['PREP_FILE', 'RECALL_LEAD', 'FIND_LEAD', 'KOKSAL_AGAIN'])
+const isPaidPeopleAction = (action: CoreAction): action is PaidPeopleAction | PaidSalesAction => PAID_PEOPLE.has(action.type) || PAID_SALES.has(action.type)
 
 const isClockAction = (action: CoreAction): action is ClockAction | PaidClockAction => CLOCK_ACTIONS.has(action.type)
 

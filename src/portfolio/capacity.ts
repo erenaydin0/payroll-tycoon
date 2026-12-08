@@ -74,6 +74,8 @@ function staffContext(portfolio: StaffCapacity): StaffContext {
 }
 
 function employeeExact(portfolio: StaffCapacity, employee: Employee, ctx = staffContext(portfolio)): number {
+  // A salesperson (F1, sales.ts) brings leads instead of doing payroll.
+  if (employee.sales) return 0
   const { month } = ctx
   const mentorBonus = ctx.pairs.has(employee.id) ? MENTEE_CAPACITY : ctx.mentors.has(employee.id) ? -MENTOR_CAPACITY : 0
   // The card (E1): Hız and the capacity traits scale the person's own base; a common card at the pivot changes nothing.
