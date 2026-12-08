@@ -226,7 +226,7 @@ const SCENARIOS = [
       })
       await page.evaluate(() => document.querySelectorAll('details.team-group').forEach((d) => { d.open = true }))
       await page.locator('.person-row', { hasText: name }).first().click()
-      await page.locator('.employee-profile').waitFor(); await frames(page)
+      await page.locator('.pp-profile').waitFor(); await frames(page)
       await shot('person')
       await scrollTo(page, '[aria-label="Sertifikalar"]'); await shot('certificates')
       await page.locator('.cert-buy:not([disabled])').first().click(); await frames(page)
