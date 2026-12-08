@@ -270,9 +270,11 @@ const SCENARIOS = [
     },
   },
   {
+    // (floor 4 is forced by the patch: the managed bot only reaches floor 3 by month 115 under the current rules)
     name: 'floor4-building', query: 'scenario=115&stop=midMonth',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: ${RICH} }`)
+      await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, level: 4 } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the "Yönetim katı" move-in notice a forced floor 4 raises
       await openCredit(page)
       await scrollToText(page, '.section-label', 'OFİS BİNASI'); await shot('offer')
       await page.evaluate(() => window.scrollBy(0, 360)); await frames(page); await shot('offer-bottom')
@@ -294,7 +296,8 @@ const SCENARIOS = [
   {
     name: 'floor4-cash', query: 'scenario=115&stop=midMonth',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: ${RICH} }`)
+      await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, level: 4 } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the "Yönetim katı" move-in notice a forced floor 4 raises
       await openCredit(page)
       await scrollToText(page, '.section-label', 'OFİS BİNASI')
       await page.getByRole('button', { name: 'Peşin al' }).click(); await page.locator('.sheet').waitFor(); await frames(page)
@@ -306,7 +309,8 @@ const SCENARIOS = [
   {
     name: 'floor4-short', query: 'scenario=115&stop=midMonth',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: 400_000_000, portfolio: { ...s.portfolio, credit: { ...s.portfolio.credit, score: 900 } } }`)
+      await patch(page, `return { ...s, cash: 400_000_000, portfolio: { ...s.portfolio, level: 4, credit: { ...s.portfolio.credit, score: 900 } } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the "Yönetim katı" move-in notice a forced floor 4 raises
       await openCredit(page)
       await scrollToText(page, '.section-label', 'OFİS BİNASI'); await shot('offer-low-score')
       await page.getByRole('button', { name: 'Peşin al' }).click(); await page.locator('.sheet').waitFor(); await frames(page)
@@ -325,7 +329,8 @@ const SCENARIOS = [
   {
     name: 'floor4-finance', query: 'scenario=115&stop=midMonth&tab=finance',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: ${RICH} }`)
+      await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, level: 4 } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the "Yönetim katı" move-in notice a forced floor 4 raises
       await act(page, { type: 'BUY_BUILDING', financing: 'loan' })
       await page.evaluate(async () => { const { creditStatus } = await import('/src/portfolio/credit.ts'); const s = window.GAME.state; const row = creditStatus(s.portfolio, s.month, s.cash, true).products[0]; window.GAME.dispatch({ type: 'TAKE_LOAN', product: 'kobi', amount: Math.round(row.limit / 3), months: 24 }) })
       await settle(page)
