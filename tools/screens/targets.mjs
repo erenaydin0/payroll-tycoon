@@ -3,6 +3,7 @@
 // Usage: node tools/screens/targets.mjs   (starts its own dev server; prints every control under 44x44)
 import { spawn } from 'node:child_process'
 import { chromium } from '@playwright/test'
+import { tagPage, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5197)
 const MIN = 44
@@ -19,6 +20,7 @@ let checked = 0
 /** Same measure as capture.mjs: the box grown by an absolutely placed ::before/::after. */
 async function check(page, label) {
   checked += 1
+  await waitForScreen(page, label)
   const small = await page.evaluate((min) => {
     const out = []
     for (const el of document.querySelectorAll('button, a[href], select, input:not([type="hidden"]), textarea, summary, [role="button"], [role="tab"], [role="radio"], [role="checkbox"]')) {
@@ -44,7 +46,7 @@ async function check(page, label) {
 
 for (const width of [360, 390, 430]) {
   const context = await browser.newContext({ viewport: { width, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-  const page = await context.newPage()
+  const page = tagPage(await context.newPage(), `targets@${width}`)
   // Setup wizard, every step.
   await page.goto(`http://localhost:${PORT}/`)
   await page.evaluate(() => localStorage.clear())

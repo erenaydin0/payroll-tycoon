@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5206)
 const THEME = process.env.THEME
@@ -23,15 +24,16 @@ const problems = []
 for (const width of WIDTHS) {
   for (const pair of PAIRS) {
     const context = await browser.newContext({ viewport: { width, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-    const page = await context.newPage()
+    const page = guardPage(await context.newPage(), `${pair.rank}-${pair.title}@${width}`)
     page.on('pageerror', (e) => problems.push(`@${width}: page error ${e.message}`))
     await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+    page.__fakeClock = true
     await page.goto(`http://localhost:${PORT}/?scenario=20&stop=midMonth&speed=1&tips=off&kase=0&own=sepya`)
     await page.clock.runFor(10 * 16)
     await expectTheme(page, THEME)
     await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
-    for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.GAME)); i += 1) await page.clock.runFor(500)
+    await waitForGame(page, 'after goto')
     await page.evaluate(({ rank, title, kase }) => {
       const { state } = window.GAME
       const last = state.career.ceremonies.at(-1)

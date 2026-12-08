@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5207)
 const OUT = process.argv[2] ?? 'shots/shop'
@@ -67,7 +68,7 @@ async function audit(page, label) {
   for (const problem of problems) check(false, `${label}: ${problem}`)
 }
 
-const shoot = async (page, name) => { await frames(page); await audit(page, name); await page.screenshot({ path: `${OUT}/${name}-${tag}.png` }) }
+const shoot = async (page, name) => { await waitForScreen(page, name); await frames(page); await audit(page, name); await page.screenshot({ path: `${OUT}/${name}-${tag}.png` }) }
 const scrollSheet = (page, selector) => page.evaluate((sel) => { document.querySelector(sel)?.scrollIntoView({ block: 'start' }); }, selector)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
@@ -82,10 +83,11 @@ mkdirSync(OUT, { recursive: true })
 /** A garage-free office (floor 2) with a running clock; `kase` Kaşe; the test store gets the game's catalogue. */
 async function open(width, query = '') {
   const context = await browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Istanbul' })
-  const page = await context.newPage()
+  const page = guardPage(await context.newPage(), tag)
   page.on('pageerror', (e) => { console.log(`  PAGE ERROR [${tag}] ${e.message}`); failed = true })
   await useTheme(page, THEME)
   await page.goto(`http://localhost:${PORT}/?scenario=24&stop=monthStart&speed=1&tips=off&kase=40${query}`)
+  await waitForGame(page, 'after goto')
   await settle(page)
   await expectTheme(page, THEME)
   await page.evaluate(async () => {
