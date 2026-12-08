@@ -35,6 +35,8 @@ const monthsLeft = (ends: number, month: number) => ends - month <= 0 ? 'bu ay s
 interface Booked { amount: number; fine: number }
 
 function summaryOf({ row, booked, month }: { row: IncentiveRow; booked: Booked; month: number }): { note: string; paying: boolean } {
+  // KOSGEB is a loan: it is applied for in the Krediler tab, so this row only says whether one is running.
+  if (row.id === 'kosgeb') return { note: row.active ? 'Açık destek var: ayrıntı Krediler sekmesinde' : 'Başvuru Krediler sekmesinden yapılır', paying: false }
   if (booked.amount > 0 || row.active) {
     const parts = [row.people > 0 ? `${countText(row.people)} kişi` : '', row.endsMonth !== null ? monthsLeft(row.endsMonth, month) : '']
     return { note: parts.filter(Boolean).join(' · ') || 'Şartlar sağlandı', paying: booked.amount > 0 }
@@ -50,7 +52,7 @@ function IncentiveRowView({ row, booked, month }: { row: IncentiveRow; booked: B
     return (
       <li className="inc-row is-off">
         <div className="inc-head">
-          <span><strong>{row.label}</strong><small>{!row.unlocked ? `${row.floor}. katta açılır` : 'Kredi ile birlikte açılır'}</small></span>
+          <span><strong>{row.label}</strong><small>{!row.unlocked ? `${row.floor}. katta açılır` : 'Şimdilik kapalı'}</small></span>
           <span className="inc-lock" aria-hidden="true">🔒</span>
         </div>
       </li>
@@ -64,7 +66,7 @@ function IncentiveRowView({ row, booked, month }: { row: IncentiveRow; booked: B
       <button type="button" className="inc-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <span><strong>{row.label}</strong><small>{note}</small></span>
         <span className="inc-money">
-          {paying ? <b className="inc-gain">{signedTl(booked.amount)}</b> : <b className="inc-none">Pasif</b>}
+          {paying ? <b className="inc-gain">{signedTl(booked.amount)}</b> : <b className="inc-none">{row.id === 'kosgeb' ? (row.active ? 'Açık' : 'Başvur') : 'Pasif'}</b>}
           {booked.fine > 0 && <b className="inc-loss">{signedTl(-booked.fine)}</b>}
         </span>
         <span className={`inc-chevron${open ? ' is-open' : ''}`} aria-hidden="true"><ChevronIcon /></span>

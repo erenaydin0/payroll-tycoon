@@ -13,10 +13,12 @@ import { limitHours } from '../game/timeView'
 import { ceremonyHistory } from '../account/selectors'
 import { catalogEntry } from '../portfolio'
 import { pendingRenewals } from '../portfolio/renewal'
+import { creditNews } from '../game/creditNews'
+import { distressed } from '../portfolio/creditRules'
 
 export const FEED_CAP = 30
 
-export type FeedKind = 'close' | 'ceremony' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed'
+export type FeedKind = 'close' | 'ceremony' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed' | 'credit'
 export type FeedTone = 'info' | 'success' | 'warning'
 
 export interface FeedItem {
@@ -51,7 +53,7 @@ export const storedFeed = (items: unknown): FeedState => {
   return { ...emptyFeed(), items: valid.map((item) => ({ ...item, unread: false })), serial: valid.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1 }
 }
 
-const KINDS: readonly string[] = ['close', 'ceremony', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed']
+const KINDS: readonly string[] = ['close', 'ceremony', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed', 'credit']
 const TONES: readonly string[] = ['info', 'success', 'warning']
 
 function isFeedItem(value: unknown): value is FeedItem {
@@ -87,6 +89,8 @@ export function diffFeed(prev: GameState, next: GameState, action: CoreAction): 
     const seen = before.history.at(-1)?.month ?? 0
     for (const report of after.history.filter((r) => r.month > seen)) {
       out.push({ month: report.month, week: 4, kind: 'close', tone: report.net >= 0 ? 'success' : 'warning', text: `${monthName(report.month)} kapandı: net ${signedTl(report.net)}`, figures: { net: report.net, cash: report.endingCash } })
+      // What credit did at that close (a missed instalment, the overdraft, a loan paid off, the central bank's January decision).
+      for (const text of creditNews(before, after, report)) out.push({ month: report.month, week: 4, kind: 'credit', tone: distressed(report) ? 'warning' : 'info', text })
     }
     for (let month = prev.month + 1; month <= next.month; month += 1) {
       const note = calendarNote(month)
@@ -131,7 +135,7 @@ export function awayItems(state: GameState): Draft[] {
 }
 
 /** The feed's single toast: a month close first, then what needs a look, then the rest. */
-const PRIORITY: Record<FeedKind, number> = { close: 0, ceremony: 1, event: 1, closed: 2, client: 3, decision: 4, payroll: 5, month: 6, away: 7 }
+const PRIORITY: Record<FeedKind, number> = { close: 0, ceremony: 1, event: 1, closed: 2, client: 3, decision: 4, credit: 4, payroll: 5, month: 6, away: 7 }
 
 export function toastPick(items: readonly FeedItem[]): FeedItem | null {
   return [...items].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind])[0] ?? null
