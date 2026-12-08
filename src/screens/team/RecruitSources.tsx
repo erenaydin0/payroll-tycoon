@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { bpText, tl } from '../../format'
+import { tl } from '../../format'
+import { bpText } from '../../formatPeople'
 import { RARITIES } from '../../portfolio/card'
 import { SPECIALTIES, SPECIALTY_IDS, type SpecialtyId } from '../../portfolio/specialty'
 import type { PeopleRequest } from '../../game/peopleActions'
-import type { RecruitSource, RecruitView } from '../../portfolio/recruiting'
+import type { RecruitSource, RecruitView } from '../../portfolio/recruitView'
 import { KaseButton } from './parts'
 
 type Props = {
@@ -25,14 +26,16 @@ const ODDS_ROWS: { id: RecruitSource['id']; label: string }[] = [
 
 /** The odds of every random source, side by side: the same numbers the draw uses. */
 export function OddsTable({ view }: { view: RecruitView }) {
-  const rows = ODDS_ROWS.map((row) => ({ ...row, odds: view.sources.find((s) => s.id === row.id)?.odds })).filter((row) => row.odds)
+  const rows = ODDS_ROWS.map((row) => ({ ...row, source: view.sources.find((s) => s.id === row.id) })).filter((row) => row.source?.odds)
   return (
     <section className="pp-section" aria-label="Çıkma olasılıkları">
       <h3>Olasılıklar</h3>
       <table className="pp-odds">
         <thead><tr><th scope="col">Kaynak</th>{(['common', 'rare', 'epic', 'legendary'] as const).map((id) => <th key={id} scope="col" className={`pp-rarity-${id}`}>{RARITIES[id].label}</th>)}</tr></thead>
         <tbody>
-          {rows.map((row) => <tr key={row.id}><th scope="row">{row.label}</th>{(['common', 'rare', 'epic', 'legendary'] as const).map((id) => <td key={id}>{bpText(row.odds![id])}</td>)}</tr>)}
+          {rows.map((row) => row.source!.available || !row.source!.reason
+            ? <tr key={row.id}><th scope="row">{row.label}</th>{(['common', 'rare', 'epic', 'legendary'] as const).map((id) => <td key={id}>{bpText(row.source!.odds![id])}</td>)}</tr>
+            : <tr key={row.id} className="pp-odds-closed"><th scope="row">{row.label}</th><td colSpan={4}>Kapalı · {row.source!.reason}</td></tr>)}
         </tbody>
       </table>
       <ul className="pp-list pp-pity" aria-label="Şans sayacı">

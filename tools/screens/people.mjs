@@ -22,20 +22,20 @@ const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimat
 const loaded = (page) => page.waitForFunction(() => !document.querySelector('.pixel-loader'), null, { polling: 'raf', timeout: 30000 })
 
 /** Clears the notices in front of a scenario and waits until the page stays calm and nothing is loading. */
-async function settle(page) {
-  await page.waitForFunction(() => {
+async function settle(page, { keepDialog = false } = {}) {
+  await page.waitForFunction((dialog) => {
     const game = window.GAME
     if (!game?.state) return false
     const dirty = () => { window.__calm = 0; return false }
     if (game.state.payrollNotice) { game.dispatch({ type: 'ACK_PAYROLL_NOTICE' }); return dirty() }
     if (game.state.portfolio?.event) { game.dispatch({ type: 'RESOLVE_EVENT', choice: 'a' }); return dirty() }
-    if (game.state.away) { game.dispatch({ type: 'ACK_AWAY_SUMMARY' }); return dirty() }
+    if (!dialog && game.state.away) { game.dispatch({ type: 'ACK_AWAY_SUMMARY' }); return dirty() }
     const coach = document.querySelector('.coach-backdrop button')
     if (coach) { coach.click(); return dirty() }
     if (document.querySelector('.toast') || document.querySelector('.pixel-loader')) return dirty()
     window.__calm = (window.__calm ?? 0) + 1
     return window.__calm >= 3
-  }, null, { polling: 'raf', timeout: 30000 })
+  }, keepDialog, { polling: 'raf', timeout: 30000 })
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -70,11 +70,10 @@ async function audit(page, tag) {
     }
     for (const el of document.querySelectorAll(selectors)) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
-      if ([...el.classList].some((c) => c.startsWith('gear-'))) continue // the gear grid's icon captions (gear.css) are not part of this stage
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
       const size = parseFloat(getComputedStyle(el).fontSize)
-      if (size < 13.99) out.push(`text ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${size}px "${el.textContent.trim().slice(0, 30)}"`)
+      if (size < ([...el.classList].some((c) => c === 'gear-state' || c === 'gear-reco') ? 11.99 : 13.99)) out.push(`text ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${size}px "${el.textContent.trim().slice(0, 30)}"`)
     }
     return out
   }, PEOPLE_SELECTORS)
@@ -91,12 +90,12 @@ const browser = await chromium.launch().catch(() => chromium.launch({ channel: '
 const url = (query) => `http://localhost:${PORT}/?tips=off&${query}`
 
 /** Changes the running game: `body` is a function body of (s, lib) returning the next state. */
-async function patch(page, body) {
+async function patch(page, body, opts) {
   await page.evaluate(async (code) => {
     const lib = { ...(await import('/src/portfolio.ts')), ...(await import('/src/portfolio/traits.ts')) }
     window.GAME.dispatch({ type: 'LOAD_STATE', state: new Function('s', 'lib', code)(window.GAME.state, lib) })
   }, body)
-  await settle(page)
+  await settle(page, opts)
 }
 const STAFF_AT = `const level = %L; const staff = ['nermin', 'cem', 'elif', 'derya'].filter((id) => ({ nermin: 2, cem: 3, elif: 3, derya: 4 })[id] <= level)`
 const withLevel = (level, extra = '') => `${STAFF_AT.replace('%L', level)}
@@ -164,6 +163,24 @@ const SCENARIOS = [
       return { ...s,`).replace('board: undefined }', 'board: undefined, leavers }'))
     await openTab(page, 'Ekip'); await shot('team-news')
     await page.getByRole('button', { name: /Gelişmeler/ }).click({ timeout: 5000 }).catch(() => {}); await frames(page); await shot('feed')
+  } },
+  { name: 'floor3-intern', query: 'scenario=120&stop=midMonth&kase=300', run: async ({ page, shot }) => {
+    await patch(page, 'return { ...s, portfolio: { ...s.portfolio, level: 3, intern: 6, secondIntern: false, staff: [], koksal: false, employees: s.portfolio.employees.slice(0, 4), board: undefined } }')
+    await openTab(page, 'Ekip')
+    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await loaded(page); await frames(page)
+    await page.locator('.pp-source', { hasText: 'İkinci stajyer' }).scrollIntoViewIfNeeded(); await frames(page); await shot('second-intern')
+    await page.locator('.pp-source', { hasText: 'İkinci stajyer' }).getByRole('button').click(); await frames(page); await shot('second-intern-bought')
+  } },
+  { name: 'floor4-away', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => {
+    const leavers = "const leavers = [{ id: 'zz1', name: 'Selma Kaya', level: 3, reason: 'retired', severance: 0, month: s.month, text: 'Selma Kaya emekli oldu; sekiz yıl bizimleydi.' }]"
+    const away = "away: { since: 1, fromMonth: s.month - 2, weeks: 8, months: 2, net: 12_345_600, delivered: 9, late: 0, gained: [], lost: [], bonus: false, decisions: [{ month: s.month, week: 2, kind: 'people', text: 'Selma Kaya yerine Deniz Aksoy işe alındı.' }] }"
+    await patch(page, withLevel(4).replace('return { ...s,', leavers + '\n      return { ...s, ' + away + ',').replace('board: undefined }', 'board: undefined, leavers }'), { keepDialog: true })
+    await page.locator('.away-summary').waitFor(); await frames(page); await shot('away')
+  } },
+  { name: 'floor4-report', query: 'scenario=115&stop=report', run: async ({ page, shot }) => {
+    await patch(page, "const leavers = [{ id: 'zz1', name: 'Selma Kaya', level: 3, reason: 'retired', severance: 0, month: s.month, text: 'Selma Kaya emekli oldu; sekiz yıl bizimleydi.' }]; return { ...s, portfolio: { ...s.portfolio, leavers } }")
+    await page.locator('.sheet-full').waitFor(); await frames(page)
+    await page.evaluate(() => document.querySelector('.feedback-warning')?.scrollIntoView({ block: 'center' })); await frames(page); await shot('report')
   } },
   { name: 'scene4', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => { await patch(page, withLevel(4)); await page.addStyleTag({ content: '.office-scene__figure.is-walking, .office-scene__figure.is-walking * { animation: none !important }' }); await shot('scene') } },
   { name: 'scene5', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => { await patch(page, withLevel(5)); await page.getByRole('button', { name: 'Tamam' }).click({ timeout: 5000 }).catch(() => {}); await frames(page); await page.addStyleTag({ content: '.office-scene__figure.is-walking, .office-scene__figure.is-walking * { animation: none !important }' }); await shot('scene') } },

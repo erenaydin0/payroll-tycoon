@@ -1,5 +1,5 @@
 import { countText } from '../../format'
-import { peopleNews, retiringText } from '../../portfolio/peopleNews'
+import { peopleNews, retiringText } from '../../portfolio/peopleText'
 import type { Portfolio } from '../../portfolio'
 
 /** The team screen's news strip: this month's leavers (the core's own reason line), open desks and retirements coming up. */

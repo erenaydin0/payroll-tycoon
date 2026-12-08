@@ -8,9 +8,10 @@ import { employerCost, minimumWage, salaryBand } from '../economy'
 import { TRAITS } from '../crew'
 import { priceIndex } from '../inflation'
 import {
-  ACCURACY_STEP, FIRST_SKILLS, FULL_CARD_FLOOR, HIDDEN_MONTHS, LEADERSHIP, REGULATION_STEP, RARITIES, SKILLS, SKILL_IDS, SKILL_PIVOT, SPEED_PERCENT,
+  ACCURACY_STEP, FIRST_SKILLS, FULL_CARD_FLOOR, HIDDEN_MONTHS, LEADERSHIP, REGULATION_STEP, RARITIES, SKILL_IDS, SKILL_PIVOT, SPEED_PERCENT,
   cardCapacityPercent, cardError, cardOf, hiddenKnown, skillCap, skillsOf, strainPercent, wagePercentOf, type Rarity, type SkillId,
 } from './card'
+import { SKILLS } from './skillTexts'
 import { incentiveStatus, INCENTIVE_LABELS, type IncentiveId } from './incentives'
 import type { Portfolio } from './model'
 import { ageAt, retirementMonth } from './people'
@@ -86,6 +87,13 @@ export const traitView = (id: CardTraitId): TraitView => ({ id, label: CARD_TRAI
 export const shownSkills = (floor: number): readonly SkillId[] => (floor >= FULL_CARD_FLOOR ? SKILL_IDS : floor >= 2 ? FIRST_SKILLS : [])
 
 /** The card of one employee, or null when nobody on the team has that id. */
+/**
+ * The reasons of a resignation risk as the player reads them: the internal score points are not shown. A reason that
+ * lowers the risk says so in words ("riski azaltır") where the points carried the sign.
+ */
+export const plainReason = (reason: string): string => reason.replace(/ \(\+\d+\)$/, '').replace(/ \([−-]\d+\)$/, ' riski azaltır')
+export const plainRisk = <T extends { reasons: string[] }>(risk: T): T => ({ ...risk, reasons: risk.reasons.map(plainReason) })
+
 export function employeeCard(pf: Portfolio, employeeId: string, month: number): EmployeeCardView | null {
   const e = pf.employees.find((p) => p.id === employeeId)
   if (!e) return null
@@ -123,7 +131,7 @@ export function employeeCard(pf: Portfolio, employeeId: string, month: number): 
     tenure: e.tenure,
     retiresAt,
     retiresIn: retiresAt - month,
-    risk: resignRisk(pf, e, month),
+    risk: plainRisk(resignRisk(pf, e, month)),
     poach: poachScore(e),
   }
 }

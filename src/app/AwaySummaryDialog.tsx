@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { peopleLines } from '../portfolio/peopleNews'
+import { peopleLines } from '../portfolio/peopleText'
 import { adPlacementRow, adRowNote, adRowShown } from '../account/adsView'
 import type { Wallet } from '../account/wallet'
 import { countText, signedTl, tl } from '../format'

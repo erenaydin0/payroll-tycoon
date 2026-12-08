@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { RARITIES, SKILLS, SKILL_IDS, type Skills } from '../../portfolio/card'
+import { RARITIES, SKILL_IDS, type Skills } from '../../portfolio/card'
+import { SKILLS } from '../../portfolio/skillTexts'
 import { createProblem, CREATED_NAME_MAX, MAX_CREATED_LEGENDARY, type CreateRequest } from '../../portfolio/recruiting'
 import { SPECIALTIES, SPECIALTY_IDS, type SpecialtyId } from '../../portfolio/specialty'
 import { createForm, slotHas, spentPoints, type CreateRarity } from '../../portfolio/createView'

@@ -5,7 +5,7 @@ import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACIT
 import { koksalPay, internMonthlyPay } from '../prices'
 import { lookFor, type Look } from '../look'
 import Avatar, { type NamedPerson } from '../Avatar'
-import { castView } from '../portfolio/castView'
+import { castView } from '../portfolio/castRows'
 import { isStaffId } from '../portfolio/staff'
 import type { GameState } from '../game'
 

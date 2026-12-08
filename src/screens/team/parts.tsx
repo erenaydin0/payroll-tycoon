@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Rarity } from '../../portfolio/card'
-import type { Band } from '../../portfolio/peopleNews'
+import type { Band } from '../../portfolio/peopleText'
 import { KaseIcon } from '../../app/KaseChip'
 import './people.css'
 

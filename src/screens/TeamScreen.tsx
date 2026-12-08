@@ -19,13 +19,15 @@ import { lookFor, lookOf } from '../look'
 import BoardSheet from './BoardSheet'
 import { TeamGearComplete } from './GearPanel'
 import CastSection from './team/CastSection'
-import { HiringSheet, Lazy } from '../app/lazy'
+import { Lazy, lazyView } from '../app/lazy'
 import PersonRow from './team/PersonRow'
 import PersonSheet from './team/PersonSheet'
 import TeamNews from './team/TeamNews'
 import TeamSummary from './team/TeamSummary'
 import { DressSheet, LeaveSheet, type Dressing } from './team/TeamSheets'
 import type { PeopleDispatch } from './team/usePeopleBuy'
+
+const HiringSheet = lazyView(() => import('./team/HiringSheet'))
 
 type Props = { state: GameState; wallet: Wallet; dispatch: PeopleDispatch; onKase: () => void }
 
