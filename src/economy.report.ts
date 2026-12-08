@@ -126,6 +126,28 @@ it('a team of the best cards against an all-common team (live bot teams)', () =>
   }
 })
 
+it('state incentives: how often each line pays on each floor (smart bot)', () => {
+  const ids = ['discount', 'women', 'youth', 'minWage', 'disabled', 'iskur', 'extra'] as const
+  const seen = new Map<number, { closes: number; paid: Record<string, number>; amount: Record<string, number>; income: number }>()
+  for (const seed of reportSeeds(20)) {
+    playLong(withDevs, seed, 230, (state, report) => {
+      const level = state.portfolio!.level
+      if (level < 2) return
+      const row = seen.get(level) ?? { closes: 0, paid: {}, amount: {}, income: 0 }
+      row.closes += 1
+      row.income += report.income
+      for (const id of ids) {
+        const amount = report.incentives?.[id] ?? 0
+        if (amount > 0) { row.paid[id] = (row.paid[id] ?? 0) + 1; row.amount[id] = (row.amount[id] ?? 0) + amount }
+      }
+      seen.set(level, row)
+    })
+  }
+  for (const [level, row] of [...seen].sort((a, b) => a[0] - b[0])) {
+    say(`floor ${level} incentives (share of closes paid, share of revenue): ${ids.map((id) => `${id} ${(100 * (row.paid[id] ?? 0) / row.closes).toFixed(0)}% / ${(100 * (row.amount[id] ?? 0) / row.income).toFixed(2)}%`).join(' · ')} (closes ${row.closes})`)
+  }
+})
+
 it('live 260-month pace and operating trace', () => {
   const seeds = reportSeeds(40)
   const checkpoints = [6, 16, 36, 60, 84, 112, 156, 200, 235, 261]

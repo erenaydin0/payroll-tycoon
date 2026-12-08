@@ -36,12 +36,12 @@ describe('hireHint', () => {
     expect(hireHint(pf, person('m', 'Can Yıldız', 40), MONTH)).toBeNull()
   })
 
-  it('the third young person completes the youth condition; the fourth starts their support', () => {
-    const two = [person('a', 'Mehmet Demir', 24), person('b', 'Burak Çelik', 26), person('c', 'Can Yıldız', 45)]
-    expect(hireHint(office(2, two), person('n', 'Emre Aydın', 22), MONTH)).toBe('Bu işe alım genç istihdamı şartını tamamlar')
-    expect(hireHint(office(2, two), person('o', 'Onur Güneş', 41), MONTH)).toBeNull()
-    const three = [...two.slice(0, 2), person('d', 'Kaan Polat', 23, { tenure: 20 })]
-    expect(hireHint(office(2, three), person('n', 'Emre Aydın', 22), MONTH)).toBe('Bu işe alım genç istihdamı desteğini başlatır')
+  it('the first young person completes the youth condition; the next starts their support', () => {
+    const none = [person('b', 'Burak Çelik', 36), person('c', 'Can Yıldız', 45)]
+    expect(hireHint(office(2, none), person('n', 'Emre Aydın', 22), MONTH)).toBe('Bu işe alım genç istihdamı şartını tamamlar')
+    expect(hireHint(office(2, none), person('o', 'Onur Güneş', 41), MONTH)).toBeNull()
+    const one = [...none, person('d', 'Kaan Polat', 23, { tenure: 20 })]
+    expect(hireHint(office(2, one), person('n', 'Emre Aydın', 22), MONTH)).toBe('Bu işe alım genç istihdamı desteğini başlatır')
   })
 
   it('a disabled candidate completes the disabled condition on the third floor, never below it', () => {

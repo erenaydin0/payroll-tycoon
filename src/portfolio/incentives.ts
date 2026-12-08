@@ -45,7 +45,7 @@ export const LATE_PREMIUM_PERCENT = 2
 /** Overdue SGK debt up to a tenth of the minimum wage is tolerated. */
 export const SGK_DEBT_TOLERANCE_SHARE = 10
 export const WOMEN = { sharePercent: 40, min: 2, points: 2 }
-export const YOUTH = { minAge: 18, maxAge: 29, min: 3, months: 12 }
+export const YOUTH = { minAge: 18, maxAge: 29, min: 1, months: 12 }
 /** Additional employment: compared with the average team of the last closes; support lasts longer for women and the young. */
 export const EXTRA = { window: 12, months: 12, longMonths: 18 }
 export const ISKUR_HIRE_MONTHS = 12
