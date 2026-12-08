@@ -8,6 +8,7 @@
 // Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the people UI and page errors
 // (printed, exit code 1). Every picture waits for waitForScreen (tools/screens/ready.mjs) and the loader counter is printed at the end.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
@@ -81,6 +82,8 @@ async function audit(page, tag) {
   }, PEOPLE_SELECTORS)
   for (const line of found) problems.push(`${tag}: ${line}`)
 }
+
+await assertPortFree(PORT)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())

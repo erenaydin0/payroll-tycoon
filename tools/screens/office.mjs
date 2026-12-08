@@ -10,6 +10,7 @@
 // divides the scene's device px per art px, so one stored pixel covers a whole number of device pixels (RES lines).
 // Problems are printed as ALIGN/TAG/OVERLAP/RES lines and the exit code is 1.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
 import { guardPage } from './ready.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -63,6 +64,8 @@ async function settleOffice(page, theme) {
   }, Boolean(theme), { polling: 'raf', timeout: 30000 })
   await page.evaluate(() => document.fonts.ready)
 }
+
+await assertPortFree(PORT)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())

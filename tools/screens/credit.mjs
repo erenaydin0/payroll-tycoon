@@ -8,6 +8,7 @@
 // Besides the pictures it checks for horizontal overflow, touch targets under 44 px, text under 14 px and page errors
 // (printed, exit code 1). Like spending.mjs it never sleeps: the page is polled with requestAnimationFrame.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
 import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync } from 'node:fs'
@@ -90,6 +91,8 @@ async function audit(page, tag) {
   })
   for (const line of found) problems.push(`${tag}: ${line}`)
 }
+
+await assertPortFree(PORT)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())

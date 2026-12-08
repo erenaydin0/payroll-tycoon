@@ -10,6 +10,7 @@
 //   SCREENS_URL=<url>   use a running dev server instead of starting one
 // Exit code 1 on any failed check or page error.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
 import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync, rmSync } from 'node:fs'
@@ -30,6 +31,7 @@ let server = null
 let base = process.env.SCREENS_URL
 if (!base) {
   base = `http://localhost:${PORT}`
+  await assertPortFree(PORT)
   server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
   process.on('exit', () => server.kill())
   await new Promise((resolve, reject) => {

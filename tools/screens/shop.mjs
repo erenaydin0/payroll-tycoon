@@ -5,6 +5,7 @@
 // Usage: node tools/screens/shop.mjs [out folder]   (default shots/shop); starts its own dev server.
 // THEME=gece shoots under that palette theme. Devices: WIDTHS=360,390,430 (default). Problems print as lines, exit code 1.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
@@ -70,6 +71,8 @@ async function audit(page, label) {
 
 const shoot = async (page, name) => { await waitForScreen(page, name); await frames(page); await audit(page, name); await page.screenshot({ path: `${OUT}/${name}-${tag}.png` }) }
 const scrollSheet = (page, selector) => page.evaluate((sel) => { document.querySelector(sel)?.scrollIntoView({ block: 'start' }); }, selector)
+
+await assertPortFree(PORT)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())

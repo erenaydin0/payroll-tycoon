@@ -2,11 +2,13 @@
 // creator's tabs, the first-client pick, the name form and a mid-month event card.
 // Usage: node tools/screens/targets.mjs   (starts its own dev server; prints every control under 44x44)
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { chromium } from '@playwright/test'
 import { tagPage, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5197)
 const MIN = 44
+await assertPortFree(PORT)
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())
 await new Promise((resolve, reject) => {

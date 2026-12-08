@@ -2,6 +2,7 @@
 // target sizes and the gaps between targets, and a picture of each. Usage: node tools/screens/topbar.mjs  (THEME=gece for a palette)
 // Output: shots/topbar/<case>/<width>.png. Debug params: &name= &cash= (kuruş) &month= &kase= (src/devtools/debug.ts).
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
@@ -17,6 +18,7 @@ const CASES = [
   { name: 'cash13-kase4-20ch-m260', q: `name=${encodeURIComponent('Anadolu Mali Müşavirlik')}&cash=9999999999999&kase=1234&month=260` },
   { name: 'loss-kase6', q: `name=${encodeURIComponent('Dataoffice12')}&cash=-123456789&kase=9999&month=12` },
 ]
+await assertPortFree(PORT)
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())
 await new Promise((resolve, reject) => {
