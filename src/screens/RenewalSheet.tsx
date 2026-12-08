@@ -4,10 +4,19 @@ import { priceIndex } from '../inflation'
 import { activePrepayment, refundablePrepayment } from '../portfolio/prepayment'
 import { RENEWAL_RAISE, renewalOffer, type RenewalChoice } from '../portfolio/renewal'
 import { tl } from '../format'
+import type { GameState } from '../game'
+import { clientTalks, tableView } from '../sales/view'
+import { useSales, type SalesDispatch } from './sales/useSales'
+import { SheetNote } from '../app/SheetNote'
+import type { Wallet } from '../account/wallet'
+import './sales/sales.css'
 
-type Props = { pf: Portfolio; client: PortfolioClient; remaining: number; onChoose: (choice: RenewalChoice) => void; onClose: () => void }
+type Props = { state: GameState; wallet: Wallet; dispatch: SalesDispatch; onTable: () => void; pf: Portfolio; client: PortfolioClient; remaining: number; onChoose: (choice: RenewalChoice) => void; onClose: () => void }
 
-export default function RenewalSheet({ pf, client, remaining, onChoose, onClose }: Props) {
+export default function RenewalSheet({ state, wallet, dispatch, onTable, pf, client, remaining, onChoose, onClose }: Props) {
+  const { note, run } = useSales(state, wallet, dispatch)
+  const talk = clientTalks(state).some((t) => t.id === client.id)
+  const seated = tableView(state)?.id === client.id
   const name = catalogEntry(client.id)?.name ?? client.id
   const fee = clientFee(client)
   const prepaid = activePrepayment(pf, client.id)
@@ -22,6 +31,10 @@ export default function RenewalSheet({ pf, client, remaining, onChoose, onClose 
       {remaining > 1 && <p className="screen-note">{remaining} müşteri yenileme bekliyor.</p>}
       {prepaid && <p className="screen-note">Devam edersen kalan {prepaid.remaining} peşin ödeme taksidi aynı tutarda kalır.</p>}
       <div className="event-choices">
+        {(talk || seated) && <button type="button" className="event-choice sl-talk" onClick={() => { if (seated || run({ type: 'OPEN_TABLE', id: client.id })) onTable() }}>
+          <strong>{seated ? 'Masaya dön' : 'Masada pazarlık et'}</strong>
+          <ul><li>Kartlarla konuş: bu yılın fiyatına zam ya da zamsız yenileme senin elinde.</li></ul>
+        </button>}
         {rival ? <>
           <button type="button" className="event-choice" onClick={() => onChoose('match')}>
             <strong>Rakip teklifini karşıla</strong>
@@ -36,6 +49,7 @@ export default function RenewalSheet({ pf, client, remaining, onChoose, onClose 
           </button>}
         </>}
       </div>
+      <SheetNote note={note} />
     </Sheet>
   )
 }

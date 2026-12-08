@@ -7,7 +7,7 @@
  * Kaşe paid by ads on the wallet (`KASE_ADS_PER_DAY`). VIP gets the reward without the ad, under the same caps.
  */
 import type { GameState } from '../game'
-import { localDay } from '../game/clock'
+import { SECOND_CHANCES_PER_DAY, adsToday, localDay } from '../game/clock'
 import { awayBonusOffer, weekSkipStatus } from '../game/timeView'
 import { AD_PLACEMENTS, AD_PLACEMENT_IDS, KASE_ADS_PER_DAY, type AdPlacementId } from './placements'
 import { adKaseToday, hasVip, type Wallet } from './wallet'
@@ -33,6 +33,8 @@ export const AD_REASONS = {
   noSummary: 'Dönüş özeti açıkken kullanılır.',
   bonusNone: 'Yokluğunda kâr yoksa ya da bugünkü hak kullanıldıysa 2× yok.',
   noAd: 'Şu an reklam yok. Biraz sonra yeniden dene.',
+  noWalk: 'İkinci şans için az önce masadan kalkan bir müşteri olmalı.',
+  chanceLimit: 'Bugünkü ikinci şans hakları bitti; yarın yenilenir.',
 } as const
 
 export interface AdViewInput {
@@ -59,6 +61,13 @@ export function adPlacementRow(placement: AdPlacementId, { game, wallet, now, ut
     if (!skip) return off(AD_REASONS.clockStopped)
     if (skip.left === 0) return off(AD_REASONS.skipLimit)
     left = skip.left
+  } else if (placement === 'second-chance') {
+    // The table's own gate: a client walked away and today's allowance is not spent (clockActions.ts, SECOND_CHANCE).
+    if (!game.clock) return off(AD_REASONS.clockStopped)
+    if (!game.portfolio?.sales?.lastWalk) return off(AD_REASONS.noWalk)
+    const used = adsToday(game.clock, localDay(Math.max(now, game.clock.lastTickAt), utcOffset)).chances ?? 0
+    if (used >= SECOND_CHANCES_PER_DAY) return off(AD_REASONS.chanceLimit)
+    left = SECOND_CHANCES_PER_DAY - used
   } else {
     if (!game.away) return off(AD_REASONS.noSummary)
     if (awayBonusOffer(game, now, utcOffset) <= 0) return off(AD_REASONS.bonusNone)
@@ -80,7 +89,7 @@ export function adPlacementsView(input: AdViewInput): AdPlacementRow[] {
  */
 export function adRowShown(row: AdPlacementRow, adsConnected: boolean): boolean {
   if (!adsConnected && !row.vipSkip) return false
-  return row.available || row.reason === AD_REASONS.skipLimit || row.reason === AD_REASONS.noAd
+  return row.available || row.reason === AD_REASONS.skipLimit || row.reason === AD_REASONS.chanceLimit || row.reason === AD_REASONS.noAd
 }
 
 export const AD_FREE_LABEL = 'Reklamsız'

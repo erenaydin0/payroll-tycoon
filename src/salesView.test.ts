@@ -4,10 +4,11 @@ import { gameReducer, type GameState } from './game'
 import { CLIENT_CATALOG } from './portfolio/catalog'
 import type { Portfolio } from './portfolio/model'
 import { QUICK_PERCENT } from './portfolio/negotiation'
-import { DEFAULT_BID, MAX_OPEN_LEADS, SALES_KASE, STAND_COST_PERCENT, type Lead } from './portfolio/sales'
+import { DEFAULT_BID, MAX_OPEN_LEADS, SALES_KASE, type Lead } from './portfolio/sales'
+import { STAND_COST_PERCENT } from './portfolio/salesTable'
 import { playMonth, policies, resolveAgenda, startGame } from './balanceBot'
 import {
-  clientTalks, fairView, funnelView, leadCardView, rivalView, salesOrderRows, salesTeamView, secondChanceView, tableView, tenderReportView, tenderView,
+  clientTalks, fairView, funnelView, leadCardView, rivalView, salesOrderRows, salesTeamView, secondChanceView, tableOutcome, tableView, tenderReportView, tenderView,
 } from './sales/view'
 
 let floor1: GameState
@@ -103,6 +104,38 @@ describe('tableView and leadCardView', () => {
   })
 })
 
+describe('table screen data (F2)', () => {
+  it('tableView carries the running fee, the list fee, the last-word rule and no closed note while the lead lives', () => {
+    const { s, id } = withLead(floor3)
+    const view = tableView(gameReducer(s, { type: 'OPEN_TABLE', id }))!
+    expect(view.fees.list).toBeGreaterThan(0)
+    expect(view.fees.now).toBeGreaterThan(0)
+    expect(view.lastWord.bar).toBeGreaterThan(0)
+    expect(view.lastWord.cut).toBeGreaterThan(0)
+    expect(view.closed).toBe('')
+  })
+
+  it('tableOutcome is null while the talk goes on and names the end once a card finishes it', () => {
+    const { s, id } = withLead(floor3)
+    const open = gameReducer(s, { type: 'OPEN_TABLE', id })
+    expect(tableOutcome(floor3, 'tea')).toBeNull() // no table
+    let state = open
+    let outcome = null as ReturnType<typeof tableOutcome>
+    for (let turn = 0; turn < 12 && !outcome; turn += 1) {
+      const view = tableView(state)!
+      const card = view.hand[0].card
+      outcome = tableOutcome(state, card)
+      state = gameReducer(state, { type: 'PLAY_CARD', card })
+    }
+    expect(outcome).not.toBeNull()
+    expect(['deal', 'walked']).toContain(outcome!.status)
+    expect(outcome!.id).toBe(id)
+    expect(outcome!.lines.length).toBeGreaterThan(0)
+    expect(outcome!.list).toBeGreaterThan(0)
+    expect(tableView(state)).toBeNull() // the game forgot the table: only the outcome kept it
+  })
+})
+
 describe('rival, tender and fair views', () => {
   it('rivalView names the rival firm; null for a plain lead', () => {
     const { s, id } = withLead(floor3, { source: 'gossip', until: 1e6, kind: 'rival', rival: 'kartal' })
@@ -144,7 +177,8 @@ describe('rival, tender and fair views', () => {
     const view = fairView(s)!
     expect(view.sizes).toHaveLength(STAND_COST_PERCENT.length)
     expect(view.sizes.map((x) => x.visitors)).toEqual([12, 16, 20])
-    expect(view.sizes[0].costText).toBe('Standart stand')
+    expect(view.sizes[0].costText).toBe('Ek ücret yok')
+    expect(view.sizes.every((x) => x.label.length > 0)).toBe(true)
     expect(view.visitors(0).every((v) => v.label.length > 0)).toBe(true)
     expect(view.played).toBe(false)
   })
@@ -160,6 +194,8 @@ describe('sales team, orders, client talks, second chance', () => {
     expect(open.available).toBe(true)
     expect(open.seats).toBe(2)
     expect(open.rows.length).toBe(pf.employees.length)
+    expect(open.note.length).toBeGreaterThan(0)
+    expect(open.rows.every((row) => row.on ? row.clears === null : typeof row.clears === 'string' || row.clears === null)).toBe(true)
   })
 
   it('salesOrderRows describe the standing order in Turkish', () => {

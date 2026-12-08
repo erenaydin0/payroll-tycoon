@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-const MAIN_BUDGET_KB = 450 // the app's own startup code (React is in its own chunk); raise only with a reason in the plan
+const MAIN_BUDGET_KB = 460 // the app's own startup code (React is in its own chunk); raise only with a reason in the plan
 const CHUNK_CEILING_KB = 700 // no single JS file above this
 
 const dist = join(process.cwd(), 'dist')

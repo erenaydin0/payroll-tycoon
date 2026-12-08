@@ -31,7 +31,7 @@ import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import CloseBanner from './home/CloseBanner'
 import {
-  AchievementsSheet, AwaySummaryDialog, CeremonyDialog, KaseSheet, ClientsScreen, EventModal, FinanceScreen, ImportDialog, InvestScreen, Lazy, MoveInDialog, OrdersSheet, PixelLoader, ProfileScreen,
+  AchievementsSheet, AwaySummaryDialog, CeremonyDialog, KaseSheet, ClientsScreen, EventModal, FinanceScreen, ImportDialog, InvestScreen, Lazy, MoveInDialog, OrdersSheet, PixelLoader, ProfileScreen, TableSheet,
   NotificationAskSheet, RecoveryCallout, RenewalSheet, RestructureDialog, SetupWizard, StaleTabDialog, StarterPick, TeamScreen, preloadWhenIdle,
 } from './app/lazy'
 import type { RestoreOption } from './screens/ProfileScreen'
@@ -50,6 +50,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   const [offersFirst, setOffersFirst] = useState(false)
   const [picking, setPicking] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
+  const [tableOpen, setTableOpen] = useState(false) // the negotiation table sheet (the talk itself lives in the game)
   const [overlay, setOverlay] = useState<'kase' | 'achievements' | null>(null)
   const [ceremonyYear, setCeremonyYear] = useState<number | null>(null) // the result the player opened (a later year never opens by itself)
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft)
@@ -164,7 +165,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
         </Lazy>
       )}
 
-      {!onboarding && tab === 'clients' && screen(<ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />)}
+      {!onboarding && tab === 'clients' && screen(<ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} wallet={shell.wallet} onTable={() => setTableOpen(true)} onKase={() => setOverlay('kase')} />)}
       {!onboarding && tab === 'team' && screen(<TeamScreen state={state} wallet={shell.wallet} dispatch={dispatch} onKase={() => setOverlay('kase')} />)}
       {!onboarding && tab === 'finance' && screen(<FinanceScreen state={state} dispatch={dispatch} />)}
       {!onboarding && tab === 'invest' && screen(<InvestScreen state={state} dispatch={dispatch} />)}
@@ -188,7 +189,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       {!onboarding && (
         <HomeScreen
           active={tab === 'office'} state={state} dispatch={dispatch} wallet={shell.wallet} ceremony={ceremony} onCeremony={() => setCeremonyYear(ceremony?.year ?? null)} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)}
-          now={now} speed={speed} progress={progressFor(state)} blocked={overlay !== null || ceremonyOpen || picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || notify.askOpen || !!away || !!restructured}
+          now={now} speed={speed} progress={progressFor(state)} blocked={overlay !== null || ceremonyOpen || picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || tableOpen || notify.askOpen || !!away || !!restructured}
           notice={tab === 'office' ? notice : null} navigation={navigation}
           feed={feed} onFeedRead={readFeed} onWaiting={time.setCard} request={time.request} onAsk={notify.ask ? notify.openAsk : null}
         />
@@ -209,6 +210,8 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
 
       {eventOpen && <Lazy><EventModal state={state} dispatch={dispatch} onClose={() => time.setCard(null)} /></Lazy>}
 
+      {tableOpen && <Lazy><TableSheet state={state} wallet={shell.wallet} dispatch={dispatch} now={now} onKase={() => setOverlay('kase')} onClose={() => setTableOpen(false)} /></Lazy>}
+
       {ordersOpen && <Lazy><OrdersSheet state={state} feed={feed} dispatch={dispatch} onClose={() => setOrdersOpen(false)} /></Lazy>}
 
       {save.recoveryRequired && <Lazy><RecoveryCallout importMessage={flows.importMessage} onUpload={flows.pickBackupFile} onFresh={flows.startFreshGame} /></Lazy>}
@@ -225,6 +228,10 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
         <Lazy>
           <RenewalSheet
             key={renewals[0].id}
+            state={state}
+            wallet={shell.wallet}
+            dispatch={dispatch}
+            onTable={() => setTableOpen(true)}
             pf={pf}
             client={renewals[0]}
             remaining={renewals.length}

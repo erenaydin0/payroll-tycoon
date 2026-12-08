@@ -48,6 +48,30 @@ describe('adRowShown', () => {
   })
 })
 
+describe('second-chance row', () => {
+  const walked = (game: GameState): GameState => {
+    const pf = game.portfolio!
+    return { ...game, portfolio: { ...pf, sales: { ...pf.sales, lastWalk: { id: 'x', kind: 'new', stamp: 1, deck: [], moves: [] } } } }
+  }
+
+  it('needs a walk-away to bring back, and not the away summary', () => {
+    const none = adPlacementRow('second-chance', input(begin(2), emptyWallet()))
+    expect(none.available).toBe(false)
+    expect(none.reason).toBe(AD_REASONS.noWalk)
+    const row = adPlacementRow('second-chance', input(walked(begin(2)), emptyWallet()))
+    expect(row.available).toBe(true)
+    expect(adRowShown(row, true)).toBe(true)
+    expect(adRowShown(row, false)).toBe(false) // no ad network: hidden
+  })
+
+  it('shows for VIP without an ad network, and waits when no ad is loaded', () => {
+    expect(adRowShown(adPlacementRow('second-chance', input(walked(begin(2)), vip())), false)).toBe(true)
+    const waiting = adPlacementRow('second-chance', input(walked(begin(2)), emptyWallet(), false))
+    expect(waiting.reason).toBe(AD_REASONS.noAd)
+    expect(adRowShown(waiting, true)).toBe(true)
+  })
+})
+
 describe('adRowNote', () => {
   it('lists the uses left, the Kaşe while the allowance lasts, and "Reklamsız" for VIP', () => {
     const row = adPlacementRow('week-skip', input(begin(2), emptyWallet()))

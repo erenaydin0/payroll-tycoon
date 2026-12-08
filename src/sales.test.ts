@@ -12,14 +12,12 @@ import { salesPrice, secondChance, tableTalk } from './game/salesActions'
 import { catalogEntry, clientFee, CLIENT_CATALOG } from './portfolio/catalog'
 import { capacityOf, employeeCapacity } from './portfolio/capacity'
 import { MIN_RAISE, type Portfolio } from './portfolio/model'
-import {
-  BAR_FULL, DEAL_RANGE, HAND_SIZE, LAST_WORD_BAR, LAST_WORD_CUT, MIN_DEAL_RAISE, PERSONALITIES, QUICK_PERCENT, RAISE_OPENING,
-  dealRaise, negotiate, personalityHint, personalityOf, shuffleDeck, talkSeed, type CardId, type TableClient,
-} from './portfolio/negotiation'
-import {
-  DEFAULT_BID, isCorporate, MAX_OPEN_LEADS, SALES_KASE, STAND_LEADS_MAX, bidPercent, deckFor, leadOf, monthEnd, quickBonus, quickRaise, rivalBids,
-  salesLeads, salesSeats, standCards, standLeads, standVisitors, syncLeads, tenderParts, tenderResult, weekIndex, type Lead,
-} from './portfolio/sales'
+import { DEAL_RANGE, MIN_DEAL_RAISE, PERSONALITIES, QUICK_PERCENT, dealRaise, personalityOf, shuffleDeck, talkSeed, type CardId, type TableClient } from './portfolio/negotiation'
+import { BAR_FULL, HAND_SIZE, LAST_WORD_BAR, LAST_WORD_CUT, RAISE_OPENING } from './portfolio/negotiate'
+import { negotiate, personalityHint } from './portfolio/negotiate'
+import { DEFAULT_BID, isCorporate, MAX_OPEN_LEADS, SALES_KASE, bidPercent, leadOf, monthEnd, quickBonus, quickRaise, rivalBids, salesLeads, salesSeats, syncLeads, tenderParts, tenderResult, weekIndex, type Lead } from './portfolio/sales'
+import { STAND_LEADS_MAX } from './portfolio/salesTable'
+import { deckFor, standCards, standLeads, standVisitors } from './portfolio/salesTable'
 import { BOT_TENDER_TARGET, bestPlay, botBid, botTable, botTalk, signLead } from './sales/policy'
 import { playMonth, policies, resolveAgenda, startGame } from './balanceBot'
 
