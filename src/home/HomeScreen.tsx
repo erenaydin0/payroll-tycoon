@@ -1,17 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import TutorialPanel from '../TutorialPanel'
-import CoachModal, { unseenTipCount } from '../Tips'
-import { coachTips, isQuietTip } from '../coach'
+import { unseenTipCount } from '../tipsSeen'
+import { coachTipIds, isQuietTip } from '../coach'
 import { goalsHolding, loadSummary } from './monthLoad'
 import { boardOpen } from '../portfolio'
 import type { TabId } from '../BottomNav'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
 import type { Wallet } from '../account/wallet'
-import type { CeremonyView } from '../account/selectors'
+import type { CeremonyView } from '../account/ceremonyView'
 import type { Look } from '../look'
 import type { HomeSheet } from './HomeSheets'
-import { HomeSheets, Lazy } from '../app/lazy'
+import { CoachModal, HomeSheets, Lazy } from '../app/lazy'
 import HomeStage from './HomeStage'
 import MonthStats, { monthLoadBand } from './MonthStats'
 import MonthStrip from './MonthStrip'
@@ -75,8 +75,9 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
   const upcomingNote = pf ? calendarNote(state.month + 1) : null
   const closed = !!state.clock && officeClosed(state.clock)
   const notes = homeNotes(state, go)
-  const tips = coachTips(state)
+  const tips = coachTipIds(state)
   const waitingTips = tips.filter(isQuietTip)
+  const shownTips = quietTips ? tips : tips.filter((id) => !isQuietTip(id))
   return <>
     <main className="home" hidden={!active}>
       {pf && summary && <MonthStrip state={state} closing={closing} onOpen={() => setSheet('details')} now={now} speed={speed} active={active} />}
@@ -99,8 +100,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
       />
 
       {active && <>
-        <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} wallet={wallet} now={now} speed={speed} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
-        <CoachModal tips={quietTips ? tips : tips.filter((tip) => !isQuietTip(tip))} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} />
+        <Lazy open={sheet !== null} onClose={() => setSheet(null)}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} wallet={wallet} now={now} speed={speed} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
+        {unseenTipCount(shownTips) > 0 && <Lazy quiet><CoachModal ids={shownTips} state={state} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} /></Lazy>}
       </>}
     </main>
     <footer className={active ? 'home-dock' : undefined}>

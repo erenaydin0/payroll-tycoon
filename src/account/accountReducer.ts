@@ -27,8 +27,8 @@ import { achievementById, newAchievements } from './achievements'
 import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
 import { kaseItem } from './prices'
-import type { BuyPeopleAction, PeopleOutcome } from './paidPeople'
-import type { BuySalesAction } from './paidSales'
+import { buyPeople, type BuyPeopleAction } from './paidPeople'
+import { buySales, type BuySalesAction } from './paidSales'
 import { storeProduct } from './products'
 import { hasVip, walletReducer, type GrantMode, type Wallet, type WalletAction } from './wallet'
 
@@ -216,18 +216,6 @@ export function grantMessage(productId: string, kase: number, mode: GrantMode): 
   return `+${kase} Kaşe eklendi.`
 }
 
-/**
- * The Kaşe services of the people and sales screens (paidPeople.ts, paidSales.ts) are bought only on those screens,
- * which load lazily; each module installs its buyer here on import, so the main chunk does not carry them. Before
- * that, the purchase is refused and nothing changes.
- */
-type ServiceAction = BuyPeopleAction | BuySalesAction
-type ServiceBuyer<A extends ServiceAction> = (game: GameState, wallet: Wallet, action: A) => PeopleOutcome
-const buyers: { [K in ServiceAction['type']]?: ServiceBuyer<Extract<ServiceAction, { type: K }>> } = {}
-export function installBuyer<K extends ServiceAction['type']>(type: K, buyer: ServiceBuyer<Extract<ServiceAction, { type: K }>>): void {
-  (buyers as Record<string, unknown>)[type] = buyer
-}
-
 export function accountReducer(account: Account, action: AccountAction): Account {
   const next = step(account, action)
   const game = withVipEntitlement(next.game, next.wallet)
@@ -244,9 +232,7 @@ function step(account: Account, action: AccountAction): Account {
     case 'BUY_ITEM': return buyItem(account, action.itemId)
     case 'BUY_PEOPLE':
     case 'BUY_SALES': {
-      const buyer = buyers[action.type] as ServiceBuyer<ServiceAction> | undefined
-      if (!buyer) return refuse(account, 'SERVICE_LOADING', 'Bu hizmet hazırlanıyor; birazdan yeniden dene.')
-      const out = buyer(account.game, account.wallet, action)
+      const out = action.type === 'BUY_PEOPLE' ? buyPeople(account.game, account.wallet, action) : buySales(account.game, account.wallet, action)
       if (!out.ok) return out.game ? { ...collect(account, out.game, account.wallet, action, null), notice: { kind: 'warning', code: out.code, message: out.message } } : refuse(account, out.code, out.message)
       return collect(account, out.game, out.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${out.game.feedback?.message ?? ''} · ${out.price} Kaşe ödendi.` })
     }

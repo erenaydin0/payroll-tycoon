@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
-import type { DebugBoot } from './debug'
+import type { DebugBoot } from './devtools/debug'
 import { bootPlatform, isNative, storeEnabled } from './platform'
 import { applySavedTheme } from './theme/theme'
 import { bootWallet } from './app/boot'
@@ -11,10 +11,10 @@ import { applyStoredAdPreference } from './app/adPreference'
 async function start() {
   // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
   await bootPlatform()
-  // Dev server only: ?scenario=… loads a test game in memory (see debug.ts). Production builds drop this branch.
+  // Dev server only: ?scenario=… loads a test game in memory (see devtools/debug.ts). Production builds drop this branch.
   let debug: DebugBoot | null = null
   if (import.meta.env.DEV && window.location.search.includes('scenario=')) {
-    debug = (await import('./debug')).readDebugBoot(window.location.search)
+    debug = (await import('./devtools/debug')).readDebugBoot(window.location.search)
   }
   // The wallet says which themes the player owns, so it is read before the saved theme is applied.
   const wallet = bootWallet(debug)
@@ -23,11 +23,11 @@ async function start() {
   if (!debug && storeEnabled()) wallet.wallet = await (await import('./app/storeApp')).bootStore(wallet.wallet)
   applySavedTheme() // before the first render, so a saved theme never flashes the default colours
   // Simulator persistence check only (VITE_NATIVE_PROBE=1 build); dropped from normal builds.
-  if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./nativeProbe')).runNativeProbe()
+  if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./devtools/nativeProbe')).runNativeProbe()
   const root = createRoot(document.getElementById('root')!)
-  // Dev server only: ?gallery shows every office drawing, character and sector icon (see Gallery.tsx).
+  // Dev server only: ?gallery shows every office drawing, character and sector icon (see devtools/Gallery.tsx).
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('gallery')) {
-    const Gallery = (await import('./Gallery')).default
+    const Gallery = (await import('./devtools/Gallery')).default
     root.render(<StrictMode><Gallery /></StrictMode>)
     return
   }

@@ -1,4 +1,4 @@
-import { BackIcon } from '../icons'
+import { BackIcon } from '../sheetIcons'
 
 /** Header of a sub-page (hiring, new clients): a back button and the title. */
 export default function SubHead({ title, back }: { title: string; back: () => void }) {

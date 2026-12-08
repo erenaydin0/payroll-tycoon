@@ -5,9 +5,8 @@
 // Usage: SCREENS_PORT=5219 node tools/screens/sales.mjs [out folder] [filter]   (default shots/sales)
 //   SCREENS_URL=http://localhost:5219  use a running dev server instead of starting one
 //   THEME=gece shoots under that palette theme (one width, 390, unless WIDTHS is set). WIDTHS=360,390 limits the widths.
-// Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the sales UI, notes that mention
-// SALES_LOADING / SERVICE_LOADING (a lazy-wiring bug) and page errors (printed, exit code 1). Every picture waits for the real screen
-// (ready.mjs): a captured loader is a failed capture.
+// Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the sales UI and page errors
+// (printed, exit code 1). Every picture waits for the real screen (ready.mjs): a captured loader is a failed capture.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -80,9 +79,6 @@ async function audit(page, tag) {
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue
       const size = parseFloat(getComputedStyle(el).fontSize)
       if (size < 13.99) out.push(`text ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${size}px "${el.textContent.trim().slice(0, 30)}"`)
-    }
-    for (const el of document.querySelectorAll('.sheet-note-toast, .toast, [role="status"]')) {
-      if (/SALES_LOADING|SERVICE_LOADING|hazırlanıyor; birazdan/.test(el.textContent ?? '')) out.push(`loading note "${el.textContent.trim().slice(0, 60)}"`)
     }
     return out
   }, SALES_SCOPE)

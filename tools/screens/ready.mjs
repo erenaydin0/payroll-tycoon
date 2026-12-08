@@ -89,7 +89,7 @@ export async function waitForScreen(page, step, { expect, timeout = 20000 } = {}
   throw new Error(`screen not ready after ${timeout} ms: ${why} [${where(page, step)}]`)
 }
 
-/** The dev-server GAME hook (src/debug.ts) arrives after a dynamic import; fails loudly when it never does. */
+/** The dev-server GAME hook (src/devtools/debug.ts) arrives after a dynamic import; fails loudly when it never does. */
 export async function waitForGame(page, step = 'GAME hook', timeout = 20000) {
   const started = Date.now()
   while (Date.now() - started < timeout) {

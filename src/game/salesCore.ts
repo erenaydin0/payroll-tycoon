@@ -1,12 +1,7 @@
 /**
- * The startup half of the sales actions (F1): what the standing orders and the offers list need — the sealed tender
- * with the default envelope, signing a new contract, the Kaşe prices — and the hook the table half plugs into.
- *
- * The table half (src/game/salesActions.ts: the negotiation table, declining a lead, the fair stand, the sales
- * department, the Kaşe services, the second chance) is only ever sent from the sales screens, which load it lazily,
- * and from the bot. It installs itself on import (`installSalesTable`), so the main chunk carries none of it. A table
- * action sent before that module loaded is refused with `SALES_LOADING` and changes nothing; once it is installed the
- * result depends only on the state and the action, as everywhere else.
+ * Shared pieces of the sales actions (F1): the sealed tender with the default envelope, signing a new contract, the
+ * Kaşe prices and the action types. The table actions and the one entry point the reducer calls, `salesActions`,
+ * are in src/game/salesActions.ts.
  */
 import { priceIndex } from '../inflation'
 import { catalogEntry, clientFee, newClient } from '../portfolio/catalog'
@@ -80,27 +75,3 @@ export function salesPrice(action: SalesRequest): number {
     case 'KOKSAL_AGAIN': return SALES_KASE.koksal
   }
 }
-
-// ---------------------------------------------------------------- the table half, installed by salesActions.ts
-
-export interface SalesTable {
-  step: (state: GameState, pf: Portfolio, action: TableAction) => GameState
-  secondChance: (state: GameState) => GameState
-}
-
-let table: SalesTable | null = null
-
-export function installSalesTable(half: SalesTable): void {
-  table = half
-}
-
-const loading = (state: GameState) => rejected(state, 'SALES_LOADING', 'Satış masası hazırlanıyor; birazdan yeniden dene.')
-
-/** Every sales action: the tender here, the rest through the table half. */
-export function salesActions(state: GameState, pf: Portfolio, action: SalesAction | PaidSalesAction): GameState {
-  if (action.type === 'SUBMIT_TENDER') return submitTender(state, pf, action.id, { price: action.price, guarantee: action.guarantee, extras: action.extras })
-  return table ? table.step(state, pf, action) : loading(state)
-}
-
-/** The second chance (rewarded ad, clockActions.ts). */
-export const secondChance = (state: GameState): GameState => table ? table.secondChance(state) : loading(state)

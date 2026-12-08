@@ -131,7 +131,9 @@ const signedAt = Date.now()
 await page.waitForFunction(() => window.GAME?.state?.clock || document.querySelector('.coach-backdrop'))
 await waitForGame(page, 'after the first client')
 await settle(150)
-// The opening tips follow the player's own contract; skip them like a player in a hurry would.
+// The opening tips follow the player's own contract; skip them like a player in a hurry would. The tip card is a lazy
+// chunk (H3b), so give it a moment to arrive before deciding there is none.
+await page.locator('.coach-backdrop').first().waitFor({ timeout: 3000 }).catch(() => {})
 const skip = page.locator('.coach-skip')
 if (await skip.count()) { await beat('opening-tip'); await skip.click() }
 for (let i = 0; i < 8 && (await page.locator('.coach-backdrop').count()); i += 1) { await page.locator('.coach-card .primary-button').click(); await settle(100) }

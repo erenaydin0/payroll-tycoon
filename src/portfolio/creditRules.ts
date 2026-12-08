@@ -237,7 +237,6 @@ export const loanDebt = (pf: Pick<Portfolio, 'credit'>) => creditOf(pf).loans.re
 // ---------------------------------------------------------------- building
 /** ~150.000 TL/m² (first-year prices): Yönetim katı 105 mn TL, Genel merkez 375 mn TL, 62,5 months of rent each. */
 export const BUILDING_PRICE: Record<4 | 5, number> = { 4: 10_500_000_000, 5: 37_500_000_000 }
-export const BUILDING_FLOORS = [4, 5] as const
 /** Down payment with an investment loan; the loan pays the rest over 60 months. */
 export const DOWN_PAYMENT_PERCENT = 20
 /** Title deed fee and costs on a purchase (an expense of the month); the same share is lost when selling. */

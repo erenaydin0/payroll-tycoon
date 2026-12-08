@@ -774,5 +774,5 @@ Bot ve ölçüm kapısı bu hizmetlerin hiçbirini kullanmaz. Köksal Bey kural�
 
 **Riskler ve doğrulanmayanlar**
 - Ana paket 452,9 → 456,0 kB (+3,1 kB; hedef < 3 kB, sınır 460): Nermin Hanım uyarısı Gelişmeler'de olduğu için ana pakette; hizmet kuralları ve kedi tembel parçada.
-- `CAST_LOADING`: `src/castLoading.test.ts` sınıyor (alıcı yüklenmeden hizmet reddedilir, kedi sevilebilir).
+- `CAST_LOADING` H3b'de kalktı: hizmetler indirgeyiciye durağan bağlı (`src/salesWiring.test.ts`).
 - Kedinin dolaşma animasyonu ekran görüntülerinde (azaltılmış hareket) duruyor; canlı hareket elle denenmedi.

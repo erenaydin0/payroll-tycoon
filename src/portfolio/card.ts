@@ -93,8 +93,6 @@ export function cardTraits(person: Carded): CardTraitId[] {
   return card.hidden ? [...card.traits, card.hidden] : card.traits
 }
 
-export const hasCardTrait = (person: Carded, id: CardTraitId): boolean => cardTraits(person).includes(id)
-
 /** Whether the hidden trait shows on the card now. */
 export function hiddenKnown(person: Carded & { tenure?: number }): boolean {
   const card = cardOf(person)

@@ -140,7 +140,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       const ids = new Set()
       for (let m = 1; m <= 120; m += 1) for (const w of [1, 2, 3, 4]) {
         const probe = { ...state, month: m, portfolio: state.portfolio && { ...state.portfolio, week: w } }
-        try { for (const t of coach.coachTips(probe)) ids.add(t.id) } catch { /* shape differences: ignore */ }
+        try { for (const id of coach.coachTipIds(probe)) ids.add(id) } catch { /* shape differences: ignore */ }
       }
       for (const id of ['coach-job', 'coach-work', 'coach-offers', 'coach-overtime', 'goals', 'load', 'invest', 'morale']) ids.add(id)
       for (const level of [2, 3, 4, 5]) { ids.add(`level-${level}`); ids.add(`level-${level}-next`) } // move-in tips (week phase only)
@@ -193,7 +193,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await shot('01-office-after-close')
     }
     // A month-start event card or a payroll-change notice covers the office: keep a shot of it, then clear it
-    // through the dev-server GAME hook (src/debug.ts) so the rest of the walk can click.
+    // through the dev-server GAME hook (src/devtools/debug.ts) so the rest of the walk can click.
     for (let i = 0; i < 3; i += 1) {
       const card = await page.evaluate(() => { const s = window.GAME?.state; return s?.payrollNotice ? 'notice' : s?.portfolio?.event ? 'event' : null })
       if (!card) break
@@ -339,7 +339,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
 // The goals and Kaşe screens (clock mode, a fake clock): the top bar chip, the Kaşe sheet, the theme section (a locked
 // and an owned theme), the speed-up sheet with the two Kaşe rows (short of Kaşe and with enough), the company value and
 // the league, the ceremony chip and dialog, the achievements sheet, and the dock with the longest tempo label.
-// A debug session keeps its wallet in memory: &kase= is the starting balance, &own= the owned themes (src/debug.ts).
+// A debug session keeps its wallet in memory: &kase= is the starting balance, &own= the owned themes (src/devtools/debug.ts).
 const GOALS_OWN = THEME ? `&own=${THEME}` : '&own=sepya'
 const GOALS_SCENARIOS = [
   { name: 'goals-poor', url: `${BASE}/?scenario=20&stop=midMonth&speed=1&tips=off&kase=0${GOALS_OWN}` },

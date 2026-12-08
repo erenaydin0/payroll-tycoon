@@ -2,7 +2,7 @@ import { FOUNDER_ARCHETYPES, type FounderArchetype } from './management'
 import { useState } from 'react'
 import OfficeScene from './OfficeScene'
 import CharacterCreator, { hasLocks } from './CharacterCreator'
-import { BackIcon } from './icons'
+import { BackIcon } from './sheetIcons'
 import { COMPANY_NAME_MAX, FOUNDER_NAME_MAX } from './game'
 import { randomLook, type Look } from './look'
 

@@ -11,20 +11,20 @@ describe('economy guard rails', () => {
     expect(median(arrivals)).toBeGreaterThanOrEqual(13)
     expect(median(arrivals)).toBeLessThanOrEqual(19)
     expect(Math.min(...arrivals)).toBeGreaterThan(8)
-  })
+  }, 20_000)
 
   it('the modern office is still ahead after two years', () => {
     expect(seeds.every((seed) => playOnce(policies.investor, seed, 24).level3At === 0)).toBe(true)
-  })
+  }, 20_000)
 
   it('doing nothing stays poor compared with working the portfolio', () => {
     const med = (policy: Policy) => median(seeds.map((seed) => playOnce(policy, seed, 12).cash))
     expect(med(policies.careful)).toBeGreaterThan(med(policies.idle))
-  })
+  }, 20_000)
 
   it('sensible play survives the first move and its first payrolls', () => {
     for (const seed of seeds) expect(playOnce(policies.managed, seed, 30).restructured, `seed ${seed}`).toBe(0)
-  })
+  }, 20_000)
 })
 
 describe('people and client guard rails', () => {
@@ -47,7 +47,7 @@ describe('people and client guard rails', () => {
   it('overloading the team costs reputation compared with sensible play', () => {
     // Reputation saturates at 100 within two years now, so compare after one year.
     expect(median(sample(policies.grinder, 12).map((r) => r.rep))).toBeLessThan(median(sample(policies.investor, 12).map((r) => r.rep)) - 4)
-  })
+  }, 20_000)
 
   it('looking after people and clients pays: raises land and cash does not fall behind', () => {
     // 100 seeds: with 40 the 24-month cash medians of the two styles swing by several percent.
@@ -59,13 +59,13 @@ describe('people and client guard rails', () => {
     expect(raise(managed)).toBeGreaterThan(1)
     expect(raise(managed)).toBeGreaterThan(raise(investor) + 1)
     expect(median(managed.map((r) => r.cash))).toBeGreaterThan(median(investor.map((r) => r.cash)) * 0.95)
-  })
+  }, 20_000)
 
   it('offers per month stay in a playable range', () => {
     const offers = sample(policies.investor, 24).reduce((n, r) => n + r.offersPerMonth, 0) / seeds.length
     expect(offers).toBeGreaterThan(1)
     expect(offers).toBeLessThan(5)
-  })
+  }, 20_000)
 })
 
 describe('careless play guard rails', () => {

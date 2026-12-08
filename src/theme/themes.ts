@@ -2,7 +2,8 @@
  * The palette themes: the catalogue is the only place (besides the `:root` token block in styles.css and the
  * generated themes.css) where theme colours are written. To add a theme see "Temalar" in docs/dev/PIXEL_ART.md.
  */
-import { contrast, parseColour, type Tone } from './tone'
+import { contrast, parseColour } from './colour'
+import type { Tone } from './tone'
 
 export type ThemeId = 'varsayilan' | 'gece' | 'sepya' | 'nane' | 'gunbatimi'
 

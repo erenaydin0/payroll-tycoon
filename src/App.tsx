@@ -8,12 +8,12 @@ import type { SetupDraft } from './SetupWizard'
 import { DEFAULT_LOOK, lookOf, type Look } from './look'
 import { OFFICE_NAMES } from './portfolio'
 import type { GameState } from './game'
-import type { DebugBoot } from './debug'
+import type { DebugBoot } from './devtools/debug'
 import { pendingRenewals } from './portfolio/renewal'
 import { bootGame, bootWallet, progressFor } from './app/boot'
 import type { WalletLoad } from './account/walletStore'
 import { initShell, shellReducer } from './app/shell'
-import { pendingCeremony } from './account/selectors'
+import { pendingCeremony } from './account/ceremonyView'
 import { useSaveSync } from './app/useSaveSync'
 import { useSaveFlows } from './app/useSaveFlows'
 import { useToast } from './app/useToast'
@@ -195,24 +195,24 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
         />
       )}
 
-      {!onboarding && !pf && state.phase === 'offer' && picking && <Lazy><StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} /></Lazy>}
+      {!onboarding && !pf && state.phase === 'offer' && picking && <Lazy onClose={() => setPicking(false)}><StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} /></Lazy>}
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
       {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} wallet={shell.wallet} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
 
-      {overlay === 'kase' && <Lazy><KaseSheet wallet={shell.wallet} state={state} dispatch={dispatch} now={now} onClose={() => setOverlay(null)} onAchievements={() => setOverlay('achievements')} onSpeedUps={() => { setOverlay(null); time.openSheet('speedups') }} /></Lazy>}
-      {overlay === 'achievements' && <Lazy><AchievementsSheet wallet={shell.wallet} state={state} onClose={() => setOverlay(null)} /></Lazy>}
+      {overlay === 'kase' && <Lazy onClose={() => setOverlay(null)}><KaseSheet wallet={shell.wallet} state={state} dispatch={dispatch} now={now} onClose={() => setOverlay(null)} onAchievements={() => setOverlay('achievements')} onSpeedUps={() => { setOverlay(null); time.openSheet('speedups') }} /></Lazy>}
+      {overlay === 'achievements' && <Lazy onClose={() => setOverlay(null)}><AchievementsSheet wallet={shell.wallet} state={state} onClose={() => setOverlay(null)} /></Lazy>}
       {ceremonyOpen && ceremony && <Lazy><CeremonyDialog ceremony={ceremony} state={state} wallet={shell.wallet} now={now} dispatch={dispatch} /></Lazy>}
 
-      {notify.askOpen && <Lazy><NotificationAskSheet onClose={notify.closeAsk} /></Lazy>}
+      {notify.askOpen && <Lazy onClose={notify.closeAsk}><NotificationAskSheet onClose={notify.closeAsk} /></Lazy>}
 
       {restructured && <Lazy><RestructureDialog notice={restructured} dispatch={dispatch} /></Lazy>}
 
-      {eventOpen && <Lazy><EventModal state={state} dispatch={dispatch} onClose={() => time.setCard(null)} /></Lazy>}
+      {eventOpen && <Lazy onClose={() => time.setCard(null)}><EventModal state={state} dispatch={dispatch} onClose={() => time.setCard(null)} /></Lazy>}
 
-      {tableOpen && <Lazy><TableSheet state={state} wallet={shell.wallet} dispatch={dispatch} now={now} onKase={() => setOverlay('kase')} onClose={() => setTableOpen(false)} /></Lazy>}
+      {tableOpen && <Lazy onClose={() => setTableOpen(false)}><TableSheet state={state} wallet={shell.wallet} dispatch={dispatch} now={now} onKase={() => setOverlay('kase')} onClose={() => setTableOpen(false)} /></Lazy>}
 
-      {ordersOpen && <Lazy><OrdersSheet state={state} feed={feed} dispatch={dispatch} onClose={() => setOrdersOpen(false)} /></Lazy>}
+      {ordersOpen && <Lazy onClose={() => setOrdersOpen(false)}><OrdersSheet state={state} feed={feed} dispatch={dispatch} onClose={() => setOrdersOpen(false)} /></Lazy>}
 
       {save.recoveryRequired && <Lazy><RecoveryCallout importMessage={flows.importMessage} onUpload={flows.pickBackupFile} onFresh={flows.startFreshGame} /></Lazy>}
 
@@ -222,7 +222,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
 
       {save.otherTab && <Lazy><StaleTabDialog /></Lazy>}
 
-      {movedIn !== 0 && <Lazy><MoveInDialog level={movedIn} tekir={pf?.tekir ?? false} onClose={() => setMovedIn(0)} onDone={() => { setMovedIn(0); goTab('office') }} /></Lazy>}
+      {movedIn !== 0 && <Lazy onClose={() => setMovedIn(0)}><MoveInDialog level={movedIn} tekir={pf?.tekir ?? false} onClose={() => setMovedIn(0)} onDone={() => { setMovedIn(0); goTab('office') }} /></Lazy>}
 
       {renewalOpen && pf && renewals[0] && (
         <Lazy>

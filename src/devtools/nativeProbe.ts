@@ -9,14 +9,14 @@
  * Kaşe, so the probe first grants every theme in the wallet (a probe build only) and logs an error when the theme
  * on screen is not the one asked for.
  */
-import { scenario } from '../tools/screens/scenario'
-import { storage } from './platform'
-import { loadGame, saveGame, SAVE_STORAGE_KEY } from './save'
-import { gameStorage } from './storage'
-import { chooseTheme, currentThemeId } from './theme/theme'
-import { themeById } from './theme/themes'
-import { withEveryTheme } from './account/wallet'
-import { loadWallet, saveWallet } from './account/walletStore'
+import { scenario } from '../../tools/screens/scenario'
+import { storage } from '../platform'
+import { loadGame, saveGame, SAVE_STORAGE_KEY } from '../save'
+import { gameStorage } from '../storage'
+import { chooseTheme, currentThemeId } from '../theme/theme'
+import { themeById } from '../theme/themes'
+import { withEveryTheme } from '../account/wallet'
+import { loadWallet, saveWallet } from '../account/walletStore'
 
 const BOOTS_KEY = 'payroll-tycoon.probe-boots'
 const PROBE_MONTHS = 3
