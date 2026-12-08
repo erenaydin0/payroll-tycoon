@@ -54,6 +54,8 @@ Kaşe hesaba bağlı ikinci para birimidir; oyun kaydında değil cüzdanda duru
 - **Ölçülen gelir** (bot, 8 tohum; 12 / 18 / 24 oyun ayı bir gerçek gün): ilk ay hafif oyuncu 219, reklam izleyen ücretsiz oyuncu 335 (bugünkü 4 reklam) ile 393 (6 reklam), VIP 393. İkinci ay (tek seferlik başarımlar bitince) 60 / 180 / 240 / 240. Hedef: reklam izleyen ücretsiz oyuncunun yerleşik ayı 150–250.
 - **Garajda reklam yok** (yer başına `minLevel` 2).
 - Ödeme ile oyun değişikliği aynı adımdadır (`accountReducer`): bakiye yetmezse ya da oyun reddederse hiçbir şey değişmez.
+- **Gerçek para (G1b)**: yalnızca Kaşe ve VIP alır, hiçbir zaman TL (tasarımdaki paketlerin "aylık net TL" içeriği çıkarıldı). Ürünler `src/account/products.ts`; Kaşe yalnızca mağaza makbuzuyla ve işlem kimliği başına bir kez girer (`GRANT_PURCHASE`, `wallet.receipts`). Geri yükleme Kaşe vermez; yalnızca VIP ve başlangıç paketinin sahipliğini geri getirir. Kaşe süresizdir. Sandık, rastgele içerik, sahte sayaç ve sahte indirim yok; `bonus` gerçekten verilen ek Kaşe'dir.
+- **Reklam (G1b)**: reklam her zaman oyuncunun bastığı düğmedir (`watchAd`); göstermeden önce yer, kat ve günlük sınır denetlenir; ödül yalnızca reklam sonuna kadar izlenince; yarıda kalan reklam hak harcamaz. VIP aynı ödülü aynı sınırlarla reklamsız alır. Ölçüm kapısı bunlardan bağımsızdır (TL kuralı değişmedi).
 
 ## Ölçüm kapısı (`npm run balance`)
 40 tohum, 260 ay, `policies.managed`. Bir ekonomi görevi ancak şunlar sağlanınca biter:

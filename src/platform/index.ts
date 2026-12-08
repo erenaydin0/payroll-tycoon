@@ -23,7 +23,8 @@ export { BackupTooLargeError } from './files'
 export type { Haptics, HapticKind } from './haptics'
 export type { Lifecycle } from './lifecycle'
 export type { BarContent, SystemBars } from './systemBars'
-export type { AdResult, Ads } from './ads'
+export type { AdResult, Ads, AdShowOptions } from './ads'
+export { adConsent, setAdConsent, type AdConsent } from './consent'
 export type { Notifications, NotificationPermission, ScheduledNotification } from './notifications'
 import type { ScheduledNotification } from './notifications'
 export type { BuyResult, Product, Purchases, Receipt } from './purchases'
@@ -115,7 +116,7 @@ let adsImpl: Ads = noAds
 export const ads: Ads = {
   isAvailable: (placement) => adsImpl.isAvailable(placement),
   preload: () => adsImpl.preload(),
-  show: (placement) => adsImpl.show(placement),
+  show: (placement, options) => adsImpl.show(placement, options),
 }
 
 let purchasesImpl: Purchases = noPurchases
@@ -126,6 +127,12 @@ export const purchases: Purchases = {
   pending: () => purchasesImpl.pending(),
   finish: (transactionId) => purchasesImpl.finish(transactionId),
 }
+
+/** False while nothing is for sale (production without a store adapter, before boot): the store boot step is skipped. */
+export const storeEnabled = (): boolean => purchasesImpl !== noPurchases
+/** The test store is serving purchases: the game hands it its catalogue (setTestCatalogue). */
+let storeKind: ProviderChoice['kind'] = 'none'
+export const isTestStore = (): boolean => storeKind === 'test'
 
 /** True in `npm run dev` and in builds made with VITE_STORE_MODE=test; a constant, so production drops the test code. */
 const TEST_STORE: boolean = import.meta.env.DEV || import.meta.env.VITE_STORE_MODE === 'test'
@@ -165,6 +172,7 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
   }
   adsImpl = await pick(choice.ads, ADS_ADAPTERS, test?.ads, noAds)
   purchasesImpl = await pick(choice.purchases, PURCHASE_ADAPTERS, test?.purchases, noPurchases)
+  storeKind = choice.purchases.kind
   if (import.meta.env.DEV) {
     // Dev server only: lets a browser script drive the test ad and the test purchase sheet (see docs/dev/MOBIL.md).
     window.__platformTest = { ads, purchases, notifications, pendingNotifications: () => pendingNotifications(), setTestCatalogue }
