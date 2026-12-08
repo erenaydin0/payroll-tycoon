@@ -10,10 +10,10 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C4a, C2 birleşti; C3 ve C4b sürüyor) |
-| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 birleşti; D2 arayüz sürüyor) |
+| D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 ve D2 birleşti; D2b düzeltme turu) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Sürüyor (E1) |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
-| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a ve G1b birleşti; G2 mağaza arayüzü D2'den sonra) |
+| G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Sürüyor (G1a ve G1b birleşti; G2 mağaza arayüzü sürüyor) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
 Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
@@ -300,4 +300,9 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Açık (sahip): başlangıç paketi "tüketilmeyen" ürün olarak satılıyor (bir kez ve geri yüklenebilir olmanın tek yolu); Apple incelemesi itiraz edebilir, yedek yol `MAGAZA_HAZIRLIK.md` içinde. TL fiyat basamakları, sunucu tarafı makbuz doğrulaması, UMP/ATT akışı ve gerçek mağaza davranışı (bekleyen ödeme, geri yüklemede işlem kimlikleri) cihaz ve hesap ister.
   - Açık (G2): mevcut reklam düğmeleri `watchAd`'e bağlanacak; `settlePendingPurchases` dönüşte de çağrılacak; `tools/screens/theme.mjs` v3 cüzdan yazmalı (D2'ye bildirildi).
 - 8 Aralık 2026: **C4b** (Sonnet, `mv1/c4b-spending-ui`) başladı: "Harcamalar" paneli (her kalemde geri dönüş süresi), yan hak anahtarları, kişide sertifikalar (`TeamScreen.tsx` bölünecek), pazarlama adımları (dolu ofiste ek teklifin dönmeyeceği yazılır), belgeler ve teklif kartında belge indirimi, fırsat kartının 360 px yerleşimi, İşletme'de tahmini vergi ve vergi sonrası sonuç, teşviklerde kişi başı destek ve ön şartların bir kez gösterilmesi, `tools/screens/spending.mjs`.
+- 8 Aralık 2026: **D2 birleşti** (Sonnet, birleştirme `9211187`). Üst çubukta Kaşe çipi, Kaşe sayfası (yalnızca satışta olanlar), kilitli temada fiyat ve "N Kaşe ile aç", Hızlandır artık ayrı tembel sayfa ("Ayı bitir", "Tatil modu", reklam satırında "+1 Kaşe"), İşletme'de şirket değeri kırılımı, altı sıralı lig ve son üç tören, tören sahnede sessiz çip + dokununca diyalog (kapanınca `ACK_CEREMONY`), başarımlar sayfası (Profil'den ve Kaşe sayfasından), kısa tempo etiketleri (Normal / Yoğun / Çok yoğun; tam ad erişilebilir adda). Hata ayıklama parametreleri `&kase=N`, `&own=gece,sepya`. `tools/screens/theme.mjs` v3 cüzdan yazıyor.
+  - Doğrulama (orkestratör): `tsc` temiz, 706 test, derleme (ana paket 639,3 kB), 360 px ana ekran, Kaşe sayfası ve tören görüntülerine bakıldı.
+  - **Bulunan kusurlar (D2b'ye verildi):** (1) 360 px'te üst çubukta şirket adı "Dat…" diye kırpılıyor (Kaşe çipi yer aldı); (2) tören 1. sırada "Garajın inatçısı · Büyümedin belki ama ayaktasın" diyor: unvan şirket büyüklüğünden, sıra ligden geliyor, ikisi çelişiyor; (3) bir adımda kazanılan bütün başarımlar tek dev bildirime ekleniyor.
+  - Açık: `home-stage__box` taşması tam koşuda bir kez daha görüldü (ilk denetimde geçici), nedeni bulunamadı; üst çip satırı küçülebilir yapıldı ve 400 px altında çip yazıları gizlendi, `capture.mjs` taşma görünce çevreyi yazıyor (H2). Tören o andaki lig tablosunu saklamıyor; diyalog "Sektörün şimdiki sıralaması" diyor.
+- 8 Aralık 2026: **D2b** (Sonnet, `mv1/d2b-fixes`) ve **G2** (Sonnet, `mv1/g2-shop-ui`) başladı. G2: Kaşe sayfasında mağaza (fiyat mağazadan gelir), VIP kartı, "Satın alımları geri yükle", reklam düğmelerinin `watchAd`'e bağlanması, bekleyen satın almaların dönüşte de tamamlanması, Profil'de reklam rızası anahtarı; sağlayıcı yokken mağaza ve reklam satırları hiç görünmez.
 
