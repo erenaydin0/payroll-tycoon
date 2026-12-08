@@ -9,7 +9,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
-| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C4a, C2 birleşti; C3 sürüyor; C4b arayüz D2'den sonra) |
+| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C4a, C2 birleşti; C3 ve C4b sürüyor) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 birleşti; D2 arayüz sürüyor) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Sürüyor (E1) |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
@@ -299,4 +299,5 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Doğrulama (orkestratör): `tsc` temiz, 695 test, derleme (ana paket 635,4 kB; akışlar 2,2 kB'lik ayrı parçada), üretim paketinde test mağazası metni yok.
   - Açık (sahip): başlangıç paketi "tüketilmeyen" ürün olarak satılıyor (bir kez ve geri yüklenebilir olmanın tek yolu); Apple incelemesi itiraz edebilir, yedek yol `MAGAZA_HAZIRLIK.md` içinde. TL fiyat basamakları, sunucu tarafı makbuz doğrulaması, UMP/ATT akışı ve gerçek mağaza davranışı (bekleyen ödeme, geri yüklemede işlem kimlikleri) cihaz ve hesap ister.
   - Açık (G2): mevcut reklam düğmeleri `watchAd`'e bağlanacak; `settlePendingPurchases` dönüşte de çağrılacak; `tools/screens/theme.mjs` v3 cüzdan yazmalı (D2'ye bildirildi).
+- 8 Aralık 2026: **C4b** (Sonnet, `mv1/c4b-spending-ui`) başladı: "Harcamalar" paneli (her kalemde geri dönüş süresi), yan hak anahtarları, kişide sertifikalar (`TeamScreen.tsx` bölünecek), pazarlama adımları (dolu ofiste ek teklifin dönmeyeceği yazılır), belgeler ve teklif kartında belge indirimi, fırsat kartının 360 px yerleşimi, İşletme'de tahmini vergi ve vergi sonrası sonuç, teşviklerde kişi başı destek ve ön şartların bir kez gösterilmesi, `tools/screens/spending.mjs`.
 
