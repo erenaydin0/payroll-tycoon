@@ -11,7 +11,8 @@ import HelpButton from './HelpButton'
 import { goalReward, type PortfolioGoal } from './events'
 import { reputationDelta } from './shop'
 import { calendarNote, calendarRisk, FILING_CAPACITY_PERCENT, FILING_WEEK, isYearEnd, monthName, riskyMonthNames, yearSummary } from './calendar'
-import { BUSY_LOAD_PERCENT } from './portfolio'
+import { BUSY_LOAD_PERCENT, portfolioMonth } from './portfolio'
+import { peopleLines } from './portfolio/peopleNews'
 import UpgradeCard from './UpgradeCard'
 import SectorIcon from './SectorIcon'
 import { CITIES, branchResult } from './branch'
@@ -206,6 +207,7 @@ function MonthCosts({ state }: { state: GameState }) {
       </article>}
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
       {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} ile sözleşme sona erdi.</p>}
+      {peopleLines(pf, portfolioMonth(pf)).map((line) => <p key={line} className="feedback feedback-warning">{line}</p>)}
     </>
   )
 }

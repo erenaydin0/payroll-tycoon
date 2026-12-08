@@ -188,7 +188,7 @@ export function validCreated(card: PersonCard | undefined): boolean {
 
 // ---------------------------------------------------------------- the hiring screen's selector
 export interface RecruitSource {
-  id: 'pool' | 'readvertise' | 'candidate-refresh' | 'reference-check' | 'headhunter' | 'headhunter-epic' | 'create:rare' | 'create:epic' | 'create:legendary' | 'second-intern'
+  id: 'pool' | 'career-fair' | 'readvertise' | 'candidate-refresh' | 'reference-check' | 'headhunter' | 'headhunter-epic' | 'create:rare' | 'create:epic' | 'create:legendary' | 'second-intern'
   name: string
   currency: 'free' | 'TL' | 'Kaşe'
   price: number // kuruş for TL, Kaşe for Kaşe, 0 for free
@@ -236,6 +236,7 @@ export function recruitView(pf: Portfolio, month: number, freeSlots: number, kas
       const reason = closed ?? (RARITIES[rarity].floor > pf.level ? `${RARITIES[rarity].floor}. kattan açılır.` : freeSlots <= 0 ? 'Ofiste boş masa yok.' : rarity === 'legendary' && createdLegendaries(pf) >= MAX_CREATED_LEGENDARY ? `En çok ${MAX_CREATED_LEGENDARY} oluşturulmuş Efsanevi.` : noKase(price))
       return { id: `create:${rarity}`, name: `Çalışan oluştur: ${RARITIES[rarity].label}`, currency: 'Kaşe', price, available: !reason, ...(reason && { reason }) }
     }),
+    ...(hasStaff(pf, 'derya') ? [careerFairSource()] : []),
     (() => {
       const reason = pf.level < 3 ? '3. kattan açılır.' : pf.intern <= 0 ? 'Önce yılın stajyeri gelmeli.' : pf.secondIntern ? 'İkinci stajyer zaten burada.' : noKase(PEOPLE_KASE.secondIntern)
       return { id: 'second-intern', name: 'İkinci stajyer', currency: 'Kaşe', price: PEOPLE_KASE.secondIntern, available: !reason, ...(reason && { reason }) } as RecruitSource
@@ -249,6 +250,11 @@ export function recruitView(pf: Portfolio, month: number, freeSlots: number, kas
       text: unlocked ? `${RARITIES[tier].label} adaya en geç ${left} yenileme kaldı` : `${RARITIES[tier].label} adaylar ${RARITIES[tier].floor}. kattan gelir` }
   })
   return { floor: pf.level, slots: freeSlots, poolOdds: poolOdds(pf.level, pf.reputation), sources, pity, createdLegendaries: createdLegendaries(pf) }
+
+  function careerFairSource(): RecruitSource {
+    const reason = closed ?? (pf.fair ? 'Bu ay kariyer fuarına gidildi; sıradaki ay yine açılır.' : extraCandidates(pf).length + FAIR.candidates > MAX_EXTRA_CANDIDATES ? 'Aday listesi dolu; önce birini işe al.' : noKase(PEOPLE_KASE.fair))
+    return { id: 'career-fair', name: 'Kariyer fuarı (Derya Hanım)', currency: 'Kaşe', price: PEOPLE_KASE.fair, available: !reason, ...(reason && { reason }), odds: poolOdds(pf.level, pf.reputation) }
+  }
 
   function headhunter(min: 'rare' | 'epic', id: RecruitSource['id'], name: string, price: number): RecruitSource {
     const reason = closed ?? (min === 'epic' && pf.level < RARITIES.epic.floor ? `${RARITIES.epic.floor}. kattan açılır.` : extraCandidates(pf).length >= MAX_EXTRA_CANDIDATES ? 'Aday listesi dolu.' : noKase(price))

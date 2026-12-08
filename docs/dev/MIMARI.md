@@ -81,6 +81,13 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 - **Adlar**: çekirdek artık `koksal`, `tekir`, `HIRE_TEKIR` kullanır (eski `goksel`, `tekin`, `HIRE_TEKIN` kalktı).
 - **Akış**: emeklilik ve istifa ay başında (`startMonth`) olur; ayrılanların metni ay başı geri bildirimine eklenir, zaman hiçbir şeyi kendi başına açmaz.
 
+## İnsan arayüzü (E2)
+- **Kural**: arayüz yalnızca okur ve gönderir; sayı ve metin seçicilerden gelir. Yeni seçiciler: `candidateView` (kompakt aday kartı, `src/portfolio/candidateView.ts`), `createForm`/`slotHas`/`spentPoints` (çalışan oluşturma formu, `createView.ts`; reddi `createProblem` söyler, ekran onu olduğu gibi gösterir), `peopleNews`/`peopleLines`/`retiringText` (ayrılanlar ve yaklaşan emeklilikler, `peopleNews.ts`), `hirePreview` (adayın kapasite, hata ve doluluk etkisi). `recruitView` ekranda bakiye verilmeden çağrılır; böylece Kaşe yetmeyen düğme kapanmaz, "N Kaşe eksik" der ve Kaşe sayfasını açar. Kural kapatan satırlar nedenini yazar.
+- **Dosyalar** (`src/screens/team/`, her biri ~200 satırın altında): `PersonSheet` (kurucu, çalışan, Tekir, Köksal, stajyer), `EmployeeProfile` (+`EmployeeExtras`, kariyer ve yetenekler), `HiringSheet` (+`CandidateCard`, `RecruitSources`, `OddsTable`, `CreateEmployee`), `CastSection` ("Kadro"), `TeamNews`, `TeamSummary`, `PersonRow`, `TeamSheets` (izin takvimi, görünüm), `parts` (nadirlik çerçevesi, beceri çubuğu, `KaseButton`), `usePeopleBuy`, `people.css`. `TeamScreen` yalnızca iskelettir. `HiringSheet` kendi parçasında yüklenir (`lazy.tsx`, `hiring`).
+- **Gönderim**: Kaşe eylemleri `usePeopleBuy().buy(request)` ile `BUY_PEOPLE` gönderir; sonuç, oyunun kendi saf adımlarından (`buyPeople`, `gameReducer`) okunup sayfa içi `SheetNote` ile söylenir (genel toast sayfanın arkasında kalır). TL adımları (`READVERTISE`, `HIRE_EMPLOYEE`, `HIRE_STAFF`, `DISMISS_STAFF`) `run(action)` ile gider.
+- **Akış satırları**: Gelişmeler akışı `peopleDrafts` (`src/app/peopleFeed.ts`) ile ayrılanları ve 3 ay sonraki emeklilikleri durum farkından üretir; dönüş özeti ve ay raporu aynı `peopleLines` metinlerini gösterir. Talimatlar `replace` ve `counter` satırlarının tek satırlık metinleri `src/game/peopleOrderTexts.ts` içindedir.
+- **Sahne**: Nermin, Cem, Elif ve Derya `cast.ts` içinde Tekir ve Köksal gibi bağlıdır (`HomeStage` kadroya `pf.staff` ekler); konumları PIXEL_ART.md içinde.
+
 ## Rastgelelik
 Yalnızca `mulberry32(seed)` ve `seedFromText` (`src/portfolio/random.ts`). RNG durumu saklanmaz; her kullanımda `(seed, ay, hafta, tuz)` ile yeniden kurulur. Kurallarda `Math.random` ve `Date.now` yasak.
 

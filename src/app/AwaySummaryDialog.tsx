@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { peopleLines } from '../portfolio/peopleNews'
 import { adPlacementRow, adRowNote, adRowShown } from '../account/adsView'
 import type { Wallet } from '../account/wallet'
 import { countText, signedTl, tl } from '../format'
@@ -50,6 +51,7 @@ export default function AwaySummaryDialog({ state, wallet, summary, now, closedA
   const canDouble = bonus > 0 && !summary.bonus && adRowShown(row, adsEnabled())
   const { watch, watching } = useAdWatcher(dispatch, state, wallet, now)
   const [note, show] = useNote()
+  const people = state.portfolio ? peopleLines(state.portfolio, state.month) : []
   const newest = [...summary.decisions].reverse()
   const decisions = all ? newest : newest.slice(0, SHOWN_DECISIONS)
   const hidden = newest.length - SHOWN_DECISIONS
@@ -80,6 +82,10 @@ export default function AwaySummaryDialog({ state, wallet, summary, now, closedA
             {summary.credit.paid > 0 && <div><dt>Ödenen taksit</dt><dd>{countText(summary.credit.paid)}</dd></div>}
             {summary.credit.missed > 0 && <div><dt>Ödenemeyen taksit</dt><dd>{countText(summary.credit.missed)}</dd></div>}
           </dl>
+        </>}
+        {people.length > 0 && <>
+          <h3 className="section-label">EKİPTE NELER OLDU</h3>
+          <ul className="away-decisions">{people.map((line) => <li key={line}>{line}</li>)}</ul>
         </>}
         {decisions.length > 0 && <>
           <h3 className="section-label">OFİSİN KENDİ KARARLARI</h3>

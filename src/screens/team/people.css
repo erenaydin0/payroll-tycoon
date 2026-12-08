@@ -1,0 +1,131 @@
+/* The people screens (E2): rarity frames, the employee card, hiring, the cast. Only the theme variables of styles.css. */
+.pp-rarity-common { --pp-c: var(--text-muted) }
+.pp-rarity-rare { --pp-c: var(--slate) }
+.pp-rarity-epic { --pp-c: var(--violet-58) }
+.pp-rarity-legendary { --pp-c: var(--amber-48) }
+
+.pp-rarity-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  color: color-mix(in srgb, var(--pp-c) 55%, var(--navy)); background: color-mix(in srgb, var(--pp-c) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--pp-c) 55%, var(--surface)) }
+.pp-frame { border: 2px solid color-mix(in srgb, var(--pp-c) 70%, var(--surface)); border-radius: 14px; padding: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--pp-c) 9%, var(--surface)), var(--surface)); min-width: 0 }
+.pp-rarity-legendary.pp-frame { box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber-62) 45%, transparent) inset, 0 1px 8px var(--amber-53-a27) }
+.pp-row-rarity:not(.gear-gold) { border-left: 4px solid color-mix(in srgb, var(--pp-c) 75%, var(--surface)) }
+
+.pp-profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0 }
+.pp-profile h3, .pp-section h3, .pp-cast-section h3 { margin: 0; font-size: 16px }
+.pp-hero { display: flex; gap: 14px; align-items: center }
+.pp-hero-portrait, .pp-cand-portrait, .pp-cast-bust { flex: none; display: grid; place-items: center; min-width: 64px; min-height: 64px; border-radius: 12px; background: color-mix(in srgb, var(--pp-c) 12%, var(--surface-warm)) }
+.pp-hero-main, .pp-cand-id { display: grid; gap: 4px; min-width: 0 }
+.pp-hero-main small, .pp-cand-id small { font-size: 14px; color: var(--text-soft) }
+.pp-hero-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 14px }
+.pp-stars { color: var(--amber-42); letter-spacing: 1px }
+.pp-marks { display: flex; flex-wrap: wrap; gap: 6px }
+
+.pp-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 }
+.pp-facts > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-warm); border: 1px solid var(--line); min-width: 0 }
+.pp-facts .pp-wide { grid-column: 1 / -1 }
+.pp-facts dt { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--text-soft) }
+.pp-facts dt svg { width: 16px; height: 16px }
+.pp-facts dd { margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere }
+.pp-facts dd small { display: block; font-weight: 400; font-size: 14px; color: var(--text-soft) }
+
+.pp-section { display: grid; gap: 8px; min-width: 0 }
+.pp-section p, .pp-list, .pp-muted { margin: 0; font-size: 14px }
+.pp-muted { color: var(--text-soft) }
+.pp-list { padding-left: 18px; display: grid; gap: 2px }
+.pp-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.pp-skill { display: grid; gap: 4px }
+.pp-skill-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px }
+.pp-skill-head small { font-weight: 400; color: var(--text-soft) }
+.pp-skill p { margin: 0; font-size: 14px; color: var(--text-soft) }
+.pp-bar { display: block; height: 8px; border-radius: 999px; background: var(--grey-50-a25); overflow: hidden }
+.pp-bar i { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--pp-c, var(--teal)) 80%, var(--surface)) }
+.pp-profile .pp-bar i { background: var(--teal) }
+.pp-details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--slate) }
+.pp-hidden { margin: 0; font-size: 14px; color: var(--warn) }
+.pp-band { font-weight: 700 }
+.pp-band-low { color: var(--ok) }
+.pp-band-mid { color: var(--warn) }
+.pp-band-high { color: var(--bad) }
+
+.pp-kase { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px }
+.pp-kase svg { width: 16px; height: 16px; flex: none }
+.pp-kase.is-short { border-style: dashed; color: var(--text-soft) }
+
+.pp-hiring { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0 }
+.pp-wallet-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px }
+.pp-balance { min-height: 44px }
+.pp-candidate article { display: grid; gap: 10px; min-width: 0 }
+.pp-cand-head { display: flex; gap: 12px; align-items: center }
+.pp-keyskills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+.pp-keyskills li { display: grid; gap: 2px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--pp-c) 10%, var(--surface-warm)); font-size: 14px; text-align: center; min-width: 0 }
+.pp-keyskills b small { font-weight: 400; color: var(--text-soft) }
+.pp-cand-traits { margin: 0; font-size: 14px; color: var(--text-soft) }
+.pp-hidden-mark { white-space: nowrap }
+.pp-cand-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 }
+.pp-cand-facts div { display: grid; gap: 2px; min-width: 0 }
+.pp-cand-facts dt { font-size: 14px; color: var(--text-soft) }
+.pp-cand-facts dd { margin: 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere }
+.pp-cand-facts dd small { display: block; font-weight: 400; font-size: 14px; color: var(--text-soft) }
+.pp-cand-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.pp-cand-actions small { flex-basis: 100% }
+
+.pp-odds { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed }
+.pp-odds th, .pp-odds td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.pp-odds th:first-child { text-align: left; width: 25% }
+.pp-odds th, .pp-odds td { padding-left: 2px; padding-right: 2px }
+.pp-odds thead th { overflow-wrap: normal; word-break: keep-all }
+.pp-odds thead th { font-weight: 700; color: color-mix(in srgb, var(--pp-c) 55%, var(--navy)) }
+.pp-pity small { color: var(--text-soft) }
+.pp-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.pp-source { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-warm) }
+.pp-source.is-closed { opacity: .75 }
+.pp-source-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 140px }
+.pp-source-text small, .pp-reason { font-size: 14px; color: var(--text-soft) }
+.pp-reason { color: var(--warn) }
+
+.pp-create { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+.pp-create h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 }
+.pp-create > .chip { justify-self: start }
+.pp-field { display: grid; gap: 4px; font-size: 14px; font-weight: 700 }
+.pp-field input { min-height: 44px; padding: 0 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; min-width: 0 }
+.pp-field small { font-weight: 400; color: var(--text-soft); font-size: 14px }
+.pp-points { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0; display: grid; gap: 4px; min-width: 0 }
+.pp-points legend { font-size: 14px; font-weight: 700; padding: 0 4px }
+.pp-point-row { display: grid; grid-template-columns: 1fr 44px 52px 44px; gap: 6px; align-items: center; font-size: 14px }
+.pp-point-row b { text-align: center }
+.pp-point-row b small { font-weight: 400; color: var(--text-soft) }
+.pp-step { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: inherit; font-size: 20px; font-weight: 700 }
+.pp-step:disabled { opacity: .4 }
+.pp-problem { margin: 0; font-size: 14px; color: var(--bad) }
+.pp-create-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px }
+
+.pp-cast-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0 }
+.pp-cast-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.pp-cast { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-warm); min-width: 0 }
+.pp-cast.is-hired { border-color: var(--ok) }
+.pp-cast.is-closed { opacity: .6 }
+.pp-cast-head { display: flex; gap: 12px; align-items: center }
+.pp-cast-head > div { display: grid; gap: 2px; min-width: 0 }
+.pp-cast-head small, .pp-cast-services small { font-size: 14px; color: var(--text-soft) }
+.pp-cast-bust { --pp-c: var(--teal) }
+.pp-cast-services { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px }
+.pp-cast-services li { padding: 2px 8px; border-radius: 999px; background: var(--grey-50-a15) }
+.pp-cast-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.pp-cast-note { margin: 0; font-size: 14px }
+.pp-atrisk { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--warn); background: var(--warn-soft); font-size: 14px; display: grid; gap: 4px }
+.pp-atrisk ul, .pp-news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
+.pp-atrisk li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center }
+.pp-atrisk small { color: var(--text-soft); font-size: 14px }
+.pp-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--slate); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer }
+
+.pp-news { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-warm); font-size: 14px }
+.pp-news li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px }
+.pp-news .pp-link { min-height: 32px }
+.pp-news-resigned, .pp-news-poached { color: var(--bad) }
+.pp-news small { color: var(--text-soft); font-size: 14px }
+
+/* Content text of the people sheets stays at 14 px or more, including the shared pieces that sit inside the card. */
+.pp-profile small, .pp-profile .tag, .pp-profile dt, .pp-profile dd, .pp-profile p, .pp-profile summary, .pp-profile .chip,
+.pp-hiring small, .pp-hiring .tag, .pp-hiring dt, .pp-hiring dd, .pp-hiring p, .pp-hiring .chip, .pp-hiring .screen-note, .pp-hiring .decision-impact, .pp-hiring .decision-impact span,
+.pp-create small, .pp-create p, .pp-cast-section small, .pp-cast-section .chip, .pp-cast-section .team-list-heading span, .pp-news small { font-size: 14px }
+.pp-profile .employee-section-label small, .pp-profile .employee-section-label strong { font-size: 14px }

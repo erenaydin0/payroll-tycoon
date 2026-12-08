@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { GameAction, GameState } from '../game'
 import { GEAR_RESERVE_RANGE, MAX_LOAD_RANGE, REPAY_RESERVE_RANGE, TEA_ORDER_MORALE, type Orders } from '../game/orders'
 import { KMH_OFF_TEXT, KMH_ON_TEXT, REPAY_OFF_TEXT, REPAY_ON_TEXT } from '../game/creditView'
+import { COUNTER_OFF_TEXT, COUNTER_ON_TEXT, REPLACE_OFF_TEXT, REPLACE_ON_TEXT } from '../game/peopleOrderTexts'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { recentDecisions, type FeedState } from '../app/feed'
 import Sheet from '../Sheet'
@@ -55,6 +56,10 @@ export default function OrdersSheet({ state, feed, dispatch, onClose }: { state:
       <Row title="Taksitleri erken öde" text={orders.repay ? REPAY_ON_TEXT(orders.repayReserve) : REPAY_OFF_TEXT} on={orders.repay} label="Erken kapat" onToggle={(repay) => set({ repay })}>
         <Stepper label="Kasada kalacak tutar" value={orders.repayReserve} min={REPAY_RESERVE_RANGE.min} max={REPAY_RESERVE_RANGE.max} step={1} text={`${orders.repayReserve} aylık gider`} disabled={!orders.repay} onChange={(repayReserve) => set({ repayReserve })} />
       </Row>
+
+      <Row title="Boşalan masayı doldur" text={orders.replace ? REPLACE_ON_TEXT : REPLACE_OFF_TEXT} on={orders.replace} onToggle={(replace) => set({ replace })} />
+
+      <Row title="Rakip teklifine karşı zam" text={orders.counter ? COUNTER_ON_TEXT : COUNTER_OFF_TEXT} on={orders.counter} onToggle={(counter) => set({ counter })} />
 
       <Row title="Olay kartları ve yenilemeler" text="Bir kart ya da yenileme seni bir oyun haftası bekler; yanıt vermezsen en güvenli seçenek kendiliğinden uygulanır. Bunun düğmesi yok: saat hiç durmaz." />
 

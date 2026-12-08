@@ -11,6 +11,7 @@ import './lazy.css'
 const loaders = {
   clients: () => import('../screens/ClientsScreen'),
   team: () => import('../screens/TeamScreen'),
+  hiring: () => import('../screens/team/HiringSheet'),
   finance: () => import('../screens/FinanceScreen'),
   invest: () => import('../screens/InvestScreen'),
   profile: () => import('../screens/ProfileScreen'),
@@ -33,6 +34,7 @@ const loaders = {
 
 export const ClientsScreen = lazyView(loaders.clients)
 export const TeamScreen = lazyView(loaders.team)
+export const HiringSheet = lazyView(loaders.hiring)
 export const FinanceScreen = lazyView(loaders.finance)
 export const InvestScreen = lazyView(loaders.invest)
 export const ProfileScreen = lazyView(loaders.profile)

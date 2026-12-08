@@ -12,6 +12,7 @@ import { priceIndex } from '../inflation'
 import { koksalPay, tekirPay } from '../prices'
 import { KOKSAL_CAPACITY, KOKSAL_ERROR, KOKSAL_HOLDING_ERROR, portfolioMonth, type OfficeLevel, type Portfolio } from './model'
 import { cardOf } from './card'
+import { hireSlots } from './capacity'
 import { resignRisk } from './peopleRisk'
 import { STAFF, STAFF_IDS, advisorFee, hasStaff, DERYA, type StaffId } from './staff'
 import { PEOPLE_KASE } from './recruiting'
@@ -33,6 +34,7 @@ export interface CastRow {
   kase?: number // Tekir Abi's price
   does: string[]
   services: CastService[]
+  reason?: string // why it cannot be hired now (floor, no free desk)
 }
 
 export interface AtRisk { employeeId: string; name: string; chance: number; reasons: string[] }
@@ -81,6 +83,7 @@ export function castView(game: Pick<GameState, 'portfolio' | 'month'>): CastView
       return {
         id, name: member.name, role: member.role, floor: member.floor, open: level >= member.floor, hired: !!pf && hasStaff(pf, id), how: 'contract', seat: member.seat,
         monthly, does: member.does, services: SERVICES[id].map(service),
+        ...(!pf || hasStaff(pf, id) ? {} : level < member.floor ? { reason: `${member.floor}. kattan gelir.` } : member.seat && hireSlots(pf) <= 0 ? { reason: 'Ofiste boş masa yok.' } : {}),
       }
     }),
   ]
