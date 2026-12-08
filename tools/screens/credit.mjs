@@ -263,8 +263,8 @@ const SCENARIOS = [
       // A month that closes in the overdraft while the player watches: the feed tells it.
       await patch(page, `const st = lib.creditStatus(s.portfolio, s.month, s.cash, true); return { ...s, monthStartingCash: 0, cash: -Math.round(st.overdraft.limit * 0.3), portfolio: { ...s.portfolio, clients: [] } }`)
       await toReport(page)
-      await act(page, { type: 'NEXT_MONTH' }); await settle(page)
-      await page.getByRole('button', { name: /^Gelişmeler/ }).click(); await page.locator('.sheet').waitFor(); await frames(page)
+      await act(page, { type: 'NEXT_MONTH' }); await page.waitForTimeout(600); await frames(page)
+      await page.getByRole('button', { name: 'Kapat' }).last().click(); await frames(page); await page.getByRole('button', { name: /Gelişmeler/ }).click({ timeout: 5000 }); await page.locator('.sheet').waitFor(); await frames(page)
       await shot('feed')
     },
   },
@@ -316,6 +316,7 @@ const SCENARIOS = [
     name: 'floor5-building', query: 'scenario=115&stop=midMonth',
     run: async ({ page, shot }) => {
       await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, level: 5 } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the head-office notice
       await openCredit(page)
       await scrollToText(page, '.section-label', 'OFİS BİNASI'); await shot('offer')
     },
