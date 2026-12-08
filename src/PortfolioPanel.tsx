@@ -20,7 +20,7 @@ import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
 import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
 import { policyRate } from './bank'
 import IncentiveLines from './screens/IncentiveLines'
-import { SPENDING_LINE_LABELS } from './portfolio/spending'
+import { SPENDING_LINES as SPENDING_LINE_LABELS } from './game/spendingLines'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,

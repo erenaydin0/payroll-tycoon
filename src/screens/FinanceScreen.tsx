@@ -15,7 +15,7 @@ import { canDecide, type GameAction, type GameState } from '../game'
 import { sbText, percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientWorkload } from '../portfolio'
 import { CORPORATE_TAX_PERCENT } from '../economy'
-import { SPENDING_LINE_LABELS } from '../portfolio/spending'
+import { SPENDING_LINES as SPENDING_LINE_LABELS } from '../game/spendingLines'
 import { INDEX_BASE, inflationPercent, priceIndex, risePercent, yearOf } from '../inflation'
 
 const CONCENTRATION_WARNING_PERCENT = 35

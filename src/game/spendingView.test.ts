@@ -4,7 +4,8 @@ import { grossSalary } from '../economy'
 import { CLIENT_CATALOG, closeMonth, createPortfolio, newClient, type Employee, type OfficeLevel, type Portfolio } from '../portfolio'
 import { feeDiscount } from '../portfolio/prepayment'
 import { DOCUMENTS, discounted, docsRequired, monthYearText } from '../portfolio/spendingRules'
-import { spendingStatus } from '../portfolio/spending'
+import { SPENDING_LINE_LABELS, spendingStatus } from '../portfolio/spending'
+import { SPENDING_LINES } from './spendingLines'
 import { atPrices } from '../testing/atPrices'
 import { priceIndex } from '../inflation'
 import { certificateSummary, clientDocTerms, documentViews, marketingView, namesText, sentence, opportunityText, paybackText, personCertificates, rowStateText, spendingPanel } from './spendingView'
@@ -90,6 +91,10 @@ describe('documents', () => {
     const held = { ...pf, documents: Object.fromEntries(docsRequired(entry.payrolls).map((id) => [id, { from: MONTH - 1, until: MONTH + 40 }])) }
     expect(clientDocTerms(held, client, MONTH)).toBeNull()
   })
+})
+
+describe('report line labels', () => {
+  it('the first-paint copy equals the status labels', () => { expect(SPENDING_LINES).toEqual(SPENDING_LINE_LABELS) })
 })
 
 describe('namesText and sentence', () => {
