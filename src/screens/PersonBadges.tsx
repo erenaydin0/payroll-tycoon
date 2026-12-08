@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { CheckIcon } from '../icons'
-import { countText } from '../format'
+import { countText, tl } from '../format'
+import { monthYearText } from '../portfolio/spendingRules'
 import { hireHints, personSupports, personTags } from '../game/incentiveView'
 import { incentiveStatus, type Candidate, type Employee, type Portfolio } from '../portfolio'
 import './incentives.css'
@@ -18,13 +19,13 @@ export function PersonBadges({ person, month }: { person: Pick<Candidate, 'born'
   )
 }
 
-/** The per-person supports running for an employee, with the months they still last. */
+/** Who brings which support, how much a month and until when (the per-person lines of the incentive status). */
 export function PersonSupports({ pf, employee, month }: { pf: Portfolio; employee: Employee; month: number }) {
   const supports = useMemo(() => personSupports(employee, month, incentiveStatus(pf, month)), [pf, employee, month])
   if (supports.length === 0) return null
   return (
     <ul className="inc-supports" aria-label="Çalışan için süren teşvikler">
-      {supports.map((s) => <li key={s.id}><CheckIcon /><span>{s.label}: {s.monthsLeft === null ? 'çalıştığı sürece' : s.monthsLeft <= 1 ? 'son ay' : `${countText(s.monthsLeft)} ay daha`}</span></li>)}
+      {supports.map((s) => <li key={s.id}><CheckIcon /><span>{s.label}: {tl(s.amount)}/ay · {s.endsMonth === null || s.monthsLeft === null ? 'çalıştığı sürece' : s.monthsLeft <= 1 ? 'son ay' : `${monthYearText(s.endsMonth)} sonuna kadar (${countText(s.monthsLeft)} ay)`}</span></li>)}
     </ul>
   )
 }

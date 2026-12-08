@@ -11,6 +11,8 @@ import { MAX_RAISE, RAISE_ASKS, raisePreview, raisedClient, portfolioMonth, cata
 import { squeezeText } from '../squeeze'
 import { officeLoad } from '../loadView'
 import SectorIcon from '../SectorIcon'
+import { offerDocTerms } from '../portfolio/spending'
+import './spending.css'
 import EmptyState from '../EmptyState'
 
 type Props = { dispatch: (action: GameAction) => void }
@@ -62,14 +64,17 @@ export function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Pr
           const entry = catalogEntry(id)!
           const after = officeLoad(pf, workloadFor(entry, entry.payrolls))
           const squeeze = squeezeText(pf, entry)
+          const terms = offerDocTerms(pf, id, portfolioMonth(pf))
+          const missing = terms !== null && terms.missing.length > 0
           return (
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
               <div className="decision-inline">
-                <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(feeFor(entry, entry.payrolls, 0, priceIndex(pf.seed, portfolioMonth(pf))))}/ay gelir`} />
+                <ImpactLabel kind="cash" tone="gain" text={`+${tlShort(terms?.fee ?? feeFor(entry, entry.payrolls, 0, priceIndex(pf.seed, portfolioMonth(pf))))}/ay gelir`} />
                 <ImpactLabel kind="payroll" tone="neutral" text={`${countText(entry.payrolls)} çalışan · ${SIZE_BANDS[sizeOf(entry.payrolls)].label} · ${sbText(workloadFor(entry, entry.payrolls))}/ay`} />
                 <ImpactLabel kind="schedule" tone="neutral" text={`Ödeme ${entry.deadline}. hafta`} />
               </div>
+              {missing && <p className="doc-terms" aria-label="Eksik belge"><span>Belgeyle <s>{tlShort(terms.fullFee)}</s>, belgesiz <b>{tlShort(terms.fee)}/ay</b> (−%{terms.discountPercent})</span><span>{terms.text}</span></p>}
               <div className="client-actions">
                 <div className="decision-inline">
                   <ImpactLabel kind="capacity" tone={loadBand(after) === 'ok' ? 'neutral' : 'caution'} text={`Doluluk %${percent} → %${after}`} />
