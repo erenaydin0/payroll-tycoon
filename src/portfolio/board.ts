@@ -9,7 +9,8 @@ import { roundSb } from '../economy'
  */
 import { capacityOf, effectiveCapacity, employeeCapacity, founderGearedCapacity } from './capacity'
 import { catalogEntry, clientWorkload } from './catalog'
-import { KOKSAL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { koksalShield } from './castRules'
+import { type Employee, type Portfolio, type PortfolioClient } from './model'
 import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialty'
 import { hasTalent } from '../crew'
 
@@ -172,10 +173,10 @@ export function boardLoads(pf: CapacityView): { person: BoardPerson; capacity: n
 }
 
 /** Error risk for one client: the team risk, moved a little by who is assigned to it. */
-export function clientRisk(pf: BoardView & { koksal?: boolean }, clientId: string, teamRisk: number, teams = assignmentTeams(pf)): number {
+export function clientRisk(pf: BoardView & { koksal?: boolean; advisor?: number }, clientId: string, teamRisk: number, teams = assignmentTeams(pf)): number {
   const owners = teams.get(clientId)
   const adjusted = owners ? (boardPeople(pf).some((p) => owners.includes(p.id) && isMatch(p, clientId)) ? -MATCH_ERROR : MISMATCH_ERROR) : 0
-  const shield = pf.koksal && catalogEntry(clientId)?.sector === 'Holding' ? KOKSAL_HOLDING_ERROR : 0
+  const shield = koksalShield({ koksal: !!pf.koksal, advisor: pf.advisor }, clientId)
   return Math.min(60, Math.max(0, teamRisk + adjusted - shield))
 }
 
