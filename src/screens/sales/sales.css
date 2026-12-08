@@ -83,7 +83,7 @@
 .sl-price b { font-size: 20px; font-variant-numeric: tabular-nums; text-align: right }
 .sl-price small { grid-column: 1 / -1; font-size: 14px; color: var(--text-soft) }
 .sl-objection { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--coral); background: var(--warn-soft); animation: sl-shake .35s ease-out }
-.sl-objection q { font-size: 15px }
+.sl-objection .sl-line { font-size: 15px }
 .sl-objection small { font-size: 14px; color: var(--text-soft) }
 .sl-reaction { margin: 0; font-size: 14px; animation: sl-pop .3s ease-out }
 .sl-closed { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bad-soft); border: 1px solid var(--bad) }

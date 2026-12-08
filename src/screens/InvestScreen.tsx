@@ -69,7 +69,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       <ScreenTabs id="invest" label="Yatırım bölümleri" tabs={TABS} active={tab} onChange={setTab}>
 
       {tab === 'team' && <>
-      <p className="screen-note desk-note">Ekipman artık kişiye bağlı: Ekip ekranında her çalışanın kartından parça parça alınır.</p>
+      <p className="screen-note desk-note">Ekipman kişiye bağlıdır: Ekip ekranında her çalışanın kartından alınır.</p>
 
 
       <h3 className="section-label section-with-help">EĞİTİM
