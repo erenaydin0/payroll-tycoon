@@ -474,7 +474,7 @@ Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Harcama yerleri (E5)") i�
 | Canlı marj, 1 → 5. kat (medyan) | %36,1 / 25,9 / 30,7 / 32,8 / 60,8 | %36,1 / 28,6 / 35,6 / 37,7 / 63,9 | – |
 | Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
 | 120. ayda moral (medyan) | 75,5 | 80,2 | 60–85 |
-| 5. katta 12 saatlik tek `TICK` (medyan, rapor paralel) | 84 ms | 70,9 ms | < 100 ms |
+| 5. katta 12 saatlik tek `TICK` (medyan, rapor paralel) | 84 ms | 67,6 ms | < 100 ms |
 | Hiç karar vermeyen oyuncu, 60 ay | batmıyor | batmıyor | batmıyor |
 
 **Geri dönüş (ay).** Tahmin `spendingStatus.payback` (medyan), çatal: aynı tohumda kalem alınıp alınmadan 30 ay oynatılır, kasa farkı fiyatı geçince. "–" çatalda dönmedi demek.
@@ -494,4 +494,4 @@ Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Harcama yerleri (E5)") i�
 | KVKK uyum denetimi | 4 / 5 | 15,6 / 13,4 | 18 / 13 | 12–24 |
 | ISO 27001 | 5 | 18,8 | 15 | 12–24 |
 
-Bütün hedefler tutuyor. Harcamalar 3. ve 4. kat varışını 4–5 ay geciktirdi (para önce harcamaya gidiyor), 5. kat 3 ay geç. Moral yan haklarla 5 puan yükseldi, hâlâ bandın içinde.
+Ölçümler mobil-v1 (U1 dahil) ile birleşmiş ağaçta, vergi tahmini eklendikten sonra alındı. Bütün hedefler tutuyor. Harcamalar 3. ve 4. kat varışını 4–5 ay geciktirdi (para önce harcamaya gidiyor), 5. kat 3 ay geç. Moral yan haklarla 5 puan yükseldi, hâlâ bandın içinde.
