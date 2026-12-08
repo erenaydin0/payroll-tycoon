@@ -9,7 +9,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | 0 | Keşif, kurallar, plan | Bitti (7 Aralık 2026) |
 | A | Temeller: E2 ekonomi, arayüz temeli, platform katmanı, çizim hattı, temalar, sağlayıcılar | Bitti (7 Aralık 2026) |
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
-| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C4a, C2 birleşti; C3 ve C4b sürüyor) |
+| C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Sürüyor (C1, C4a, C2, C4b birleşti; C3 sürüyor, arayüzü ondan sonra) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Sürüyor (D1 ve D2 birleşti; D2b düzeltme turu) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Sürüyor (E1) |
 | F | Fırsatlar ve pazarlık masası | Bekliyor |
@@ -305,4 +305,7 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - **Bulunan kusurlar (D2b'ye verildi):** (1) 360 px'te üst çubukta şirket adı "Dat…" diye kırpılıyor (Kaşe çipi yer aldı); (2) tören 1. sırada "Garajın inatçısı · Büyümedin belki ama ayaktasın" diyor: unvan şirket büyüklüğünden, sıra ligden geliyor, ikisi çelişiyor; (3) bir adımda kazanılan bütün başarımlar tek dev bildirime ekleniyor.
   - Açık: `home-stage__box` taşması tam koşuda bir kez daha görüldü (ilk denetimde geçici), nedeni bulunamadı; üst çip satırı küçülebilir yapıldı ve 400 px altında çip yazıları gizlendi, `capture.mjs` taşma görünce çevreyi yazıyor (H2). Tören o andaki lig tablosunu saklamıyor; diyalog "Sektörün şimdiki sıralaması" diyor.
 - 8 Aralık 2026: **D2b** (Sonnet, `mv1/d2b-fixes`) ve **G2** (Sonnet, `mv1/g2-shop-ui`) başladı. G2: Kaşe sayfasında mağaza (fiyat mağazadan gelir), VIP kartı, "Satın alımları geri yükle", reklam düğmelerinin `watchAd`'e bağlanması, bekleyen satın almaların dönüşte de tamamlanması, Profil'de reklam rızası anahtarı; sağlayıcı yokken mağaza ve reklam satırları hiç görünmez.
+- 8 Aralık 2026: **C4b birleşti** (Sonnet, birleştirme `47a4ea9`). Yatırım ekranında dördüncü sekme "Harcama": aylık düzenli harcama toplamı, yan hak anahtarları (kişi başı ve ekip tutarı, 6 aylık oturma çubuğu), pazarlama adımları (ofis doluyken "Ofis doluyken kendini ödemez" ve açıklama), itibar yatırımları (`pr` türü daha önce hiçbir yerde çizilmiyordu), belgeler (isteyen müşteriler, belgesiz aylık kayıp), sıradaki devir fırsatının ayı; her kalemde "~N ayda kendini öder". Sertifikalar çalışan kartında (`PersonCertificates.tsx`); `TeamScreen.tsx` 350 → 258 satır (`StaffCards.tsx`). Teklif kartında "Belgeyle ~~tam~~, belgesiz X (−%5)". İşletme'de tahmini vergi, vergi sonrası net ve mevduat faizi satırları; ay raporunda kesilen etiket düzeldi. Teşviklerde kişi başı destek `supports`'tan, ortak ön şartlar bir kez.
+  - Doğrulama (orkestratör): `tsc` temiz, 718 test, derleme (ana paket 639,8 kB), 360 px Harcama paneli, pazarlama (dolu ofis) ve belgeli teklif görüntülerine bakıldı.
+  - Açık (H2): bu işte Gece temasıyla görüntü alınmadı; ISO satırı ve fırsat kartı yamalı senaryoyla gösterildi (gerçek 5. kat kaydıyla bakılacak).
 
