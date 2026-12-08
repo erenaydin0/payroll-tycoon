@@ -173,7 +173,17 @@ export const MENTEE_ERROR = 1
 export const MENTEE_MORALE = 1 // extra morale per month
 
 /** Mentee id -> mentor id. Each mentor takes the lowest-level colleague who is not already a mentor or mentored (ties: earlier hire). */
+/** Pairs per team array: capacity asks once per employee, so the same team would be paired again and again. Read-only. */
+const pairsOf = new WeakMap<readonly object[], Map<string, string>>()
 export function mentorships(employees: readonly { id: string; level: number }[]): Map<string, string> {
+  const known = pairsOf.get(employees)
+  if (known) return known
+  const pairs = pairPeople(employees)
+  pairsOf.set(employees, pairs)
+  return pairs
+}
+
+function pairPeople(employees: readonly { id: string; level: number }[]): Map<string, string> {
   const pairs = new Map<string, string>()
   const pool = employees.filter((e) => e.level < MENTOR_LEVEL).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
   for (const mentor of employees.filter((e) => e.level >= MENTOR_LEVEL)) {

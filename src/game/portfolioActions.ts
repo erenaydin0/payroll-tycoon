@@ -3,6 +3,7 @@ import { boardActions, type BoardAction } from './boardActions'
 import { clientActions, type ClientAction } from './clientActions'
 import { devActions, type DevAction } from './devActions'
 import { shopActions, type ShopAction } from './shopActions'
+import { spendingActions, type SpendingAction } from './spendingActions'
 import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
@@ -11,7 +12,7 @@ import { tl } from './shared'
 import { pruneBoard } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | DevAction | WeekAction | BoardAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | DevAction | WeekAction | BoardAction
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -78,6 +79,11 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'BUY_DECOR':
     case 'BUY_LATE':
       return shopActions(state, pf, action)
+    case 'SET_BENEFIT':
+    case 'BUY_CERTIFICATE':
+    case 'SET_MARKETING':
+    case 'BUY_DOCUMENT':
+      return spendingActions(state, pf, action)
     case 'HIRE_DEV':
     case 'FIRE_DEV':
     case 'START_PROGRAM':

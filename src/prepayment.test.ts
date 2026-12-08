@@ -29,7 +29,7 @@ describe('refundable advance payments', () => {
     const installment = prepayInstallment(clientFee(original.portfolio!.clients[0]))
     let state = gameReducer(original, offer)
     expect(state.cash).toBe(original.cash + 3 * installment)
-    expect(forecast(state).cashChange - forecast(state).net).toBe(2 * installment)
+    expect(forecast(state).cashChange - forecast(state).afterTax).toBe(2 * installment)
     expect(gameReducer(state, offer).cash).toBe(state.cash)
     const saved = exportGameJson(state)
     expect(saved.ok).toBe(true)

@@ -111,9 +111,19 @@ export interface IncentiveRow {
   available: boolean // false for a seam another stage opens (KOSGEB loans come with the credit stage)
 }
 
+/** One person's support this month: which programme actually pays for them and how much (kuruş). */
+export interface IncentiveSupport {
+  employeeId: string
+  id: IncentiveId
+  amount: number
+  endsMonth: number | null // last month it runs; null while it renews every month
+}
+
 export interface IncentiveStatus {
   month: number
   prerequisites: boolean // no overdue SGK debt and no ban: every incentive needs them
+  shared: IncentiveCondition[] // those two prerequisites, once (every row also lists them, for rows shown alone)
+  supports: IncentiveSupport[] // per person: the premium support chosen for them (the best one) and the minimum wage grant
   overdueDebt: number // kuruş of SGK premium left unpaid at the last close
   banUntil: number | null
   informal: { until: number; inspectionPercent: number } | null
@@ -262,6 +272,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   const covered: Record<'youth' | 'extra' | 'iskur' | 'disabled', { amount: number; people: number; ends: number | null }> = {
     youth: { amount: 0, people: 0, ends: null }, extra: { amount: 0, people: 0, ends: null }, iskur: { amount: 0, people: 0, ends: null }, disabled: { amount: 0, people: 0, ends: null },
   }
+  const paid: IncentiveSupport[] = []
   for (const { e, f } of prerequisites ? facts.candidates : []) {
     const points = SGK_EMPLOYER_PERCENT - (discountOn ? SGK_DISCOUNT_POINTS : 0) - (womenOn && f.woman ? WOMEN.points : 0)
     const remaining = premiumAt(f.pay, points)
@@ -276,6 +287,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
     const best = supports.sort((a, b) => b.amount - a.amount)[0]
     if (!best || remaining <= 0) continue
     const line = covered[best.id]
+    paid.push({ employeeId: e.id, id: best.id, amount: Math.min(remaining, best.amount), endsMonth: best.ends })
     line.amount += Math.min(remaining, best.amount)
     line.people += 1
     if (best.ends !== null) line.ends = line.ends === null ? best.ends : Math.min(line.ends, best.ends)
@@ -283,6 +295,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
 
   const internGrant = third && pf.intern > 0 ? internPay(wage) + premiumAt(internPay(wage), SGK_EMPLOYER_PERCENT) : 0
   const minWage = third ? facts.assistants * priced(MIN_WAGE_SUPPORT, index) : 0
+  if (third) for (const e of team) if (e.level === 1) paid.push({ employeeId: e.id, id: 'minWage', amount: priced(MIN_WAGE_SUPPORT, index), endsMonth: null })
   const quotaFine = on && unlocked('disabled') ? Math.max(0, quota - facts.disabled) * priced(QUOTA_FINE, index) : 0
   const discount = discountOn ? premiumAt(salary, SGK_DISCOUNT_POINTS) : 0
   const womenSaved = womenOn ? facts.womenPremium : 0
@@ -317,7 +330,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   if (lateFee > 0) lines.lateFee = lateFee
   if (clawback > 0) lines.clawback = clawback
   return {
-    month, prerequisites, overdueDebt: debt, banUntil, caught, rows, clawback, lines, net: incentiveNet(lines),
+    month, prerequisites, shared: prerequisite, supports: paid, overdueDebt: debt, banUntil, caught, rows, clawback, lines, net: incentiveNet(lines),
     informal: informalOn ? { until: pf.informal!, inspectionPercent: INFORMAL.inspectionPercent } : null,
   }
 }
