@@ -12,13 +12,12 @@ import { lateItem } from '../lateGame'
 import { latePrice } from '../prices'
 import { catalogEntry, clientFee, raisePreview, raisedClient } from '../portfolio/catalog'
 import { MAX_RAISE, type Portfolio } from '../portfolio/model'
-import { negotiate, type CardId, type Talk } from '../portfolio/negotiation'
+import type { CardId, Talk } from '../portfolio/negotiation'
+import { negotiate } from '../portfolio/negotiate'
 import { pendingRenewals, renewalOffer } from '../portfolio/renewal'
-import {
-  DEFAULT_BID, MAX_OPEN_LEADS, countWin, deckFor, leadOf, leadPool, leadWeeks, salesSeats, salesTeam,
-  shuffleTable, standCards, standLeads, standPicks, standVisitors, tableClient, tableSeed, weekIndex,
-  STAND_COST_PERCENT, type Lead, type TableState,
-} from '../portfolio/sales'
+import { DEFAULT_BID, MAX_OPEN_LEADS, countWin, leadOf, leadPool, leadWeeks, salesSeats, salesTeam, weekIndex, type Lead, type TableState } from '../portfolio/sales'
+import { STAND_COST_PERCENT } from '../portfolio/salesTable'
+import { deckFor, shuffleTable, standCards, standLeads, standPicks, standVisitors, tableClient, tableSeed } from '../portfolio/salesTable'
 import { hasStaff } from '../portfolio/staff'
 import { restoreRivalFirms } from '../rivals'
 import { installSalesTable, leadClosed, salesPrice, signNew, withSales, type SalesAction, type SalesRequest, type TableAction } from './salesCore'
