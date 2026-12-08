@@ -1,6 +1,8 @@
 // Screens for the people UI (stage E2): the employee card (floor 2, a Legendary, a hidden trait), the hiring sheet (top, sources,
 // odds table, short of Kaşe), the create form, the cast section ("Kadro") on floors 2 and 4, Derya Hanım's list, the standing orders
 // with the two people rows, the team news strip with a leaver, the feed, and the floor 4 and 5 scenes with the named cast, at 360/390/430 px.
+// E3: the cast cards with their Kaşe services (a purchase and its note), Nermin Hanım's warning on her card and in the feed,
+// Derya Hanım's department hints on floor 5, and Tekir's cat in the office.
 // Usage: SCREENS_PORT=5218 node tools/screens/people.mjs [out folder] [filter]   (default shots/people)
 // THEME=gece shoots under that palette theme. WIDTHS=360,390 limits the widths.
 // Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the people UI and page errors
@@ -181,6 +183,34 @@ const SCENARIOS = [
     await patch(page, "const leavers = [{ id: 'zz1', name: 'Selma Kaya', level: 3, reason: 'retired', severance: 0, month: s.month, text: 'Selma Kaya emekli oldu; sekiz yıl bizimleydi.' }]; return { ...s, portfolio: { ...s.portfolio, leavers } }")
     await page.locator('.sheet-full').waitFor(); await frames(page)
     await page.evaluate(() => document.querySelector('.feedback-warning')?.scrollIntoView({ block: 'center' })); await frames(page); await shot('report')
+  } },
+  { name: 'e3-services', query: 'scenario=120&stop=midMonth&kase=300', run: async ({ page, shot }) => {
+    await patch(page, withLevel(4).replace('board: undefined }', 'board: undefined, week: 2, ownPayroll: 1_000_000, nightCare: undefined, brew: undefined, cat: undefined }'))
+    await openTab(page, 'Ekip'); await page.locator('.pp-cast-section').waitFor()
+    for (const name of ['Tekir Abi', 'Nermin Hanım', 'Cem', 'Elif', 'Derya Hanım', 'Köksal Bey']) {
+      await page.locator('.pp-cast', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) }).evaluate((el) => { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70) }); await frames(page)
+      await shot(`card-${name.split(' ')[0].toLowerCase()}`)
+    }
+    const cem = page.locator('.pp-cast', { has: page.locator('strong', { hasText: /^Cem$/ }) })
+    await cem.locator('.pp-cast-services button').first().click(); await frames(page)
+    await cem.evaluate((el) => { el.scrollIntoView({ block: 'end' }); window.scrollBy(0, 70) }); await frames(page); await shot('cem-bought')
+    const tekir = page.locator('.pp-cast', { has: page.locator('strong', { hasText: /^Tekir Abi$/ }) })
+    await tekir.locator('.pp-cast-services button').last().click(); await frames(page)
+    await openTab(page, 'Ofis'); await page.locator('.office-scene__cat').waitFor()
+    await page.getByRole('button', { name: 'Kediyi sev' }).click(); await frames(page); await shot('cat')
+  } },
+  { name: 'e3-nermin-feed', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => {
+    await patch(page, withLevel(4).replace('board: undefined }', 'board: undefined, week: 2, ownPayroll: 1_000_000 }'))
+    await page.evaluate(() => window.GAME.dispatch({ type: 'WORK_WEEK' }))
+    await settle(page)
+    await page.locator('.feed-chip').click(); await page.locator('.sheet').waitFor(); await frames(page)
+    await page.evaluate(() => [...document.querySelectorAll('.sheet li, .sheet article')].find((el) => el.textContent.includes('Nermin Hanım'))?.scrollIntoView({ block: 'center' })); await frames(page)
+    await shot('feed')
+  } },
+  { name: 'e3-derya', query: 'scenario=120&stop=midMonth&kase=300', run: async ({ page, shot }) => {
+    await patch(page, withLevel(5).replace('employees: s.portfolio.employees.slice(0, 8)', 'employees: s.portfolio.employees.slice(0, 8).map((e) => ({ ...e, level: Math.max(e.level, 4) })), departments: undefined'))
+    await page.getByRole('button', { name: 'Tamam' }).click({ timeout: 5000 }).catch(() => {})
+    await openTab(page, 'Ekip'); await page.locator('.pp-hints').waitFor(); await scrollPage(page, '.pp-hints'); await shot('hints')
   } },
   { name: 'scene4', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => { await patch(page, withLevel(4)); await page.addStyleTag({ content: '.office-scene__figure.is-walking, .office-scene__figure.is-walking * { animation: none !important }' }); await shot('scene') } },
   { name: 'scene5', query: 'scenario=120&stop=midMonth', run: async ({ page, shot }) => { await patch(page, withLevel(5)); await page.getByRole('button', { name: 'Tamam' }).click({ timeout: 5000 }).catch(() => {}); await frames(page); await page.addStyleTag({ content: '.office-scene__figure.is-walking, .office-scene__figure.is-walking * { animation: none !important }' }); await shot('scene') } },

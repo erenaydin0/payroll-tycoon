@@ -16,7 +16,9 @@ type Buy = ReturnType<typeof usePeopleBuy>['buy']
 /** One Kaşe service on a cast card: what it does, and a buy button, its state, or where it is bought. */
 function ServiceRow({ service, wallet, canEdit, buy, onKase }: { service: CastService; wallet: Wallet; canEdit: boolean; buy: Buy; onKase: () => void }) {
   const owned = !!service.unlock && wallet.owned.includes(service.itemId)
-  const side = !service.available ? <small className="pp-reason">Satılmıyor: {service.needs}</small>
+  const needs = service.needs ?? ''
+  const closed = needs.startsWith('satılmıyor') ? `S${needs.slice(1)}` : `Satılmıyor: ${needs}`
+  const side = !service.available ? <small className="pp-reason">{closed}</small>
     : service.status ? <small className="pp-service-on">{service.status}</small>
     : service.elsewhere ? <small>{service.elsewhere}</small>
     : service.reason ? <small className="pp-reason">{service.reason}</small>

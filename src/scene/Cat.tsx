@@ -21,8 +21,8 @@ const ROWS = [
 const FILL: Record<string, string> = { o: 'var(--amber-42)', s: 'var(--amber-28)', e: 'var(--navy)' }
 const W = ROWS[0].length
 const H = ROWS.length
-/** Where it sits: a little right of the door, on the floor line; it roams 2:1 isometric steps from there. */
-const SPOT = { dx: 24, dy: -H }
+/** Where it sits: on the open floor in front of the door, clear of Tekir and Elif; it roams 2:1 isometric steps from there. */
+const SPOT = { dx: 44, dy: 20 }
 const ROAM = { x: 28, y: 14 }
 const MEOW_MS = 1200
 
