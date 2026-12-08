@@ -6,7 +6,7 @@
 import { adConsent, setAdConsent, type AdConsent } from '../platform'
 import { gameStorage } from '../storage'
 
-export const AD_PREFERENCE_STORAGE_KEY = 'payroll-tycoon.ad-preference'
+const AD_PREFERENCE_STORAGE_KEY = 'payroll-tycoon.ad-preference'
 
 /** Runs once after the platform is booted: puts the stored answer, if any, on the consent seam. */
 export function applyStoredAdPreference(): void {

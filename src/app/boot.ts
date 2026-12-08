@@ -1,4 +1,4 @@
-import { createInitialState, gameReducer, type GameAction, type GameState } from '../game'
+import { createInitialState, type GameAction, type GameState } from '../game'
 import { loadGame } from '../save'
 import { gameStorage } from '../storage'
 import type { DebugBoot } from '../debug'
@@ -55,11 +55,6 @@ function debugWallet(base: Wallet, debug: Pick<DebugBoot, 'kase' | 'own'>): Wall
 /** What screens may send: the game actions without the Kaşe-paid ones (those go through src/account/accountReducer.ts). */
 export type AppAction = GameAction | { type: 'LOAD_STATE'; state: GameState }
 export type AppDispatch = (action: AppAction) => void
-
-// Loading a saved/imported state replaces the whole game state in place, so no page reload is needed.
-export function appReducer(state: GameState, action: AppAction): GameState {
-  return action.type === 'LOAD_STATE' ? action.state : gameReducer(state, action)
-}
 
 /** The part of the state worth a save write; feedback, the last tick time and other passing fields do not trigger one. */
 export function meaningfulKey(state: GameState): string {

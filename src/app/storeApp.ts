@@ -13,7 +13,7 @@ import { createAdWatcher } from './adFlow'
 import { STORE_TEXT, createWalletGrant, settlePendingPurchases, type StoreDeps } from './storeFlow'
 
 /** How long the boot step waits for the store before the game starts anyway (it retries at the next start). */
-export const STORE_BOOT_TIMEOUT_MS = 3_000
+const STORE_BOOT_TIMEOUT_MS = 3_000
 
 const utcOffset = () => -new Date().getTimezoneOffset()
 

@@ -7,7 +7,6 @@
 .away-closed { margin: 0; padding: 8px 10px; border: 1px solid var(--warn); border-radius: var(--radius-s); background: var(--warn-soft); color: var(--navy); font-size: 14px; line-height: 1.35; }
 .away-orders { align-self: center; min-height: 44px; }
 .restructure-notice .restructure-lead { margin: 0; }
-.restructure-notice .restructure-plan { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); font-size: 14px; line-height: 1.35; }
 .restructure-notice .restructure-up { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.35; }
 .away-more { align-self: flex-start; min-height: 44px; }
 /* The way out stays on screen at the foot of the scrolling summary. */

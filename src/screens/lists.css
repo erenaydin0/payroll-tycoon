@@ -8,28 +8,15 @@
 .week-group.is-tight .week-group-head { opacity: 1; }
 .week-group.is-tight .card-list { border-left: 3px solid var(--orange-53); padding-left: 8px; }
 
-.team-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.summary-cell { flex: 1 1 96px; min-width: 0; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--grey-50-a25); background: var(--grey-50-a8); font: inherit; color: inherit; text-align: left; }
-.summary-cell small { font-size: 0.7rem; opacity: 0.75; }
-.summary-cell b { font-size: 0.95rem; white-space: nowrap; }
-button.summary-cell { cursor: pointer; }
-.summary-warn { background: var(--red-a14); border-color: var(--red-a45); }
-.summary-warn b { color: var(--red-46); }
-
 /* Compact client cards */
 .client-card { gap: 6px; padding: 8px 12px; }
 .client-card .client-top { align-items: flex-start; }
 .client-card .card-ident { align-items: flex-start; gap: 10px; }
 .client-card .card-ident strong { font-size: 16px; line-height: 1.2; }
-.client-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--text-muted); font-size: 13px; }
 .client-card .client-top > .card-ident { flex: 1; }
 .client-top > .card-ident > div { display: grid; }
 .client-card .client-actions { gap: 8px; }
-.client-progress { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.client-progress .bar { flex: 1; min-width: 40px; }
-.client-progress small { font-size: 13px; font-weight: 700; white-space: nowrap; }
 .client-card .client-actions > div:last-child { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-.chip-small { padding: 2px 10px; font-size: 13px; }
 .kartvizit .client-actions .chip-solid { margin-left: auto; }
 .kartvizit .client-actions > .impact { flex: 1 1 140px; min-width: 0; }
 
@@ -77,7 +64,6 @@ button.client-row:active { transform: scale(.99); }
 .client-row-main .tag { flex: none; padding: 1px 7px; font-size: 11px; }
 .row-stars { flex: none; color: var(--amber-48); font-size: 12px; letter-spacing: -1px; }
 .row-chevron { color: var(--text-muted); font-size: 20px; font-weight: 700; line-height: 1; }
-.board-row { margin-bottom: 10px; }
 .team-screen { min-width: 0; }
 .team-card {
   display: grid;
@@ -124,12 +110,11 @@ button.client-row:active { transform: scale(.99); }
 .team-screen .person-row .client-row-main :is(strong, small) { white-space: normal; overflow-wrap: anywhere; }
 
 /* Staff sheets use the same metric grid as the team overview. */
-.employee-profile, .detail-panel, .candidate-card { margin: 0; }
+.employee-profile, .detail-panel { margin: 0; }
 .employee-profile, .detail-panel { gap: 12px; }
 .employee-identity { display: flex; align-items: center; gap: 10px; }
 .employee-identity > div:last-child { display: grid; min-width: 0; gap: 2px; }
 .employee-identity strong { font-size: 16px; }
-.employee-profile .staff-hire { justify-self: start; min-height: 44px; }
 .detail-metrics dt, .detail-section h3, .training-stats small {
   display: flex;
   align-items: center;
@@ -153,9 +138,6 @@ button.client-row:active { transform: scale(.99); }
 .employee-effects dt { display: inline; font-weight: 750; }
 .employee-effects dt::after { content: ' · '; }
 .employee-effects dd { display: inline; margin: 0; }
-.candidate-card { gap: 10px; }
-.candidate-effects { border-top: 1px solid var(--line); padding-top: 8px; }
-.candidate-card .client-actions { justify-content: space-between; }
 .employee-actions { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--line); }
 .detail-history { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .detail-history dt { font-size: 12px; color: var(--text-muted); }

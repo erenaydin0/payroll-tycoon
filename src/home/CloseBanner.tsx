@@ -5,7 +5,7 @@ import type { FeedItem } from '../app/feed'
 import './timeUi.css'
 
 /** How long the month-close card rests on the screen before it goes away on its own. */
-export const BANNER_MS = 9000
+const BANNER_MS = 9000
 
 /**
  * The month close the player watched: what happened in two numbers and a way to the report. It sits where the toast

@@ -138,4 +138,3 @@ export function useSaveFlows({ state, dispatch, save, onLoaded }: Options) {
   return { importMessage, pendingImport, setPendingImport, pickBackupFile, startFreshGame, downloadBackup, applyImport, restoreAt }
 }
 
-export type SaveFlows = ReturnType<typeof useSaveFlows>

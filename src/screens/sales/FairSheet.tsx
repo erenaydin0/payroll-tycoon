@@ -8,7 +8,7 @@ import VisitorIcon from './VisitorIcon'
 import './sales.css'
 
 /** How long each visitor stands in front of the stand. */
-export const VISITOR_MS = 1400
+const VISITOR_MS = 1400
 
 type Props = { state: GameState; dispatch: AccountDispatch; onClose: () => void }
 

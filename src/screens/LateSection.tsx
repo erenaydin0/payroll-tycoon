@@ -30,24 +30,6 @@ export function Impact({ pf, apply }: { pf: Portfolio; apply: (pf: Portfolio) =>
   </div>
 }
 
-/** One purchasable line inside a sheet: name + effect on the left, price button (or a quiet "Alındı") on the right. */
-export function ShopLine({ name, effect: description, benefits = [], extra, note, cost, owned = false, disabled, label, onBuy }: { name: string; effect?: string; benefits?: DecisionEffect[]; extra?: ReactNode; note?: string; cost: number; owned?: boolean; disabled: boolean; label?: string; onBuy: () => void }) {
-  const locked = !owned && disabled && !!note
-  const impacts = owned ? benefits : [...benefits, effect('cash', 'loss', `−${tl(cost)} tek seferlik`)]
-  return (
-    <div className={`shop-row${owned ? ' is-owned' : ''}${locked ? ' is-locked' : ''}`}>
-      <div className="shop-main">
-        <strong>{name}</strong>
-        {description && <small>{description}</small>}
-        {impacts.length > 0 && <DecisionImpacts effects={impacts} />}
-        {!owned && extra}
-        {!owned && note && <small className="shop-note">{note}</small>}
-      </div>
-      {owned ? <span className="owned-mark">✓ Alındı</span> : <button type="button" className="chip chip-solid shop-buy" aria-label={label ? `${label}: ${name}` : `Satın al: ${name}`} disabled={disabled} onClick={onBuy}>{label ?? 'Satın al'}</button>}
-    </div>
-  )
-}
-
 /** A square tile with an emoji or a portrait, like the sector icons on the clients page. */
 export function ItemTile({ icon, tint = '#e3ebef', big = false }: { icon: ReactNode; tint?: string; big?: boolean }) {
   return <span className={`item-tile${big ? ' is-big' : ''}`} style={{ background: tint }} aria-hidden="true">{icon}</span>
