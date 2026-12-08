@@ -4,9 +4,15 @@ import { playLong, quantile, reportSeeds, say, withDevs, withHabits } from './ba
 import { CITIES, CITY_IDS, BRANCH_COST, branchResult, newBranch } from './branch'
 import { MORALE_START, START_LEVEL } from './crew'
 import { NO_DEV, PROGRAM_COST, PROGRAM_POINTS, advanceDev, devLicence, devMaintenance, devSalaryTotal, programDone } from './dev'
-import { LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
+import { LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, minimumWage } from './economy'
+import { priceIndex, priced } from './inflation'
+import { monthCosts } from './portfolio/costs'
 import { bulkCandidates, capacityOf, closeMonth, createPortfolio, licenceTotal, type Employee, type OfficeLevel } from './portfolio'
 import { PIECE_IDS, paybackMonths, usedComputerPayback } from './shop'
+import { RARITIES, RARITY_IDS, drawCard, wagePercentOf, type Rarity } from './portfolio/card'
+import { errorRisk } from './portfolio/capacity'
+import { ERROR_PENALTY_PERCENT } from './portfolio/model'
+import { mulberry32 } from './portfolio/random'
 
 const FLOORS = [1, 2, 3, 4, 5] as const
 const TARGET_MARGINS = [44, 25, 24, 13, 37]
@@ -84,6 +90,39 @@ it('full office margins and payback (reference prices)', () => {
     const branch = { ...newBranch(city, { id: 'manager', name: 'Manager', level: 4 }, 1), clients: CITIES[city].cap, health: 100 }
     const net = Array.from({ length: 12 }, (_, i) => branchResult(branch, i + 1).net).reduce((sum, amount) => sum + amount, 0) / 12
     say(`branch ${city}: ${(BRANCH_COST / net).toFixed(1)} months at capacity before repairs`)
+  }
+})
+
+it('a team of the best cards against an all-common team (live bot teams)', () => {
+  // The smart bot's team at a month on floors 3, 4 and 5, every card redrawn at one rarity (the same draws for every
+  // rarity, wage expectation included). Profit: the team's capacity sold at this year's list fee, less the expected
+  // error compensation and the month's recurring costs.
+  const checkpoints: Record<number, OfficeLevel> = { 100: 3, 160: 4, 240: 5 }
+  const gains = new Map<string, number[]>()
+  for (const seed of reportSeeds(12)) {
+    playLong(withDevs, seed, 241, (state) => {
+      const pf = state.portfolio!
+      if (checkpoints[state.month] !== pf.level) return
+      const index = priceIndex(pf.seed, state.month)
+      const redrawn = (rarity: Rarity) => {
+        const rand = mulberry32(seed * 7_919 + state.month)
+        const employees = pf.employees.map((e) => {
+          const card = drawCard(rarity, e.level, pf.level, rand, e.specialty)
+          return { ...e, card, salary: grossSalary(e.level, wagePercentOf({ trait: e.trait, card }), minimumWage(index)) }
+        })
+        const team = { ...pf, employees }
+        const revenue = capacityOf(team) * priced(SB_FEE, index)
+        return revenue * (1 - errorRisk({ ...team, riskBoost: 0, overtime: 0 }) * ERROR_PENALTY_PERCENT / 10_000) - monthCosts(team, state.month).total
+      }
+      const base = redrawn('common')
+      for (const rarity of RARITY_IDS.slice(1).filter((r) => RARITIES[r].floor <= pf.level)) {
+        const key = `${pf.level} ${rarity}`
+        gains.set(key, [...(gains.get(key) ?? []), 100 * (redrawn(rarity) - base) / Math.abs(base)])
+      }
+    })
+  }
+  for (const level of [3, 4, 5]) {
+    say(`floor ${level} bot team with every card redrawn, profit vs all-common p10/med/p90: ${RARITY_IDS.slice(1).filter((r) => RARITIES[r].floor <= level).map((r) => `${r} ${spread(gains.get(`${level} ${r}`) ?? [], 1)}%`).join(' · ')}`)
   }
 })
 

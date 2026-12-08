@@ -15,7 +15,7 @@ import { median, play, playLong, policies, reportSeeds, say, withLate } from './
 const T0 = Date.UTC(2026, 0, 5, 9, 0, 0)
 const MONTHS = 60
 // The end state of the two-day catch-up: a balance change moves it (update it with the reason), a speed-up never does.
-const TICK_HASH = 'ab2a091d16409976'
+const TICK_HASH = 'f62048bb4380d6c5'
 
 /** The managed bot's office just after it reaches the fifth floor (seed 7), with the clock running and the player away at T0. */
 let topFloor: GameState | undefined
