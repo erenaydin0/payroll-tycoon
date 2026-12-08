@@ -5,7 +5,8 @@ import { canDecide, type GameState } from '../game'
 import type { Wallet } from '../account/wallet'
 import { countText, sbText, tl, tlShort } from '../format'
 import { PlusIcon } from '../sheetIcons'
-import { hireSlots, payrollHeadcount, KOKSAL_CAPACITY, SPECIALTIES, boardOpen, employeeSpecialty, founderSpecialty } from '../portfolio'
+import { KOKSAL } from '../portfolio/castRules'
+import { hireSlots, payrollHeadcount, SPECIALTIES, boardOpen, employeeSpecialty, founderSpecialty } from '../portfolio'
 import UpgradeCard from '../UpgradeCard'
 import BulkHire from './BulkHire'
 import DevPanel from './DevPanel'
@@ -97,7 +98,7 @@ export default function TeamScreen({ state, wallet, dispatch, onKase }: Props) {
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.tekir && <PersonRow avatar={<Avatar person="tekir" scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir'}
           side={<span className="row-status is-ok">{tl(tekirPay(pf, state.month))}/ay</span>} onOpen={() => setOpen('tekir')} />}
-        {pf.koksal && <PersonRow avatar={<Avatar person="koksal" scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(KOKSAL_CAPACITY)}`} side={<span className="row-status">{tl(koksalPay(pf, state.month))}</span>} onOpen={() => setOpen('koksal')} />}
+        {pf.koksal && <PersonRow avatar={<Avatar person="koksal" scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Genel müdür yardımcısı · kapasite +%${KOKSAL.capacityPercent}`} side={<span className="row-status">{tl(koksalPay(pf, state.month))}</span>} onOpen={() => setOpen('koksal')} />}
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${sbText(INTERN_CAPACITY)}`} side={<span className="row-status">{tl(internMonthlyPay(pf, state.month))}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       {pf.level === 1 && <p className="screen-note">İşe alım 2. seviye ofiste açılır.</p>}

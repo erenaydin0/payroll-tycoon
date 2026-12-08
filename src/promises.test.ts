@@ -1,3 +1,4 @@
+import { KOKSAL } from './portfolio/castRules'
 import { FOUNDER_DRAW, LEVEL_CAPACITY, LICENCE, OFFICES, PROGRAM_MULTIPLIER, grossSalary } from './economy'
 /**
  * Promise tests: every number the player reads in a tip, card or note must be what the rules really do.
@@ -9,7 +10,7 @@ import { goalReward, goalRewardFor } from './events'
 import { inflationPercent, priceIndex, priced, risePercent } from './inflation'
 import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
 import {
-  BUSY_LOAD_PERCENT, KOKSAL_CAPACITY, KOKSAL_ERROR, KOKSAL_SALARY,
+  BUSY_LOAD_PERCENT, KOKSAL_SALARY,
   JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME,
   TEKIR_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
   employeeErrorRate, licenceTotal, loadBand, nextEmployees, officeCosts, salaryTotal, startMonth, teamErrorRate,
@@ -35,12 +36,14 @@ const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, na
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
 describe('team', () => {
-  it(`Köksal Bey: kapasite +${KOKSAL_CAPACITY}, hata payı −${KOKSAL_ERROR}, aylık maaş`, () => {
+  it(`Köksal Bey: bütün ekipte kapasite +%${KOKSAL.capacityPercent}, hata payı −${KOKSAL.error}, aylık maaş`, () => {
     const without = office(4, { employees: [person('a')] })
     const withHim = { ...without, koksal: true }
-    expect(capacityOf(withHim) - capacityOf(without)).toBe(KOKSAL_CAPACITY)
-    // His capacity has no errors of its own, so it also thins the team average; the promised −N is on top of that.
-    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(KOKSAL_ERROR)
+    const lifted = capacityOf(without) * (100 + KOKSAL.capacityPercent) / 100
+    expect(capacityOf(withHim)).toBeGreaterThanOrEqual(Math.floor(lifted) - 1)
+    expect(capacityOf(withHim)).toBeLessThanOrEqual(Math.ceil(lifted) + 1)
+    // The lift is error-free capacity, so it also thins the team average; the promised −N is on top of that.
+    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(KOKSAL.error)
     expect(salaryTotal(withHim) - salaryTotal(without)).toBe(KOKSAL_SALARY)
   })
 

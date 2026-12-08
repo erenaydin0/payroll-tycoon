@@ -43,5 +43,7 @@ export function goalFacts(game: Pick<GameState, 'portfolio' | 'career'>, nightOw
     haggles: pf?.sales?.wins?.atList ?? 0,
     tenders: pf?.sales?.wins?.tender ?? 0,
     fairBest: pf?.sales?.wins?.fairBest ?? 0,
+    // E3: the pets of Tekir's cat are counted in the game; once 100 is passed the tier stays earned on the account.
+    catPets: pf?.cat ?? 0,
   }
 }

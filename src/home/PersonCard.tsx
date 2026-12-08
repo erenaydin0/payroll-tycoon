@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { sbText, tl } from '../format'
 import { INTERN_CAPACITY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from '../crew'
-import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, KOKSAL_CAPACITY, KOKSAL_HOLDING_ERROR, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
+import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
+import { KOKSAL } from '../portfolio/castRules'
 import { koksalPay, internMonthlyPay } from '../prices'
 import { lookFor, type Look } from '../look'
 import Avatar, { type NamedPerson } from '../Avatar'
@@ -60,7 +61,7 @@ export function PersonDetails({ state, personId }: { state: GameState; personId:
     return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacityPercent ? `−%${tea.capacityPercent}` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −%{TEA_BREAK_CAPACITY_PERCENT} haftalık kapasite.</p></div>
   }
   if (personId === 'koksal') {
-    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(KOKSAL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(koksalPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{KOKSAL_HOLDING_ERROR} puan.</p></div>
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Genel müdür yardımcısı · bütün ekibi hızlandırır.</p><dl className="scene-facts"><div><dt>Ekip kapasitesi</dt><dd>+%{KOKSAL.capacityPercent}</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(koksalPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Hata payı −{KOKSAL.error} · holding ve kurumsal dosyalarda ayrıca −{KOKSAL.shield} puan.</p></div>
   }
   if (isStaffId(personId)) {
     const row = castView(state).rows.find((r) => r.id === personId)

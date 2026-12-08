@@ -196,6 +196,17 @@ export type PaidPeopleAction =
   | { type: 'SECOND_INTERN'; kase: number }
   | { type: 'HIRE_TEKIR'; kase: number } // Tekir Abi, an account unlock: `kase` is his price, paid now or on an earlier game
   | { type: 'CAREER_FAIR'; kase: number } // Derya Hanım's career fair
+  | PaidCastAction
+
+/**
+ * The named cast's Kaşe services (E3, src/game/castActions.ts, prices in castRules.ts CAST_KASE). Bought on the cast
+ * cards through BUY_PEOPLE like the other people services; the brew and the cat are account unlocks like Tekir Abi.
+ */
+export type PaidCastAction =
+  | { type: 'CEM_NIGHT'; kase: number } // Cem's night maintenance: the whole team's capacity this month
+  | { type: 'KOKSAL_ADVISOR'; kase: number } // Köksal Bey consults from outside (floor 3) for ADVISOR.months
+  | { type: 'TEKIR_BREW'; kase: number } // Tekir Abi's special brew (an account unlock)
+  | { type: 'TEKIR_CAT'; kase: number } // Tekir's cat comes to the office (an account unlock)
 
 /**
  * Sales services paid with Kaşe (F1, src/game/salesActions.ts). Only the account reducer sends them
@@ -255,6 +266,7 @@ export type StepAction =
   | { type: 'SET_STARTER'; catalogId: string }
   | { type: 'HIRE_STAFF'; staff: StaffId } // a named staff member (staff.ts): no fee, pay from this month
   | { type: 'DISMISS_STAFF'; staff: StaffId }
+  | { type: 'PET_CAT' } // Tekir's cat was petted (counts toward "Tekir'in dostu")
   | { type: 'HIRE_DEV'; candidateId: string }
   | { type: 'FIRE_DEV'; devId: string }
   | { type: 'START_PROGRAM' }

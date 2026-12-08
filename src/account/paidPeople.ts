@@ -8,6 +8,8 @@ import { gameReducer, type GameState } from '../game'
 import { peoplePrice, type PeopleRequest } from '../game/peopleActions'
 import type { PaidPeopleAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
+import { kaseItem } from './prices'
+import '../game/castActions' // installs the cast services (castCore.ts) with the buyer that sends them
 
 export type BuyPeopleAction = { type: 'BUY_PEOPLE'; request: PeopleRequest; now?: number; utcOffset?: number }
 
@@ -21,12 +23,16 @@ export function peopleItemId(request: PeopleRequest): string {
     case 'SECOND_INTERN': return 'second-intern'
     case 'HIRE_TEKIR': return 'tekir'
     case 'CAREER_FAIR': return 'derya-fair'
+    case 'CEM_NIGHT': return 'cem-night'
+    case 'KOKSAL_ADVISOR': return 'koksal-advisor'
+    case 'TEKIR_BREW': return 'tekir-brew'
+    case 'TEKIR_CAT': return 'tekir-cat'
   }
 }
 
 /** Price-list rows bought on the Team screen with BUY_PEOPLE, not on the Kaşe shelf (kaseView.ts). */
 export const isPeopleItem = (itemId: string): boolean =>
-  ['candidate-refresh', 'reference-check', 'headhunter', 'headhunter-epic', 'second-intern', 'tekir', 'derya-fair'].includes(itemId) || itemId.startsWith('create:')
+  ['candidate-refresh', 'reference-check', 'headhunter', 'headhunter-epic', 'second-intern', 'tekir', 'derya-fair', 'cem-night', 'koksal-advisor', 'tekir-brew', 'tekir-cat'].includes(itemId) || itemId.startsWith('create:')
 
 /** The feedback code that means the game did the paid action. */
 export const PEOPLE_SUCCESS: Record<PaidPeopleAction['type'], string> = {
@@ -37,6 +43,10 @@ export const PEOPLE_SUCCESS: Record<PaidPeopleAction['type'], string> = {
   SECOND_INTERN: 'SECOND_INTERN',
   HIRE_TEKIR: 'TEKIR_HIRED',
   CAREER_FAIR: 'CAREER_FAIR',
+  CEM_NIGHT: 'NIGHT_CARE',
+  KOKSAL_ADVISOR: 'ADVISOR_HIRED',
+  TEKIR_BREW: 'BREW_SET',
+  TEKIR_CAT: 'CAT_CAME',
 }
 
 export type PeopleOutcome =
@@ -49,14 +59,15 @@ export function buyPeople(game: GameState, wallet: Wallet, action: BuyPeopleActi
   const ticked = game.clock && action.now !== undefined ? gameReducer(game, { type: 'TICK', now: action.now, utcOffset: action.utcOffset }) : game
   const moved = ticked !== game ? { game: ticked } : {}
   if (!ticked.portfolio || ticked.phase !== 'week') return { ok: false, ...moved, code: 'INVALID_PHASE', message: 'İşe alım hafta içinde yapılır.' }
-  // Tekir Abi is an account unlock: once bought he comes to every later game without paying again.
-  const owned = action.request.type === 'HIRE_TEKIR' && wallet.owned.includes('tekir')
+  // Tekir Abi, his brew and his cat are account unlocks: once bought they come to every later game without paying again.
+  const itemId = peopleItemId(action.request)
+  const unlock = kaseItem(itemId)?.kind === 'unlock'
+  const owned = unlock && wallet.owned.includes(itemId)
   if (!owned && wallet.balance < price) return { ok: false, ...moved, code: 'NOT_ENOUGH_KASE', message: `Bu hizmet için ${price} Kaşe gerekiyor; ${wallet.balance} Kaşe var.` }
   const next = gameReducer(ticked, { ...action.request, kase: price } as PaidPeopleAction)
   if (next.feedback?.code !== PEOPLE_SUCCESS[action.request.type]) return { ok: false, game: next, code: next.feedback?.code ?? 'REFUSED', message: next.feedback?.message ?? 'Olmadı.' }
   if (owned) return { ok: true, game: next, wallet, price: 0 }
-  const unlock = action.request.type === 'HIRE_TEKIR'
-  const paid = walletReducer(wallet, { type: 'SPEND', reason: unlock ? 'unlock' : 'service', itemId: peopleItemId(action.request), amount: price })
+  const paid = walletReducer(wallet, { type: 'SPEND', reason: unlock ? 'unlock' : 'service', itemId, amount: price })
   if (!paid.ok) return { ok: false, ...moved, code: paid.refusal.code, message: paid.refusal.message }
   return { ok: true, game: next, wallet: paid.wallet, price }
 }

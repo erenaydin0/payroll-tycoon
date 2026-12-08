@@ -9,6 +9,7 @@ import { rejected, type GameState } from './state'
 import { teamActions, type TeamAction } from './teamActions'
 import { weekActions, type WeekAction } from './weekActions'
 import { peopleActions, type PeopleAction } from './peopleActions'
+import { castActions, type CastAction } from './castCore'
 import type { PaidPeopleAction, PaidSalesAction } from './state'
 import { salesActions, type SalesAction } from './salesActions'
 import { NO_PREPAYMENT_CASH, refundablePrepayment } from '../portfolio/prepayment'
@@ -17,7 +18,7 @@ import { pruneBoard } from '../portfolio/board'
 import { syncLeads } from '../portfolio/sales'
 import type { Portfolio } from '../portfolio/model'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction | PeopleAction | PaidPeopleAction | SalesAction | PaidSalesAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction | PeopleAction | PaidPeopleAction | CastAction | SalesAction | PaidSalesAction
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -132,6 +133,12 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'HIRE_TEKIR':
     case 'CAREER_FAIR':
       return peopleActions(state, pf, action)
+    case 'CEM_NIGHT':
+    case 'KOKSAL_ADVISOR':
+    case 'TEKIR_BREW':
+    case 'TEKIR_CAT':
+    case 'PET_CAT':
+      return castActions(state, pf, action)
   }
 }
 
