@@ -18,6 +18,7 @@ import { poachScore, resignRisk, type RiskView } from './peopleRisk'
 import { SPECIALTIES, fallbackSpecialty, type SpecialtyId } from './specialty'
 import { CERTIFICATES } from './spendingRules'
 import { CARD_TRAITS, type CardTraitId, type TraitTier } from './traits'
+import { CARD_TRAIT_BLURBS } from './traitTexts'
 
 export interface SkillView {
   id: SkillId
@@ -79,7 +80,7 @@ function skillEffect(id: SkillId, value: number, level: number, floor: number): 
   }
 }
 
-const traitView = (id: CardTraitId): TraitView => ({ id, label: CARD_TRAITS[id].label, blurb: CARD_TRAITS[id].blurb, tier: CARD_TRAITS[id].tier })
+const traitView = (id: CardTraitId): TraitView => ({ id, label: CARD_TRAITS[id].label, blurb: CARD_TRAIT_BLURBS[id], tier: CARD_TRAITS[id].tier })
 
 /** The card of one employee, or null when nobody on the team has that id. */
 export function employeeCard(pf: Portfolio, employeeId: string, month: number): EmployeeCardView | null {

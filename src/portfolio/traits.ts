@@ -2,7 +2,8 @@
  * The card traits (MOBIL_GECIS.md 6.4, "Özellik havuzu"): 35 traits on top of the five base traits of crew.ts (Titiz,
  * Hızlı ama dalgın, Sakin, Hırslı, Neşeli), 40 in all. Every effect is one of a few plain numbers the existing rules
  * already read (capacity, error, morale, client satisfaction, wage, the chance of a rival's offer or a resignation),
- * so a trait never needs its own code path; the blurb states exactly those numbers.
+ * so a trait never needs its own code path. The card texts (traitTexts.ts) state exactly those numbers; they stay out of
+ * the startup bundle, only the selectors read them.
  */
 export type TraitTier = 'common' | 'negative' | 'rare' | 'epic' | 'legendary'
 
@@ -30,46 +31,45 @@ export interface TraitEffect {
 export interface CardTrait {
   label: string
   tier: TraitTier
-  blurb: string
   effect: TraitEffect
 }
 
 export const CARD_TRAITS = {
-  early: { label: 'Erkenci', tier: 'common', blurb: 'Herkesten önce masasında. Kapasite +%3.', effect: { capacityPercent: 3 } },
-  nightOwl: { label: 'Gece kuşu', tier: 'common', blurb: 'Mesai onu yormaz: mesai ve yoğunluk moral kaybı yok.', effect: { overtimePercent: 0 } },
-  excel: { label: 'Excel sihirbazı', tier: 'common', blurb: 'Program yokken kapasite +%10.', effect: { excelCapacityPercent: 10 } },
-  patient: { label: 'Sabırlı', tier: 'common', blurb: 'Zor müşteriyi sakinleştirir: müşteri memnuniyeti ayda +1 (ofiste en çok +3).', effect: { loyalty: 1 } },
-  teamPlayer: { label: 'Takım oyuncusu', tier: 'common', blurb: 'Diğer çalışanlara ayda +1 moral (ofiste en çok +1).', effect: { teamMorale: 1 } },
-  teaLover: { label: 'Çay tiryakisi', tier: 'common', blurb: 'Tekir Abi’nin çay planından iki kat moral alır.', effect: { teaTwice: true } },
-  ownLaptop: { label: 'Kendi bilgisayarı var', tier: 'common', blurb: 'Bilgisayar alınmadan da ikinci el dizüstü hızında çalışır.', effect: { ownComputer: true } },
-  tidy: { label: 'Düzenli', tier: 'common', blurb: 'Dosyaları yerli yerinde. Hata payı −1.', effect: { error: -1 } },
-  punctual: { label: 'Dakik', tier: 'common', blurb: 'Teslim gününü hiç kaçırmaz. Kapasite +%2, hata payı −1.', effect: { capacityPercent: 2, error: -1 } },
-  frugal: { label: 'Tutumlu', tier: 'common', blurb: 'Az ile yetinir. Maaş beklentisi −%5.', effect: { salaryPercent: -5 } },
-  messy: { label: 'Dağınık', tier: 'negative', blurb: 'Masası kâğıt dağı. Hata payı +1.', effect: { error: 1 } },
-  monday: { label: 'Pazartesi sendromu', tier: 'negative', blurb: 'Haftaya geç ısınır. Kapasite −%3.', effect: { capacityPercent: -3 } },
-  gossip: { label: 'Dedikoducu', tier: 'negative', blurb: 'Morali 40’ın altındayken diğerlerine ayda −1 moral.', effect: { lowMoraleTeam: -1 } },
-  restless: { label: 'Gözü dışarıda', tier: 'negative', blurb: 'Rakip tekliflerine açık: teklif ihtimali +10, istifa riski +5.', effect: { poach: 10, resign: 5 } },
-  absent: { label: 'Sık izin', tier: 'negative', blurb: 'Sık sık izin alır. Kapasite −%4.', effect: { capacityPercent: -4 } },
-  grumpy: { label: 'Huysuz', tier: 'negative', blurb: 'Her ay biraz söylenir: kendi morali ayda −1.', effect: { morale: -1 } },
-  lawWorm: { label: 'Mevzuat kurdu', tier: 'rare', blurb: 'SGK genelgelerini ezbere bilir. Hata payı −2.', effect: { error: -2 } },
-  incentiveHunter: { label: 'Teşvik avcısı', tier: 'rare', blurb: 'Müşterilerine teşvik bulur: memnuniyet ayda +2; maaş beklentisi +%5.', effect: { loyalty: 2, salaryPercent: 5 } },
-  shiftMaster: { label: 'Vardiya ustası', tier: 'rare', blurb: 'Vardiyalı puantajda çok hızlı. Kapasite +%6.', effect: { capacityPercent: 6 } },
-  inspectorEye: { label: 'Müfettiş gözü', tier: 'rare', blurb: 'Bütün ofisin hata payı −1 (ofiste bir kez).', effect: { teamError: -1 } },
-  mentorSoul: { label: 'Mentor ruhlu', tier: 'rare', blurb: 'Kıdemli olunca Usta olmadan bir çalışana mentorluk eder.', effect: { mentor: true } },
-  multilingual: { label: 'Çok dilli', tier: 'rare', blurb: 'Yabancı firmalarla rahat konuşur. Kapasite +%2, memnuniyet ayda +1.', effect: { capacityPercent: 2, loyalty: 1 } },
-  loyalHeart: { label: 'Vefalı', tier: 'rare', blurb: 'Kolay kolay ayrılmaz: teklif ihtimali −10, istifa riski −10.', effect: { poach: -10, resign: -10 } },
-  veteran: { label: 'Kurt', tier: 'rare', blurb: 'Her şeyi görmüş. Kapasite +%3, hata payı −1.', effect: { capacityPercent: 3, error: -1 } },
-  crisisManager: { label: 'Kriz yöneticisi', tier: 'epic', blurb: 'Olay kartlarındaki kapasite kaybından etkilenmez.', effect: { crisis: true } },
-  whisperer: { label: 'Müşteri fısıldayan', tier: 'epic', blurb: 'Müşteri memnuniyeti ayda +3.', effect: { loyalty: 3 } },
-  automation: { label: 'Otomasyon dehası', tier: 'epic', blurb: 'Bordro programı çalışırken kapasite +%15.', effect: { programCapacityPercent: 15 } },
-  negotiator: { label: 'Pazarlıkçı', tier: 'epic', blurb: 'Her ay bir teklif daha getirir; memnuniyet ayda +1.', effect: { offers: 1, loyalty: 1 } },
-  machine: { label: 'Bordro makinesi', tier: 'epic', blurb: 'Kapasite +%20, ama kendi morali ayda −2.', effect: { capacityPercent: 20, morale: -2 } },
-  exInspector: { label: 'Eski SGK Müfettişi', tier: 'legendary', blurb: 'Bütün ofisin hata payı −2 (ofiste bir kez).', effect: { teamError: -2 } },
-  zeroError: { label: 'Sıfır Hata', tier: 'legendary', blurb: 'Kendi işinde hata payı en düşüğe iner (−10).', effect: { error: -10 } },
-  starSeller: { label: 'Yıldız Satışçı', tier: 'legendary', blurb: 'Her ay iki teklif daha getirir; memnuniyet ayda +2.', effect: { offers: 2, loyalty: 2 } },
-  legend: { label: 'Bordro Efsanesi', tier: 'legendary', blurb: 'Kapasite 2 kat, maaş beklentisi 2 kat.', effect: { capacityPercent: 100, salaryPercent: 100 } },
-  livingLaw: { label: 'Yaşayan Mevzuat', tier: 'legendary', blurb: 'Kendi hata payı −3, bütün ofisin −1.', effect: { error: -3, teamError: -1 } },
-  settled: { label: 'Yerleşik', tier: 'common', blurb: 'Burada kök salmış: teklif ihtimali −5, istifa riski −5.', effect: { poach: -5, resign: -5 } },
+  early: { label: 'Erkenci', tier: 'common', effect: { capacityPercent: 3 } },
+  nightOwl: { label: 'Gece kuşu', tier: 'common', effect: { overtimePercent: 0 } },
+  excel: { label: 'Excel sihirbazı', tier: 'common', effect: { excelCapacityPercent: 10 } },
+  patient: { label: 'Sabırlı', tier: 'common', effect: { loyalty: 1 } },
+  teamPlayer: { label: 'Takım oyuncusu', tier: 'common', effect: { teamMorale: 1 } },
+  teaLover: { label: 'Çay tiryakisi', tier: 'common', effect: { teaTwice: true } },
+  ownLaptop: { label: 'Kendi bilgisayarı var', tier: 'common', effect: { ownComputer: true } },
+  tidy: { label: 'Düzenli', tier: 'common', effect: { error: -1 } },
+  punctual: { label: 'Dakik', tier: 'common', effect: { capacityPercent: 2, error: -1 } },
+  frugal: { label: 'Tutumlu', tier: 'common', effect: { salaryPercent: -5 } },
+  messy: { label: 'Dağınık', tier: 'negative', effect: { error: 1 } },
+  monday: { label: 'Pazartesi sendromu', tier: 'negative', effect: { capacityPercent: -3 } },
+  gossip: { label: 'Dedikoducu', tier: 'negative', effect: { lowMoraleTeam: -1 } },
+  restless: { label: 'Gözü dışarıda', tier: 'negative', effect: { poach: 10, resign: 5 } },
+  absent: { label: 'Sık izin', tier: 'negative', effect: { capacityPercent: -4 } },
+  grumpy: { label: 'Huysuz', tier: 'negative', effect: { morale: -1 } },
+  lawWorm: { label: 'Mevzuat kurdu', tier: 'rare', effect: { error: -2 } },
+  incentiveHunter: { label: 'Teşvik avcısı', tier: 'rare', effect: { loyalty: 2, salaryPercent: 5 } },
+  shiftMaster: { label: 'Vardiya ustası', tier: 'rare', effect: { capacityPercent: 6 } },
+  inspectorEye: { label: 'Müfettiş gözü', tier: 'rare', effect: { teamError: -1 } },
+  mentorSoul: { label: 'Mentor ruhlu', tier: 'rare', effect: { mentor: true } },
+  multilingual: { label: 'Çok dilli', tier: 'rare', effect: { capacityPercent: 2, loyalty: 1 } },
+  loyalHeart: { label: 'Vefalı', tier: 'rare', effect: { poach: -10, resign: -10 } },
+  veteran: { label: 'Kurt', tier: 'rare', effect: { capacityPercent: 3, error: -1 } },
+  crisisManager: { label: 'Kriz yöneticisi', tier: 'epic', effect: { crisis: true } },
+  whisperer: { label: 'Müşteri fısıldayan', tier: 'epic', effect: { loyalty: 3 } },
+  automation: { label: 'Otomasyon dehası', tier: 'epic', effect: { programCapacityPercent: 15 } },
+  negotiator: { label: 'Pazarlıkçı', tier: 'epic', effect: { offers: 1, loyalty: 1 } },
+  machine: { label: 'Bordro makinesi', tier: 'epic', effect: { capacityPercent: 20, morale: -2 } },
+  exInspector: { label: 'Eski SGK Müfettişi', tier: 'legendary', effect: { teamError: -2 } },
+  zeroError: { label: 'Sıfır Hata', tier: 'legendary', effect: { error: -10 } },
+  starSeller: { label: 'Yıldız Satışçı', tier: 'legendary', effect: { offers: 2, loyalty: 2 } },
+  legend: { label: 'Bordro Efsanesi', tier: 'legendary', effect: { capacityPercent: 100, salaryPercent: 100 } },
+  livingLaw: { label: 'Yaşayan Mevzuat', tier: 'legendary', effect: { error: -3, teamError: -1 } },
+  settled: { label: 'Yerleşik', tier: 'common', effect: { poach: -5, resign: -5 } },
 } as const satisfies Record<string, CardTrait>
 
 export type CardTraitId = keyof typeof CARD_TRAITS

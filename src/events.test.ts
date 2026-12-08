@@ -9,7 +9,8 @@ import {
 } from './game'
 import { incentiveNet } from './portfolio/incentives'
 import { EVENT_IDS, GOAL_IDS, GOAL_REWARD, goalCashTarget, goalRewardFor, revenueShare, type PendingEvent } from './events'
-import { describeEvent, resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
+import { resolveEvent, rollEvent, rivalLossPercent, LEGAL_COST, OUTAGE_REPAIR_COST, RUSH_COST } from './eventRules'
+import { describeEvent } from './eventView'
 import {
   closeMonth,
   createPortfolio,

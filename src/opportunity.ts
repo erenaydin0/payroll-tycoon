@@ -48,6 +48,8 @@ function available(pf: Portfolio, ev: PendingEvent, month: number): boolean {
   return (ev.clients ?? []).every((id) => catalogEntry(id) && !pf.clients.some((c) => c.id === id) && !cooling.has(id))
 }
 
+export const OPPORTUNITY_TITLE = 'Rakip ofis kapanıyor'
+
 export function describeOpportunity(ev: PendingEvent, pf: Portfolio, month: number): { title: string; body: string; choices: { id: 'a' | 'b'; label: string; effects: DecisionEffect[] }[] } {
   const entries = (ev.clients ?? []).flatMap((id) => catalogEntry(id) ?? [])
   const index = priceIndex(pf.seed, month)
@@ -57,7 +59,7 @@ export function describeOpportunity(ev: PendingEvent, pf: Portfolio, month: numb
   const before = capacity > 0 ? Math.round(workloadOf(pf.clients) * 100 / capacity) : 0
   const after = capacity > 0 ? Math.round((workloadOf(pf.clients) + work) * 100 / capacity) : 0
   return {
-    title: 'Rakip ofis kapanıyor',
+    title: OPPORTUNITY_TITLE,
     body: `Bir bordro ofisi kapanıyor. Müşterileri (${names(ev)}) hazır bir portföy olarak devredilebilir. Teklif yalnızca bu ay geçerli.`,
     choices: [
       { id: 'a', label: `Devral (${money(ev.amount)})`, effects: [

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
 import { STORY_CHAPTERS, STORY_IDS, isPendingEvent, isValidStories, type PendingEvent, type StoryId } from './events'
-import { describeEvent, resolveEvent, rollEvent } from './eventRules'
+import { resolveEvent, rollEvent } from './eventRules'
+import { describeEvent } from './eventView'
 import { STORIES, nextChapter, resolveStory, rollStory } from './stories'
 import { catalogEntry, createPortfolio, newClient, validatePortfolio, weekCapacityBudget, type Portfolio } from './portfolio'
 

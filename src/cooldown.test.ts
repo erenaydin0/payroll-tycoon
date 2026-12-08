@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeEvent } from './eventRules'
+import { describeEvent } from './eventView'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { DEPARTED_COOLDOWN, coolingOff, createPortfolio, offersFor } from './portfolio'
 import { exportGameJson, importGameJson } from './save'

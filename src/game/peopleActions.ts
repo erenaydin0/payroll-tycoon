@@ -67,7 +67,7 @@ export function peopleActions(state: GameState, pf: Portfolio, action: PeopleAct
       if (!card.hidden || card.revealed) return rejected(state, 'NOTHING_HIDDEN', `${candidate.name} için gizli bir özellik yok.`)
       const revealed = { ...candidate, card: { ...card, revealed: true as const } }
       return withFeedback({ ...state, portfolio: { ...pf, candidates: pf.candidates.map((c) => (c.id === candidate.id ? revealed : c)) } },
-        'success', 'REFERENCE_CHECKED', `Referans kontrolü: ${candidate.name} “${CARD_TRAITS[card.hidden].label}” biri. ${CARD_TRAITS[card.hidden].blurb}`)
+        'success', 'REFERENCE_CHECKED', `Referans kontrolü: ${candidate.name} “${CARD_TRAITS[card.hidden].label}” biri.`)
     }
 
     case 'HEADHUNT': {

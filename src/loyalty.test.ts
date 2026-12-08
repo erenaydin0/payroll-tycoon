@@ -23,7 +23,8 @@ import {
   weekCapacityBudget,
   type OfficeLevel,
 } from './portfolio'
-import { describeEvent, resolveEvent, rollEvent } from './eventRules'
+import { resolveEvent, rollEvent } from './eventRules'
+import { describeEvent } from './eventView'
 
 const run = (state: GameState, ...actions: CoreAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 const week = (s: GameState) => gameReducer(s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s, { type: 'WORK_WEEK' })

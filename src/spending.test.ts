@@ -18,7 +18,8 @@ import {
   benefitPrice, certPrice, docPrice, docsRequired, marketingPrice, opportunityMonth,
 } from './portfolio/spendingRules'
 import { OFFER_TAKE_PERCENT, SPENDING_LINE_LABELS, clientPayback, offerDocTerms, rampPayback, spendingStatus } from './portfolio/spending'
-import { describeEvent, resolveEvent } from './eventRules'
+import { resolveEvent } from './eventRules'
+import { describeEvent } from './eventView'
 import { opportunityCard } from './opportunity'
 import { defaultEventChoice } from './defaultChoices'
 import { fairBonus, lateItem } from './lateGame'
