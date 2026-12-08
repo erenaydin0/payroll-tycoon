@@ -181,15 +181,33 @@ export function teamLoyaltyBonus(team: readonly (Carded & { level?: number })[])
   return traits + talk
 }
 
-/** Monthly morale everyone gains from a leader (floor 4 on) and from colleagues' team traits; `self` is excluded. */
-export function teamMoraleFor(team: readonly (Carded & { id: string; level: number; morale: number })[], selfId: string, floor: number): number {
-  const others = team.filter((p) => p.id !== selfId && p.card)
-  const lift = others.reduce((sum, p) => sum + traitEffect(p).teamMorale + (p.morale < 40 ? traitEffect(p).lowMoraleTeam : 0), 0)
-  const leader = floor < LEADERSHIP.floor ? 0 : Math.max(0, ...others.filter((p) => p.level >= LEADERSHIP.level).map((p) => {
-    const lead = skillsOf(p).leadership
-    return lead >= LEADERSHIP.great ? 2 : lead >= LEADERSHIP.good ? 1 : 0
-  }))
-  return Math.max(-TEAM_MORALE_MAX, Math.min(TEAM_MORALE_MAX, lift)) + leader
+type MoraleMember = Carded & { id: string; level: number; morale: number }
+const liftOf = (p: MoraleMember): number => (p.card ? traitEffect(p).teamMorale + (p.morale < 40 ? traitEffect(p).lowMoraleTeam : 0) : 0)
+const leadOf = (p: MoraleMember, floor: number): number => {
+  if (!p.card || floor < LEADERSHIP.floor || p.level < LEADERSHIP.level) return 0
+  const lead = skillsOf(p).leadership
+  return lead >= LEADERSHIP.great ? 2 : lead >= LEADERSHIP.good ? 1 : 0
+}
+
+/**
+ * Monthly morale each person gains from a leader (floor 4 on) and from colleagues' team traits, the person excluded.
+ * One pass over the team (the close asks for everyone): the summed lift and the two best leaders, then each own share out.
+ */
+export function teamMorale(team: readonly MoraleMember[], floor: number): (self: MoraleMember) => number {
+  let lift = 0
+  let best = 0
+  let second = 0
+  let bestId: string | null = null
+  for (const p of team) {
+    lift += liftOf(p)
+    const lead = leadOf(p, floor)
+    if (lead > best) { second = best; best = lead; bestId = p.id } else if (lead > second) second = lead
+  }
+  return (self) => {
+    const others = lift - (team.includes(self) ? liftOf(self) : 0)
+    const leader = self.id === bestId ? second : best
+    return Math.max(-TEAM_MORALE_MAX, Math.min(TEAM_MORALE_MAX, others)) + leader
+  }
 }
 
 /** Extra offers a month the team's sales traits bring (at most 3). */
@@ -248,7 +266,7 @@ export function topRarity(floor: number): Rarity {
 }
 
 /** Chance a common card carries one negative trait. */
-export const COMMON_NEGATIVE_PERCENT = 15
+export const COMMON_NEGATIVE_PERCENT = 30
 /** Chance the hidden trait is a good one; otherwise it is a flaw (what the reference check is for). */
 export const HIDDEN_GOOD_PERCENT = 35
 
