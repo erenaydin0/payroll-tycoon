@@ -197,3 +197,14 @@
 @media (prefers-reduced-motion: reduce) { .office-scene__intern, .office-scene__intern-flip { animation: none !important; } .office-scene__intern { transform: translate(var(--ax), var(--ay)); } }
 
 .office-scene__layer.office-coffee-cup { right: auto; bottom: auto; }
+
+/* Tekir's cat (E3): a 12 × 8 sprite that strolls a few isometric steps from the door and back; the tap target is 44 px. */
+.office-scene__cat { position: absolute; z-index: 4; pointer-events: none; animation: cat-roam 14s steps(var(--roam-steps, 14)) infinite alternate; }
+.office-scene__cat-art { display: block; }
+.office-scene__cat .scene-hotspot { left: 50%; top: 50%; }
+.office-scene__cat .office-scene__meow { left: 50%; top: -60%; font-size: calc(14px * var(--k, 1)); font-weight: 800; color: var(--ink); white-space: nowrap; }
+@keyframes cat-roam {
+  0%, 30% { transform: translate(0, 0); }
+  70%, 100% { transform: translate(var(--roam-x), var(--roam-y)); }
+}
+@media (prefers-reduced-motion: reduce) { .office-scene__cat { animation: none; } }

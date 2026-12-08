@@ -88,6 +88,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         pings={pings}
         closing={closing}
         onPerson={(id) => { setActivePersonId(id); setSheet('person') }}
+        onPetCat={() => dispatch({ type: 'PET_CAT' })}
         go={go}
         notice={notice}
         overlay={closed ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}

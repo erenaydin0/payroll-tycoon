@@ -190,7 +190,7 @@ describe('screens: wallet and prices', () => {
     expect(list.find((r) => r.id === 'theme:gece')).toMatchObject({ owned: true, affordable: false })
     expect(list.find((r) => r.id === 'theme:gunbatimi')).toMatchObject({ affordable: false })
     expect(list.find((r) => r.id === 'tekir')).toMatchObject({ available: true, affordable: true })
-    expect(list.find((r) => r.id === 'koksal-advisor')).toMatchObject({ available: false, affordable: false })
+    expect(list.find((r) => r.id === 'koksal-audit')).toMatchObject({ available: false, affordable: false })
     expect(walletSummary(emptyWallet(), T0)).toEqual({ balance: 0, earned: 0, spent: 0, adKaseLeft: 6, adKaseMax: 6 })
   })
 })

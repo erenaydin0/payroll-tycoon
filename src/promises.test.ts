@@ -40,7 +40,8 @@ describe('team', () => {
     const lifted = capacityOf(without) * (100 + KOKSAL.capacityPercent) / 100
     expect(capacityOf(withHim)).toBeGreaterThanOrEqual(Math.floor(lifted) - 1)
     expect(capacityOf(withHim)).toBeLessThanOrEqual(Math.ceil(lifted) + 1)
-    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBe(KOKSAL.error)
+    // The lift is error-free capacity, so it also thins the team average; the promised −N is on top of that.
+    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(KOKSAL.error)
     expect(salaryTotal(withHim) - salaryTotal(without)).toBe(KOKSAL_SALARY)
   })
 

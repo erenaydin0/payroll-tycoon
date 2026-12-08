@@ -8,6 +8,7 @@ import type { OfficeLevel } from './portfolio'
 import { LAYOUT, depthOf, type InternLevel } from './layout'
 import { CANVAS, sceneFit, type ArtLevel } from './sceneFit'
 import { CAST, type FloorCast } from './cast'
+import SceneCat from './scene/Cat'
 import { placeTags } from './sceneTags'
 import { tagVars } from './NameTag'
 import { useElementSize } from './useElementSize'
@@ -46,6 +47,7 @@ type OfficeSceneProps = {
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
   pings?: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] // week-result bubbles, x/y in % of the visible scene
   onPersonActivate?: (id: string) => void
+  onPetCat?: () => void // Tekir's cat (E3) roams near the door; a tap pets it
   deliveryCue?: { label: string; atRisk: boolean; onActivate: () => void }
   caption?: boolean
   maxHeight?: number // the tallest the stage may be, in CSS pixels (the width is measured)
@@ -76,6 +78,7 @@ export default function OfficeScene({
   moods = {},
   pings = [],
   onPersonActivate,
+  onPetCat,
   deliveryCue,
   caption = true,
   maxHeight,
@@ -196,6 +199,7 @@ export default function OfficeScene({
             </At>
           }))}
           {walkers.map((member) => <FloorFigure key={member.id} member={member} level={level} p={p} fit={fit} onActivate={onPersonActivate} />)}
+          {!teamView && onPetCat && level >= 2 && <SceneCat level={level} onPet={onPetCat} />}
           {!teamView && intern && level >= 3 && <Intern level={level as InternLevel} p={p} fit={fit} onActivate={onPersonActivate} />}
         </div>
         </ArtResContext.Provider>
