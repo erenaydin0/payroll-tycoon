@@ -1,6 +1,6 @@
 /**
  * Where the game keeps its save, seen tips and sound switches: the platform storage (localStorage on the web,
- * Capacitor Preferences in the app; see platform/storage.ts). A debug session (see debug.ts, dev server only)
+ * Capacitor Preferences in the app; see platform/storage.ts). A debug session (see devtools/debug.ts, dev server only)
  * swaps in a memory store so a test scenario never overwrites the real save.
  */
 import { storage } from './platform'

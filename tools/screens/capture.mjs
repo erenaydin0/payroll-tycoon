@@ -193,7 +193,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await shot('01-office-after-close')
     }
     // A month-start event card or a payroll-change notice covers the office: keep a shot of it, then clear it
-    // through the dev-server GAME hook (src/debug.ts) so the rest of the walk can click.
+    // through the dev-server GAME hook (src/devtools/debug.ts) so the rest of the walk can click.
     for (let i = 0; i < 3; i += 1) {
       const card = await page.evaluate(() => { const s = window.GAME?.state; return s?.payrollNotice ? 'notice' : s?.portfolio?.event ? 'event' : null })
       if (!card) break
@@ -339,7 +339,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
 // The goals and Kaşe screens (clock mode, a fake clock): the top bar chip, the Kaşe sheet, the theme section (a locked
 // and an owned theme), the speed-up sheet with the two Kaşe rows (short of Kaşe and with enough), the company value and
 // the league, the ceremony chip and dialog, the achievements sheet, and the dock with the longest tempo label.
-// A debug session keeps its wallet in memory: &kase= is the starting balance, &own= the owned themes (src/debug.ts).
+// A debug session keeps its wallet in memory: &kase= is the starting balance, &own= the owned themes (src/devtools/debug.ts).
 const GOALS_OWN = THEME ? `&own=${THEME}` : '&own=sepya'
 const GOALS_SCENARIOS = [
   { name: 'goals-poor', url: `${BASE}/?scenario=20&stop=midMonth&speed=1&tips=off&kase=0${GOALS_OWN}` },

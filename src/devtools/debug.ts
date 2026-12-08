@@ -17,11 +17,11 @@
  * In the console: GAME.state, GAME.dispatch(action), GAME.scenario(months, stop?, seed?).
  * The hidden <pre id="debuglog"> holds a one-line summary of the current state.
  */
-import type { TabId } from './BottomNav'
-import type { GameState } from './game'
-import { errorRisk, capacityOf, utilizationPercent, workloadOf, type OfficeLevel } from './portfolio'
-import { useMemoryStorage } from './storage'
-import { scenario, type Stop } from '../tools/screens/scenario'
+import type { TabId } from '../BottomNav'
+import type { GameState } from '../game'
+import { errorRisk, capacityOf, utilizationPercent, workloadOf, type OfficeLevel } from '../portfolio'
+import { useMemoryStorage } from '../storage'
+import { scenario, type Stop } from '../../tools/screens/scenario'
 
 export interface DebugBoot {
   state: GameState
