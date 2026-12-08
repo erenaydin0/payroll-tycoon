@@ -104,7 +104,7 @@ export const OFFICES: Record<OfficeLevel, { area: number; people: number; rent: 
   2: { area: 60, people: 5, rent: 4_000_000, moveCost: 15_000_000, terms: { clients: 8, cash: 63_800_000, reputation: 35 } },
   3: { area: 250, people: 20, rent: 30_000_000, moveCost: 150_000_000, terms: { sb: 1_200, cash: 651_000_000, reputation: 50 } },
   4: { area: 700, people: 60, rent: 168_000_000, moveCost: 800_000_000, terms: { sb: 5_000, cash: 5_900_000_000, reputation: 70 } },
-  5: { area: 2_500, people: 200, rent: 600_000_000, moveCost: 3_000_000_000, terms: { sb: 15_000, cash: 50_000_000_000, reputation: 85 } },
+  5: { area: 2_500, people: 200, rent: 600_000_000, moveCost: 3_000_000_000, terms: { sb: 15_000, cash: 58_000_000_000, reputation: 85 } },
 }
 export type OfficeSpec = (typeof OFFICES)[OfficeLevel]
 /**
