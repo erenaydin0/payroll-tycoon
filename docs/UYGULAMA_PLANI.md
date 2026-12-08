@@ -353,4 +353,5 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Sapmalar: ihalede "ayrılan ekip" yok; rakip müşteri olay kartı yok; Ocak zammında masa isteğe bağlı, bot eski yolda; rakip teklifli yenileme masaya gelmez; sabır 4–6 (tasarım 3–5); bot masaya 3. kattan oturur.
   - Doğrulama (orkestratör): `tsc` temiz, 902 test, derleme, `npm run size` 449,8 / 450.
 - 8 Aralık 2026: **F2** (Sonnet, `mv1/f2-sales-ui`) başladı; **T1b** sürüyor.
+- 8 Aralık 2026: **T1b birleşti** (Sonnet, yalnızca `tools/screens/**`). Kat 4 senaryoları düşüyordu çünkü `scenario=115` artık 3. katta (4. kata varış 116–117. ay; uygulama hatası değil): betikler katı zorlayıp taşınma bildirimini kapatıyor. E2'nin sınıf adı değişiklikleri `incentives` ve `spending` betiklerine işlendi; `people.mjs` ortak yardımcıda. On bir betiğin hepsi geçti, 935 görüntüde 0 yükleyici, yeni uygulama bulgusu yok. **H1** (Opus, son denge ve `TICK` hızı) başladı.
 
