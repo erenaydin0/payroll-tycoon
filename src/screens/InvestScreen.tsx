@@ -72,7 +72,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
 
 
       <h3 className="section-label section-with-help">EĞİTİM
-        <HelpButton title="Eğitim"><p>Mevzuat, Otomasyon / Excel veya Müşteri İlişkileri dalını seç. Eğitim, içinde bulunduğun hafta kapasiteyi azaltır. Kişi başına toplam {MAX_TRAININGS} kurs alınabilir.</p></HelpButton>
+        <HelpButton title="Eğitim"><p>Mevzuat, Otomasyon / Tablo veya Müşteri İlişkileri dalını seç. Eğitim, içinde bulunduğun hafta kapasiteyi azaltır. Kişi başına toplam {MAX_TRAININGS} kurs alınabilir.</p></HelpButton>
       </h3>
       <div className="card-list">
         <TrainCard

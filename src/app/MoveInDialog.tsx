@@ -23,7 +23,7 @@ export default function MoveInDialog({ level, tekir, onClose, onDone }: { level:
                 ? <p><strong>Tekir Abi</strong> sesini alçaltıyor: “Yönetim katı bu. Şu gözlüklü beyefendi Köksal Bey, dosyaları sadeleştirmekte üstüne yok; maaşı da ona göre. Çaylar yine benden.”</p>
                 : <p>Yönetim katına hoş geldin. Şu gözlüklü beyefendi Köksal Bey: dosyaları sadeleştirmekte üstüne yok, maaşı da ona göre. Çay için Tekir Abi'yi Ekip sekmesinden işe alabilirsin; maaşı orada yazar.</p>)}
             {level === 4 && <p><strong>{RIVAL_FOUNDER} · {RIVAL_NAME}</strong><br />“Yıllar önce aynı masada bordro kapatırdık. Şimdi aynı müşterilerle görüşeceğiz demek.”</p>}
-            {level === 5 && <p><strong>{RIVAL_FOUNDER}</strong><br />“Genel Merkez’in hayırlı olsun. CHRO Summit’te karşılaşırız. Bu kez masada ikimizin de adı olacak.”</p>}
+            {level === 5 && <p><strong>{RIVAL_FOUNDER}</strong><br />“Genel Merkez’in hayırlı olsun. İK Direktörleri Zirvesi’nde karşılaşırız. Bu kez masada ikimizin de adı olacak.”</p>}
             {opened.length > 0 && <div className="movein-incentives">
               <strong>Bu katta açılan teşvikler</strong>
               <ul>{opened.map((id) => <li key={id}>{INCENTIVE_LABELS[id]}{id === 'kosgeb' && <small> · Krediler sekmesinden başvurulur</small>}</li>)}</ul>

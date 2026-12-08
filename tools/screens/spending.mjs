@@ -153,7 +153,7 @@ const SCENARIOS = [
       // Marketing with free capacity: the whole picker and a chosen step.
       await patch(page, `return { ...s, portfolio: { ...s.portfolio, clients: s.portfolio.clients.slice(0, 1) } }`)
       await scrollToText(page, '.section-label', 'PAZARLAMA'); await shot('marketing-free')
-      await page.getByRole('radio', { name: /Dijital reklam ve LinkedIn/ }).click(); await frames(page)
+      await page.getByRole('radio', { name: /Dijital reklam ve iş ağı ilanı/ }).click(); await frames(page)
       await shot('marketing-step2')
       // At capacity: more clients than the team can carry.
       await patch(page, `const pf = s.portfolio; const index = lib.priceIndex(pf.seed, s.month)
