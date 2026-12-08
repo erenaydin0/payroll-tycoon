@@ -145,9 +145,12 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
     case 'DISMISS_STAFF': {
       if (!isStaffId(action.staff) || !hasStaff(pf, action.staff)) return rejected(state, 'UNKNOWN_STAFF', 'Bu kişi ekipte değil.')
       const member = STAFF[action.staff]
-      const { fair: _fair, ...rest } = pf
+      // What the leaver ran this month goes with them: Derya Hanım's career fair, Cem's night maintenance.
+      const { fair: _fair, nightCare: _night, ...rest } = pf
       void _fair
-      return withFeedback({ ...state, portfolio: { ...(action.staff === 'derya' ? rest : pf), staff: withStaff(pf, action.staff, false) } }, 'info', 'STAFF_LEFT',
+      void _night
+      const kept = action.staff === 'derya' ? { ...rest, ...(pf.nightCare && { nightCare: pf.nightCare }) } : action.staff === 'cem' ? { ...rest, ...(pf.fair && { fair: pf.fair }) } : pf
+      return withFeedback({ ...state, portfolio: { ...kept, staff: withStaff(pf, action.staff, false) } }, 'info', 'STAFF_LEFT',
         `${member.name} ile sözleşme bitti; bu aydan sonra ücret ödenmez.`)
     }
 

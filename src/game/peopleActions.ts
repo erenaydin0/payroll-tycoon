@@ -4,7 +4,8 @@
  * `kase` must equal the price or the action is refused with NOT_PAID; the wallet is debited only on success.
  */
 import { charge, tl } from './shared'
-import { rejected, withFeedback, type GameAction, type GameState, type PaidPeopleAction } from './state'
+import { rejected, withFeedback, type GameAction, type GameState, type PaidCastAction, type PaidPeopleAction } from './state'
+import { castPrice } from './castCore'
 import { hireSlots } from '../portfolio/capacity'
 import { RARITIES, cardOf } from '../portfolio/card'
 import { fillVacancies } from '../portfolio/leavers'
@@ -31,13 +32,14 @@ export function peoplePrice(action: PeopleRequest): number {
     case 'SECOND_INTERN': return PEOPLE_KASE.secondIntern
     case 'HIRE_TEKIR': return PEOPLE_KASE.tekir
     case 'CAREER_FAIR': return PEOPLE_KASE.fair
+    default: return castPrice(action)
   }
 }
 
 const drawn = (pf: Portfolio) => pf.candidates.filter((c) => c.id.startsWith('c') || c.id.startsWith('r'))
 const rarityText = (pool: Portfolio['candidates']) => pool.map((c) => RARITIES[cardOf(c).rarity].label).join(', ')
 
-export function peopleActions(state: GameState, pf: Portfolio, action: PeopleAction | PaidPeopleAction): GameState {
+export function peopleActions(state: GameState, pf: Portfolio, action: PeopleAction | Exclude<PaidPeopleAction, PaidCastAction>): GameState {
   if (pf.level < RECRUIT_FLOOR) return rejected(state, 'LEVEL_REQUIRED', `İşe alım ${RECRUIT_FLOOR}. kattan açılır.`)
   if ('kase' in action && action.kase !== peoplePrice(action)) return rejected(state, 'NOT_PAID', 'Bu hizmet için Kaşe ödemesi gerekir.')
   const month = portfolioMonth(pf)

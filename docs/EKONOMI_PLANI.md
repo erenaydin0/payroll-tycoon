@@ -717,3 +717,62 @@ Kurallar ve değişen sabitler `docs/dev/EKONOMI_KURALLARI.md` içinde. Ölçüm
 - `balance.test.ts` "investing play" testi yük altında bir kez 5 sn zaman aşımına uğradı, tekrar koşuda geçti.
 - 5. kat canlı marjı hedefin çok üstünde kalıyor (madde 2).
 - Kart ücret beklentisinin düşmesi Kaşe ile oluşturulan Nadir/Epik kartları da ucuzlattı; Kaşe hiçbir zaman TL vermiyor, ama ücretli kart artık ücretsizden biraz kârlı.
+
+### E3 (kadro) sonuçları · Adlı kadronun kalanı (8 Aralık 2026)
+
+Tasarım `MOBIL_GECIS.md` 6.1–6.3. Kurallar `src/portfolio/castRules.ts` ve `staff.ts`; Kaşe hizmetleri `src/game/castActions.ts` (ana pakette değil, `castCore.ts` ile bağlanır), satış `src/account/paidPeople.ts` (`BUY_PEOPLE`), fiyatlar `src/account/prices.ts`. `SAVE_VERSION` 10 → 11.
+
+**Karakterler**
+| Karakter | Önce | Şimdi |
+|---|---|---|
+| Köksal Bey | kapasite +40 sb, hata −1 (holdingte −2), faiz −6 puan | bütün ekipte kapasite +%5, hata −2, holding ve kurumsal (1.000+ bordro) müşteri başı hata riski ayrıca −6, faiz −6 puan (değişmedi: tasarımın aylık −0,5 puanı yıllık ~6 puan). Tasarımda olmayan holding hatası ayrımı kalktı. |
+| Nermin Hanım | vergi %20 | aynı; 2 puanlık prim indirimi tutmayacaksa 3. haftada Gelişmeler'de bir kez ve kartında her zaman nedenini söyler (kendi bordromuz, prim, SGK borcu, kayıt dışı yasak) |
+| Cem | kesinti kaybı yarıya, tamir yok | ek olarak ikinci el bilgisayar arıza ihtimali %4 → %1 |
+| Elif | fırsatlar 6 hafta, ziyaret +1 itibar | aynı (hatırlatma Kaşe hizmeti satış hunisinde, F1) |
+| Derya Hanım | risk listesi, havuz +1 | ek olarak 5. katta boş her departmana en iyi liderli Kıdemli ve üstü önerisi ("Uygula" `SET_DEPARTMENT` gönderir); işten çıkarılınca bu ayın fuarı biter |
+
+**Kaşe hizmetleri**
+| Kimlik | Fiyat | Durum | Kural |
+|---|---|---|---|
+| `cem-night` | 15 | satılıyor | ayda bir; o ay kapasite +%3 (`NIGHT_CARE`) |
+| `koksal-advisor` | 200 | satılıyor | 3. kattan, Köksal Bey gelene kadar; 3 oyun ayı kapasite +%2, hata −1, holding/kurumsal hata riski ayrıca −3 (`ADVISOR`, Köksal Bey'in yarısı aşağı yuvarlandı); maaş yok; Köksal Bey gelince biter |
+| `tekir-brew` | 120 | satılıyor, bir kez | çay planlarının moral etkisi +1 (`BREW`) |
+| `tekir-cat` | 150 | satılıyor, bir kez | yalnızca süs; ofiste dolaşır, dokununca miyavlar; 100 kez sevmek "Tekir'in dostu" |
+| `elif-reminder` | 10 | satılıyor (F1) | satış hunisinde |
+| `koksal-table` | 40 | satılıyor (F1) | pazarlık masasında |
+| `nermin-yearend` | 20 | **kapalı** | Kaşe ile vergi indirimi doğrudan para olurdu |
+| `koksal-audit` | 25 | **kapalı** | hata telafisini ve gecikme cezasını silmek doğrudan para olurdu |
+
+Bot ve ölçüm kapısı bu hizmetlerin hiçbirini kullanmaz. Köksal Bey kuralı herkes için geçerli olduğundan kapıyı oynatır:
+
+**Ölçüm kapısı (40 tohum)**
+| Ölçüt | Önce (H1) | Sonra | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 58 / 113 / 204 | 18 / 58 / 113 / 191 (5. kat p10/p90 180 / 200) | 16 / 60 / 112 / 235 (±%20; 5. kat 188–282) |
+| 5. kata varan | 40/40 | 40/40 | en az 36/40 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,5 / 25,5 / 12,8 / 36,6 | %44,2 / 25,5 / 25,5 / 16,7 / 39,5 | 44 / 25 / 24 / 13 / 37 (±5) |
+| 5. kat canlı işletme marjı | %63,6 | %67,4 | — |
+| Yeniden yapılandırma / hiç karar vermeyen | 0/40, 0/40 | 0/40, 0/40 | 0/40 |
+| 120. ayda ekip morali | — | 79,8 | 60–85 |
+| 600 ay geçerlilik | 12/12, 12/12 | 12/12, 12/12 | hepsi |
+| 5. katta 12 saatlik `TICK` (tek başına) | 47–52 ms | 41,7 ms | — |
+
+`TICK_HASH` `2d132715666d0c1b` → `401c2254f56bb69d`: Köksal Bey'in kapasite kuralı değişti; saatlik, tek ve soğuk önbellekli yakalama yine aynı sonucu veriyor.
+
+**Kararlar ve açıklamalar**
+- Köksal Bey'in +%5'i dolu 4. kat ofiste eski +40 sb'den büyük: marj 12,8 → 16,7 (hedef 13 ±5, içinde), 5. kata varış 204 → 191 (pencere içinde, alt sınıra 3 ay). Sabit ayarlanmadı; tasarımın sayısı tutuldu.
+- `KOKSAL_DISCOUNT` (600 baz puan) tasarımla uyumlu, değişmedi. Satıştaki "Köksal Bey'i masaya yeniden çağır" (40) tasarımdaki "Köksal Bey'i masaya çağır" ile aynı; değişmedi.
+- Danışman Köksal Bey: tasarım tek cümle ("3 ay haftada iki gün danışman"); haftada iki gün olduğu için etkiler yarıya, aşağı yuvarlandı. 4. kattan sonra satılmaz.
+- Cem gece bakımı tasarımda "1 ay +%3 kapasite"; oyun ayı başına bir kez ve yalnızca o ay.
+
+**Yapılmayanlar (bölüm 6'dan)**
+- Cem: dört yıllık aşınma (yaklaşık 50 çağrı yeri; ekipman yaşı ayrı iş), program geçiş kaybı (oyunda geçiş kaybı yok), fidye yazılımı, sunucu ve vergi denetimi kartları (bu kartlar oyunda yok).
+- Derya Hanım: işten çıkarma moral kaybını yarıya indirme (oyunda işten çıkarma moral kaybı yok), "kalma görüşmesi".
+- Köksal Bey: Ocak zam tavanı +5 (satış/H3b alanı), bütün kartlarda vekâlet (E1 kararı geçerli).
+- Çay turu ve banka avansı reklamları, KVKK belgesi (1.1), demleme köşesinin süs çizimi, Nermin Hanım bildirimi (var olan bildirim türlerine uymuyor; yalnızca Gelişmeler), Patron paketi.
+- Dönüş özetinde Tekir dedikodusu ve Elif telefon notları.
+
+**Riskler ve doğrulanmayanlar**
+- Ana paket 452,9 → 456,0 kB (+3,1 kB; hedef < 3 kB, sınır 460): Nermin Hanım uyarısı Gelişmeler'de olduğu için ana pakette; hizmet kuralları ve kedi tembel parçada.
+- `CAST_LOADING`: `src/castLoading.test.ts` sınıyor (alıcı yüklenmeden hizmet reddedilir, kedi sevilebilir).
+- Kedinin dolaşma animasyonu ekran görüntülerinde (azaltılmış hareket) duruyor; canlı hareket elle denenmedi.

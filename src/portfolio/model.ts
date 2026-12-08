@@ -37,9 +37,6 @@ export const MAX_HISTORY = 12
 /** Moving office takes a week: that week the team works at this share of its capacity. */
 export const MOVE_CAPACITY_PERCENT = 50
 
-export const KOKSAL_CAPACITY = 40 // monthly sb his simpler files are worth
-export const KOKSAL_HOLDING_ERROR = 6
-export const KOKSAL_ERROR = 2 // error-rate points removed
 export const ERROR_PENALTY_PERCENT = 25
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
 /** The lowest `raise` a contract can carry: a table deal at the bottom of the range (negotiation.ts, MIN_DEAL_RAISE). */
@@ -223,7 +220,7 @@ export interface Portfolio {
   decor: DecorId[] // office decorations bought
   milestones: string[] // company milestones reached (goals/milestones.ts)
   tekir: boolean // Tekir Abi works here (hired for a one-off fee)
-  koksal: boolean // Koksal Bey (level 4): fixed salary, simpler payroll files
+  koksal: boolean // Koksal Bey (level 4): fixed salary; capacity, error and shield effects (castRules.ts)
   intern: number // months of the yearly internship still to run (0 = none)
   dev: DevOffice // level 5: the software office and the payroll program project
   late: LateState // late-game spending history and the rival's pressure
@@ -257,6 +254,10 @@ export interface Portfolio {
   secondIntern?: true // the second intern bought with Kaşe works while the yearly internship runs
   staff?: StaffId[] // named staff on the team (staff.ts): Nermin Hanım, Cem, Elif, Derya Hanım, in STAFF_IDS order
   fair?: true // Derya Hanım's career fair was held this month (Kaşe, once a month)
+  nightCare?: true // Cem's night maintenance was bought this month (Kaşe, once a month; castRules.ts)
+  advisor?: number // the last month Köksal Bey consults from outside (Kaşe, floor 3 until he joins; castRules.ts)
+  brew?: true // Tekir Abi's special brew (a Kaşe unlock): paid tea plans lift morale more
+  cat?: number // Tekir's cat lives in the office (a Kaşe unlock); the times it was petted
   leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
   credit?: Credit // E4 (creditRules.ts): score, loans, KOSGEB application, owned building; absent until the first close
   creditFlow?: CreditFlow // credit cash moved this month (loans drawn, repaid early, building bought or sold)

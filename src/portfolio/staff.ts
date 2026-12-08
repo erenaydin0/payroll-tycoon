@@ -6,14 +6,17 @@
  * rises every January. Tekir Abi (`tekir`, bought with Kaşe) and Köksal Bey (`koksal`, floor 4) stay their own fields.
  *
  * What each one does (the rules read `hasStaff`):
- * - Nermin Hanım: corporate tax at NERMIN.taxPercent instead of 22%.
- * - Cem: broken second-hand laptops are repaired for free; an outage card costs half.
+ * - Nermin Hanım: corporate tax at NERMIN.taxPercent instead of 22%; from week NERMIN.warnWeek she warns when the
+ *   two-point SGK discount will not hold this month (nerminWarnings, src/castNotes.ts).
+ * - Cem: second-hand laptops break at CEM.breakdownPercent a month instead of 4% and are repaired for free; an outage
+ *   card costs half; his night maintenance (Kaşe, castRules.ts).
  * - Elif: a client visit brings ELIF.visitReputation more reputation.
  * - Derya Hanım: one more candidate a month (`d…`), the hidden trait of one candidate shown every month, an early
  *   warning about people likely to resign (`atRisk`), and the career fair (Kaşe, recruiting).
  */
 import { minimumWage } from '../economy'
 import { priced } from '../inflation'
+import { COMPUTERS } from '../shop'
 import type { OfficeLevel, Portfolio } from './model'
 
 export const STAFF_IDS = ['nermin', 'cem', 'elif', 'derya'] as const
@@ -30,16 +33,16 @@ export interface StaffMember {
 }
 
 /** Nermin Hanım's monthly fee by floor, kuruş at first-year prices. */
-export const NERMIN = { fee: { 2: 1_500_000, 3: 3_000_000, 4: 6_000_000, 5: 12_000_000 } as Record<OfficeLevel, number>, taxPercent: 20 } as const
+export const NERMIN = { fee: { 2: 1_500_000, 3: 3_000_000, 4: 6_000_000, 5: 12_000_000 } as Record<OfficeLevel, number>, taxPercent: 20, warnWeek: 3 } as const
 export const ELIF = { visitReputation: 1 } as const
-export const CEM = { outagePercent: 50 } as const
+export const CEM = { outagePercent: 50, breakdownPercent: 1 } as const
 export const DERYA = { extraCandidates: 1, riskChance: 2 } as const // warns about people with at least this monthly resign chance (%)
 
 export const STAFF: Record<StaffId, StaffMember> = {
   nermin: { id: 'nermin', name: 'Nermin Hanım', role: 'Mali müşavir', floor: 2, seat: false, does: [
-    `Kurumlar vergisi %22 yerine %${NERMIN.taxPercent}.`, 'Dışarıdan çalışır: masa tutmaz, aylık ücret alır.'] },
+    `Kurumlar vergisi %22 yerine %${NERMIN.taxPercent}.`, 'Prim indirimi bu ay tutmayacaksa bir hafta önceden uyarır.', 'Dışarıdan çalışır: masa tutmaz, aylık ücret alır.'] },
   cem: { id: 'cem', name: 'Cem', role: 'Bilgi işlemci', floor: 3, seat: true, wageTimes: 2, does: [
-    'Bozulan ikinci el bilgisayarları bedava tamir eder.', `Arıza kartının bedeli ya da kaybı %${CEM.outagePercent}.`] },
+    `İkinci el bilgisayarın arıza ihtimali %${COMPUTERS.used.breakdownPercent} yerine %${CEM.breakdownPercent}; tamir bedava.`, `Arıza kartının bedeli ya da kaybı %${CEM.outagePercent}.`] },
   elif: { id: 'elif', name: 'Elif', role: 'Ön büro', floor: 3, seat: true, wageTimes: 1.2, does: [
     `Müşteri ziyaretinde itibar +${ELIF.visitReputation}.`] },
   derya: { id: 'derya', name: 'Derya Hanım', role: 'İK müdürü', floor: 4, seat: true, wageTimes: 3.6, does: [

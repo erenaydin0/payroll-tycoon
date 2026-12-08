@@ -132,7 +132,7 @@ describe('career records', () => {
   })
 })
 
-const zero: GoalFacts = { clients: 0, onTime: 0, errorFree: 0, people: 0, level: 0, reputation: 0, value: 0, together: 0, bigFish: 0, branches: 0, podiums: 0, wins: 0, program: 0, modules: 0, fullSets: 0, fullTeam: 0, years: 0, recovered: 0, nightOwl: 0, stars: 0, masters: 0, cast: 0, haggles: 0, tenders: 0, fairBest: 0 }
+const zero: GoalFacts = { clients: 0, onTime: 0, errorFree: 0, people: 0, level: 0, reputation: 0, value: 0, together: 0, bigFish: 0, branches: 0, podiums: 0, wins: 0, program: 0, modules: 0, fullSets: 0, fullTeam: 0, years: 0, recovered: 0, nightOwl: 0, stars: 0, masters: 0, cast: 0, haggles: 0, tenders: 0, fairBest: 0, catPets: 0 }
 
 describe('achievement series', () => {
   it('~63 tiers in series, unique ids, 3 or 5 Kaşe each; unbuilt ones say what feeds them', () => {
@@ -190,7 +190,7 @@ describe('screens: wallet and prices', () => {
     expect(list.find((r) => r.id === 'theme:gece')).toMatchObject({ owned: true, affordable: false })
     expect(list.find((r) => r.id === 'theme:gunbatimi')).toMatchObject({ affordable: false })
     expect(list.find((r) => r.id === 'tekir')).toMatchObject({ available: true, affordable: true })
-    expect(list.find((r) => r.id === 'koksal-advisor')).toMatchObject({ available: false, affordable: false })
+    expect(list.find((r) => r.id === 'koksal-audit')).toMatchObject({ available: false, affordable: false })
     expect(walletSummary(emptyWallet(), T0)).toEqual({ balance: 0, earned: 0, spent: 0, adKaseLeft: 6, adKaseMax: 6 })
   })
 })

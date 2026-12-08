@@ -108,8 +108,14 @@
 .pp-cast-head > div { display: grid; gap: 2px; min-width: 0 }
 .pp-cast-head small, .pp-cast-services small { font-size: 14px; color: var(--text-soft) }
 .pp-cast-bust { --pp-c: var(--teal) }
-.pp-cast-services { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px }
-.pp-cast-services li { padding: 2px 8px; border-radius: 999px; background: var(--grey-50-a15) }
+.pp-cast-services { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px }
+.pp-cast-services > li { display: grid; gap: 4px; justify-items: start; padding: 8px 10px; border-radius: 10px; background: var(--grey-50-a15); min-width: 0 }
+.pp-cast-services > li.is-closed { opacity: .75 }
+.pp-service-head { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline }
+.pp-service-on { color: var(--ok) }
+.pp-hints { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-warm); font-size: 14px; display: grid; gap: 4px }
+.pp-hints ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
+.pp-hints li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between }
 .pp-cast-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .pp-cast-note { margin: 0; font-size: 14px }
 .pp-atrisk { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--warn); background: var(--warn-soft); font-size: 14px; display: grid; gap: 4px }
