@@ -769,6 +769,16 @@ fieldset.field { margin: 0; padding: 0; border: 0; min-width: 0; }
 .row-icon span { display: grid; gap: 1px; }
 .row-icon small { color: var(--text-muted); font-weight: 500; font-size: 13px; }
 .row-icon:disabled { opacity: .55; }
+.row-switch { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.row-switch > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.row-switch small { color: var(--text-muted); font-weight: 500; font-size: 13px; }
+.switch-track { flex: none; position: relative; width: 52px; height: 28px; border-radius: 999px; background: var(--line); transition: background-color .15s ease; }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px var(--black-a18); transition: transform .15s ease; }
+.switch-track.is-on { background: var(--ok); }
+.switch-track.is-on::after { transform: translateX(24px); }
+.status-line { display: grid; gap: 2px; padding: 6px 4px; color: var(--navy); font-weight: 700; }
+.status-line small { color: var(--text-muted); font-weight: 500; font-size: 13px; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
 .restore-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .restore-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .restore-list li > div { display: grid; gap: 2px; min-width: 0; }

@@ -15,6 +15,7 @@ import { musicOn, setMusicOn } from '../music'
 import { lookOf, type Look } from '../look'
 import ThemeSection from '../theme/ThemeSection'
 import PurchasesGroup from './PurchasesGroup'
+import SwitchTrack from './SwitchTrack'
 import { BellIcon, ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, SlidersIcon, UploadIcon } from '../icons'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { isNative } from '../platform'
@@ -104,11 +105,11 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       <div className="stack">
         {state.portfolio && <button type="button" className="row-button row-icon" onClick={onOrders}><SlidersIcon /><span>Talimatlar<small>{OFFICE_LIMIT_TEXT(!!state.vip)}; kararları sen yokken bunlar verir</small></span></button>}
         {(isNative() || alerts.permission !== 'denied') && <button type="button" className="row-button row-icon" onClick={() => setNotifying(true)}><BellIcon /><span>Bildirimler<small>{alerts.settings.prefs.master ? 'Açık' : 'Kapalı'} · ofis kapanınca ve önemli anlarda haber verir</small></span></button>}
-        <button type="button" className="row-button row-icon" role="switch" aria-checked={sound} onClick={() => { setSoundOn(!sound); setSound(!sound) }}>
-          <SoundIcon on={sound} /><span>Ses ve titreşim<small>{sound ? 'Açık' : 'Kapalı'} · titreşim yalnızca Android'de</small></span>
+        <button type="button" className="row-button row-icon row-switch" role="switch" aria-checked={sound} onClick={() => { setSoundOn(!sound); setSound(!sound) }}>
+          <SoundIcon on={sound} /><span>Ses ve titreşim<small>Titreşim yalnızca Android'de</small></span><SwitchTrack on={sound} />
         </button>
-        <button type="button" className="row-button row-icon" role="switch" aria-checked={music} onClick={() => { setMusicOn(!music); setMusic(!music) }}>
-          <MusicIcon on={music} /><span>Müzik<small>{music ? 'Açık · ofis büyüdükçe çalgılar artar' : 'Kapalı'}</small></span>
+        <button type="button" className="row-button row-icon row-switch" role="switch" aria-checked={music} onClick={() => { setMusicOn(!music); setMusic(!music) }}>
+          <MusicIcon on={music} /><span>Müzik<small>Ofis büyüdükçe çalgılar artar</small></span><SwitchTrack on={music} />
         </button>
         {!confirming && <button type="button" className="row-button row-danger" onClick={() => setConfirming(true)}>Yeni oyun başlat</button>}
         {confirming && (
