@@ -84,7 +84,7 @@ export interface CreditStatus {
   building: BuildingOffer | null
 }
 
-type StatusPortfolio = Pick<Portfolio, 'credit' | 'goksel' | 'seed' | 'history' | 'level' | 'reputation' | 'restructuring'>
+type StatusPortfolio = Pick<Portfolio, 'credit' | 'koksal' | 'seed' | 'history' | 'level' | 'reputation' | 'restructuring'>
 
 /** Reasons the latest close moved the score, and a restructuring after it. */
 function latestReasons(pf: StatusPortfolio): ScoreReason[] {

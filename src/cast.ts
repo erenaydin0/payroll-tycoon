@@ -18,7 +18,7 @@ type PerLevel<T> = Partial<Record<ArtLevel, T>>
 interface CastBase {
   /** The scene's id of the character (also the sprite stem in lower case). */
   id: string
-  /** What the person card and the team sheet know the character as (the game state still says tekin / goksel). */
+  /** What the person card and the team sheet know the character as (the same id as the game state). */
   personId: string
   name: string
   /** File stem: `S4_Tekir_a`, `Bust_Tekir`. */
@@ -53,11 +53,11 @@ const doorFeet = (level: ArtLevel): Pt => ({ x: WALKER_X, y: DOOR_FEET_Y[level] 
 
 export const CAST: readonly CastMember[] = [
   {
-    kind: 'walker', id: 'tekir', personId: 'tekin', name: 'Tekir Abi', sprite: 'Tekir',
+    kind: 'walker', id: 'tekir', personId: 'tekir', name: 'Tekir Abi', sprite: 'Tekir',
     feet: { 2: doorFeet(2), 3: doorFeet(3), 4: doorFeet(4), 5: doorFeet(5) },
     walk: { 2: { x: 128, y: 64 }, 3: { x: 160, y: 80 }, 4: { x: 180, y: 90 }, 5: { x: 180, y: 90 } },
   },
-  { kind: 'seated', id: 'koksal', personId: 'goksel', name: 'Köksal Bey', sprite: 'Koksal', floors: [4, 5], desk: 'Analyst' },
+  { kind: 'seated', id: 'koksal', personId: 'koksal', name: 'Köksal Bey', sprite: 'Koksal', floors: [4, 5], desk: 'Analyst' },
 ]
 
 export const castById = (id: string): CastMember | undefined => CAST.find((member) => member.id === id)

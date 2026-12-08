@@ -54,7 +54,7 @@ function office(level: OfficeLevel, over: Partial<Portfolio> = {}, cash = RICH):
   const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const employees = level === 1 ? [] : [person('e1'), person('e2')]
-  const pf = atPrices({ ...base, level, reputation: 60, tekin: level >= 2, goksel: level >= 4, employees, history: HISTORY, week: 1, ...over }, MONTH)
+  const pf = atPrices({ ...base, level, reputation: 60, tekir: level >= 2, koksal: level >= 4, employees, history: HISTORY, week: 1, ...over }, MONTH)
   return { ...start, phase: 'week', month: MONTH, cash, monthStartingCash: cash, portfolio: pf }
 }
 
@@ -112,7 +112,7 @@ describe('credit score', () => {
   })
 
   it('gates rates and limits by band', () => {
-    const pf = { seed: SEED, history: HISTORY, goksel: false }
+    const pf = { seed: SEED, history: HISTORY, koksal: false }
     const low = { ...pf, credit: credit({ score: 500 }) }
     const high = { ...pf, credit: credit({ score: 1_800 }) }
     expect(productRate(low, MONTH, 'kobi') - productRate(high, MONTH, 'kobi')).toBe(1_200 + 600)
@@ -124,13 +124,13 @@ describe('credit score', () => {
 
 describe('products and rates', () => {
   it('rates follow the policy rate with the product spread, the band, Köksal Bey and floating', () => {
-    const pf = { seed: SEED, history: HISTORY, goksel: false, credit: credit() }
+    const pf = { seed: SEED, history: HISTORY, koksal: false, credit: credit() }
     const policy = policyRate(SEED, yearOf(MONTH)) * 100
     expect(productRate(pf, MONTH, 'kmh')).toBe(policy + SPREAD.kmh)
     expect(productRate(pf, MONTH, 'kobi')).toBe(policy + SPREAD.kobi)
     expect(productRate(pf, MONTH, 'invest')).toBe(policy + SPREAD.invest)
     expect(productRate(pf, MONTH, 'invest', true)).toBe(policy + SPREAD.invest - FLOATING_DISCOUNT)
-    expect(productRate({ ...pf, goksel: true }, MONTH, 'kobi')).toBe(policy + SPREAD.kobi - KOKSAL_DISCOUNT)
+    expect(productRate({ ...pf, koksal: true }, MONTH, 'kobi')).toBe(policy + SPREAD.kobi - KOKSAL_DISCOUNT)
     expect(productRate(pf, MONTH, 'kosgeb')).toBe(0)
   })
 
@@ -274,7 +274,7 @@ describe('REPAY_LOAN', () => {
 })
 
 describe('the close: overdraft, missed instalments, restructuring', () => {
-  const pf = { seed: SEED, history: HISTORY, goksel: false, credit: credit(), creditFlow: undefined }
+  const pf = { seed: SEED, history: HISTORY, koksal: false, credit: credit(), creditFlow: undefined }
 
   it('the overdraft charges its rate inside the limit; beyond it (or with the order off) the late rate', () => {
     const limit = kmhLimit(pf)
@@ -586,7 +586,7 @@ describe('rate floor: borrowing always costs more than a deposit earns', () => {
   const YEARS = Array.from({ length: 25 }, (_, i) => i + 1)
   const SEEDS = Array.from({ length: 40 }, (_, i) => 1 + i * 37)
   const bandScores = SCORE_BANDS.map((band) => band.min)
-  const pfOf = (seed: number, score: number, goksel: boolean) => ({ seed, goksel, credit: credit({ score }) })
+  const pfOf = (seed: number, score: number, koksal: boolean) => ({ seed, koksal, credit: credit({ score }) })
 
   it('every seed year 1–25 × band × Köksal × product × fixed/floating, also after the floating re-pricing', () => {
     let checked = 0
@@ -595,12 +595,12 @@ describe('rate floor: borrowing always costs more than a deposit earns', () => {
       const policy = policyRate(seed, year) * 100
       // Deposits: the monthly rate compounds to the policy rate; a loan's monthly interest is rate / 12.
       const deposit = monthlyDepositRate(seed, month) / 1_000_000
-      for (const score of bandScores) for (const goksel of [false, true]) {
-        const pf = pfOf(seed, score, goksel)
+      for (const score of bandScores) for (const koksal of [false, true]) {
+        const pf = pfOf(seed, score, koksal)
         expect(productRate(pf, month, 'kosgeb')).toBe(0)
         for (const product of ['kmh', 'kobi', 'invest'] as const) for (const floating of product === 'invest' ? [false, true] : [false]) {
           const rate = productRate(pf, month, product, floating)
-          const where = `seed ${seed} year ${year} score ${score} Köksal ${goksel} ${product} floating ${floating}`
+          const where = `seed ${seed} year ${year} score ${score} Köksal ${koksal} ${product} floating ${floating}`
           expect(rate, where).toBeGreaterThanOrEqual(policy + (floating ? FLOATING_FLOOR_MARGIN : RATE_FLOOR_MARGIN))
           expect(rate / 120_000, where).toBeGreaterThan(deposit)
           checked += 1
@@ -625,13 +625,13 @@ describe('rate floor: borrowing always costs more than a deposit earns', () => {
     let bound = 0
     for (const seed of SEEDS.slice(0, 10)) for (const year of YEARS) {
       const month = 12 * (year - 1) + 1
-      for (const product of ['kmh', 'kobi', 'invest'] as const) for (const floating of product === 'invest' ? [false, true] : [false]) for (const goksel of [false, true]) {
-        const quotes = bandScores.map((score) => productRateQuote(pfOf(seed, score, goksel), month, product, floating))
+      for (const product of ['kmh', 'kobi', 'invest'] as const) for (const floating of product === 'invest' ? [false, true] : [false]) for (const koksal of [false, true]) {
+        const quotes = bandScores.map((score) => productRateQuote(pfOf(seed, score, koksal), month, product, floating))
         for (let i = 1; i < quotes.length; i += 1) {
           expect(quotes[i].rate).toBeLessThanOrEqual(quotes[i - 1].rate)
           if (!quotes[i].floorBound) { expect(quotes[i].rate).toBeLessThan(quotes[i - 1].rate); strict += 1 } else bound += 1
         }
-        if (!goksel) continue
+        if (!koksal) continue
         for (const score of bandScores) {
           const without = productRateQuote(pfOf(seed, score, false), month, product, floating)
           const withKoksal = productRateQuote(pfOf(seed, score, true), month, product, floating)

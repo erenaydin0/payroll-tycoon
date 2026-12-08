@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { sbText, tl } from '../format'
 import { INTERN_CAPACITY, MENTEE_CAPACITY, MENTOR_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, mentorships, moraleEffectText, titleOf } from '../crew'
-import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, GOKSEL_CAPACITY, GOKSEL_HOLDING_ERROR, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
-import { gokselPay, internMonthlyPay } from '../prices'
+import { ARCHETYPES, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, FOUNDER_CAPACITY, KOKSAL_CAPACITY, KOKSAL_HOLDING_ERROR, SPECIALTIES, activeAssignments, catalogEntry, employeeCapacity, employeeSpecialty, founderCapacity, founderSpecialty, nominalLoadPercent, type Portfolio, type SpecialtyId } from '../portfolio'
+import { koksalPay, internMonthlyPay } from '../prices'
 import { lookFor, type Look } from '../look'
 import Avatar from '../Avatar'
 import type { GameState } from '../game'
@@ -10,8 +10,8 @@ import type { GameState } from '../game'
 /** One-liners shown when a person in the scene is tapped; a new one each time. */
 const QUIPS: Record<string, readonly string[]> = {
   founder: ['"Bu ay da maaşlar zamanında yatacak. Yatacak, değil mi?"', '"Garajdan buraya geldik, daha da gideriz."', '"Bir SGK bildirgesi daha, bir çay daha."'],
-  tekin: ['"Çay taze, demlik dolu. Bordro bekler, çay beklemez."', '"Abi bir şeker mi iki şeker mi, söyle de karışmasın."', '"Ben otuz yıldır çay veriyorum, bu ofis gibisini görmedim."', '"Kim ince belli istedi? Hepsi aynı anda istedi."'],
-  goksel: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Excel\'de makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
+  tekir: ['"Çay taze, demlik dolu. Bordro bekler, çay beklemez."', '"Abi bir şeker mi iki şeker mi, söyle de karışmasın."', '"Ben otuz yıldır çay veriyorum, bu ofis gibisini görmedim."', '"Kim ince belli istedi? Hepsi aynı anda istedi."'],
+  koksal: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Excel\'de makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
   intern: ['"Bu bordro neden üç sayfa? Sormam yasak mı?"', '"Fotokopi makinesiyle aramız iyi."', '"Staj defterime ne yazayım sizce?"'],
   low: ['"Biraz yoruldum açıkçası."', '"Bu ay mesai bitmedi bir türlü."', '"Bir çay molası iyi gelirdi."'],
   high: ['"Bugün iyi gidiyor, dosyalar akıyor!"', '"Bu ekiple çalışmak güzel."', '"Ay sonunu iple çekiyorum."'],
@@ -21,15 +21,15 @@ const QUIPS: Record<string, readonly string[]> = {
 /** Portrait and a one-liner above the person's numbers. */
 export function PersonCard({ state, look, personId }: { state: GameState; look: Look; personId: string }) {
   const employee = state.portfolio?.employees.find((item) => item.id === personId)
-  const kind = personId === 'founder' || personId === 'tekin' || personId === 'goksel' || personId === 'intern'
+  const kind = personId === 'founder' || personId === 'tekir' || personId === 'koksal' || personId === 'intern'
     ? personId
     : employee ? (employee.morale < 40 ? 'low' : employee.morale >= 75 ? 'high' : 'mid') : 'mid'
   const [pick] = useState(() => Math.random())
   const lines = QUIPS[kind]
   const quip = lines[Math.floor(pick * lines.length)]
-  const portrait = personId === 'tekin' ? <Avatar person="tekir" scale={2} label="Tekir Abi" />
+  const portrait = personId === 'tekir' ? <Avatar person="tekir" scale={2} label="Tekir Abi" />
     : personId === 'founder' ? <Avatar look={look} scale={2} label={state.profile?.founderName ?? 'Kurucu'} />
-    : personId === 'goksel' ? <Avatar person="koksal" scale={2} label="Köksal Bey" />
+    : personId === 'koksal' ? <Avatar person="koksal" scale={2} label="Köksal Bey" />
     : employee ? <Avatar look={lookFor(employee)} scale={2} label={employee.name} /> : null
   return (
     <div className="person-card">
@@ -47,13 +47,13 @@ export function PersonDetails({ state, personId }: { state: GameState; personId:
     const trainings = pf?.founderTrainings ?? 0
     return <div className="scene-detail"><h3>{state.profile?.founderName ?? 'Kurucu'}</h3><p>Kurucu · kendi bordro ofisinin yöneticisi</p><dl className="scene-facts"><div><dt>Temel kapasite</dt><dd>{sbText(pf ? founderCapacity(pf) : FOUNDER_CAPACITY)}/ay</dd></div><div><dt>Alınan kurs</dt><dd>{trainings}/3</dd></div></dl>{pf && <BoardLine pf={pf} personId="founder" specialty={founderSpecialty(pf)} />}</div>
   }
-  if (personId === 'tekin') {
-    if (!pf?.tekin) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
+  if (personId === 'tekir') {
+    if (!pf?.tekir) return <p>Tekir Abi henüz ofiste çalışmıyor.</p>
     const tea = TEA_PLANS[pf.tea]
     return <div className="scene-detail"><h3>Tekir Abi</h3><p>Ofis destekçisi · bu ayın çay planını hazırlıyor.</p><dl className="scene-facts"><div><dt>Çay planı</dt><dd>{tea.label}</dd></div><div><dt>Ekip kapasitesi etkisi</dt><dd>{tea.capacityPercent ? `−%${tea.capacityPercent}` : 'Değişmiyor'}</dd></div><div><dt>Ay sonu moral etkisi</dt><dd>{tea.morale ? `+${tea.morale} puan` : 'Değişmiyor'}</dd></div></dl><p className="screen-note">{TEA_BREAK_WEEK}. hafta ekip molası · +{TEA_BREAK_MORALE} moral, −%{TEA_BREAK_CAPACITY_PERCENT} haftalık kapasite.</p></div>
   }
-  if (personId === 'goksel') {
-    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(GOKSEL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(gokselPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{GOKSEL_HOLDING_ERROR} puan.</p></div>
+  if (personId === 'koksal') {
+    return <div className="scene-detail"><h3>Köksal Bey</h3><p>Bordro analisti · dosya karmaşıklığını azaltır.</p><dl className="scene-facts"><div><dt>Ofis kapasitesi katkısı</dt><dd>+{sbText(KOKSAL_CAPACITY)}/ay</dd></div><div><dt>Sabit aylık gider</dt><dd>{pf ? tl(koksalPay(pf, state.month)) : '–'}</dd></div></dl><p className="screen-note">Holding dosyalarında denetim kalkanı · hata riski −{KOKSAL_HOLDING_ERROR} puan.</p></div>
   }
   if (personId === 'intern') {
     const months = pf?.intern ?? 0

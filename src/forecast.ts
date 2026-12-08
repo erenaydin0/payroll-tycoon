@@ -1,3 +1,4 @@
+import { taxPercentFor } from './portfolio/staff'
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game/state'
 import { debtPayment } from './portfolio/restructuring'
 import { activePrepayment, NO_PREPAYMENT_CASH, serviceFee } from './portfolio/prepayment'
@@ -54,7 +55,7 @@ export function forecast(state: GameState) {
   const net = operating + (incentives?.net ?? 0)
   const creditCost = plan?.cost ?? 0
   const profit = net + interest - creditCost
-  const tax = pf ? corporateTax(pf.level, profit) : 0
+  const tax = pf ? corporateTax(pf.level, profit, taxPercentFor(pf)) : 0
   const afterTax = profit - tax
   // Every instalment is expected to be paid: its interest is in the result, its principal leaves the cash too.
   const dues = pf ? creditOf(pf).loans.map((loan) => loanDue(loan, pf.seed, state.month)) : []

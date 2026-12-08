@@ -1,5 +1,6 @@
+import { STAFF, hasStaff, isStaffId, withStaff } from '../portfolio/staff'
 import { employerCost, severancePay } from '../economy'
-import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice, tekinPay } from '../prices'
+import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice } from '../prices'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
@@ -8,12 +9,13 @@ import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { capacityOf, employeeCapacity, hireSlots, weekBudget } from '../portfolio/capacity'
 import { bulkCandidates } from '../portfolio/candidates'
+import { fillVacancies } from '../portfolio/leavers'
 import { INCENTIVE_FLOOR, staffBaseline } from '../portfolio/incentives'
 import { WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { countText, sbText } from '../format'
 import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, type PersonGear } from '../shop'
 
-export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
+export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_STAFF' | 'DISMISS_STAFF' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
 export function teamActions(state: GameState, pf: Portfolio, action: TeamAction): GameState {
   const update = portfolioUpdater(state)
@@ -54,6 +56,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
             employees: [...pf.employees, ...employees],
             candidates: pf.candidates.filter((item) => item.id !== candidate?.id),
             oneOff: pf.oneOff + price,
+            ...(pf.leavers && { leavers: fillVacancies(pf.leavers, count) }),
           },
         },
         'success',
@@ -129,19 +132,27 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       )
     }
 
-    case 'HIRE_TEKIN': {
-      if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekir Abi için 2. seviye ofis gerekir.')
-      if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekir Abi zaten ofiste.')
-      return withFeedback(
-        { ...state, portfolio: { ...pf, tekin: true } },
-        'success',
-        'TEKIN_HIRED',
-        `Tekir Abi işe başladı (aylık ${tl(tekinPay(pf, state.month))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
-      )
+    case 'HIRE_STAFF': {
+      if (!isStaffId(action.staff)) return rejected(state, 'UNKNOWN_STAFF', 'Böyle biri yok.')
+      const member = STAFF[action.staff]
+      if (pf.level < member.floor) return rejected(state, 'LEVEL_REQUIRED', `${member.name} ${member.floor}. kattan gelir.`)
+      if (hasStaff(pf, action.staff)) return rejected(state, 'STAFF_HIRED', `${member.name} zaten ekipte.`)
+      if (member.seat && hireSlots(pf) <= 0) return rejected(state, 'TEAM_FULL', `${member.name} için ofiste boş masa yok.`)
+      return withFeedback({ ...state, portfolio: { ...pf, staff: withStaff(pf, action.staff, true) } }, 'success', 'STAFF_HIRED',
+        `${member.name} (${member.role.toLocaleLowerCase('tr')}) ekibe katıldı. ${member.does[0]}`)
+    }
+
+    case 'DISMISS_STAFF': {
+      if (!isStaffId(action.staff) || !hasStaff(pf, action.staff)) return rejected(state, 'UNKNOWN_STAFF', 'Bu kişi ekipte değil.')
+      const member = STAFF[action.staff]
+      const { fair: _fair, ...rest } = pf
+      void _fair
+      return withFeedback({ ...state, portfolio: { ...(action.staff === 'derya' ? rest : pf), staff: withStaff(pf, action.staff, false) } }, 'info', 'STAFF_LEFT',
+        `${member.name} ile sözleşme bitti; bu aydan sonra ücret ödenmez.`)
     }
 
     case 'SET_TEA': {
-      if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekir Abi işe alınmalı.')
+      if (!pf.tekir) return rejected(state, 'NO_TEKIR', 'Çay molası için önce Tekir Abi işe alınmalı.')
       if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
       if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
       const plan = TEA_PLANS[action.level]

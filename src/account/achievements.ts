@@ -32,6 +32,9 @@ export interface GoalFacts {
   years: number // whole years the company has been running
   recovered: number // restructurings left behind (the debt paid off)
   nightOwl: number // 1 once the player watched a month close at 3 a.m. (an account event, not a game fact)
+  stars: number // 1 an epic on the team, 2 a legendary, 3 five legendaries at once
+  masters: number // Usta-grade people at once
+  cast: number // named characters on the team at once
 }
 
 export type GoalFact = keyof GoalFacts
@@ -157,21 +160,21 @@ export const ACHIEVEMENT_SERIES: readonly AchievementSeries[] = [
   ]),
   series('ashes', 'Küllerinden doğdu', 'recovered', [[1, 'Küllerinden doğdu', 'Yeniden yapılandırmanın borcunu bitir.', 3]], { hidden: true }),
   series('nightowl', 'Gece kuşu', 'nightOwl', [[1, 'Gece kuşu', 'Gece 3’te bir ay kapanışını izle.', 3]], { hidden: true }),
-  series('catfriend', 'Tekir’in dostu', null, [[100, 'Tekir’in dostu', 'Kediyi 100 kez sev.', 3]], { hidden: true, needs: 'Tekir’in kedisi ve sevme etkileşimi (E1)' }),
+  series('catfriend', 'Tekir’in dostu', null, [[100, 'Tekir’in dostu', 'Kediyi 100 kez sev.', 3]], { hidden: true, needs: 'Tekir’in kedisi ve sevme etkileşimi (arayüz; çizim ve dokunma sayacı yok)' }),
   series('rivals', 'Rakip satın alma', null, [
     [1, 'İlk satın alma', 'Bir rakip firmayı satın al.', 3],
     [3, 'Pazarı topluyoruz', '3 rakip firmayı satın al.', 5],
     [5, 'Tek başına sektör', '5 rakip firmayı satın al.', 5],
   ], { needs: 'rakip satın alma (5. kattan, 1.1 sürümü)' }),
-  series('mastery', 'Usta yetiştir', null, [
-    [1, 'Usta yetiştirdik', 'Bir çalışanı Usta seviyesine çıkar.', 3],
-    [5, 'Ustalar okulu', '5 çalışanı Usta seviyesine çıkar.', 5],
-  ], { needs: 'çalışan kartı ve ustalık seviyesi (E1)' }),
-  series('stars', 'Yıldız kadro', null, [
+  series('mastery', 'Usta yetiştir', 'masters', [
+    [1, 'Usta yetiştirdik', 'Kadroda bir Usta çalışan.', 3],
+    [5, 'Ustalar okulu', 'Kadroda aynı anda 5 Usta çalışan.', 5],
+  ]),
+  series('stars', 'Yıldız kadro', 'stars', [
     [1, 'İlk Epik', 'Kadroda bir Epik çalışan.', 3],
     [2, 'İlk Efsanevi', 'Kadroda bir Efsanevi çalışan.', 5],
     [3, 'Efsaneler takımı', 'Aynı anda 5 Efsanevi çalışan.', 5],
-  ], { needs: 'çalışan nadirliği (E1)' }),
+  ]),
   series('haggler', 'Pazarlık ustası', null, [
     [10, 'Pazarlık ustası', 'Liste fiyatı ya da üstüne 10 anlaşma.', 3],
     [50, 'Masanın hakimi', 'Liste fiyatı ya da üstüne 50 anlaşma.', 5],
@@ -181,7 +184,7 @@ export const ACHIEVEMENT_SERIES: readonly AchievementSeries[] = [
     [10, 'İhale ustası', '10 ihale kazan.', 5],
   ], { needs: 'ihaleler (1.1 sürümü)' }),
   series('fair', 'Fuar avcısı', null, [[20, 'Fuar avcısı', 'Bir fuarda 20 kartvizit topla.', 3]], { needs: 'fuar standı (1.1 sürümü)' }),
-  series('cast', 'Tam kadro', null, [[6, 'Tam kadro', 'Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım aynı anda kadroda.', 5]], { needs: 'adlı kadronun tamamı (E1)' }),
+  series('cast', 'Tam kadro', 'cast', [[6, 'Tam kadro', 'Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım aynı anda kadroda.', 5]]),
   series('decor', 'Ofis koleksiyonu', null, [
     [5, 'Süslü ofis', '5 dekor topla.', 3],
     [15, 'Koleksiyoncu', '15 dekor topla.', 3],

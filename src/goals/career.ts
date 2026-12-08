@@ -3,6 +3,7 @@
  * close (steps.ts). The account achievements read these records, so a long unattended `TICK` that passes a tier on
  * the way still shows it afterwards, and no heavy scan runs outside the month close.
  */
+import { peopleFacts } from '../portfolio/castView'
 import { hasExactKeys, isInt, isPlainObject } from '../guards'
 import { priceIndex, real } from '../inflation'
 import { journeyStats } from '../portfolio/month'
@@ -32,6 +33,9 @@ export interface CareerBest {
   recovered: number // restructurings whose debt was paid off
   podiums: number // ceremonies in the top three
   wins: number // ceremonies won
+  stars: number // 1 an epic on the team, 2 a legendary, 3 five legendaries at once (castView.ts peopleFacts)
+  masters: number // Usta-grade people at once
+  cast: number // named characters on the team at once (Tekir Abi, Köksal Bey, staff.ts)
 }
 
 export interface Career {
@@ -45,15 +49,15 @@ export interface Career {
 /** Ceremony results kept in the save (the counters in `best` keep the totals). */
 export const CEREMONY_HISTORY = 20
 
-export const BEST_KEYS = ['clients', 'onTime', 'errorFree', 'people', 'level', 'reputation', 'value', 'together', 'bigFish', 'branches', 'program', 'modules', 'fullSets', 'fullTeam', 'years', 'recovered', 'podiums', 'wins'] as const satisfies readonly (keyof CareerBest)[]
+export const BEST_KEYS = ['clients', 'onTime', 'errorFree', 'people', 'level', 'reputation', 'value', 'together', 'bigFish', 'branches', 'program', 'modules', 'fullSets', 'fullTeam', 'years', 'recovered', 'podiums', 'wins', 'stars', 'masters', 'cast'] as const satisfies readonly (keyof CareerBest)[]
 
 export function emptyCareer(): Career {
-  const best: CareerBest = { clients: 0, onTime: 0, errorFree: 0, people: 0, level: 0, reputation: 0, value: 0, together: 0, bigFish: 0, branches: 0, program: 0, modules: 0, fullSets: 0, fullTeam: 0, years: 0, recovered: 0, podiums: 0, wins: 0 }
+  const best: CareerBest = { clients: 0, onTime: 0, errorFree: 0, people: 0, level: 0, reputation: 0, value: 0, together: 0, bigFish: 0, branches: 0, program: 0, modules: 0, fullSets: 0, fullTeam: 0, years: 0, recovered: 0, podiums: 0, wins: 0, stars: 0, masters: 0, cast: 0 }
   return { onTime: 0, errorFree: 0, best, ceremonies: [], seen: 0 }
 }
 
 /** The portfolio as it stands after the close (survivors, new reputation, updated journey and restructuring). */
-type ClosedPortfolio = Pick<Portfolio, 'clients' | 'employees' | 'founderGear' | 'level' | 'reputation' | 'history' | 'journey' | 'branch' | 'dev' | 'restructuring' | 'seed' | 'late'>
+type ClosedPortfolio = Pick<Portfolio, 'clients' | 'employees' | 'founderGear' | 'level' | 'reputation' | 'history' | 'journey' | 'branch' | 'dev' | 'restructuring' | 'seed' | 'late' | 'tekir' | 'koksal' | 'staff'>
 
 /** People wearing a full, unworn set in month `month`, and the team size (the founder counts). */
 function fullSets(pf: ClosedPortfolio, month: number): { equipped: number; total: number } {
@@ -82,6 +86,7 @@ function snapshot(pf: ClosedPortfolio, report: PortfolioReport, cash: number, on
     fullTeam: sets.equipped === sets.total ? sets.total : 0,
     years: Math.floor((report.month - 1) / 12),
     recovered: r ? r.count - (r.debt > 0 ? 1 : 0) : 0,
+    ...peopleFacts(pf),
   }
 }
 

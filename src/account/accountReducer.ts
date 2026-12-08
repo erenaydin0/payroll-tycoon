@@ -27,6 +27,7 @@ import { achievementById, newAchievements } from './achievements'
 import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
 import { kaseItem } from './prices'
+import { buyPeople, type BuyPeopleAction } from './paidPeople'
 import { storeProduct } from './products'
 import { hasVip, walletReducer, type GrantMode, type Wallet, type WalletAction } from './wallet'
 
@@ -54,6 +55,7 @@ export type AccountAction =
   | { type: 'BUY_VACATION'; now: number; utcOffset?: number }
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
+  | BuyPeopleAction // a Kaşe-paid people service (paidPeople.ts)
   | { type: 'GRANT_PURCHASE'; receipt: StoreReceipt; mode: GrantMode }
 
 /** The dispatch the app shell hands to screens: every game action plus the account's own (paid time, ads, unlocks). */
@@ -186,6 +188,7 @@ function buyItem(account: Account, itemId: string): Account {
   const item = kaseItem(itemId)
   if (!item) return refuse(account, 'UNKNOWN_ITEM', 'Böyle bir ürün yok.')
   if (item.kind !== 'unlock') return refuse(account, 'NOT_AN_UNLOCK', 'Bu ürün kendi düğmesinden alınır.')
+  if (itemId === 'tekir') return refuse(account, 'USE_HIRE', 'Tekir Abi Ekip ekranından işe alınır.')
   const paid = walletReducer(account.wallet, { type: 'SPEND', reason: 'unlock', itemId, amount: item.price })
   if (!paid.ok) return refuse(account, paid.refusal.code, paid.refusal.message)
   return { ...account, wallet: paid.wallet, awarded: [], notice: { kind: 'success', code: 'UNLOCKED', message: `${item.name} açıldı · ${item.price} Kaşe ödendi.` } }
@@ -224,6 +227,11 @@ function step(account: Account, action: AccountAction): Account {
     case 'BUY_VACATION': return buyVacation(account, action)
     case 'AD_REWARD': return adReward(account, action)
     case 'BUY_ITEM': return buyItem(account, action.itemId)
+    case 'BUY_PEOPLE': {
+      const out = buyPeople(account.game, account.wallet, action)
+      if (!out.ok) return out.game ? { ...collect(account, out.game, account.wallet, action, null), notice: { kind: 'warning', code: out.code, message: out.message } } : refuse(account, out.code, out.message)
+      return collect(account, out.game, out.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${out.game.feedback?.message ?? ''} · ${out.price} Kaşe ödendi.` })
+    }
     case 'LOAD_STATE': return collect(account, action.state, account.wallet, action, null)
     default: {
       const game = gameReducer(account.game, action)

@@ -9,9 +9,9 @@ import { goalReward, goalRewardFor } from './events'
 import { inflationPercent, priceIndex, priced, risePercent } from './inflation'
 import { createInitialState, gameReducer, type GameAction, type GameState } from './game'
 import {
-  BUSY_LOAD_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, GOKSEL_SALARY,
+  BUSY_LOAD_PERCENT, KOKSAL_CAPACITY, KOKSAL_ERROR, KOKSAL_SALARY,
   JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ON_TIME,
-  TEKIN_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
+  TEKIR_SALARY, capacityOf, closeMonth, createPortfolio, efficiencyPercent, employeeCapacity,
   employeeErrorRate, licenceTotal, loadBand, nextEmployees, officeCosts, salaryTotal, startMonth, teamErrorRate,
   upgradeStatus, type Employee, type OfficeLevel, type Portfolio,
 } from './portfolio'
@@ -33,18 +33,18 @@ const person = (id: string, over: Partial<Employee> = {}): Employee => ({ id, na
 const office = (level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio => ({ ...createPortfolio(7, 6, 0), level, ...over })
 
 describe('team', () => {
-  it(`Köksal Bey: kapasite +${GOKSEL_CAPACITY}, hata payı −${GOKSEL_ERROR}, aylık maaş`, () => {
+  it(`Köksal Bey: kapasite +${KOKSAL_CAPACITY}, hata payı −${KOKSAL_ERROR}, aylık maaş`, () => {
     const without = office(4, { employees: [person('a')] })
-    const withHim = { ...without, goksel: true }
-    expect(capacityOf(withHim) - capacityOf(without)).toBe(GOKSEL_CAPACITY)
+    const withHim = { ...without, koksal: true }
+    expect(capacityOf(withHim) - capacityOf(without)).toBe(KOKSAL_CAPACITY)
     // His capacity has no errors of its own, so it also thins the team average; the promised −N is on top of that.
-    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(GOKSEL_ERROR)
-    expect(salaryTotal(withHim) - salaryTotal(without)).toBe(GOKSEL_SALARY)
+    expect(teamErrorRate(without) - teamErrorRate(withHim)).toBeGreaterThanOrEqual(KOKSAL_ERROR)
+    expect(salaryTotal(withHim) - salaryTotal(without)).toBe(KOKSAL_SALARY)
   })
 
   it('Tekir Abi is paid with the salaries', () => {
     const pf = office(2)
-    expect(salaryTotal({ ...pf, tekin: true }) - salaryTotal(pf)).toBe(TEKIN_SALARY)
+    expect(salaryTotal({ ...pf, tekir: true }) - salaryTotal(pf)).toBe(TEKIR_SALARY)
   })
 
   it(`traits: the capacity and error numbers in each blurb are what the person gets`, () => {

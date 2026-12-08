@@ -5,6 +5,7 @@
  */
 import type { GameState } from '../game'
 import { VACATION_KASE, VACATION_MAX_DAYS, finishCost, onVacation } from '../game/clock'
+import { isPeopleItem } from './paidPeople'
 import { THEME_KASE, themeItemId } from './prices'
 import { CEREMONY_KASE_TAKEN, ceremonyKaseWeek, kasePriceList, type CeremonyView, type PriceRow } from './selectors'
 import type { Wallet } from './wallet'
@@ -50,9 +51,9 @@ export interface KaseShelf {
   services: PriceRow[] // used up when bought (the time actions)
 }
 
-/** Only what exists today: unavailable rows (things not built yet) are never listed. */
+/** Only what exists today: unavailable rows (things not built yet) are never listed; people services live on the Team screen. */
 export function kaseShelf(wallet: Wallet, game?: Pick<GameState, 'portfolio'>): KaseShelf {
-  const rows = kasePriceList(wallet, game).filter((row) => row.available)
+  const rows = kasePriceList(wallet, game).filter((row) => row.available && !isPeopleItem(row.id))
   return { unlocks: rows.filter((row) => row.kind === 'unlock'), services: rows.filter((row) => row.kind === 'service') }
 }
 

@@ -22,7 +22,7 @@ function office(level: OfficeLevel, over: Partial<Portfolio> = {}): Portfolio {
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const report = { ...closeMonth(base, MONTH - 1, 0).report, month: MONTH - 1 }
   const employees = level === 1 ? [] : [person('e1'), person('e2')]
-  return atPrices({ ...base, level, reputation: 60, tekin: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
+  return atPrices({ ...base, level, reputation: 60, tekir: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
 }
 
 /** A client of the catalogue whose size asks for `doc`. */

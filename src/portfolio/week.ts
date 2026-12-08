@@ -23,7 +23,7 @@ export function weekCapacityBudget(portfolio: Portfolio, total = effectiveCapaci
   const filing = portfolio.week === FILING_WEEK ? Math.floor(base * FILING_CAPACITY_PERCENT / 100) : base
   // Moving office takes a week: packing, the move and settling in leave part of that week's work undone.
   const capacity = portfolio.moveWeek === portfolio.week ? Math.floor(filing * MOVE_CAPACITY_PERCENT / 100) : filing
-  const tea = portfolio.tekin && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? Math.round(capacity * TEA_BREAK_CAPACITY_PERCENT / 100) : 0
+  const tea = portfolio.tekir && portfolio.employees.length > 0 && portfolio.week === TEA_BREAK_WEEK ? Math.round(capacity * TEA_BREAK_CAPACITY_PERCENT / 100) : 0
   return Math.max(0, capacity + portfolio.weekMod - tea)
 }
 
@@ -156,7 +156,7 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     }
     return next
   })
-  const employees = portfolio.tekin && week === TEA_BREAK_WEEK
+  const employees = portfolio.tekir && week === TEA_BREAK_WEEK
     ? portfolio.employees.map((employee) => ({ ...employee, morale: clampMorale(employee.morale + TEA_BREAK_MORALE) }))
     : portfolio.employees
   // Plans changed back mid-month still bill for the weeks they ran (see closeMonth).

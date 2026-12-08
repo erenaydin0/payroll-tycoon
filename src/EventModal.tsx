@@ -6,7 +6,7 @@ import { RIVAL_PROFILES } from './rivals'
 import { useDialogFocus } from './useDialogFocus'
 import { sfx } from './sound'
 import type { GameAction, GameState } from './game'
-import { describeEvent } from './eventRules'
+import { describeEvent } from './eventView'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; onClose: () => void }
 

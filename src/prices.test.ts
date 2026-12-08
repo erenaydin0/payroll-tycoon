@@ -19,6 +19,7 @@ import { COMPUTERS, DECOR, PERKS, PIECES, missingGear } from './shop'
 import { atPrices } from './testing/atPrices'
 import { CERT_IDS, DOC_IDS, certPrice, docPrice } from './portfolio/spendingRules'
 import { opportunityCard } from './opportunity'
+import { readvertisePrice } from './portfolio/recruiting'
 
 const SEED = 7
 const MONTH = 51 // March of year 5
@@ -34,7 +35,7 @@ function office(level: 2 | 3 | 4 | 5, over: Partial<Portfolio> = {}): GameState 
   const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const report = { ...closeMonth(base, MONTH - 1, 0).report, month: MONTH - 1 }
-  const pf = atPrices({ ...base, level, reputation: 100, tekin: true, employees: [person('e1', 'Ayşe Koç'), person('e2', 'Can Er')], history: [report], week: 1, ...over }, MONTH)
+  const pf = atPrices({ ...base, level, reputation: 100, tekir: true, employees: [person('e1', 'Ayşe Koç'), person('e2', 'Can Er')], history: [report], week: 1, ...over }, MONTH)
   return { ...start, phase: 'week', month: MONTH, cash: RICH, monthStartingCash: RICH, portfolio: pf }
 }
 
@@ -57,7 +58,7 @@ describe('price list', () => {
 
     // Enough big clients for the fifth floor's workload term.
     const big = CLIENT_CATALOG.filter((entry) => entry.minLevel === 5).map((entry) => newClient(entry, MONTH - 3, false, priceIndex(SEED, MONTH)))
-    add(office(4, { goksel: true, clients: big }), { type: 'UPGRADE_OFFICE' }, movePrice(pf, MONTH, 5))
+    add(office(4, { koksal: true, clients: big }), { type: 'UPGRADE_OFFICE' }, movePrice(pf, MONTH, 5))
     add(office(4), { type: 'BUY_PERK', perkId: 'sales' }, perkPrice(pf, MONTH, 'sales'))
     for (const financing of ['loan', 'cash'] as const) add(office(4), { type: 'BUY_BUILDING', financing }, buildingCashPrice(pf, MONTH, 4, financing))
     for (const piece of Object.keys(PIECES) as (keyof typeof PIECES)[]) add(office(3), { type: 'BUY_PIECE', person: 'e1', piece }, piecePrice(pf, MONTH, piece))
@@ -77,6 +78,7 @@ describe('price list', () => {
     add(office(3), { type: 'TRAIN', target: 'e1', course: 'law' }, employeeCoursePrice(office(3).portfolio!.employees[0]))
     for (const level of [1, 2]) add(office(3), { type: 'SET_TEA', level }, teaPrice(pf, MONTH, level))
     add(office(3), { type: 'HAPPY_HOUR' }, happyHourPrice(pf, MONTH))
+    add(office(3), { type: 'READVERTISE' }, readvertisePrice(office(3).portfolio!, MONTH))
 
     const dev = devCandidatesFor(SEED, MONTH, [])[0]
     const devTeam = { team: [{ id: dev.id, name: dev.name, level: dev.level, tenure: 3 }] }

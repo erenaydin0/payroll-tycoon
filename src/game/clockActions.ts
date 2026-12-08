@@ -119,6 +119,8 @@ function weekBoundary(state: GameState, boundary: number): GameState {
     s = stepReducer(worked, { type: 'NEXT_MONTH' })
     if (s.feedback?.code === 'RESTRUCTURED') decisions.push(decision(s, 'restructure', s.feedback.message))
     else if (away) decisions.push(...creditNews(settled.state.portfolio!, s.portfolio!, report).map((text) => decision(s, 'credit', text)))
+    // Retirements and resignations of the month start: every departure keeps its reason line in the summary.
+    for (const leaver of s.portfolio!.leavers ?? []) decisions.push(decision(s, 'people', leaver.text))
   } else s = worked
   if (away) {
     const ordered = applyOrders(s, stepReducer)

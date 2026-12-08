@@ -14,6 +14,9 @@ import { closeMonth, journeyStats, startMonth, updateJourney } from '../portfoli
 import { activePrepayment } from '../portfolio/prepayment'
 import { pendingRenewals } from '../portfolio/renewal'
 import { afterDebtPayment, restructure, restructuringDue } from '../portfolio/restructuring'
+import { retireStaff } from '../portfolio/leavers'
+import { resignRisk, resignStaff } from '../portfolio/peopleRisk'
+import { DERYA, hasStaff } from '../portfolio/staff'
 import { applyWeek } from '../portfolio/week'
 import { clampReputation } from '../shop'
 import { nameOf, tl } from './shared'
@@ -30,7 +33,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
   const delivered = result.collectedNow.length
   const late = result.newlyLate.length
   const summary = `${pf.week}. hafta bitti` + (delivered ? ` · ${delivered} teslim${gained ? ` (${tl(gained)} ay sonunda)` : ''}` : '') + (late ? ` · ${late} gecikti` : '')
-  const teaBreak = pf.tekin && pf.employees.length > 0 && pf.week === TEA_BREAK_WEEK ? ` · Tekir Abi’nin molası: moral +${TEA_BREAK_MORALE}` : ''
+  const teaBreak = pf.tekir && pf.employees.length > 0 && pf.week === TEA_BREAK_WEEK ? ` · Tekir Abi’nin molası: moral +${TEA_BREAK_MORALE}` : ''
   const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
   if (pf.week < WEEKS_PER_MONTH) {
     const nextWeek = pf.week + 1
@@ -96,8 +99,13 @@ export function nextMonth(state: GameState): GameState {
   const started = startMonth(state.portfolio, upcoming, state.cash)
   // Three red closes in a row: the company is restructured instead of going bankrupt, and the game goes on.
   const crisis = restructuringDue(state.portfolio) ? restructure(started.portfolio, upcoming, state.cash) : null
-  const cash = crisis ? crisis.cash : state.cash
-  const portfolio = crisis ? crisis.portfolio : started.portfolio
+  const opening = crisis ? crisis.cash : state.cash
+  // Retirements at the month start: severance is a one-off of the new month (cash = opening cash − one-offs).
+  const retired = retireStaff(crisis ? crisis.portfolio : started.portfolio, upcoming)
+  const resigned = resignStaff(retired.portfolio, upcoming)
+  const leavers = [...retired.leavers, ...resigned.leavers]
+  const cash = safeAdd(opening, -retired.severance) ?? opening
+  const portfolio = resigned.portfolio
   // Month-start agenda card (month 4 is the scripted document-delay card, handled inside rollEvent).
   const monthPortfolio = { ...portfolio, event: rollEvent(portfolio, upcoming, 1) }
   const calendar = calendarNote(upcoming)
@@ -108,17 +116,26 @@ export function nextMonth(state: GameState): GameState {
       month: upcoming,
       phase: 'week',
       cash,
-      monthStartingCash: cash,
+      monthStartingCash: opening,
       portfolio: monthPortfolio,
       payrollNotice: changes.length > 0 ? changes : undefined,
       ...(crisis && { restructureNotice: crisis.notice }),
     },
     crisis || calendar ? 'warning' : 'info',
     crisis ? 'RESTRUCTURED' : 'NEXT_MONTH_STARTED',
-    crisis
+    (crisis
       ? `Şirket yeniden yapılandırıldı: ${tl(crisis.notice.debt)} borç 24 taksite bölündü, itibar düştü.`
       : calendar
       ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite −%${Math.abs(calendar.capacityPercent)}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
-      : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`,
+      : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`)
+      + (leavers.length > 0 ? ` ${leavers.map((l) => l.text).join(' ')}` : '') + deryaWarning(portfolio, upcoming),
   )
+}
+
+/** Derya Hanım's early warning at the month start (staff.ts): who is likely to resign, so the player can act first. */
+function deryaWarning(pf: Portfolio, month: number): string {
+  if (!hasStaff(pf, 'derya')) return ''
+  const names = pf.employees.filter((e) => resignRisk(pf, e, month).chance >= DERYA.riskChance).map((e) => e.name)
+  if (names.length === 0) return ''
+  return ` Derya Hanım uyarıyor: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` ve ${names.length - 3} kişi daha` : ''} ayrılmayı düşünüyor.`
 }

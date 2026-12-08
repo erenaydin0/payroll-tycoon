@@ -1,27 +1,30 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
+import { seatedStaff, staffSalary, type StaffId } from './staff'
 import { LEAVE_WORK_SHARE } from '../management'
-import { FOUNDER_CAPACITY, HOT_DESK, LICENCE, OFFICES, gokselSalary, headcountLimit, minimumWage, programMultiplier, roundSb, tekinSalary } from '../economy'
+import { FOUNDER_CAPACITY, HOT_DESK, LICENCE, OFFICES, koksalSalary, headcountLimit, minimumWage, programMultiplier, roundSb, tekirSalary } from '../economy'
 import { INDEX_BASE, priced } from '../inflation'
 import { SYSTEMS_CAPACITY, lawCourses } from '../management'
 import { INTERN_CAPACITY, MENTEE_CAPACITY, internPay, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
-import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, KOKSAL_CAPACITY, KOKSAL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
+import { cardCapacityPercent, cardError, teamCardError, traitEffect } from './card'
 import { benefitSb, certError, certSb } from './spendingRules'
 import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
 
 // ---------------------------------------------------------- load and capacity
 /** The payroll team includes the founder. Support staff and the software office are separate. */
-export function payrollHeadcount(portfolio: Pick<Portfolio, 'employees'>): number {
-  return 1 + portfolio.employees.length
+export function payrollHeadcount(portfolio: Pick<Portfolio, 'employees'> & { staff?: readonly StaffId[] }): number {
+  // The founder, the team and the named staff who take a seat (Cem, Elif, Derya Hanım: staff.ts).
+  return 1 + portfolio.employees.length + seatedStaff(portfolio)
 }
 
-export function hireSlots(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+export function hireSlots(portfolio: Pick<Portfolio, 'level' | 'employees'> & { staff?: readonly StaffId[] }): number {
   return Math.max(0, headcountLimit(portfolio.level) - payrollHeadcount(portfolio))
 }
 
-function hotDeskMultiplier(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+function hotDeskMultiplier(portfolio: Pick<Portfolio, 'level' | 'employees'> & { staff?: readonly StaffId[] }): number {
   return portfolio.level >= HOT_DESK.fromLevel && payrollHeadcount(portfolio) > OFFICES[portfolio.level].people
     ? (100 + HOT_DESK.capacityPercent) / 100 : 1
 }
@@ -61,19 +64,22 @@ interface StaffContext {
   mentors: ReadonlySet<string>
   benefit: number // the benefits' flat sb per person
   office: number // hot desks and the payroll software
+  program: boolean // a payroll program runs (the subscription or the own program): the program and Excel traits read it
 }
 
 function staffContext(portfolio: StaffCapacity): StaffContext {
   const month = portfolioMonth(portfolio)
   const pairs = mentorships(portfolio.employees)
-  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio) }
+  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio), program: portfolio.program || programDone(portfolio.dev) }
 }
 
 function employeeExact(portfolio: StaffCapacity, employee: Employee, ctx = staffContext(portfolio)): number {
   const { month } = ctx
   const mentorBonus = ctx.pairs.has(employee.id) ? MENTEE_CAPACITY : ctx.mentors.has(employee.id) ? -MENTOR_CAPACITY : 0
-  const base = employee.capacity + TRAITS[employee.trait].capacity + mentorBonus
-  const computer = computerOutputPercent(employee.gear, month) / 100
+  // The card (E1): Hız and the capacity traits scale the person's own base; a common card at the pivot changes nothing.
+  const base = (employee.capacity + TRAITS[employee.trait].capacity + mentorBonus) * (100 + cardCapacityPercent(employee, ctx.program)) / 100
+  const ownLaptop = computerState(employee.gear, month) === 'missing' && traitEffect(employee).ownComputer
+  const computer = (ownLaptop ? COMPUTERS.used.capacityPercent : computerOutputPercent(employee.gear, month)) / 100
   const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
   // Certificates and the team's benefits add flat sb (E5): they do not grow with the person's grade or equipment.
   const flat = certSb(employee) + ctx.benefit
@@ -109,11 +115,11 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
   return Math.floor(founderExact(portfolio) + 1e-9)
 }
 
-type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
+type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'staff' | 'koksal' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
 /** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
-const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'benefits', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const CAPACITY_INPUTS = ['staff', 'level', 'seed', 'history', 'program', 'dev', 'benefits', 'koksal', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
 const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
 void capacityInputsComplete
 const CAPACITY_CACHE_SIZE = 8
@@ -137,7 +143,7 @@ export function capacityOf(portfolio: OfficeCapacity): number {
 function computeCapacity(portfolio: OfficeCapacity): number {
   const ctx = staffContext(portfolio)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, ctx), founderExact(portfolio))
-  const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
+  const extra = perkCapacity(portfolio.perks) + (portfolio.koksal ? KOKSAL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY * (portfolio.secondIntern ? 2 : 1) : 0)
   const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
   const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
   const base = Math.floor(1e-9 + nominal * (100 + modifier) / 100)
@@ -151,9 +157,9 @@ export function monthSalary(employee: Pick<Employee, 'salary' | 'joinedWeek'>): 
 }
 
 /** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }, index = INDEX_BASE): number {
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { koksal?: boolean; tekir?: boolean; intern?: number; secondIntern?: true; dev?: DevOffice; staff?: readonly StaffId[] }, index = INDEX_BASE): number {
   const wage = minimumWage(index)
-  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
+  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekir ? tekirSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.koksal ? koksalSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) * (portfolio.secondIntern ? 2 : 1) : 0) + staffSalary(portfolio, index)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {
@@ -177,7 +183,7 @@ export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
 export function employeeErrorRate(employee: Employee, fatigued: boolean, mentored = false, gearError = 0): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - certError(employee) - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
+  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - certError(employee) - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + cardError(employee) + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -201,7 +207,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0, inspector = 
 /** Only the unprotected share of the team loses capacity during a crisis. */
 export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb: number): number {
   const total = capacityOf({ ...pf, overtime: 0 })
-  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
+  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis') || traitEffect(e).crisis).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
   return Math.round(lossSb * (1 - Math.min(1, protectedSb / Math.max(1, total))))
 }
 
@@ -220,7 +226,7 @@ export function teamErrorRate(portfolio: OfficeLoad): number {
     weighted += employeeExact(portfolio, employee, ctx) * rate
   }
   const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
+  return Math.max(1, Math.round(weighted / nominal) + surcharge + teamCardError(portfolio.employees) - (portfolio.koksal ? KOKSAL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
