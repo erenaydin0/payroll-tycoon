@@ -447,3 +447,51 @@ Bütün hedefler tutuyor. 5. kat varışı 10 ay öne geldi ve hedef penceresini
 | 5 | %3,14 | indirim 1,62 · kadın 0,81 · ilave 0,63 · engelli 0,21 · genç 0,04 · asgari ücret 0,01 · kota cezası −0,19 |
 
 Kapalıyken varış medyanları 18 / 60 / 124 / 201, yani E3 öncesiyle aynı. 2. katta genç istihdamı neredeyse hiç tutmuyor: 3–4 kişilik ekipte 3 genç gerekiyor ve adayların yaş aralığı çoğunlukla 23–48.
+
+### E5 sonuçları · Harcama yerleri (8 Aralık 2026)
+
+Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Harcama yerleri (E5)") içinde; tek kaynak `src/portfolio/spendingRules.ts`, ekran seçicisi `spendingStatus` (`src/portfolio/spending.ts`). Tasarım `MOBIL_GECIS.md` 4.13.
+
+**Kararlar ve sapmalar**
+
+- **Yan hak ve sertifika kapasitesi düz sb.** Yüzde etkisi büyük ekipte katlanıp 5. kata varışı 165–171. aya çekti (pencere 188–282). Kişi başı düz sb kıdemle büyümez, ölçek büyüdükçe payı küçülür.
+- **Yan haklar altı ayda oturur** (`BENEFIT_RAMP_MONTHS`); aç-kapa oyunu kazandırmaz. Ay içinde açık kalan her hafta tam ay faturalanır.
+- **Belgeler sert kapı değil:** eksik belge teklifi kapatmaz, ücreti belge başına %5 düşürür. Tasarımdaki "belgesiz imzalanmaz" kuralı müşteri büyüklüğünü hedef yapardı. Belge alındığı ayın ertesinden sayılır.
+- **Pazarlama kapanışta yürürlükteki adımla faturalanır**; kasa koruması yalnızca pazarlamayı kapatır. Yeni talimat anahtarı eklenmedi.
+- **Fırsat kartının varsayılanı "Geç".** Cevapsız kart para harcatmaz.
+- **Akıllı bot ölçülü harcar:** yan hakları masalar dolu, önceki yan hak oturmuş, moral 75'in altında ve yük %70'in üstündeyken açar; sertifikaya bütçe ayırır; pazarlama ve itibarı yalnızca geri dönüş sınırının içindeyse alır. Dikkatsiz botlar harcamaz.
+- **Sonuç:** kapasiteye dayalı ofiste ek teklif değer yaratmıyor. Pazarlama ve basın bülteni çatallarında geri dönüş gelmiyor (ofis zaten dolu); yan hak ve sertifika gerçek hızlandırıcı. Bu bilerek bırakıldı: teklif harcaması kapasitesi boş oyuncuya yarar.
+- **Performans:** mentorluk eşleşmesi ve kişi başı ortak çarpanlar artık ekip başına bir kez hesaplanıyor, talimatlar tahmini durum başına bir kez çağırıyor.
+
+**Ölçüm kapısı (40 tohum, 260 ay)**
+
+| Ölçüm | E5 öncesi | E5 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 59 / 115 / 192 | 18 / 64 / 120 / 195 | 16 / 60 / 112 / 235 (±%20) |
+| 5. kata varış p10 / p90 | 180 / 203 | 185 / 204 | – |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,2 / 26,1 / 13,7 / 37,2 | aynı | 44 / 25 / 24 / 13 / 37 (±5) |
+| Canlı marj, 1 → 5. kat (medyan) | %36,1 / 25,9 / 30,7 / 32,8 / 60,8 | %36,1 / 28,6 / 35,6 / 37,7 / 63,9 | – |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
+| 120. ayda moral (medyan) | 75,5 | 80,2 | 60–85 |
+| 5. katta 12 saatlik tek `TICK` (medyan, rapor paralel) | 84 ms | 67,6 ms | < 100 ms |
+| Hiç karar vermeyen oyuncu, 60 ay | batmıyor | batmıyor | batmıyor |
+
+**Geri dönüş (ay).** Tahmin `spendingStatus.payback` (medyan), çatal: aynı tohumda kalem alınıp alınmadan 30 ay oynatılır, kasa farkı fiyatı geçince. "–" çatalda dönmedi demek.
+
+| Kalem | Kat | Tahmin | Çatal | Pencere |
+|---|---|---:|---:|---|
+| Yemek kartı | 3 / 4 | 6 / 6 | 9 / 8 | 3–6 |
+| Özel sağlık sigortası | 3 / 4 | 5 / 5,5 | 8 / 6 | 3–6 |
+| Servis | 3 / 4 | 6 / 6 | 9 / 7 | 3–6 |
+| SGK sertifikası | 3 / 4 | 11 / 11 | 13 / 9 | 6–12 |
+| Bordro uzmanlığı | 3 / 4 | 12 / 12 | 16 / 16 | 6–12 |
+| KVKK sertifikası | 3 / 4 | 12 / 12 | 14 / 9 | 6–12 |
+| Pazarlama 1 / 1 / 2 / 3. adım | 2 / 3 / 3 / 4 | 9 / 9 / 10 / 11,5 | – | 6–12 |
+| Basın bülteni | 2 / 3 | 15,5 / 16 | – | 12–24 |
+| Sosyal sorumluluk | 2 / 3 | 22,5 / 22,5 | 12 / 14 | 12–24 |
+| Sektör ödülü | 3 / 4 | 15 / 17,5 | 23 / – | 12–24 |
+| KVKK uyum denetimi | 4 / 5 | 15,6 / 13,4 | 18 / 13 | 12–24 |
+| ISO 27001 | 5 | 18,8 | 15 | 12–24 |
+
+Ölçümler mobil-v1 (U1 dahil) ile birleşmiş ağaçta, vergi tahmini eklendikten sonra alındı. Bütün hedefler tutuyor. Harcamalar 3. ve 4. kat varışını 4–5 ay geciktirdi (para önce harcamaya gidiyor), 5. kat 3 ay geç. Moral yan haklarla 5 puan yükseldi, hâlâ bandın içinde.

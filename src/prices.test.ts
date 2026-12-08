@@ -17,6 +17,8 @@ import {
 } from './prices'
 import { COMPUTERS, DECOR, PERKS, PIECES, missingGear } from './shop'
 import { atPrices } from './testing/atPrices'
+import { CERT_IDS, DOC_IDS, certPrice, docPrice } from './portfolio/spendingRules'
+import { opportunityCard } from './opportunity'
 
 const SEED = 7
 const MONTH = 51 // March of year 5
@@ -83,6 +85,13 @@ describe('price list', () => {
     const manager = managerCandidatesFor(SEED, MONTH)[0]
     add(office(5), { type: 'OPEN_BRANCH', cityId: 'izmir', candidateId: manager.id }, branchPrice(pf, MONTH))
     for (const problem of Object.keys(PROBLEMS) as ProblemId[]) add(office(5, { branch: { ...newBranch('izmir', manager, MONTH - 5), problem } }), { type: 'FIX_BRANCH' }, branchProblemPrice(pf, MONTH, problem))
+
+    // E5: certificates and documents; the opportunity card charges the price on its "take" button.
+    const index = priceIndex(SEED, MONTH)
+    for (const cert of CERT_IDS) add(office(3), { type: 'BUY_CERTIFICATE', employeeId: 'e1', cert }, certPrice(cert, index))
+    for (const doc of DOC_IDS) add(office(5), { type: 'BUY_DOCUMENT', doc }, docPrice(doc, 5, index))
+    const card = opportunityCard(office(3).portfolio!, 56, 1)!
+    add(office(3, { event: card }), { type: 'RESOLVE_EVENT', choice: 'a' }, card.amount)
 
     for (const [type, state, action, price] of cases) expect(charged(state, action), type).toBe(price)
     // Every action that charges the cash is walked here.

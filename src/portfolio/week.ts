@@ -1,5 +1,6 @@
 import { roundSb } from '../economy'
 import { serviceFee } from './prepayment'
+import { BENEFIT_IDS } from './spendingRules'
 import { FILING_CAPACITY_PERCENT, FILING_WEEK } from '../calendar'
 import { TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, clampMorale, hasTalent } from '../crew'
 /** The weekly allocation of capacity, the week plan forecast and week-end collection. */
@@ -160,9 +161,10 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     : portfolio.employees
   // Plans changed back mid-month still bill for the weeks they ran (see closeMonth).
   const used = portfolio.monthUse
-  const monthUse = { overtime: Math.max(used?.overtime ?? 0, portfolio.overtime), program: (used?.program ?? false) || portfolio.program }
+  const benefits = BENEFIT_IDS.filter((id) => used?.benefits?.includes(id) || portfolio.benefits?.[id] !== undefined)
+  const monthUse = { overtime: Math.max(used?.overtime ?? 0, portfolio.overtime), program: (used?.program ?? false) || portfolio.program, ...(benefits.length > 0 && { benefits }) }
   return {
-    portfolio: { ...portfolio, clients, collected, employees, ownPayroll: ownPayroll || undefined, ...(monthUse.overtime > 0 || monthUse.program ? { monthUse } : {}) },
+    portfolio: { ...portfolio, clients, collected, employees, ownPayroll: ownPayroll || undefined, ...(monthUse.overtime > 0 || monthUse.program || benefits.length > 0 ? { monthUse } : {}) },
     done: portfolio.clients.map((client) => ({ id: client.id, points: taken.get(client.id) ?? 0 })).filter((row) => row.points > 0),
     collectedNow,
     newlyLate,

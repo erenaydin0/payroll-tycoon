@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameState } from './game'
 import { startClock } from './game/clockActions'
+import { PASSIVE_ACTIONS } from './game/reducer'
 import {
   AD_SKIPS_PER_DAY, COFFEE_PERIOD_MS, DAY_MS, HOUR_MS, MINUTE_MS, MONTH_MS, OFFLINE_LIMIT_MS, OPENING_MONTHS_MS, VIP_OFFLINE_LIMIT_MS,
   VACATION_KASE, clockView, finishCost, monthLengthMs, weekLengthMs,
@@ -151,6 +152,50 @@ describe('clock: away', () => {
     expect(later.month - vip.month).toBeLessThanOrEqual(Math.ceil(VIP_OFFLINE_LIMIT_MS / (45 * MINUTE_MS)))
     expect(clockView(later.clock!, later.portfolio!, T0 + OPENING + 30 * HOUR_MS).closed).toBe(true)
     valid(later)
+  })
+})
+
+describe('clock: presence and closing', () => {
+  it('an acknowledgement the app sends by itself does not reopen a closed office; a real decision does', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const paused = gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING })
+    const closed = tick(paused, T0 + OPENING + 20 * HOUR_MS)
+    const at = T0 + OPENING + 20 * HOUR_MS
+    expect(clockView(closed.clock!, closed.portfolio!, at).closed).toBe(true)
+    const noticed = { ...closed, payrollNotice: [{ id: closed.portfolio!.clients[0].id, from: 10, to: 11 }] }
+    const acked = gameReducer(noticed, { type: 'ACK_PAYROLL_NOTICE' })
+    expect(acked.payrollNotice).toBeUndefined()
+    expect(acked.clock).toEqual(closed.clock)
+    expect(clockView(acked.clock!, acked.portfolio!, at).closed).toBe(true)
+    const decided = gameReducer(acked, { type: 'SET_TEA', level: 0 })
+    expect(clockView(decided.clock!, decided.portfolio!, at).closed).toBe(false)
+  })
+
+  it('marking the ceremony as shown is passive too: the closed office stays closed', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const closed = tick(gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING }), T0 + OPENING + 20 * HOUR_MS)
+    const at = T0 + OPENING + 20 * HOUR_MS
+    expect(PASSIVE_ACTIONS.has('ACK_CEREMONY')).toBe(true)
+    const acked = gameReducer(closed, { type: 'ACK_CEREMONY' })
+    expect(acked.clock).toEqual(closed.clock)
+    expect(clockView(acked.clock!, acked.portfolio!, at).closed).toBe(true)
+  })
+
+  it('the return summary says when the office closed during the absence', () => {
+    const start = tick(begin(5), T0 + OPENING)
+    const paused = gameReducer(start, { type: 'APP_PAUSE', now: T0 + OPENING })
+    const closesAt = paused.clock!.closesAt
+    expect(closesAt).toBe(T0 + OPENING + OFFLINE_LIMIT_MS)
+    // Several ticks past the limit keep the first closing time.
+    const late = tick(tick(paused, T0 + OPENING + 13 * HOUR_MS), T0 + OPENING + 19 * HOUR_MS)
+    const back = gameReducer(late, { type: 'APP_RESUME', now: T0 + OPENING + 20 * HOUR_MS })
+    expect(back.away!.closedAt).toBe(closesAt)
+    valid(back)
+    // Back before the limit: the office never closed.
+    const early = gameReducer(paused, { type: 'APP_RESUME', now: T0 + OPENING + 5 * HOUR_MS })
+    expect(early.away!.closedAt).toBeUndefined()
+    // A closing time before the summary began is not a valid save.
+    expect(validateGameState({ ...back, away: { ...back.away!, closedAt: back.away!.since - 1 } }).ok).toBe(false)
   })
 })
 

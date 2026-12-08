@@ -8,14 +8,17 @@ import { MORALE_TRAINING_GAIN, clampMorale } from './crew'
 import { isValidRivalFirms, RIVAL_PROFILES, type RivalFirms } from './rivals'
 import { isInt, isPlainObject } from './guards'
 
-export type LateKind = 'party' | 'fair' | 'rival'
+/** 'pr': the reputation investments of E5 (press release, award application, social responsibility). */
+export type LateKind = 'party' | 'fair' | 'rival' | 'pr'
 
 export interface LateItem {
   id: string
   kind: LateKind
   label: string
   blurb: string
-  cost: number
+  cost: number // first-year price (unused when `share` is set)
+  share?: number // price as basis points of the current floor's typical monthly turnover (revenueShare), so it scales with the office
+  offerMonths?: number // one more offer in each of this many months after the purchase (a fair brings one, the month after)
   level: number // office level needed
   cooldown: number // months before it can be bought again
   month?: number // fairs happen once a year, in this calendar month (1 = January)
@@ -35,6 +38,10 @@ export const LATE_ITEMS: LateItem[] = [
   { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 130_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
   { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni.', cost: 330_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
   { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 240_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
+
+  { id: 'press', kind: 'pr', label: 'Basın bülteni', blurb: 'Sektör sitelerinde ve yerel basında ofisinden söz edilir. Telefonlar bir süre daha sık çalar.', cost: 0, share: 2_900, level: 2, cooldown: 3, reputation: 3, offerMonths: 2 },
+  { id: 'csr', kind: 'pr', label: 'Sosyal sorumluluk projesi', blurb: 'Bir okulun bordro ve muhasebe atölyesine destek. Ekip gururlanır, müşteriler duyar.', cost: 0, share: 2_200, level: 2, cooldown: 6, reputation: 4, morale: 3, loyalty: 3, offerMonths: 1 },
+  { id: 'award', kind: 'pr', label: 'Sektör ödülü başvurusu', blurb: 'Yılın bordro hizmeti ödülüne dosya hazırlanır. Kısa listeye kalmak bile ad yapar.', cost: 0, share: 5_000, level: 3, cooldown: 12, reputation: 6, loyalty: 5, offerMonths: 4 },
 
   { id: 'campaign', kind: 'rival', label: 'Müşteri bağlılık kampanyası', blurb: 'Hediye paketleri ve özel indirim günleri: rakibin baskısı hafifler.', cost: 45_000_000, level: 4, cooldown: 3, rival: 30 },
 ]
@@ -63,8 +70,12 @@ export function monthsUntil(late: LateState, item: LateItem, month: number): num
   return last === undefined ? 0 : Math.max(0, item.cooldown - (month - last))
 }
 
-/** One more offer arrives the month after a fair. */
-export const fairBonus = (late: LateState, month: number): number => (LATE_ITEMS.some((item) => item.kind === 'fair' && late.last[item.id] === month - 1) ? 1 : 0)
+/** Months after a purchase that bring one more offer: a fair the month after, a reputation investment its `offerMonths`. */
+export const offerMonthsOf = (item: LateItem): number => item.offerMonths ?? (item.kind === 'fair' ? 1 : 0)
+
+/** Extra offers this month: one for every fair or reputation investment whose offer months are running. */
+export const fairBonus = (late: LateState, month: number): number =>
+  LATE_ITEMS.filter((item) => { const last = late.last[item.id]; return last !== undefined && month > last && month - last <= offerMonthsOf(item) }).length
 
 type Person = { trainings: number; capacity: number; morale: number; trait: string }
 
