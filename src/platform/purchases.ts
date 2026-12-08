@@ -25,6 +25,8 @@ export interface Receipt {
 export type BuyResult =
   | { status: 'purchased'; receipt: Receipt }
   | { status: 'cancelled' }
+  /** Waiting for approval (Ask to Buy, a delayed payment): nothing to grant yet; the receipt comes back from pending(). */
+  | { status: 'pending' }
   /** reason is a short Turkish sentence that can be shown to the player as it is. */
   | { status: 'failed'; reason: string }
 

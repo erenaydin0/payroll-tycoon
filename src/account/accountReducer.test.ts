@@ -221,3 +221,46 @@ describe('achievements and ceremonies from the game', () => {
     expect(account.awarded).toContain('clients-1')
   })
 })
+
+describe('VIP from the wallet', () => {
+  const grant = (productId: string, transactionId: string, mode: 'purchase' | 'restore' = 'purchase'): AccountAction => ({ type: 'GRANT_PURCHASE', receipt: { productId, transactionId }, mode })
+
+  it('a VIP purchase turns the game flag on in the same step, with a toast; the same receipt again does nothing', () => {
+    const start = initAccount(begin(7, T0, 2), emptyWallet())
+    expect(start.game.vip).toBeUndefined()
+    const bought = run(start, grant('vip', 't1'))
+    expect([bought.game.vip, bought.wallet.balance, bought.notice]).toEqual([true, 450, { kind: 'success', code: 'PURCHASED', message: 'VIP açıldı. +450 Kaşe' }])
+    expect(validateGameState(bought.game).ok).toBe(true)
+    const again = run(bought, grant('vip', 't1'))
+    expect(again.wallet).toBe(bought.wallet)
+    expect(again.notice).toBeNull()
+  })
+
+  it('a screen cannot switch VIP on or off', () => {
+    const plain = initAccount(begin(), emptyWallet())
+    expect(run(plain, { type: 'SET_VIP', on: true }).game.vip).toBeUndefined()
+    const vip = run(plain, grant('vip', 't1', 'restore'))
+    expect(run(vip, { type: 'SET_VIP', on: false }).game.vip).toBe(true)
+  })
+
+  it('a new game, a restore point or an imported save follows the wallet: VIP is neither lost nor faked', () => {
+    const vip = run(initAccount(begin(), emptyWallet()), grant('vip', 't1', 'restore'))
+    expect(vip.notice?.message).toBe('Reklamsız Ofis VIP geri yüklendi.')
+    expect(run(vip, { type: 'LOAD_STATE', state: createInitialState() }).game.vip).toBe(true)
+    const faked = gameReducer(begin(5), { type: 'SET_VIP', on: true })
+    expect(run(initAccount(begin(), emptyWallet()), { type: 'LOAD_STATE', state: faked }).game.vip).toBeUndefined()
+    expect(initAccount(faked, emptyWallet()).game.vip).toBeUndefined()
+    expect(initAccount(begin(), vip.wallet).game.vip).toBe(true)
+  })
+
+  it('VIP effects of the core apply: a 24-hour office and shorter months from the next week', () => {
+    const vip = run(initAccount(begin(7, T0, 2), emptyWallet()), grant('vip', 't1'))
+    const plain = initAccount(begin(7, T0, 2), emptyWallet())
+    const at = T0 + 2 * HOUR_MS
+    const a = run(vip, { type: 'TICK', now: at }, { type: 'ACK_CEREMONY' }) // a player action: present, the office limit is set again
+    const b = run(plain, { type: 'TICK', now: at }, { type: 'ACK_CEREMONY' }) // a player action: present, the office limit is set again
+    expect(a.game.clock!.weekMs).toBeLessThan(b.game.clock!.weekMs)
+    expect(a.game.clock!.closesAt - b.game.clock!.closesAt).toBe(12 * HOUR_MS)
+  })
+})
+
