@@ -130,6 +130,8 @@ export const purchases: Purchases = {
 
 /** False while nothing is for sale (production without a store adapter, before boot): the store boot step is skipped. */
 export const storeEnabled = (): boolean => purchasesImpl !== noPurchases
+/** False while no ad network is connected (production without an ad adapter): screens draw no ad button. */
+export const adsEnabled = (): boolean => adsImpl !== noAds
 /** The test store is serving purchases: the game hands it its catalogue (setTestCatalogue). */
 let storeKind: ProviderChoice['kind'] = 'none'
 export const isTestStore = (): boolean => storeKind === 'test'
@@ -144,9 +146,11 @@ export function setTestCatalogue(products: Product[]): void { testCatalogue = pr
 
 async function chooseStoreProviders(native: NativeProviders | null): Promise<void> {
   const env = import.meta.env
+  // Dev server and test builds only: `?providers=none` boots like production (no store, no ad network), to look at that state.
+  const noProviders = TEST_STORE && !native && new URLSearchParams(window.location.search).get('providers') === 'none'
   const choice = chooseProviders({
     native: native !== null,
-    testStore: TEST_STORE,
+    testStore: TEST_STORE && !noProviders,
     adsProvider: env.VITE_ADS_PROVIDER,
     storeProvider: env.VITE_STORE_PROVIDER,
     registered: { ads: Object.keys(ADS_ADAPTERS), purchases: Object.keys(PURCHASE_ADAPTERS) },
@@ -159,7 +163,7 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
     pendingNotifications = test.pending
   }
   // The import sits behind the constant flag: with TEST_STORE false the bundler removes it and the test chunk.
-  const test = TEST_STORE && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
+  const test = TEST_STORE && !noProviders && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
     ? (await import('./testProviders')).createTestProviders(document, storage, () => testCatalogue)
     : null
   const pick = async <T>(selected: ProviderChoice, adapters: Record<string, () => Promise<T>>, fromTest: T | undefined, fallback: T): Promise<T> => {

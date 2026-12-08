@@ -72,3 +72,24 @@ export function adPlacementRow(placement: AdPlacementId, { game, wallet, now, ut
 export function adPlacementsView(input: AdViewInput): AdPlacementRow[] {
   return AD_PLACEMENT_IDS.map((id) => adPlacementRow(id, input))
 }
+
+/**
+ * Whether a screen draws the row at all. No ad network means no ad button, except for VIP, whose reward needs no ad.
+ * Rows that cannot exist right now (the garage, a stopped clock, no summary, nothing to double) are not drawn; a row
+ * that only waits (today's allowance is used, no ad is loaded) is drawn off, with its reason.
+ */
+export function adRowShown(row: AdPlacementRow, adsConnected: boolean): boolean {
+  if (!adsConnected && !row.vipSkip) return false
+  return row.available || row.reason === AD_REASONS.skipLimit || row.reason === AD_REASONS.noAd
+}
+
+export const AD_FREE_LABEL = 'Reklamsız'
+
+/** The small line under a row: why it is off, or the uses left today, the Kaşe it pays while any is left, "Reklamsız" for VIP. */
+export function adRowNote(row: AdPlacementRow): string {
+  if (row.reason !== null) return row.reason
+  const parts = [`${row.left}/${row.max} hak bugün`]
+  if (row.paysKase && row.kaseLeft > 0) parts.push('+1 Kaşe')
+  if (row.vipSkip) parts.push(AD_FREE_LABEL)
+  return parts.join(' · ')
+}

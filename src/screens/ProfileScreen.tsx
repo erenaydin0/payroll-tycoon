@@ -14,6 +14,7 @@ import { setSoundOn, soundOn } from '../sound'
 import { musicOn, setMusicOn } from '../music'
 import { lookOf, type Look } from '../look'
 import ThemeSection from '../theme/ThemeSection'
+import PurchasesGroup from './PurchasesGroup'
 import { BellIcon, ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, SlidersIcon, UploadIcon } from '../icons'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { isNative } from '../platform'
@@ -87,6 +88,8 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       )}
 
       <ThemeSection wallet={wallet} dispatch={dispatch} />
+
+      <PurchasesGroup wallet={wallet} dispatch={dispatch} />
 
       <h3 className="section-label">KAYIT</h3>
       <div className="stack">

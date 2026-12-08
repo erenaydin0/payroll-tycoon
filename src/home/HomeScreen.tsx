@@ -107,7 +107,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
         {!pf && <div className="home-card"><TutorialPanel /></div>}
         {pf && showMonthAction && <div className="month-actions">
-          <DockActions state={state} now={now} speed={speed} active={active} onTempo={() => setSheet('overtime')} onSpeedUps={() => setSheet('speedups')} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
+          <DockActions state={state} wallet={wallet} now={now} speed={speed} active={active} onTempo={() => setSheet('overtime')} onSpeedUps={() => setSheet('speedups')} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
         </div>}
         {primary && !showMonthAction && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{primary.label}</button>}
       </div>}

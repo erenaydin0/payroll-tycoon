@@ -26,6 +26,7 @@ import { usePreloadPeople } from './app/usePreloadPeople'
 import { useMusic } from './app/useMusic'
 import { usePauseWhenHidden } from './app/usePauseWhenHidden'
 import { useNotifications } from './app/useNotifications'
+import { useStoreResume } from './app/useStoreResume'
 import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import CloseBanner from './home/CloseBanner'
@@ -67,6 +68,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   usePreloadPeople(state)
   usePauseWhenHidden()
   const notify = useNotifications(state, now)
+  useStoreResume(dispatch)
   useEffect(() => preloadWhenIdle(), [])
 
   // All tab changes go through here so a stale "open the offers page" request never lingers.
@@ -195,7 +197,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       {!onboarding && !pf && state.phase === 'offer' && picking && <Lazy><StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} /></Lazy>}
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
-      {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
+      {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} wallet={shell.wallet} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
 
       {overlay === 'kase' && <Lazy><KaseSheet wallet={shell.wallet} state={state} dispatch={dispatch} now={now} onClose={() => setOverlay(null)} onAchievements={() => setOverlay('achievements')} onSpeedUps={() => { setOverlay(null); time.openSheet('speedups') }} /></Lazy>}
       {overlay === 'achievements' && <Lazy><AchievementsSheet wallet={shell.wallet} state={state} onClose={() => setOverlay(null)} /></Lazy>}
