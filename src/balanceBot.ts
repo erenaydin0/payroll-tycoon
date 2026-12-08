@@ -23,6 +23,8 @@ import { projectedCash } from './forecast'
 import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spendingRules'
 import { candidateValue, cardOf, rarityRank } from './portfolio/card'
 import { PEOPLE_KASE } from './portfolio/recruiting'
+import { botTable, signLead } from './sales/policy'
+import { standVisitors, VISITOR_CARDS } from './portfolio/sales'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -227,7 +229,10 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
       const roster = [...office().clients, client]
       if (level >= 2 && !fits(roster)) hire(client, roster)
       if (!fits(roster)) continue
-      act({ type: 'ACCEPT_OFFER', offerId: client.id })
+      // F1: the table, the tender envelope or the quick path (src/sales/policy.ts).
+      const signed = signLead(s, client.id)
+      s = signed.state
+      actions.push(...signed.actions)
     }
 
     if (level === 1 && office().clients.length >= 8 && s.month > 5) {
@@ -467,6 +472,11 @@ export const withLate: Policy = (s) => {
     if (cash >= latePrice(pf, s.month, item) + reserve) {
       out.push({ type: 'BUY_LATE', itemId: item.id })
       cash -= latePrice(pf, s.month, item)
+      // F1: at the fair the bot hands its card to every HR manager and boss on the smallest stand (never to the spy).
+      if (item.kind === 'fair' && botTable.mode !== 'never') {
+        const visitors = standVisitors(pf.seed, s.month, item.id, 0)
+        out.push({ type: 'FAIR_STAND', fairId: item.id, size: 0, taps: visitors.flatMap((v, i) => VISITOR_CARDS[v] > 0 ? [i] : []) })
+      }
     }
   }
   return out

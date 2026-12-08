@@ -124,6 +124,11 @@ function weekBoundary(state: GameState, boundary: number): GameState {
     for (const leaver of s.portfolio!.leavers ?? []) decisions.push(decision(s, 'people', leaver.text))
   } else s = worked
   if (away) {
+    // F1: leads that closed with this boundary (their month ran out) while nobody was there to take them.
+    const signed = new Set(s.portfolio!.clients.map((c) => c.id))
+    const listed = new Set(s.portfolio!.offerIds)
+    const expired = settled.state.portfolio!.offerIds.filter((id) => !listed.has(id) && !signed.has(id)).length
+    if (expired > 0) decisions.push(decision(s, 'leads', `${expired} fırsatın süresi doldu.`))
     const ordered = applyOrders(s, stepReducer)
     s = ordered.state
     decisions.push(...ordered.decisions)

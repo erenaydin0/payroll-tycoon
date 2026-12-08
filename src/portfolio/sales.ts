@@ -274,7 +274,7 @@ export type Bid = { price: number; guarantee: boolean; extras: number }
 export const TENDER_SCORE = { base: 60, pricePerPercent: 2, reputationDivisor: 4, document: 8, guarantee: 10, extra: 5 } as const
 /** What the package costs off the fee: the delivery guarantee and each extra service, percent of the list price. */
 export const TENDER_COST = { guarantee: 3, extra: 2 } as const
-const RIVAL_SCORE = { min: 62, spread: 26 }
+const RIVAL_SCORE = { min: 64, spread: 30 }
 
 export const validBid = (bid: Bid): boolean =>
   (TENDER_PRICES as readonly number[]).includes(bid.price) && typeof bid.guarantee === 'boolean' && Number.isInteger(bid.extras) && bid.extras >= 0 && bid.extras <= TENDER_EXTRAS_MAX

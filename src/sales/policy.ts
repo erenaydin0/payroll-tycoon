@@ -4,6 +4,9 @@
  * card that counters them, keeps discounts for the budget objection or the last round, and otherwise plays the card
  * that suits the client best. It never sees the hidden budget. `bestPlay` is the oracle: it searches every line.
  */
+import { gameReducer, type CoreAction, type GameState } from '../game'
+import type { Portfolio } from '../portfolio/model'
+import { DEFAULT_BID, TENDER_EXTRAS_MAX, TENDER_PRICES, bidPercent, deckFor, leadOf, shuffleTable, tableClient, tableSeed, tenderParts, type Bid } from '../portfolio/sales'
 import { BAR_FULL, CARD_RULES, LAST_WORD_BAR, QUICK_PERCENT, cardPoints, counters, negotiate, personalityHint, type CardId, type Personality, type TableClient, type Talk } from '../portfolio/negotiation'
 
 /** What a card is expected to add, as far as the player can tell. */
@@ -69,4 +72,62 @@ export function bestPlay(seed: number, client: TableClient, deck: readonly CardI
   }
   walk([])
   return best
+}
+
+/** How the balance bots sign leads: 'never' takes the quick path only, 'bot' plays the table, 'oracle' plays it perfectly. */
+export const botTable: { mode: 'never' | 'bot' | 'oracle' } = { mode: 'bot' }
+
+/** The bot reaches for the table once the company brings more than the four cards every office has. */
+export const TABLE_DECK_MIN = 5
+/** The bot's envelope aims for this score: it sees its own score, never the rival bids. */
+export const BOT_TENDER_TARGET = 92
+
+/** The bot's tender envelope: the best fee whose score reaches the target, else the highest score. */
+export function botBid(pf: Portfolio, month: number, id: string): Bid {
+  const bids: Bid[] = []
+  for (const price of TENDER_PRICES) for (const guarantee of [false, true]) for (let extras = 0; extras <= TENDER_EXTRAS_MAX; extras += 1) bids.push({ price, guarantee, extras })
+  const score = (bid: Bid) => Object.values(tenderParts(pf, month, id, bid)).reduce((a, b) => a + b, 0)
+  const good = bids.filter((bid) => score(bid) >= BOT_TENDER_TARGET).sort((a, b) => bidPercent(b) - bidPercent(a))
+  return good[0] ?? bids.sort((a, b) => score(b) - score(a) || bidPercent(b) - bidPercent(a))[0]
+}
+
+/**
+ * Signs one lead the way the bot (`botTable.mode`) would: a tender gets an envelope, a rival's client and, with a
+ * strong enough deck, any lead goes to the table; otherwise the quick path. Returns the state and the actions taken.
+ */
+export function signLead(state: GameState, id: string): { state: GameState; actions: CoreAction[] } {
+  let s = state
+  const actions: CoreAction[] = []
+  const act = (action: CoreAction) => {
+    const next = gameReducer(s, action)
+    if (next.portfolio === s.portfolio) return false
+    s = next
+    actions.push(action)
+    return true
+  }
+  const pf = s.portfolio!
+  const lead = leadOf(pf, id, s.month)
+  if (lead.kind === 'tender') {
+    act({ type: 'SUBMIT_TENDER', id, ...(botTable.mode === 'never' ? DEFAULT_BID : botBid(pf, s.month, id)) })
+    return { state: s, actions }
+  }
+  const kind = lead.kind === 'rival' ? 'rival' as const : 'new' as const
+  if (botTable.mode === 'never') {
+    if (kind === 'new') act({ type: 'ACCEPT_OFFER', offerId: id })
+    return { state: s, actions }
+  }
+  const stub = { id, kind, stamp: lead.until, ...(lead.rival && { rival: lead.rival }) }
+  const deck = shuffleTable(pf, stub, deckFor(pf, s.month, id, kind))
+  const client = tableClient(pf, stub)
+  const seed = tableSeed(pf, stub)
+  let plan: CardId[] | null = null
+  if (botTable.mode === 'oracle') plan = bestPlay(seed, client, deck).moves
+  else if (kind === 'rival' || deck.length >= TABLE_DECK_MIN) plan = botTalk(seed, client, deck).moves
+  if (!plan) {
+    if (kind === 'new') act({ type: 'ACCEPT_OFFER', offerId: id })
+    return { state: s, actions }
+  }
+  if (!act({ type: 'OPEN_TABLE', id })) return { state: s, actions }
+  for (const card of plan) if (!act({ type: 'PLAY_CARD', card })) break
+  return { state: s, actions }
 }

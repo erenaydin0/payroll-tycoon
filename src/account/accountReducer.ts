@@ -28,6 +28,7 @@ import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
 import { kaseItem } from './prices'
 import { buyPeople, type BuyPeopleAction } from './paidPeople'
+import { buySales, type BuySalesAction } from './paidSales'
 import { storeProduct } from './products'
 import { hasVip, walletReducer, type GrantMode, type Wallet, type WalletAction } from './wallet'
 
@@ -56,6 +57,7 @@ export type AccountAction =
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
   | BuyPeopleAction // a Kaşe-paid people service (paidPeople.ts)
+  | BuySalesAction // a Kaşe-paid sales service (paidSales.ts)
   | { type: 'GRANT_PURCHASE'; receipt: StoreReceipt; mode: GrantMode }
 
 /** The dispatch the app shell hands to screens: every game action plus the account's own (paid time, ads, unlocks). */
@@ -167,6 +169,7 @@ function buyVacation(account: Account, action: Extract<AccountAction, { type: 'B
 const AD_GAME_REWARD: Partial<Record<AdPlacementId, { action: (now: number, utcOffset?: number) => GameAction; success: string }>> = {
   'week-skip': { action: (now, utcOffset) => ({ type: 'AD_SKIP', now, utcOffset }), success: 'AD_SKIP' },
   'away-bonus': { action: (now, utcOffset) => ({ type: 'CLAIM_AWAY_BONUS', now, utcOffset }), success: 'AWAY_BONUS' },
+  'second-chance': { action: (now, utcOffset) => ({ type: 'SECOND_CHANCE', now, utcOffset }), success: 'SECOND_CHANCE' },
 }
 
 function adReward(account: Account, action: Extract<AccountAction, { type: 'AD_REWARD' }>): Account {
@@ -229,6 +232,11 @@ function step(account: Account, action: AccountAction): Account {
     case 'BUY_ITEM': return buyItem(account, action.itemId)
     case 'BUY_PEOPLE': {
       const out = buyPeople(account.game, account.wallet, action)
+      if (!out.ok) return out.game ? { ...collect(account, out.game, account.wallet, action, null), notice: { kind: 'warning', code: out.code, message: out.message } } : refuse(account, out.code, out.message)
+      return collect(account, out.game, out.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${out.game.feedback?.message ?? ''} · ${out.price} Kaşe ödendi.` })
+    }
+    case 'BUY_SALES': {
+      const out = buySales(account.game, account.wallet, action)
       if (!out.ok) return out.game ? { ...collect(account, out.game, account.wallet, action, null), notice: { kind: 'warning', code: out.code, message: out.message } } : refuse(account, out.code, out.message)
       return collect(account, out.game, out.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${out.game.feedback?.message ?? ''} · ${out.price} Kaşe ödendi.` })
     }
