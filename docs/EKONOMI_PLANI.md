@@ -608,3 +608,44 @@ Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("İnsanlar (E1)"), alanlar
 | 5 | 1 / 1 / 2 / 3 | 1 / 3,5 / 14 / 18 | 8 / 26 / 146 / 150 |
 
 Efsanevide tohumların ~%10'u garantiye kadar bekliyor: garanti çalışıyor, sayaç hiç aşılmıyor. Ölçüm `src/people.report.ts`.
+
+### F1 sonuçları · Müşteri kazanımı: fırsat hunisi, pazarlık masası, ihale, fuar standı, satış ekibi (8 Aralık 2026)
+
+Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Satış (F1)"), alanlar, eylemler ve seçiciler `docs/dev/MIMARI.md` ("Satış (F1)"). Ekran yok; ekranlar F2'de `src/sales/view.ts` seçicilerinin üstüne kurulur.
+
+**Ölçüm kapısı (40 tohum, 260 ay; mobil-v1 ile birleşmiş ağaç)**
+
+| Ölçüm | F1 öncesi | F1 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 60 / 116 / 186 | 18 / 60 / 117 / 187 | 5. kat 188–282 penceresi; varışlar erkene kaymaz |
+| 5. kata varış p10 / p90 | 175 / 201 | 173 / 203 | – |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Canlı marj, 1 → 5. kat (medyan) | %36,1 / 31,0 / 35,8 / 39,1 / 64,5 | %36,1 / 31,3 / 36,0 / 39,0 / 64,5 | – |
+| Dolu ofis marjı, 1 → 5. kat | – | %44,2 / 25,5 / 25,5 / 12,8 / 36,6 | 44 / 25 / 24 / 13 / 37 (±5) |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
+| Hiç karar vermeyen (60 ay) | 0/40 | 0/40 | 0/40 |
+| 600 ay geçerli (akıllı bot / yalnızca `TICK`) | 12/12, 12/12 | 12/12, 12/12 | 12/12 |
+
+5. kat 187. ayda: pencerenin (188) hâlâ 1 ay altında, E1'den kalan açık (186) kapanmadı ama F1 onu erkene çekmedi.
+
+**Yol payları ve ücret (12 tohum, 150 ay, `src/sales.report.ts`; liste = standart ücret + %5)**
+
+| Oyuncu | Yeni müşteri ücreti / liste | Hızlı | Masa | İhale | Rakipten | Liste ve üstü | İhale kazanılan |
+|---|---|---|---|---|---|---|---|
+| Hiç oturmayan (`never`) | %95,24 | %99,4 | %0 | %0,6 | %0 | 0 | 9/24 |
+| Bot (`bot`) | %95,54 | %35,4 | %59,8 | %0,7 | %4,1 | 409 | 11/23 |
+| En iyi oyun (`oracle`) | %99,01 | %40,7 | %54,4 | %1,7 | %3,2 | 620 | 25/41 |
+
+**Beceri tavanı**: en iyi oyun hiç oturmayana göre +%4,0 (hedef en çok %5–8); bot +%0,3, yani ortalama sonuç yerinde. Masadan kalkan müşteri yok (son söz kuralı). Fuar kartviziti 0: `managed` bot fuar almıyor (fuar `withLate` botunda).
+
+**Kararlar ve sapmalar**
+
+- **Son söz kuralı eklendi**: sabır biterken ikna 60+ ise fiyat %5 düşer ve anlaşılır. Yoksa dikkatli oyuncu bile sık sık müşteri kaybediyordu.
+- **Sabır 4–6** (tasarım 3–5): 3 turla el ortalaması ikna çubuğunu dolduramıyordu.
+- **İhale yalnızca kurumsal ve dev müşteride (1000+ bordro), 4. kattan.** "Büyük müşteri" eşiği 45 olunca 3. katta fırsatların üçte biri ihaleye dönüyordu. Ayrılan ekip modellenmedi; paket = teslim garantisi ve ek hizmetler, ücretten düşülür.
+- **Rakip müşteri kartı yok**: Tekir Abi'nin dedikodusu var olan bir fırsatı rakip müşteriye çevirir, ek fırsat eklemez (ek fırsat 3. katı 58–59. aya çekiyordu).
+- **Bot masaya 3. kattan oturur** (destede 6+ kart, ya da rakip müşteri). 1–2. katta dikkatli masa oyuncusu 3. katı öne çekiyor ve marjları oynatıyordu. Açgözlü bot denendi (%90–94, hızlıdan kötü), geri alındı.
+- **Ocak zammı**: bot ve uzaktaki oyuncu eski `NEGOTIATE` yolunda; masa isteğe bağlı bir seçenek. Rakip teklifli yenileme masaya gelmez.
+- **Fırsat aşamaları**: Toplantı = hazırlık dosyası alınmış fırsat. Ay ortası referans fırsatları gelecek aya taşınabilir. Elif ile geri çağırma yalnızca süresi dolan (masadan kalkmayan) fırsatta; ikinci şans yalnızca kartlar bitmeden kalkılmışsa. "Yeni fırsat ara" ayda bir. Fuar standı yalnızca o ay fuar alındıysa.
+- **Ana paket**: masa yarısı ve Kaşe hizmet alıcıları (satış ve insanlar) ana pakette değil; içe aktarılınca kendilerini indirgeyiciye bağlar. Ana paket 439,9 → 449,8 kB (bütçe 450).
+- **Uzakta `TICK`**: 5. katta 12 saat: tam ölçümde medyan 143 ms (yük altında), tek başına 75 ms.
