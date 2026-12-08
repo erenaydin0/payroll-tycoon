@@ -2,6 +2,17 @@
 
 Oyun sahibinin mağazaya çıkmadan önce kendisinin yapması gerekenler. Sonraki görevler bu listeyi genişletir.
 
+## Sahibin yapılacaklar özeti
+Ayrıntıları aşağıdaki bölümlerdedir; kod tarafı hazırdır, bunlar hesap, para ve cihaz gerektirir.
+1. Mağaza hesapları: Apple Developer Program, App Store Connect, Google Play Console.
+2. Gerçek mağaza ürünleri ve fiyatlar: altı ürün kimliği iki mağazada aynen açılır, fiyat kademeleri sahibin kararıdır ("Mağaza ürünleri").
+3. Reklam ağı: AdMob (ya da başka) hesabı, uygulama ve birim kimlikleri, adaptör yazımı; UMP onay mesajı ve iOS ATT metni ("Onay ve gizlilik gereklilikleri").
+4. Sunucu tarafı makbuz doğrulaması: bugün makbuz cihazdan geldiği gibi güvenilir; gelir artınca Apple ve Google doğrulaması gerekir ("Makbuz, geri yükleme ve çökme güvenliği").
+5. Android derlemesi: JDK ve Android SDK bu makinede yok; `android/` hiç derlenmedi ("Android").
+6. Gerçek cihaz denemeleri (iPhone ve Android): çentik ve güvenli alan, bildirim izni ve görünümü, mağaza satın alma ve geri yükleme (Ask to Buy, bekleyen işlem), reklam, ilk açılış süresi.
+7. İmzalama anahtarları ve sürüm numaraları ("İmzalama").
+8. Mağaza vitrin görselleri, açıklama, gizlilik politikası adresi, veri güvenliği ve App Privacy formları ("Simge, açılış ve bildirim görselleri").
+
 ## Bu makinede olan ve olmayan
 - Var: Node 22, Xcode 27 ve iOS simülatörleri. iOS uygulaması simülatörde derlenip açılıyor (`docs/dev/MOBIL.md`, "Paketleme").
 - Yok: Java (JDK), Android Studio ve Android SDK. Android projesi (`android/`) üretildi ve `npx cap sync android` çalışıyor ama uygulama **hiç derlenmedi**.
@@ -27,9 +38,6 @@ Oyun sahibinin mağazaya çıkmadan önce kendisinin yapması gerekenler. Sonrak
 `npm run store-art` hepsini üretir (`docs/dev/PIXEL_ART.md`, "Mağaza ve yerel uygulama görselleri"). Hazır olanlar: iOS uygulama simgesi (1024, alfasız) ve açılış ekranı, Android uyarlanabilir/tek renkli/yuvarlak/eski simgeler, Android 12 açılış simgesi, bildirim küçük simgesi ve vurgu rengi, PWA maskable simgesi. iOS simülatöründe simge ve açılış ekranı görüldü; Android'de **hiçbiri görülmedi** (derlenmedi).
 - Simülatör notu: `CODE_SIGNING_ALLOWED=NO` ile derlenen imzasız `App.app` simülatörde kurulur ama SpringBoard açılış ekranını "Security error -67056" ile reddeder ve siyah gösterir. Açılış ekranını görmek için kurmadan önce `xattr -cr App.app && codesign --force --sign - --deep App.app` çalıştır (gerçek cihaz ve arşiv derlemelerinde sorun yok, imzalı).
 - **Sahibin vermesi gerekenler:** mağaza ekran görüntüleri (iPhone 6,9" ve 6,5", Android telefon; iPad istenirse), Google Play öne çıkan görsel (feature graphic, 1024×500), mağaza açıklaması ve anahtar sözcükler, App Store önizleme videosu (isteğe bağlı), gizlilik politikası adresi. İsteğe bağlı: iOS koyu/renkli simge varyantları (şimdilik yalnız tek simge).
-
-## Henüz yapılmayanlar
-- Yazı tipi hâlâ Google Fonts'tan yükleniyor; pakete gömme işi ayrı görevde. Çevrimdışı açılışta yazı tipi sistem yazı tipine düşer.
 
 ## Bildirim, reklam ve satın alma: durum
 **Gerçek reklam ağı ve gerçek mağaza eklentisi henüz entegre değil.** `src/platform/` içinde üç arayüz, güvenli varsayılanlar ve bir test sağlayıcısı var; reklam SDK'sı, mağaza SDK'sı, analitik ve ağ çağrısı yok.
