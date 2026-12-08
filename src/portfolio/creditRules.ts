@@ -81,7 +81,7 @@ export const SCORE_START = 1_100
 export const CLEAN_CAP = 1_499
 export const SCORE = {
   clean: 3, // a close with no overdraft used and nothing missed
-  paid: 6, // per instalment paid on time
+  paid: 2, // per instalment paid on time
   missed: -80, // per instalment missed
   late: -50, // the close ended beyond the overdraft limit: tax, SGK or bills paid late
   kmhLow: -4, // the overdraft was in use at the close
