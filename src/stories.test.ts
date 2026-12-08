@@ -4,6 +4,7 @@ import { STORY_CHAPTERS, STORY_IDS, isPendingEvent, isValidStories, type Pending
 import { resolveEvent, rollEvent } from './eventRules'
 import { describeEvent } from './eventView'
 import { STORIES, nextChapter, resolveStory, rollStory } from './stories'
+import { storyText } from './storyTexts'
 import { catalogEntry, createPortfolio, newClient, validatePortfolio, weekCapacityBudget, type Portfolio } from './portfolio'
 
 const clientsOf = (...ids: string[]) => ids.map((id) => newClient(catalogEntry(id)!))
@@ -53,6 +54,9 @@ describe('client stories', () => {
           const view = STORIES[id].chapter(chapter, path)
           expect(view.title.length).toBeGreaterThan(0)
           expect(view.choices).toHaveLength(2)
+          const text = storyText(view.title)
+          expect(text.body.length).toBeGreaterThan(0)
+          expect(text.labels.every((label) => label.length > 0)).toBe(true)
         }
       }
     }

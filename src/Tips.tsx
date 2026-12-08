@@ -1,45 +1,22 @@
 import { useState } from 'react'
 import type { TabId } from './BottomNav'
+import type { GameState } from './game'
+import { coachTip, type Tip } from './coachTexts'
 import { gameStorage, tipsMuted } from './storage'
+import { readSeenTips, TIPS_SEEN_KEY } from './tipsSeen'
 import { useDialogFocus } from './useDialogFocus'
 
-const KEY = 'payroll-tycoon-tips-v1'
-
-export interface Tip {
-  id: string
-  title: string
-  text: string
-  /** When the tip talks about another page, a button takes the player there. */
-  go?: { label: string; tab: TabId }
-}
-
-function readSeen(): string[] {
-  try {
-    const raw = gameStorage.getItem(KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-/** How many of these tips the player has not seen yet (none while tips are muted). */
-export function unseenTipCount(tips: readonly Tip[]): number {
-  if (tipsMuted()) return 0
-  const seen = readSeen()
-  return tips.filter((item) => !seen.includes(item.id)).length
-}
-
 /** One short first-run hint at a time, as a modal; each is shown once per browser. `onDone` runs when the last one is dismissed. */
-export default function CoachModal({ tips, blocked = false, onGo, onDone }: { tips: readonly Tip[]; blocked?: boolean; onGo: (tab: TabId) => void; onDone?: () => void }) {
-  const [seen, setSeen] = useState<string[]>(readSeen)
-  const left = tips.filter((item) => !seen.includes(item.id))
-  const tip = left[0]
-  if (!tip || blocked || tipsMuted()) return null
+export default function CoachModal({ ids, state, blocked = false, onGo, onDone }: { ids: readonly string[]; state: GameState; blocked?: boolean; onGo: (tab: TabId) => void; onDone?: () => void }) {
+  const [seen, setSeen] = useState<string[]>(readSeenTips)
+  const left = ids.filter((id) => !seen.includes(id))
+  const id = left[0]
+  if (!id || blocked || tipsMuted()) return null
+  const tip = coachTip(id, state)
   const dismiss = (then?: () => void, all = false) => {
-    const next = [...seen, ...(all ? left.map((item) => item.id) : [tip.id])]
+    const next = [...seen, ...(all ? left : [id])]
     setSeen(next)
-    try { gameStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
+    try { gameStorage.setItem(TIPS_SEEN_KEY, JSON.stringify(next)) } catch { /* private mode: the tip may come back, harmless */ }
     then?.()
     if (all || left.length <= 1) onDone?.()
   }

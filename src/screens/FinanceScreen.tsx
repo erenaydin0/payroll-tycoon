@@ -1,4 +1,4 @@
-import { ChevronIcon } from '../icons'
+import { ChevronIcon } from '../sheetIcons'
 import PrepaymentPanel from './PrepaymentPanel'
 import { serviceFee } from '../portfolio/prepayment'
 import EmptyState from '../EmptyState'

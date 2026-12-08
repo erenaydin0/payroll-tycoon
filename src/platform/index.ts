@@ -5,7 +5,6 @@
  * bootPlatform() runs once in main.tsx before the first render: it picks the web or native implementations and
  * hydrates storage. Until then storage reads and writes throw, haptics are silent and files are unavailable.
  */
-import { Capacitor } from '@capacitor/core'
 import { version as packageVersion } from '../../package.json'
 import { noAds, type Ads } from './ads'
 import { createWebFiles, type FileDom, type Files } from './files'
@@ -41,12 +40,20 @@ declare global {
 
 export type PlatformName = 'web' | 'ios' | 'android'
 
-export const isNative = (): boolean => Capacitor.isNativePlatform()
-
+/**
+ * The platform the page runs on, found the way @capacitor/core does it (`getPlatformId`): the native bridges announce
+ * themselves on `window` before any script runs. Reading them here keeps @capacitor/core out of the startup code; only
+ * native.ts (loaded inside the app) imports it.
+ */
 export function platformName(): PlatformName {
-  const name = Capacitor.getPlatform()
-  return name === 'ios' || name === 'android' ? name : 'web'
+  if (typeof window === 'undefined') return 'web'
+  const bridges = window as { androidBridge?: unknown; webkit?: { messageHandlers?: { bridge?: unknown } } }
+  if (bridges.androidBridge) return 'android'
+  if (bridges.webkit?.messageHandlers?.bridge) return 'ios'
+  return 'web'
 }
+
+export const isNative = (): boolean => platformName() !== 'web'
 
 let version = packageVersion
 /** The package version on the web; the store version and build number in the native app (after boot). */

@@ -140,7 +140,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       const ids = new Set()
       for (let m = 1; m <= 120; m += 1) for (const w of [1, 2, 3, 4]) {
         const probe = { ...state, month: m, portfolio: state.portfolio && { ...state.portfolio, week: w } }
-        try { for (const t of coach.coachTips(probe)) ids.add(t.id) } catch { /* shape differences: ignore */ }
+        try { for (const id of coach.coachTipIds(probe)) ids.add(id) } catch { /* shape differences: ignore */ }
       }
       for (const id of ['coach-job', 'coach-work', 'coach-offers', 'coach-overtime', 'goals', 'load', 'invest', 'morale']) ids.add(id)
       for (const level of [2, 3, 4, 5]) { ids.add(`level-${level}`); ids.add(`level-${level}-next`) } // move-in tips (week phase only)

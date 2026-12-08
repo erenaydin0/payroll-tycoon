@@ -4,7 +4,8 @@
  * scheduled is kept in memory where a browser script can read it (`window.__platformTest.pendingNotifications()`).
  * The real rules (replace by id, past times dropped, nothing without permission) still come from notifications.ts.
  */
-import { createLocalNotifications, type NotificationPermission, type Notifications, type ScheduledNotification } from './notifications'
+import type { NotificationPermission, Notifications, ScheduledNotification } from './notifications'
+import { createLocalNotifications } from './localNotifications'
 
 export interface TestNotifications {
   notifications: Notifications

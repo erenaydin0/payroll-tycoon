@@ -23,7 +23,7 @@ import { RIVAL_ATTACK_INTERVAL, RIVAL_ATTACK_THRESHOLD, RIVAL_IDS, RIVAL_PROFILE
 import { isContractAnniversary } from './portfolio/renewal'
 import { PIECE_IDS, minReputationFor, pieceState } from './shop'
 import { titleOf, INTERN_MIN_LEVEL, INTERN_MONTHS, internPay, PROMOTION_MORALE, clampMorale, eligibleForPromotion, internMonthIndex, isVisitMonth, mentorships, moraleShift } from './crew'
-import { describeStory, resolveStory, rollStory, rollGrowthStory } from './stories'
+import { resolveStory, rollStory, rollGrowthStory, storyTitle } from './stories'
 import { EVENT_CHANCE_PERCENT, MONTH_START_CHANCE_PERCENT, MAX_EVENTS_PER_MONTH, revenueShare, RISK_BOOST_MAX, WEEK_MOD_MAX, WEEK_MOD_MIN, type EventChoice, type PendingEvent } from './events'
 
 const round1000 = (value: number): number => Math.round(value / 1_000) * 1_000
@@ -251,7 +251,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
 export function eventTitle(ev: PendingEvent, pf: Portfolio, month?: number): string {
   const person = pf.employees.find((e) => e.id === ev.employeeId)
   switch (ev.id) {
-    case 'story': return describeStory(ev, pf)?.title ?? 'Müşteri hikâyesi'
+    case 'story': return storyTitle(ev, pf) ?? 'Müşteri hikâyesi'
     case 'headhunt': return 'Çalışanına transfer teklifi'
     case 'urgent': return 'Acil bordro'
     case 'sick': return 'Çalışan hastalandı'

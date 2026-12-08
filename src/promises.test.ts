@@ -22,8 +22,10 @@ import { LATE_ITEMS, lateItem } from './lateGame'
 import { latePrice } from './prices'
 import { RIVAL_ATTACK_THRESHOLD, RIVAL_LOSS, RIVAL_STEP, marketPressure, rivalLoss } from './rivals'
 import { MILESTONES as ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type MilestoneContext as AchievementContext } from './goals/milestones'
-import { calendarRisk, riskyMonthNames } from './calendar'
-import { coachTips, EXAMPLE_CLIENT } from './coach'
+import { calendarRisk } from './calendar'
+import { riskyMonthNames } from './yearReview'
+import { EXAMPLE_CLIENT } from './coach'
+import { coachTip } from './coachTexts'
 import { catalogEntry, newClient, workloadFor } from './portfolio'
 import { sbText } from './format'
 
@@ -122,7 +124,7 @@ describe('money and moving', () => {
   it('the first tip’s bakery example is the real workload', () => {
     const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
     const state: GameState = { ...s, month: 2, phase: 'week', portfolio: { ...s.portfolio!, week: 1 } }
-    const tip = coachTips(state).find((t) => t.id === 'coach-job')!
+    const tip = coachTip('coach-job', state)
     const bakery = catalogEntry(EXAMPLE_CLIENT)!
     expect(bakery.sector).toBe('Fırın')
     expect(tip.text).toContain(`${bakery.payrolls} bordrosu ${sbText(workloadFor(bakery, bakery.payrolls))}`)

@@ -10,7 +10,7 @@ import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
 import { effect, type DecisionEffect } from './decisionImpact'
 import { refundablePrepayment } from './portfolio/prepayment'
-import { describeOpportunity } from './opportunity'
+import { describeOpportunity } from './opportunityView'
 /**
  * Payroll Tycoon - random event cards. A card may be drawn at the start of each
  * week (week 1 is the month-start agenda; calendar month 4 always opens with the planned
@@ -21,7 +21,7 @@ import { describeOpportunity } from './opportunity'
 import { catalogEntry, capacityOf, weekCapacityBudget, workloadFor, employeeErrorRate, errorRisk, portfolioMonth, type Portfolio, coolingOff } from './portfolio'
 import { RIVAL_PROFILES } from './rivals'
 import { titleOf, INTERN_MONTHS, PROMOTION_ERROR, PROMOTION_MORALE, TALENTS, eligibleForPromotion, mentorships } from './crew'
-import { describeStory } from './stories'
+import { describeStory } from './storyView'
 import { RISK_BOOST_MAX, type EventChoice, type EventId, type PendingEvent } from './events'
 import { COLLECTION_LOSS_PERCENT, COMPROMISE_LOSS_PERCENT, INTERIM_MORALE, INTERIM_WAIT_MORALE, LEGAL_SATISFACTION, LEGAL_SUCCESS_PERCENT, OUTAGE_WAIT_RISK, RIVAL_DISCOUNT_SATISFACTION, RIVAL_REFUSE_SATISFACTION, RUSH_RISK, SICK_RISK, URGENT_ACCEPT_SATISFACTION, URGENT_REFUSE_SATISFACTION, URGENT_RISK, VISIT_HOSTING_BONUS, VISIT_HOSTING_REPUTATION, VISIT_LOYALTY, WEDDING_RISK, hostedLoyalty, impressionBand, impressionText, internSeason, legalCost, officeImpression, raiseLossPercent, resolveEvent, rivalLossPercent, rushCost, wageOf } from './eventRules'
 

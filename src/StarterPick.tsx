@@ -1,7 +1,7 @@
 import { STARTER_IDS, type GameAction, type GameState } from './game'
 import { countText, tl } from './format'
 import { catalogEntry, feeFor } from './portfolio'
-import { BackIcon } from './icons'
+import { BackIcon } from './sheetIcons'
 
 /** Full-screen first-client choice: every starter fits on one screen. */
 export default function StarterPick({ state, dispatch, onClose }: { state: GameState; dispatch: (action: GameAction) => void; onClose: () => void }) {
