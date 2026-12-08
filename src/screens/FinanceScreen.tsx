@@ -8,6 +8,7 @@ import LateSection from './LateSection'
 import IncentiveLines from './IncentiveLines'
 import IncentivesPanel from './IncentivesPanel'
 import ScreenTabs from './ScreenTabs'
+import CompanyStanding from './CompanyStanding'
 import { forecast } from '../forecast'
 import './finance.css'
 import { canDecide, type GameAction, type GameState } from '../game'
@@ -220,6 +221,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
           {showAll ? 'Özeti göster' : `Tümünü gör (${ranked.length})`}<ChevronIcon />
         </button>}
       </section>}
+      {pf && <CompanyStanding state={state} />}
       <h3 className="section-label">SON AYLAR</h3>
       <CashChart points={[...history].reverse().slice(-12)} />
       {history.length === 0 && <EmptyState quip="Rakamlar ay sonunu bekliyor, ben de çayı.">Henüz kapanmış ay yok.</EmptyState>}

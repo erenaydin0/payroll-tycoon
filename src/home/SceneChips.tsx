@@ -4,7 +4,9 @@ import { defaultAfterText, waitingDecisions, type Waiting } from '../game/timeVi
 import type { GameState } from '../game'
 import { useNow } from '../app/useNow'
 import { worstKind, type Note } from './homeNotes'
+import type { CeremonyView } from '../account/selectors'
 import './timeUi.css'
+import './sceneChips.css'
 
 type Props = {
   pf: Portfolio
@@ -50,11 +52,13 @@ const WAITING_TEXT: Record<Waiting['kind'], (count: number) => string> = {
  * What waits for an answer, with the time left before the default applies. A badge on the scene; time never opens
  * the card, the player does by tapping.
  */
-export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, onMore, upcoming, onUpcoming, onAsk }: { state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void; onMore: () => void; upcoming?: { title: string; percent: number } | null; onUpcoming?: () => void; onAsk?: (() => void) | null }) {
+export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, onMore, upcoming, onUpcoming, onAsk, ceremony, onCeremony }: { ceremony?: CeremonyView | null; onCeremony?: () => void; state: GameState; now: () => number; speed: number; active: boolean; onOpen: (kind: Waiting['kind']) => void; tips: number; onTips: () => void; onMore: () => void; upcoming?: { title: string; percent: number } | null; onUpcoming?: () => void; onAsk?: (() => void) | null }) {
   const at = useNow(now, active)
   const waiting = waitingDecisions(state, at, speed)
   const chips = [
     ...waiting.map((item) => ({ key: item.kind, tip: false, title: WAITING_TEXT[item.kind](item.count), small: defaultAfterText(item.leftMs), cta: 'Aç ›', run: () => onOpen(item.kind) })),
+    // The yearly ceremony: a result to look at, never a window that opens by itself.
+    ...(ceremony && onCeremony ? [{ key: 'ceremony', tip: true, icon: '★', title: 'Yılın Bordrocusu sonuçlandı', small: `${ceremony.year}. yıl · ${ceremony.rank}. sıra`, cta: 'Gör ›', run: onCeremony }] : []),
     ...(tips > 0 ? [{ key: 'tips', tip: true, title: tips === 1 ? 'Yeni bir ipucu var' : `${tips} yeni ipucu var`, small: '', cta: 'Oku ›', run: onTips }] : []),
     // The next calendar month's burden is the quietest note: it only shows when nothing else asks for the picture.
     ...(upcoming ? [{ key: 'upcoming', tip: true, title: `Gelecek ay · ${upcoming.title}`, small: `−%${upcoming.percent} kapasite`, cta: 'Bilgi ›', run: onUpcoming ?? onMore }] : []),
@@ -69,7 +73,7 @@ export function WaitingChips({ state, now, speed, active, onOpen, tips, onTips, 
     <div className="scene-attention" role="group" aria-label="Bekleyen kararlar">
       {shown.map((chip) => (
         <button key={chip.key} type="button" className={`attention-chip${chip.tip ? ' is-tip' : ''}`} onClick={chip.run}>
-          <i aria-hidden="true">{chip.tip ? '?' : '!'}</i>
+          <i aria-hidden="true">{'icon' in chip ? chip.icon : chip.tip ? '?' : '!'}</i>
           <span><strong>{chip.title}</strong>{chip.small && <small>{chip.small}</small>}</span>
           <b aria-hidden="true">{chip.cta}</b>
         </button>

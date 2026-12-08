@@ -5,9 +5,9 @@
 // the seeded wallet covers the runs that load a normal save.
 
 const THEMES_OWNED = ['theme:gece', 'theme:sepya', 'theme:nane', 'theme:gunbatimi']
-// Mirrors src/account/wallet.ts (version 2). If the shape changes, the wallet is refused, the theme falls back and
+// Mirrors src/account/wallet.ts (version 3). If the shape changes, the wallet is refused, the theme falls back and
 // expectTheme() below fails the run: update this literal then.
-const WALLET = JSON.stringify({ version: 2, balance: 0, earned: 0, spent: 0, achievements: {}, ceremony: { week: -1, kase: 0 }, owned: THEMES_OWNED, ads: { day: -1, kase: 0 } })
+const WALLET = JSON.stringify({ version: 3, balance: 0, earned: 0, spent: 0, achievements: {}, ceremony: { week: -1, kase: 0 }, owned: THEMES_OWNED, ads: { day: -1, kase: 0 }, receipts: [], iap: [] })
 
 /** Before every page load of `target` (a Playwright context or page): the theme key and a wallet that owns it. */
 export async function useTheme(target, theme) {
