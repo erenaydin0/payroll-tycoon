@@ -25,8 +25,10 @@ export default function RestructureDialog({ notice, dispatch }: { notice: Restru
         <h3 className="section-label">YENİ ÖDEME PLANI</h3>
         <dl className="scene-facts">
           <div><dt>Yapılandırılan borç</dt><dd>{tl(notice.debt)}</dd></div>
+          {notice.loans !== undefined && <div><dt>Bunun içine katılan krediler</dt><dd>{tl(notice.loans)}</dd></div>}
           <div><dt>Aylık taksit</dt><dd>{tl(notice.instalment)} × {RESTRUCTURE_MONTHS} ay</dd></div>
         </dl>
+        {notice.loans !== undefined && <p className="restructure-up">Açık kredilerinin kalan bakiyesi bu borca katıldı ve krediler kapandı; sahibi olduğun bina şirkette kalır. Borç bitene kadar yeni kredi verilmez.</p>}
         <p className="restructure-up">Taksit her ay sonunda kasadan kendiliğinden düşer. Yeni müşteri alıp giderleri kısarak toparlanabilirsin.</p>
         <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_RESTRUCTURE' })}>Devam et</button>
       </div>

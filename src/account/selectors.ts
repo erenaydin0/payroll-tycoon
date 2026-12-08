@@ -171,12 +171,12 @@ export function pendingCeremony(game: Pick<GameState, 'career' | 'profile'>): Ce
 
 export interface CompanyValueView {
   total: number
-  parts: { id: ValuePartId; label: string; value: number; available: boolean }[]
+  parts: { id: ValuePartId; label: string; value: number }[]
 }
 
-/** Company value with its parts (property is listed but not built yet: always 0). */
+/** Company value with its parts (property is the owned building at this year's value, 0 without one). */
 export function companyValueView(game: Pick<GameState, 'portfolio' | 'cash' | 'month'>): CompanyValueView | null {
   if (!game.portfolio) return null
   const value = companyValueParts(game.portfolio, game.cash, game.month)
-  return { total: value.total, parts: VALUE_PART_IDS.map((id) => ({ id, label: VALUE_PART_LABELS[id], value: value.parts[id], available: id !== 'property' })) }
+  return { total: value.total, parts: VALUE_PART_IDS.map((id) => ({ id, label: VALUE_PART_LABELS[id], value: value.parts[id] })) }
 }

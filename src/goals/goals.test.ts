@@ -5,6 +5,7 @@ import { HOUR_MS } from '../game/clock'
 import { createPortfolio } from '../portfolio'
 import { RIVAL_IDS, rivalFirms } from '../rivals'
 import { VALUE_PART_IDS, companyValue, companyValueParts } from '../valuation'
+import { buildingValue } from '../portfolio/creditRules'
 import { ACHIEVEMENTS, ACHIEVEMENT_SERIES, newAchievements, type GoalFacts } from '../account/achievements'
 import { achievementsView, ceremonyHistory, companyValueView, kasePriceList, leagueView, pendingCeremony, walletSummary, HIDDEN_NAME } from '../account/selectors'
 import { emptyWallet } from '../account/wallet'
@@ -33,6 +34,14 @@ describe('company value', () => {
     expect(value.parts.property).toBe(0)
     expect(companyValue(s.portfolio!, -10 * value.total - 1, s.month)).toBe(0)
     expect(companyValueView(s)!.parts.map((p) => p.id)).toEqual([...VALUE_PART_IDS])
+  })
+
+  it('lists the owned building as property at this year\'s value', () => {
+    const s = begin()
+    const pf = { ...s.portfolio!, level: 4 as const, credit: { score: 1_100, loans: [], next: 1, building: { level: 4 as const, since: 1, price: 1 } } }
+    const property = companyValueView({ ...s, portfolio: pf })!.parts.find((p) => p.id === 'property')!
+    expect(property.value).toBe(buildingValue(pf.seed, s.month, 4))
+    expect(property.value).toBeGreaterThan(0)
   })
 
   it('counts the office, the debt and the reputation goodwill', () => {

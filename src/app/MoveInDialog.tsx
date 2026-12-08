@@ -26,7 +26,7 @@ export default function MoveInDialog({ level, tekin, onClose, onDone }: { level:
             {level === 5 && <p><strong>{RIVAL_FOUNDER}</strong><br />“Genel Merkez’in hayırlı olsun. CHRO Summit’te karşılaşırız. Bu kez masada ikimizin de adı olacak.”</p>}
             {opened.length > 0 && <div className="movein-incentives">
               <strong>Bu katta açılan teşvikler</strong>
-              <ul>{opened.map((id) => <li key={id}>{INCENTIVE_LABELS[id]}{id === 'kosgeb' && <small> · kredi ile birlikte</small>}</li>)}</ul>
+              <ul>{opened.map((id) => <li key={id}>{INCENTIVE_LABELS[id]}{id === 'kosgeb' && <small> · Krediler sekmesinden başvurulur</small>}</li>)}</ul>
               <small>Hepsi otomatiktir: şartlar sağlanınca her ay kendiliğinden uygulanır. Şartları İşletme sekmesindeki Teşvikler bölümünden izleyebilirsin.</small>
             </div>}
             <button type="button" onClick={onDone}>Tamam</button>
