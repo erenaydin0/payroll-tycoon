@@ -112,7 +112,9 @@
 .sl-legend li { display: flex; align-items: center; gap: 10px }
 .sl-legend i, .sl-visitor i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid var(--navy); border-radius: 8px; background: var(--surface); font-style: normal; font-weight: 800; font-size: 14px }
 .sl-visitor { position: relative; display: grid; justify-items: center; gap: 6px; margin: 10px 0; padding: 24px 12px 20px; border: 2px solid var(--navy); border-radius: 16px; background: var(--surface-warm); text-align: center; overflow: hidden; animation: sl-walk-in .25s ease-out }
-.sl-visitor i { width: 64px; height: 64px; font-size: 22px }
+.sl-visitor i { width: 64px; height: 64px }
+.sl-legend i svg { width: 24px; height: 24px }
+.sl-visitor i svg { width: 48px; height: 48px }
 .sl-visitor strong { font-size: 18px }
 .sl-visitor small { font-size: 14px; color: var(--text-soft) }
 .sl-visitor[data-kind='spy'] { border-color: var(--bad); background: var(--bad-soft) }

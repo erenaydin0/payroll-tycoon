@@ -4,11 +4,11 @@ import { gameReducer, type GameState } from '../../game'
 import { tl } from '../../format'
 import Sheet from '../../Sheet'
 import { fairView } from '../../sales/view'
+import VisitorIcon from './VisitorIcon'
 import './sales.css'
 
 /** How long each visitor stands in front of the stand. */
 export const VISITOR_MS = 1400
-const INITIALS = { hr: 'İK', boss: 'P', student: 'Ö', spy: 'C', pen: 'K' } as const
 
 type Props = { state: GameState; dispatch: AccountDispatch; onClose: () => void }
 
@@ -66,7 +66,7 @@ export default function FairSheet({ state, dispatch, onClose }: Props) {
         <div className="sl-fair">
           <div className="sl-meter-head"><span>Ziyaretçi {Math.min(at + 1, visitors.length)}/{visitors.length}</span><b>Kartvizit: {cards}</b></div>
           <div className="sl-visitor" key={at} data-kind={current.kind}>
-            <i aria-hidden="true">{INITIALS[current.kind]}</i>
+            <i aria-hidden="true"><VisitorIcon kind={current.kind} /></i>
             <strong>{current.label}</strong>
             <small>{current.text}</small>
             <span className="sl-visitor-timer" aria-hidden="true" style={{ animationDuration: `${VISITOR_MS}ms` }} />
@@ -92,7 +92,7 @@ export default function FairSheet({ state, dispatch, onClose }: Props) {
         </div>
         {state.cash < chosen.cost && <p className="screen-note">Kasada {tl(chosen.cost)} yok; daha küçük bir stand seç.</p>}
         <ul className="sl-legend" aria-label="Ziyaretçi türleri">
-          {[...new Map(visitors.map((v) => [v.kind, v])).values()].map((v) => <li key={v.kind}><i aria-hidden="true">{INITIALS[v.kind]}</i><span><b>{v.label}</b> {v.text}</span></li>)}
+          {[...new Map(visitors.map((v) => [v.kind, v])).values()].map((v) => <li key={v.kind}><i aria-hidden="true"><VisitorIcon kind={v.kind} /></i><span><b>{v.label}</b> {v.text}</span></li>)}
         </ul>
       </div>
     </Sheet>
