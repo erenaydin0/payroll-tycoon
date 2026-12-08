@@ -13,7 +13,7 @@
  * | Rarity | wage | expectation +0 / +10 / +25 / +50 % on top of the grade's pay (the wage rule stays: minimum wage × grade) |
  *
  * The pivot 7 is a Sıradan card's average (42 points over six skills), so a common team works exactly as before
- * the card. Trainings add Hız, certificates add Mevzuat, Hız and Doğruluk; the grade raises the cap (8 + 3 × grade).
+ * the card. Trainings and certificates keep their own effects and add no skill points; the grade raises the cap (8 + 3 × grade).
  */
 import { START_LEVEL, TRAITS } from '../crew'
 import { SB_FEE, employerCost } from '../economy'

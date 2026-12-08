@@ -61,6 +61,13 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 - Aday havuzu `src/portfolio/candidates.ts` içindedir (`candidatesFor`): eski çekiliş aynen korunur, sonra tuzlu ayrı çekilişlerle kadın aday, 3. kattan bir engelli aday ve stajyerin programı biterken bir İŞKUR mezunu eklenir.
 - Testte bütün teşvik parasını kapatan anahtar `incentiveSwitch.on` yalnızca ölçüm içindir.
 
+## İnsanlar (E1)
+- **Alanlar**: çalışan ve adayda `card` (nadirlik, altı beceri, gösterilen özellikler, gizli özellik, `revealed`, `loyal`, `created`, Efsanevide `specialty2`). Portföyde `leavers` (bu ay ayrılanlar: emekli, istifa, ayartılan; gerekçe satırıyla, boşalan masa için), `poolDraw` (ayın yeniden çekilişleri), `readvertised` (bu ayın TL ilanları), `pity` (şans sayaçları), `secondIntern`, `staff` (adlı kadro: `nermin`, `cem`, `elif`, `derya`), `fair` (bu ay kariyer fuarına gidildi). Hepsi doğrulayıcıdadır.
+- **Seçiciler**: `employeeCard(pf, id, ay)` (`src/portfolio/cardView.ts`: beceriler ve etkileri, özellikler, gizli özellik ve açılma ayı, sadakat, kapasite ve hata, maaş ve aralığı, sertifika, destek, yaş, kıdem, emeklilik ayı, istifa riski ve gerekçeleri, ayartılma puanı; 2. katta ilk üç beceri, 3. kattan altısı ve uzmanlık), `recruitView` (`recruiting.ts`: kaynaklar, fiyat, açık mı ve neden, oranlar, şans sayacı), `castView(game)` (`castView.ts`: altı adlı karakter, açık mı, işte mi, ücret, ne yaptığı, Kaşe hizmetleri, Derya Hanım'ın risk listesi), `peopleFacts(pf)` (başarımlar için `stars`, `masters`, `cast`).
+- **Eylemler**: adım eylemleri `READVERTISE`, `HIRE_STAFF`, `DISMISS_STAFF`; ücretli `PaidPeopleAction` (`REFRESH_CANDIDATES`, `REFERENCE_CHECK`, `HEADHUNT`, `CREATE_EMPLOYEE`, `SECOND_INTERN`, `HIRE_TEKIR`, `CAREER_FAIR`) saat eylemleri gibi `kase` taşır ve fiyat tutmazsa `NOT_PAID` ile reddedilir (`src/game/peopleActions.ts`, `peoplePrice`). Arayüz hesap katmanının `BUY_PEOPLE { request }` eylemini gönderir (`src/account/paidPeople.ts`): zamanı işler, bakiyeyi denetler, oyun kabul ederse aynı adımda düşer. Tekir Abi hesaba bir kez alınır; sonraki oyunlarda ücretsizdir. `BUY_ITEM` ile `tekir` `USE_HIRE` ile reddedilir.
+- **Adlar**: çekirdek artık `koksal`, `tekir`, `HIRE_TEKIR` kullanır (eski `goksel`, `tekin`, `HIRE_TEKIN` kalktı).
+- **Akış**: emeklilik ve istifa ay başında (`startMonth`) olur; ayrılanların metni ay başı geri bildirimine eklenir, zaman hiçbir şeyi kendi başına açmaz.
+
 ## Rastgelelik
 Yalnızca `mulberry32(seed)` ve `seedFromText` (`src/portfolio/random.ts`). RNG durumu saklanmaz; her kullanımda `(seed, ay, hafta, tuz)` ile yeniden kurulur. Kurallarda `Math.random` ve `Date.now` yasak.
 
@@ -77,6 +84,5 @@ Fiyat düzeyi `src/inflation.ts` içindedir: her oyunun tohumlu enflasyon yolu, 
 - `capacityOf` sık çağrıldığı için son yanıtları ekip dizisi başına saklar (`src/portfolio/capacity.ts`). Yeni bir kapasite girdisi `CAPACITY_INPUTS` listesine eklenmezse derleme kırılır.
 - Eski öğretici alanları (`client`, `invoice`, `payroll`, `reports`) durumda duruyor.
 - Ay iki yerden okunuyor (`GameState.month` ve `history`).
-- Köksal Bey ve Tekir Abi durum alanlarında ve kurallarda hâlâ eski adlarıyla (`goksel`, `tekin`, `HIRE_TEKIN`) geçiyor; çizim ve arayüz tarafı `koksal`/`tekir` (`src/cast.ts`) kullanıyor. Çekirdek göçünde adlar düzeltilecek.
 
 Bir borç kapandığında bu listeden silinir.
