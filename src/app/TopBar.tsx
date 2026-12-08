@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { tl, tlShort } from '../format'
 import { ProfileIcon } from '../icons'
+import KaseChip from './KaseChip'
 
 function CashAmount({ cash }: { cash: number }) {
   // The till shows the real amount at once (a count-up disagreed with other cards while it ran); the change floats below the pill.
@@ -44,10 +45,12 @@ type Props = {
   onCash: (() => void) | null
   profileOpen: boolean
   onProfile: (() => void) | null
+  /** The Kaşe balance and the opener of its sheet; null during setup. */
+  kase: { balance: number; onOpen: () => void } | null
 }
 
 /** Company and office on the left, the till and the profile button on the right. */
-export default function TopBar({ title, subtitle, cash, pending, onCash, profileOpen, onProfile }: Props) {
+export default function TopBar({ title, subtitle, cash, pending, onCash, profileOpen, onProfile, kase }: Props) {
   return (
     <header className={`topbar${cash < 0 ? ' is-negative' : ''}`}>
       <h1 className="visually-hidden">Payroll Tycoon</h1>
@@ -56,6 +59,7 @@ export default function TopBar({ title, subtitle, cash, pending, onCash, profile
         <CoinIcon />
         <span><CashAmount cash={cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tlShort(Math.abs(pending))}</small>}</span>
       </button>
+      {kase && <KaseChip balance={kase.balance} onOpen={kase.onOpen} />}
       {onProfile && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={profileOpen} onClick={onProfile}><ProfileIcon /></button>}
     </header>
   )

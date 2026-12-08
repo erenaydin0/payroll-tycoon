@@ -7,6 +7,8 @@ import { boardOpen } from '../portfolio'
 import type { TabId } from '../BottomNav'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
+import type { Wallet } from '../account/wallet'
+import type { CeremonyView } from '../account/selectors'
 import type { Look } from '../look'
 import type { HomeSheet } from './HomeSheets'
 import { HomeSheets, Lazy } from '../app/lazy'
@@ -31,6 +33,7 @@ type Props = {
   active: boolean
   state: GameState
   dispatch: AccountDispatch
+  wallet: Wallet
   look: Look
   primary: { label: string; disabled?: boolean; run: () => void } | null // before the contract only: the month runs on the clock
   now: () => number // the game's time source (device clock, or sped up in a debug session)
@@ -45,11 +48,13 @@ type Props = {
   onFeedRead: () => void
   onWaiting: (kind: Waiting['kind']) => void // the player taps a waiting decision
   onAsk?: (() => void) | null // the notification question (a quiet chip); null when it must not be asked
+  ceremony: CeremonyView | null // the Yılın Bordrocusu result the player has not seen (a quiet chip, never a modal)
+  onCeremony: () => void
   request: { sheet: HomeSheet; n: number } // another screen asks the office to open a sheet (the month report, the feed)
 }
 
 /** The office view and its shared footer. Office details live in sheets. */
-export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request, onAsk }: Props) {
+export default function HomeScreen({ active, state, dispatch, look, primary, now, go, onOffers, progress, blocked, notice, navigation, speed, feed, onFeedRead, onWaiting, request, onAsk, wallet, ceremony, onCeremony }: Props) {
   const pf = state.portfolio
   const [sheet, setSheet] = useState<HomeSheet>(null)
   const [activePersonId, setActivePersonId] = useState<string | null>(null)
@@ -88,12 +93,12 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         overlay={closed ? <OfficeClosed state={state} dispatch={dispatch} now={now} /> : null}
         chips={pf && !closed && <>
           <SceneChips pf={pf} news={news} goals={goals} notes={notes} unread={unreadCount(feed)} onReputation={() => setSheet('reputation')} onOffers={onOffers} onNotes={() => setSheet('notes')} onGoals={() => setSheet('goals')} onFeed={() => setSheet('feed')} />
-          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} onMore={() => setSheet('feed')} upcoming={upcomingNote ? { title: upcomingNote.title, percent: Math.abs(upcomingNote.capacityPercent) } : null} onUpcoming={() => setSheet('details')} onAsk={onAsk} />
+          <WaitingChips state={state} now={now} speed={speed} active={active} onOpen={onWaiting} tips={unseenTipCount(waitingTips)} onTips={() => setQuietTips(true)} onMore={() => setSheet('feed')} upcoming={upcomingNote ? { title: upcomingNote.title, percent: Math.abs(upcomingNote.capacityPercent) } : null} onUpcoming={() => setSheet('details')} onAsk={onAsk} ceremony={ceremony} onCeremony={onCeremony} />
         </>}
       />
 
       {active && <>
-        <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
+        <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} wallet={wallet} now={now} speed={speed} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
         <CoachModal tips={quietTips ? tips : tips.filter((tip) => !isQuietTip(tip))} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} />
       </>}
     </main>
@@ -102,7 +107,7 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
         {pf && summary && showMonthAction && <MonthStats state={state} summary={summary} tone={monthTone} onBoard={pf.employees.length > 0 && boardOpen(pf) ? () => setSheet('board') : undefined} />}
         {!pf && <div className="home-card"><TutorialPanel /></div>}
         {pf && showMonthAction && <div className="month-actions">
-          <DockActions state={state} dispatch={dispatch} now={now} speed={speed} active={active} onTempo={() => setSheet('overtime')} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
+          <DockActions state={state} now={now} speed={speed} active={active} onTempo={() => setSheet('overtime')} onSpeedUps={() => setSheet('speedups')} onReport={pf.history.length > 0 ? () => setSheet('report') : undefined} />
         </div>}
         {primary && !showMonthAction && <button type="button" className="primary-button" disabled={primary.disabled || reportPending} onClick={primary.run}>{primary.label}</button>}
       </div>}

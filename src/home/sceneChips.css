@@ -1,0 +1,9 @@
+/* The top chip row (itibar, teklif | zil, bildirim, hedef) must never be wider than the stage box, whatever the values:
+   the two groups may shrink, and the text labels give way below 400 px (the icons and numbers stay). */
+.scene-chips > div { min-width: 0; }
+.scene-chips > div:first-child { flex: 0 1 auto; }
+.scene-chip:not(.feed-chip) { min-width: 0; flex: 0 1 auto; }
+@container (max-width: 399px) { .scene-chip .chip-label { display: none; } }
+
+/* The yearly ceremony chip: a quiet star instead of the question mark. */
+.attention-chip.is-tip i { font-size: 14px; }

@@ -1,0 +1,13 @@
+/* The achievements sheet: series with tiers, the next tier's progress, the milestone list. Rows reuse .achievement-list. */
+.achievement-total { margin: 0 0 8px; font-size: 15px; }
+.achievement-series { margin-bottom: 8px; }
+.achievement-series .section-label { margin: 8px 0 6px; }
+.achievement-list li > div { flex: 1; min-width: 0; }
+.achievement-list li.is-next { opacity: 1; border-color: var(--slate); }
+.achievement-list li > em { flex: none; align-self: flex-start; color: var(--text-muted); font-size: 13px; font-style: normal; font-weight: 800; white-space: nowrap; }
+.achievement-list li.is-got > em { color: var(--ok); }
+.tier-when { color: var(--ok); font-weight: 700; }
+.tier-progress { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.tier-progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--frost); overflow: hidden; }
+.tier-progress b { display: block; height: 100%; background: var(--slate); }
+.tier-progress small { flex: none; font-variant-numeric: tabular-nums; }
