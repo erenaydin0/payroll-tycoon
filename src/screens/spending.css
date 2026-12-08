@@ -1,0 +1,61 @@
+/* Harcamalar panel (Yatırım sekmesi) and the certificates on a person card. Text is 14 px or more; every tappable control is at least 44 px. */
+.sp-panel { display: grid; gap: 8px; }
+.sp-panel .section-label { margin: 6px 0 0; font-size: 14px; }
+.sp-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); }
+.sp-total span { font-size: 15px; font-weight: 700; }
+.sp-total strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-note { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+.sp-feedback { margin: 0; padding: 8px 12px; border-left: 4px solid var(--olive-35-2); border-radius: 5px; background: var(--ok-soft); color: var(--navy); font-size: 14px; line-height: 1.4; }
+.sp-feedback.is-warning, .sp-feedback.is-error { border-color: var(--red-48); background: var(--bad-soft); }
+.sp-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); }
+.sp-row.is-active { border-color: var(--olive-35-2); }
+.sp-row.is-off { border-style: dashed; background: transparent; color: var(--text-muted); }
+.sp-main { display: grid; gap: 2px; min-width: 0; text-align: left; }
+.sp-main strong { font-size: 15px; line-height: 1.25; }
+.sp-main small { color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+.sp-main .sp-price { color: var(--navy); font-variant-numeric: tabular-nums; }
+.sp-main .sp-payback { color: var(--green-26); font-weight: 600; }
+.sp-main .sp-reason { color: var(--red-40-2); }
+.sp-lock { font-size: 16px; }
+.sp-effects { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+.sp-ramp { display: block; height: 8px; overflow: hidden; border-radius: 99px; background: var(--blue-87); }
+.sp-ramp > span { display: block; height: 100%; border-radius: inherit; background: var(--teal); }
+.sp-switch { display: grid; justify-items: center; gap: 1px; min-width: 64px; min-height: 48px; padding: 2px 4px; border: 0; background: none; color: var(--navy); font: inherit; cursor: pointer; }
+.sp-switch b { font-size: 14px; }
+.sp-switch:disabled { opacity: .5; cursor: not-allowed; }
+.sp-track { position: relative; display: block; width: 44px; height: 24px; border-radius: 99px; background: var(--blue-87); transition: background .15s ease; }
+.sp-track i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px var(--black-a18); transition: transform .15s ease; }
+.sp-switch.is-on .sp-track { background: var(--olive-35-2); }
+.sp-switch.is-on .sp-track i { transform: translateX(20px); }
+.sp-buy { display: grid; justify-items: center; gap: 0; min-width: 84px; min-height: 48px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+.sp-buy b { font-size: 14px; white-space: nowrap; }
+.sp-buy span { font-size: 14px; }
+.sp-need { color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+.sp-card { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); font-size: 14px; line-height: 1.4; }
+.sp-card p { margin: 0; }
+.sp-card small { color: var(--text-muted); font-size: 14px; }
+.sp-marketing { display: grid; gap: 6px; }
+.sp-steps { display: grid; gap: 6px; }
+.sp-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); font: inherit; text-align: left; cursor: pointer; }
+.sp-step.is-on { border-color: var(--olive-35-2); background: var(--ok-soft); }
+.sp-step:disabled { opacity: .55; cursor: not-allowed; }
+.sp-radio { width: 22px; height: 22px; border: 2px solid var(--slate); border-radius: 50%; }
+.sp-step.is-on .sp-radio { border-color: var(--olive-35-2); background: radial-gradient(circle, var(--olive-35-2) 0 45%, transparent 50%); }
+.sp-capacity { margin: 0; padding: 8px 12px; border-left: 4px solid var(--amber-62); border-radius: 5px; background: var(--warn-soft); color: var(--navy); font-size: 14px; line-height: 1.4; }
+.sp-opportunity { margin: 4px 0 0; padding: 8px 12px; border: 1px dashed var(--line); border-radius: var(--radius-m); color: var(--navy); font-size: 14px; line-height: 1.4; }
+
+/* Certificates on a person card. */
+.cert-badges, .cert-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cert-list { display: grid; }
+.cert-badge { padding: 2px 10px; border-radius: 99px; background: var(--ok-soft); color: var(--green-26); font-size: 14px; font-weight: 700; line-height: 1.4; }
+.cert-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.cert-main { display: grid; gap: 1px; min-width: 0; }
+.cert-main strong { font-size: 15px; line-height: 1.25; color: var(--navy); }
+.cert-main small { color: var(--text-muted); font-size: 14px; line-height: 1.3; }
+.cert-buy { min-width: 84px; min-height: 44px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Missing-document terms on an offer card and a client row. */
+.doc-terms { display: grid; gap: 2px; margin: 0; padding: 7px 10px; border-left: 4px solid var(--amber-62); border-radius: 5px; background: var(--warn-soft); color: var(--navy); font-size: 14px; line-height: 1.35; }
+.doc-terms s { color: var(--text-muted); }
+.doc-terms b { font-variant-numeric: tabular-nums; }

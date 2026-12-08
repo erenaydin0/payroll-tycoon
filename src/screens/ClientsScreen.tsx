@@ -18,6 +18,8 @@ import HelpButton from '../HelpButton'
 import SectorIcon from '../SectorIcon'
 import EmptyState from '../EmptyState'
 import Sheet from '../Sheet'
+import { clientDocTerms } from '../game/spendingView'
+import './spending.css'
 import { OffersView, RaiseView } from './ClientOffers'
 import './lists.css'
 
@@ -85,6 +87,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const selected = pf.clients.find((client) => client.id === historyId)
   const dropping = dropId ? pf.clients.find((c) => c.id === dropId) : undefined
   const selectedTerm = selected && activePrepayment(pf, selected.id)
+  const selectedDocTerms = selected ? clientDocTerms(pf, selected, state.month) : null
   const history = selected && clientHistory(pf, selected)
   const selectedEntry = selected && catalogEntry(selected.id)
   const refund = dropping ? refundablePrepayment(pf, dropping.id) : 0
@@ -137,6 +140,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
           const sharePct = Math.round((share / workload) * 100)
           const short = atRisk.has(client.id)
           const status = deliveryStatus(client.late, client.settled, short)
+          const docTerms = clientDocTerms(pf, client, state.month)
           return (
             <div key={client.id} className="client-row customer-list-row">
               <button type="button" className="client-detail-trigger" aria-label={entry.name} onClick={() => setHistoryId(client.id)}>
@@ -144,6 +148,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
                 <span className="client-row-main">
                   <strong>{entry.name}</strong>
                   {storyOpen(pf, client.id) && <span className="story-mark" title="Bu müşteriyle devam eden bir hikâye var">hikâye</span>}
+                  {docTerms && <span className="tag" aria-label={`Eksik belge: ücret %${docTerms.discountPercent} düşük`}>belge eksik −%{docTerms.discountPercent}</span>}
                   <small>
                     {countText(client.payrolls)} çalışan · {SIZE_BANDS[sizeOf(client.payrolls)].label} · {sbText(workload)}/ay · {tlShort(serviceFee(pf, client))}{client.raise > 0 ? ` (+%${client.raise})` : ''}
                     {' · '}<span className={`loyalty-dot loyalty-${loyaltyBand(client.loyalty)}`} aria-label={`Memnuniyet ${client.loyalty}`}>♥ {client.loyalty}</span>
@@ -185,6 +190,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
             <DetailMetric label="Memnuniyet"><span className={`loyalty-dot loyalty-${loyaltyBand(selected.loyalty)}`}>{selected.loyalty}/100</span></DetailMetric>
           </dl>
         </section>
+        {selectedDocTerms && <p className="doc-terms"><span>Belgeyle <s>{tl(selectedDocTerms.fullFee)}</s>, şimdi <b>{tl(selectedDocTerms.fee)}/ay</b> (−%{selectedDocTerms.discountPercent})</span><span>{selectedDocTerms.text}</span></p>}
         {selectedTerm && <section className="detail-section" aria-label="Peşin tahsilat">
           <h3><WalletIcon />Peşin tahsilat</h3>
           <p>{selectedTerm.remaining} ay kaldı · {tl(refundablePrepayment(pf, selected.id))} kullanılmamış bakiye</p>

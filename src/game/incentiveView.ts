@@ -3,7 +3,7 @@
  * rules stay in portfolio/incentives.ts, this file only compares two statuses and picks the words.
  */
 import {
-  INCENTIVE_IDS, ISKUR_HIRE_MONTHS, YOUTH, ageAt, extraMonths, incentiveStatus, isYoung, staffBaseline,
+  INCENTIVE_IDS, ageAt, incentiveStatus, isYoung, staffBaseline,
   type Candidate, type Employee, type IncentiveId, type IncentiveRow, type IncentiveStatus, type Portfolio,
 } from '../portfolio'
 import { START_LEVEL } from '../crew'
@@ -80,18 +80,15 @@ export function personTags(person: Pick<Candidate, 'born' | 'disabled' | 'iskur'
   }
 }
 
-export interface PersonSupport { id: 'disabled' | 'youth' | 'iskur' | 'extra'; label: string; monthsLeft: number | null }
+export interface PersonSupport { id: IncentiveId; label: string; amount: number; endsMonth: number | null; monthsLeft: number | null }
 
-const SUPPORT_LABELS: Record<PersonSupport['id'], string> = { disabled: 'Engelli desteği', youth: 'Genç desteği', iskur: 'İŞKUR desteği', extra: 'İlave istihdam desteği' }
+const SUPPORT_LABELS: Partial<Record<IncentiveId, string>> = {
+  disabled: 'Engelli desteği', youth: 'Genç desteği', iskur: 'İŞKUR desteği', extra: 'İlave istihdam desteği', minWage: 'Asgari ücret desteği',
+}
 
-/** Per-person supports running for an employee this month, with the months they still last (null: while employed). */
-export function personSupports(employee: Employee, month: number, status: IncentiveStatus): PersonSupport[] {
-  const running = (id: IncentiveId) => (status.rows.find((r) => r.id === id)?.people ?? 0) > 0
-  const found: PersonSupport[] = []
-  const add = (id: PersonSupport['id'], total: number | null) => found.push({ id, label: SUPPORT_LABELS[id], monthsLeft: total === null ? null : total - employee.tenure })
-  if (employee.disabled && running('disabled')) add('disabled', null)
-  if (isYoung(employee, month) && employee.tenure < YOUTH.months && running('youth')) add('youth', YOUTH.months)
-  if (employee.iskur && employee.tenure < ISKUR_HIRE_MONTHS && running('iskur')) add('iskur', ISKUR_HIRE_MONTHS)
-  if (employee.extra && employee.tenure < extraMonths(employee, month) && running('extra')) add('extra', extraMonths(employee, month))
-  return found
+/** The supports `incentiveStatus` pays for this employee this month: which one, how much, until when (null: while employed). */
+export function personSupports(employee: Pick<Employee, 'id'>, month: number, status: IncentiveStatus): PersonSupport[] {
+  return status.supports.filter((s) => s.employeeId === employee.id).map((s) => ({
+    id: s.id, label: SUPPORT_LABELS[s.id] ?? s.id, amount: s.amount, endsMonth: s.endsMonth, monthsLeft: s.endsMonth === null ? null : s.endsMonth - month + 1,
+  }))
 }

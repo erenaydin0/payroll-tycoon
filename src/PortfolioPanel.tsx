@@ -20,6 +20,7 @@ import { CORPORATE_TAX_PERCENT, minimumWage } from './economy'
 import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
 import { policyRate } from './bank'
 import IncentiveLines from './screens/IncentiveLines'
+import { SPENDING_LINE_LABELS } from './portfolio/spending'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -163,6 +164,8 @@ function MonthCosts({ state }: { state: GameState }) {
     { label: 'Lisanslar', note: '', value: -report.licences },
     report.devMaintenance ? { label: 'Program bakımı', note: '', value: -report.devMaintenance } : null,
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
+    report.benefits ? { label: SPENDING_LINE_LABELS.benefits, note: '', value: -report.benefits } : null,
+    report.marketing ? { label: SPENDING_LINE_LABELS.marketing, note: '', value: -report.marketing } : null,
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   // The tax is taken from the profit, so it closes the list; incentives are income-side support and sit above it.
   const taxRow = report.tax > 0 ? { label: 'Kurumlar vergisi', note: `kârın %${CORPORATE_TAX_PERCENT}'si`, value: -report.tax } : null
@@ -193,7 +196,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">
-              <span>Yatırım ve tek seferlik harcamalar<small> · ekipman, taşınma, kurs, etkinlik, kıdem tazminatı…</small></span>
+              <span>Yatırım ve tek seferlik<small> · ekipman, taşınma, kurs, sertifika, belge, etkinlik, kıdem tazminatı…</small></span>
               <b className="is-neg">{signedTl(-report.moveCost)}</b>
             </li>}
             {!!report.prepayment?.received && <li className="mc-row"><span>Peşin tahsilat</span><b>{signedTl(report.prepayment.received)}</b></li>}

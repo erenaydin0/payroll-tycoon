@@ -33,6 +33,8 @@
 .ping-ok { background: var(--green-30-2); }
 .ping-late { background: var(--orange-45); }
 .mc-costs .mc-row { min-height: 38px; background: var(--surface, var(--surface-warm)); }
+/* A money row's label wraps instead of being cut at 360 px. */
+.mc-costs .mc-row > span:first-child { overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.3; }
 .mc-row small { font-weight: 600; color: var(--grey-47); }
 .mc-row b.is-neg { color: var(--red-40); }
 .mc-row.mc-total { background: var(--green-94); border-color: var(--green-84); }

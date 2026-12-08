@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { grossSalary, minimumWage } from '../economy'
 import { MONTHS_PER_YEAR, priceIndex } from '../inflation'
 import { createPortfolio, incentiveStatus, type Employee, type OfficeLevel, type Portfolio, type PortfolioReport } from '../portfolio'
-import { hireHint, hireHints, personSupports, personTags } from './incentiveView'
+import { PREREQUISITE_CONDITIONS, hireHint, hireHints, personSupports, personTags } from './incentiveView'
 
 const MONTH = 30
 
@@ -83,10 +83,25 @@ describe('personTags and personSupports', () => {
     const young = [person('a', 'Mehmet Demir', 22, { tenure: 4 }), person('b', 'Burak Çelik', 25, { tenure: 0 }), person('c', 'Can Yıldız', 28, { tenure: 12 })]
     const pf = office(3, young)
     const status = incentiveStatus(pf, MONTH)
-    expect(personSupports(young[0], MONTH, status)).toEqual([{ id: 'youth', label: 'Genç desteği', monthsLeft: 8 }])
+    const [youth] = personSupports(young[0], MONTH, status)
+    expect(youth).toMatchObject({ id: 'youth', label: 'Genç desteği', monthsLeft: 8, endsMonth: MONTH + 7 })
+    expect(youth.amount).toBeGreaterThan(0)
     expect(personSupports(young[2], MONTH, status)).toEqual([])
     const graduate = person('d', 'Emre Aydın', 35, { tenure: 3, iskur: true })
     const withGraduate = incentiveStatus(office(3, [...young, graduate]), MONTH)
     expect(personSupports(graduate, MONTH, withGraduate).map((s) => [s.id, s.monthsLeft])).toContainEqual(['iskur', 9])
+  })
+
+  it('reads the status\' per-person lines, so the minimum wage grant shows beside the premium support', () => {
+    const team = [person('a', 'Mehmet Demir', 22, { tenure: 4, level: 1 }), person('b', 'Burak Çelik', 40), person('c', 'Can Yıldız', 40)]
+    const status = incentiveStatus(office(3, team), MONTH)
+    expect(personSupports(team[0], MONTH, status).map((s) => s.id).sort()).toEqual(status.supports.filter((s) => s.employeeId === 'a').map((s) => s.id).sort())
+    expect(personSupports(team[0], MONTH, status).some((s) => s.id === 'minWage' && s.endsMonth === null && s.monthsLeft === null)).toBe(true)
+    expect(personSupports(team[1], MONTH, status)).toEqual([])
+  })
+
+  it('the shared prerequisites are the conditions the rows leave out', () => {
+    const status = incentiveStatus(office(2, [person('a', 'Mehmet Demir', 30)]), MONTH)
+    expect(status.shared.map((c) => c.id)).toEqual([...PREREQUISITE_CONDITIONS])
   })
 })
