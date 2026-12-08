@@ -1,3 +1,4 @@
+import type { StaffId } from './staff'
 import { sbText } from '../format'
 import { LEVEL_CAPACITY } from '../economy'
 import type { Prepayment, PrepaymentCash } from './prepayment'
@@ -247,6 +248,8 @@ export interface Portfolio {
   readvertised?: number // TL re-advertisements this month (recruiting.ts, READVERTISE.perMonth)
   pity?: Pity // paid refreshes since the last card of at least each rarity (recruiting.ts, PITY)
   secondIntern?: true // the second intern bought with Kaşe works while the yearly internship runs
+  staff?: StaffId[] // named staff on the team (staff.ts): Nermin Hanım, Cem, Elif, Derya Hanım, in STAFF_IDS order
+  fair?: true // Derya Hanım's career fair was held this month (Kaşe, once a month)
   leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
 }
 

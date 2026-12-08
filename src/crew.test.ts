@@ -1,11 +1,12 @@
+import { PEOPLE_KASE } from './portfolio/recruiting'
 import { LEVEL_CAPACITY, grossSalary } from './economy'
 import { describe, expect, it } from 'vitest'
-import { gameReducer, createInitialState, validateGameState, type GameAction, type GameState } from './game'
+import { gameReducer, createInitialState, validateGameState, type CoreAction, type GameState } from './game'
 import { MORALE_START, TEA_PLANS, TRAITS, TRAIT_IDS, clampMorale, moraleErrorShift, moraleFactorPercent, moraleShift } from './crew'
 import { candidatesFor, capacityOf, createPortfolio, employeeCapacity, employeeErrorRate, nextEmployees, type Employee } from './portfolio'
 import { resolveEvent } from './eventRules'
 
-const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+const run = (state: GameState, ...actions: CoreAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
 function start(level: 2 | 3 = 2): GameState {
   const s = run(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -83,7 +84,7 @@ describe('tea breaks', () => {
   it('need Tekir Abi, cost money, cost capacity and last one month', () => {
     const s = team(start(), person())
     expect(run(s, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('NO_TEKIR')
-    const hired = run(s, { type: 'HIRE_TEKIR' })
+    const hired = run(s, { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir })
     const before = capacityOf(hired.portfolio!)
     const tea = run(hired, { type: 'SET_TEA', level: 2 })
     expect(tea.portfolio!.tea).toBe(2)

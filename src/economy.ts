@@ -75,8 +75,8 @@ export function employerCost(gross: number): number {
 /** Corporate tax on a month's profit, from the second floor on; the garage is a sole trader and pays none here. */
 export const CORPORATE_TAX_PERCENT = 22
 export const CORPORATE_TAX_LEVEL = 2
-export function corporateTax(level: number, profit: number): number {
-  return level >= CORPORATE_TAX_LEVEL && profit > 0 ? Math.round(profit * CORPORATE_TAX_PERCENT / 100) : 0
+export function corporateTax(level: number, profit: number, percent: number = CORPORATE_TAX_PERCENT): number {
+  return level >= CORPORATE_TAX_LEVEL && profit > 0 ? Math.round(profit * percent / 100) : 0
 }
 
 /** Severance for someone who leaves the company: the one rule every dismissal uses. Months of service before it is owed (Turkish law: one full year). */

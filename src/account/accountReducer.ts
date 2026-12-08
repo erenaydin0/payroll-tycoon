@@ -164,6 +164,7 @@ function buyItem(account: Account, itemId: string): Account {
   const item = kaseItem(itemId)
   if (!item) return refuse(account, 'UNKNOWN_ITEM', 'Böyle bir ürün yok.')
   if (item.kind !== 'unlock') return refuse(account, 'NOT_AN_UNLOCK', 'Bu ürün kendi düğmesinden alınır.')
+  if (itemId === 'tekir') return refuse(account, 'USE_HIRE', 'Tekir Abi Ekip ekranından işe alınır.')
   const paid = walletReducer(account.wallet, { type: 'SPEND', reason: 'unlock', itemId, amount: item.price })
   if (!paid.ok) return refuse(account, paid.refusal.code, paid.refusal.message)
   return { ...account, wallet: paid.wallet, awarded: [], notice: { kind: 'success', code: 'UNLOCKED', message: `${item.name} açıldı · ${item.price} Kaşe ödendi.` } }

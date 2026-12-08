@@ -14,13 +14,14 @@ import { CANDIDATES_PER_MONTH, capacityRange, type Candidate, type Employee, typ
 import { MAX_HIRE_AGE, bornAt } from './people'
 import { isSpecialtyId, type SpecialtyId } from './specialty'
 import { CARD_TRAITS, isCardTraitId, type CardTraitId, type TraitTier } from './traits'
+import { DERYA, hasStaff } from './staff'
 
 /** Floor from which the office hires at all (the garage has no staff), so the recruiting paths open there too. */
 export const RECRUIT_FLOOR = 2
 /** TL re-advertisements a month and their price: half a percent of the floor's typical monthly turnover. */
 export const READVERTISE = { perMonth: 2, basisPoints: 50 } as const
 /** Kaşe prices (src/account/prices.ts reads these). */
-export const PEOPLE_KASE = { refresh: 10, reference: 5, headhunter: 60, headhunterEpic: 450, secondIntern: 30, create: { rare: 150, epic: 400, legendary: 1_000 } } as const
+export const PEOPLE_KASE = { refresh: 10, reference: 5, headhunter: 60, headhunterEpic: 450, secondIntern: 30, tekir: 100, fair: 30, create: { rare: 150, epic: 400, legendary: 1_000 } } as const
 /** Pity: every paid refresh counts; the Nth refresh without a card of at least that rarity brings one. */
 export const PITY = { rare: 10, epic: 40, legendary: 150 } as const
 export type PityTier = keyof typeof PITY
@@ -50,9 +51,9 @@ export const CREATED_NAME_MAX = 24
 
 export const readvertisePrice = (pf: Pick<Portfolio, 'level' | 'seed'>, month: number): number => revenueShare(pf.level, READVERTISE.basisPoints, priceIndex(pf.seed, month))
 
-/** Regular pool slots (monthly or refreshed): ids `c…` and `r…`; extras are `h…` (headhunter), `f…` (fair), `i…` (graduate). */
+/** Regular pool slots (monthly or refreshed): ids `c…` and `r…`; extras are `h…` (headhunter), `f…` (fair), `d…` (Derya Hanım), `i…` (graduate). */
 const isRegular = (c: Candidate) => c.id.startsWith('c') || c.id.startsWith('r')
-export const extraCandidates = (pf: Pick<Portfolio, 'candidates'>): Candidate[] => pf.candidates.filter((c) => typeof c.id === 'string' && (c.id.startsWith('h') || c.id.startsWith('f')))
+export const extraCandidates = (pf: Pick<Portfolio, 'candidates'>): Candidate[] => pf.candidates.filter((c) => typeof c.id === 'string' && (c.id.startsWith('h') || c.id.startsWith('f') || c.id.startsWith('d')))
 
 const best = (pool: readonly Candidate[]): number => Math.max(-1, ...pool.map((c) => rarityRank(cardOf(c).rarity)))
 
@@ -95,6 +96,40 @@ export function headhuntCandidate(pf: Portfolio, month: number, specialty: Speci
   const id = `h${month}-${n}`
   const candidate = candidateWith(pf.seed, month, CANDIDATES_PER_MONTH + 2 + n, id, [...pf.employees, ...pf.candidates].map((p) => p.name), { rarity, floor: pf.level, salt: 31 * (n + 1) })
   return { ...candidate, specialty }
+}
+
+/**
+ * Derya Hanım's part of the month start (staff.ts): one more candidate (`d<month>`) and, for free, the hidden trait of the
+ * first candidate who has one (what a reference check shows).
+ */
+export function deryaPool(pf: Pick<Portfolio, 'staff' | 'seed' | 'level' | 'reputation'>, month: number, pool: Candidate[], taken: readonly string[]): Candidate[] {
+  if (!hasStaff(pf, 'derya')) return pool
+  const names = [...taken, ...pool.map((c) => c.name)]
+  const extra: Candidate[] = []
+  for (let i = 0; i < DERYA.extraCandidates; i += 1) {
+    const c = candidateWith(pf.seed, month, CANDIDATES_PER_MONTH + 20 + i, `d${month}-${i}`, names, { odds: poolOdds(pf.level, pf.reputation), floor: pf.level, salt: 777 + i })
+    extra.push(c)
+    names.push(c.name)
+  }
+  const all = [...pool, ...extra]
+  const shown = all.findIndex((c) => cardOf(c).hidden && !cardOf(c).revealed)
+  return shown < 0 ? all : all.map((c, i) => (i === shown ? { ...c, card: { ...cardOf(c), revealed: true as const } } : c))
+}
+
+/** Derya Hanım's career fair (Kaşe, once a month): FAIR.candidates more people on top of the pool; pity moves FAIR.pity. */
+export const FAIR = { candidates: 3, pity: 3 } as const
+
+export function careerFair(pf: Portfolio, month: number): { candidates: Candidate[]; pity: Pity } {
+  const taken = [...pf.employees, ...pf.candidates].map((p) => p.name)
+  const fresh: Candidate[] = []
+  for (let i = 0; i < FAIR.candidates; i += 1) {
+    const c = candidateWith(pf.seed, month, CANDIDATES_PER_MONTH + 30 + i, `f${month}-${i}`, taken, { odds: poolOdds(pf.level, pf.reputation), floor: pf.level, salt: 4_243 + i })
+    fresh.push(c)
+    taken.push(c.name)
+  }
+  const counters = pf.pity ?? NO_PITY
+  const pity = Object.fromEntries(PITY_TIERS.map((tier) => [tier, Math.min(PITY[tier] - 1, counters[tier] + FAIR.pity)])) as unknown as Pity
+  return { candidates: [...pf.candidates, ...fresh], pity }
 }
 
 export interface CreateRequest {

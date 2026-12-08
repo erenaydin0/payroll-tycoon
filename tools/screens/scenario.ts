@@ -2,13 +2,13 @@
  * Builds realistic saves for the screenshot tool. Loaded in the browser through the Vite dev server
  * (`await import('/tools/screens/scenario.ts')`), so it uses the real game rules.
  */
-import { createInitialState, gameReducer, type GameAction, type GameState } from '../../src/game'
+import { createInitialState, gameReducer, type CoreAction, type GameState } from '../../src/game'
 import { policies, renew, resolveAgenda } from '../../src/balanceBot'
 
-const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+const run = (state: GameState, ...actions: CoreAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 
 /** The balance bot's managed player: hires by level, buys laptops, moves when the terms are met. */
-const policy = (s: GameState): GameAction[] => policies.managed(s)
+const policy = (s: GameState): CoreAction[] => policies.managed(s)
 
 export type Stop = 'monthStart' | 'midMonth' | 'report'
 

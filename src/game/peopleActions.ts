@@ -10,9 +10,11 @@ import { RARITIES, cardOf } from '../portfolio/card'
 import { fillVacancies } from '../portfolio/leavers'
 import { portfolioMonth, type Portfolio } from '../portfolio/model'
 import { mulberry32 } from '../portfolio/random'
-import { MAX_EXTRA_CANDIDATES, PEOPLE_KASE, READVERTISE, RECRUIT_FLOOR, createProblem, createdEmployee, extraCandidates, headhuntCandidate, readvertisePrice, refreshPool } from '../portfolio/recruiting'
+import { FAIR, careerFair, MAX_EXTRA_CANDIDATES, PEOPLE_KASE, READVERTISE, RECRUIT_FLOOR, createProblem, createdEmployee, extraCandidates, headhuntCandidate, readvertisePrice, refreshPool } from '../portfolio/recruiting'
 import { SPECIALTIES, isSpecialtyId } from '../portfolio/specialty'
 import { CARD_TRAITS } from '../portfolio/traits'
+import { hasStaff } from '../portfolio/staff'
+import { tekirPay } from '../prices'
 
 export type PeopleAction = Extract<GameAction, { type: 'READVERTISE' }>
 
@@ -27,6 +29,8 @@ export function peoplePrice(action: PeopleRequest): number {
     case 'HEADHUNT': return action.minRarity === 'epic' ? PEOPLE_KASE.headhunterEpic : PEOPLE_KASE.headhunter
     case 'CREATE_EMPLOYEE': return (action.request.rarity in PEOPLE_KASE.create ? PEOPLE_KASE.create[action.request.rarity as keyof typeof PEOPLE_KASE.create] : Number.NaN)
     case 'SECOND_INTERN': return PEOPLE_KASE.secondIntern
+    case 'HIRE_TEKIR': return PEOPLE_KASE.tekir
+    case 'CAREER_FAIR': return PEOPLE_KASE.fair
   }
 }
 
@@ -90,6 +94,21 @@ export function peopleActions(state: GameState, pf: Portfolio, action: PeopleAct
       if (pf.intern <= 0) return rejected(state, 'NO_INTERN', 'Önce yılın stajyeri gelmeli.')
       if (pf.secondIntern) return rejected(state, 'INTERN_TAKEN', 'İkinci stajyer zaten burada.')
       return withFeedback({ ...state, portfolio: { ...pf, secondIntern: true } }, 'success', 'SECOND_INTERN', `İkinci stajyer staj bitene kadar (${pf.intern} ay) ekipte.`)
+    }
+
+    case 'HIRE_TEKIR': {
+      if (pf.tekir) return rejected(state, 'TEKIR_HIRED_ALREADY', 'Tekir Abi zaten ofiste.')
+      return withFeedback({ ...state, portfolio: { ...pf, tekir: true } }, 'success', 'TEKIR_HIRED',
+        `Tekir Abi işe başladı (aylık ${tl(tekirPay(pf, state.month))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`)
+    }
+
+    case 'CAREER_FAIR': {
+      if (!hasStaff(pf, 'derya')) return rejected(state, 'NO_DERYA', 'Kariyer fuarına Derya Hanım gider; önce onu işe al.')
+      if (pf.fair) return rejected(state, 'FAIR_DONE', 'Bu ay kariyer fuarına gidildi; sıradaki ay yine açılır.')
+      if (extraCandidates(pf).length + FAIR.candidates > MAX_EXTRA_CANDIDATES) return rejected(state, 'POOL_FULL', 'Aday listesi dolu; önce birini işe al.')
+      const fair = careerFair(pf, state.month)
+      return withFeedback({ ...state, portfolio: { ...pf, candidates: fair.candidates, pity: fair.pity, fair: true } }, 'success', 'CAREER_FAIR',
+        `Derya Hanım kariyer fuarından ${FAIR.candidates} aday getirdi: ${rarityText(fair.candidates.slice(-FAIR.candidates))}. Şans garantisi sayacı ${FAIR.pity} ilerledi.`)
     }
   }
 }

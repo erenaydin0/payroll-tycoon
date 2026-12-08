@@ -1,4 +1,5 @@
 /** Game state, actions, constants and the small state helpers. */
+import type { StaffId } from '../portfolio/staff'
 import type { Course, FounderArchetype } from '../management'
 import type { Look } from '../look'
 import type { ModuleId } from '../dev'
@@ -191,6 +192,8 @@ export type PaidPeopleAction =
   | { type: 'HEADHUNT'; specialty: SpecialtyId; minRarity: 'rare' | 'epic'; kase: number }
   | { type: 'CREATE_EMPLOYEE'; request: CreateRequest; kase: number }
   | { type: 'SECOND_INTERN'; kase: number }
+  | { type: 'HIRE_TEKIR'; kase: number } // Tekir Abi, an account unlock: `kase` is his price, paid now or on an earlier game
+  | { type: 'CAREER_FAIR'; kase: number } // Derya Hanım's career fair
 
 /** What screens, bots and tests may send. */
 export type GameAction = StepAction | ClockAction
@@ -238,7 +241,8 @@ export type StepAction =
   | { type: 'RESOLVE_EVENT'; choice: EventChoice }
   | { type: 'ACCEPT_CLIENT'; now?: number } // with `now` the clock starts with the contract
   | { type: 'SET_STARTER'; catalogId: string }
-  | { type: 'HIRE_TEKIR' }
+  | { type: 'HIRE_STAFF'; staff: StaffId } // a named staff member (staff.ts): no fee, pay from this month
+  | { type: 'DISMISS_STAFF'; staff: StaffId }
   | { type: 'HIRE_DEV'; candidateId: string }
   | { type: 'FIRE_DEV'; devId: string }
   | { type: 'START_PROGRAM' }

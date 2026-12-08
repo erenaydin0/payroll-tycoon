@@ -15,7 +15,8 @@ import { activePrepayment } from '../portfolio/prepayment'
 import { pendingRenewals } from '../portfolio/renewal'
 import { afterDebtPayment, restructure, restructuringDue } from '../portfolio/restructuring'
 import { retireStaff } from '../portfolio/leavers'
-import { resignStaff } from '../portfolio/peopleRisk'
+import { resignRisk, resignStaff } from '../portfolio/peopleRisk'
+import { DERYA, hasStaff } from '../portfolio/staff'
 import { applyWeek } from '../portfolio/week'
 import { clampReputation } from '../shop'
 import { nameOf, tl } from './shared'
@@ -126,6 +127,14 @@ export function nextMonth(state: GameState): GameState {
       : calendar
       ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite −%${Math.abs(calendar.capacityPercent)}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
       : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`)
-      + (leavers.length > 0 ? ` ${leavers.map((l) => l.text).join(' ')}` : ''),
+      + (leavers.length > 0 ? ` ${leavers.map((l) => l.text).join(' ')}` : '') + deryaWarning(portfolio, upcoming),
   )
+}
+
+/** Derya Hanım's early warning at the month start (staff.ts): who is likely to resign, so the player can act first. */
+function deryaWarning(pf: Portfolio, month: number): string {
+  if (!hasStaff(pf, 'derya')) return ''
+  const names = pf.employees.filter((e) => resignRisk(pf, e, month).chance >= DERYA.riskChance).map((e) => e.name)
+  if (names.length === 0) return ''
+  return ` Derya Hanım uyarıyor: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` ve ${names.length - 3} kişi daha` : ''} ayrılmayı düşünüyor.`
 }

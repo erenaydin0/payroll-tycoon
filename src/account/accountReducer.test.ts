@@ -129,7 +129,7 @@ describe('unlocks', () => {
     expect(bought.game).toBe(start.game)
     expect(run(bought, { type: 'BUY_ITEM', itemId: themeItemId('gece') }).notice?.code).toBe('ALREADY_OWNED')
     expect(run(bought, { type: 'BUY_ITEM', itemId: 'finish-month' }).notice?.code).toBe('NOT_AN_UNLOCK')
-    expect(run(bought, { type: 'BUY_ITEM', itemId: 'tekir' }).notice?.code).toBe('ITEM_UNAVAILABLE')
+    expect(run(bought, { type: 'BUY_ITEM', itemId: 'tekir' }).notice?.code).toBe('USE_HIRE')
   })
 })
 

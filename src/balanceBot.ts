@@ -6,7 +6,7 @@ import { branchPrice, branchProblemPrice, computerPrice, latePrice, modulePrice,
 import { START_LEVEL } from './crew'
 import { priceIndex } from './inflation'
 import { LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
-import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
+import { createInitialState, gameReducer, validateGameState, type CoreAction, type GameAction, type GameState } from './game'
 import { WOMEN, YOUTH, disabledQuota, genderOf, incentiveStatus, isYoung, type Candidate } from './portfolio'
 import { MAX_RAISE, averageLoyalty, capacityOf, catalogEntry, clientFee, clientWorkload, createPortfolio, hireSlots, monthCosts, newClient, payrollHeadcount, salaryTotal, upgradeStatus, weekPlan, type Portfolio, type PortfolioClient, type PortfolioReport } from './portfolio'
 import { BRANCH_MIN_REPUTATION, managerCandidatesFor } from './branch'
@@ -19,13 +19,14 @@ import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from '.
 import { spendingStatus } from './portfolio/spending'
 import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spendingRules'
 import { candidateValue, cardOf, rarityRank } from './portfolio/card'
+import { PEOPLE_KASE } from './portfolio/recruiting'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return { ...s, portfolio: createPortfolio(seed, s.month, s.cash) }
 }
 
-export type Policy = (s: GameState) => GameAction[]
+export type Policy = (s: GameState) => CoreAction[]
 
 const planState = (s: GameState, clients: PortfolioClient[]) => ({ ...s.portfolio!, clients })
 const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
@@ -73,9 +74,9 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
   const raises = style === 'managed'
   return (initial) => {
     let s = initial
-    const actions: GameAction[] = []
+    const actions: CoreAction[] = []
     const office = () => s.portfolio!
-    const act = (action: GameAction) => {
+    const act = (action: CoreAction) => {
       const next = gameReducer(s, action)
       if (next.portfolio === s.portfolio) return
       s = next
@@ -111,7 +112,7 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
     if (raises && level >= 2 && office().employees.length >= 2 && s.cash > payrollReserve(s) * 2) {
       const pf = office()
       const mood = pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length
-      if (!pf.tekir && mood < 70) act({ type: 'HIRE_TEKIR' })
+      if (!pf.tekir && mood < 70) act({ type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir })
       if (office().tekir && mood < 75) {
         const tea = mood < 65 ? 2 : 1
         if (s.cash > teaPrice(office(), s.month, tea) + payrollReserve(s)) act({ type: 'SET_TEA', level: tea })

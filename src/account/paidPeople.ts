@@ -19,6 +19,8 @@ export function peopleItemId(request: PeopleRequest): string {
     case 'HEADHUNT': return request.minRarity === 'epic' ? 'headhunter-epic' : 'headhunter'
     case 'CREATE_EMPLOYEE': return `create:${request.request.rarity}`
     case 'SECOND_INTERN': return 'second-intern'
+    case 'HIRE_TEKIR': return 'tekir'
+    case 'CAREER_FAIR': return 'derya-fair'
   }
 }
 
@@ -29,6 +31,8 @@ export const PEOPLE_SUCCESS: Record<PaidPeopleAction['type'], string> = {
   HEADHUNT: 'HEADHUNTED',
   CREATE_EMPLOYEE: 'EMPLOYEE_CREATED',
   SECOND_INTERN: 'SECOND_INTERN',
+  HIRE_TEKIR: 'TEKIR_HIRED',
+  CAREER_FAIR: 'CAREER_FAIR',
 }
 
 export type PeopleOutcome =
@@ -41,10 +45,14 @@ export function buyPeople(game: GameState, wallet: Wallet, action: BuyPeopleActi
   const ticked = game.clock && action.now !== undefined ? gameReducer(game, { type: 'TICK', now: action.now, utcOffset: action.utcOffset }) : game
   const moved = ticked !== game ? { game: ticked } : {}
   if (!ticked.portfolio || ticked.phase !== 'week') return { ok: false, ...moved, code: 'INVALID_PHASE', message: 'İşe alım hafta içinde yapılır.' }
-  if (wallet.balance < price) return { ok: false, ...moved, code: 'NOT_ENOUGH_KASE', message: `Bu hizmet için ${price} Kaşe gerekiyor; ${wallet.balance} Kaşe var.` }
+  // Tekir Abi is an account unlock: once bought he comes to every later game without paying again.
+  const owned = action.request.type === 'HIRE_TEKIR' && wallet.owned.includes('tekir')
+  if (!owned && wallet.balance < price) return { ok: false, ...moved, code: 'NOT_ENOUGH_KASE', message: `Bu hizmet için ${price} Kaşe gerekiyor; ${wallet.balance} Kaşe var.` }
   const next = gameReducer(ticked, { ...action.request, kase: price } as PaidPeopleAction)
   if (next.feedback?.code !== PEOPLE_SUCCESS[action.request.type]) return { ok: false, game: next, code: next.feedback?.code ?? 'REFUSED', message: next.feedback?.message ?? 'Olmadı.' }
-  const paid = walletReducer(wallet, { type: 'SPEND', reason: 'service', itemId: peopleItemId(action.request), amount: price })
+  if (owned) return { ok: true, game: next, wallet, price: 0 }
+  const unlock = action.request.type === 'HIRE_TEKIR'
+  const paid = walletReducer(wallet, { type: 'SPEND', reason: unlock ? 'unlock' : 'service', itemId: peopleItemId(action.request), amount: price })
   if (!paid.ok) return { ok: false, ...moved, code: paid.refusal.code, message: paid.refusal.message }
   return { ok: true, game: next, wallet: paid.wallet, price }
 }

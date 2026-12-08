@@ -13,7 +13,7 @@ import { portfolioReducer } from './portfolioActions'
 
 const CLOCK_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<(ClockAction | PaidClockAction)['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
 
-const PAID_PEOPLE: ReadonlySet<CoreAction['type']> = new Set<PaidPeopleAction['type']>(['REFRESH_CANDIDATES', 'REFERENCE_CHECK', 'HEADHUNT', 'CREATE_EMPLOYEE', 'SECOND_INTERN'])
+const PAID_PEOPLE: ReadonlySet<CoreAction['type']> = new Set<PaidPeopleAction['type']>(['REFRESH_CANDIDATES', 'REFERENCE_CHECK', 'HEADHUNT', 'CREATE_EMPLOYEE', 'SECOND_INTERN', 'HIRE_TEKIR', 'CAREER_FAIR'])
 const isPaidPeopleAction = (action: CoreAction): action is PaidPeopleAction => PAID_PEOPLE.has(action.type)
 
 const isClockAction = (action: CoreAction): action is ClockAction | PaidClockAction => CLOCK_ACTIONS.has(action.type)

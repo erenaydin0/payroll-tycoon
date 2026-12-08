@@ -1,3 +1,4 @@
+import { NERMIN, hasStaff, isValidStaff, type StaffId } from './staff'
 import { depositInterest } from '../bank'
 import { PROGRAM_LEVEL, SGK_EMPLOYER_PERCENT, corporateTax, employerCost, grossSalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, yearIndices } from '../inflation'
@@ -59,7 +60,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekir', 'koksal', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekir', 'koksal', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern', 'staff', 'fair'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -89,6 +90,8 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (value.pity !== undefined && (!isPlainObject(value.pity) || !hasExactKeys(value.pity, ['rare', 'epic', 'legendary']) ||
     !(['rare', 'epic', 'legendary'] as const).every((tier) => isInt((value.pity as Record<string, unknown>)[tier]) && ((value.pity as Record<string, number>)[tier]) >= 0 && ((value.pity as Record<string, number>)[tier]) < PITY[tier]))) return bad('Şans garantisi sayacı geçersiz.')
   if (value.secondIntern !== undefined && (value.secondIntern !== true || !isInt(value.intern) || value.intern <= 0)) return bad('İkinci stajyer kaydı geçersiz.')
+  if (value.staff !== undefined && !isValidStaff(value.staff, level)) return bad('Adlı kadro kaydı geçersiz.')
+  if (value.fair !== undefined && (value.fair !== true || !hasStaff(value as { staff?: StaffId[] }, 'derya'))) return bad('Kariyer fuarı kaydı geçersiz.')
   if (value.leavers !== undefined && !isValidLeavers(value.leavers, month)) return bad('Ayrılanlar kaydı geçersiz.')
   if (value.windfall !== undefined && (!isInt(value.windfall) || value.windfall <= 0)) return bad('Ödül kaydı geçersiz.')
   if (value.restructuring !== undefined && !isValidRestructuring(value.restructuring, month)) return bad('Yeniden yapılandırma kaydı geçersiz.')
@@ -356,7 +359,7 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
     const profit = income + raw.eventNet + raw.goalBonus + raw.interest - raw.penalty - raw.expenses - fineNet + incentiveNet(lines as IncentiveLines | undefined)
     if (
       raw.interest !== depositInterest(seed, raw.month, raw.startingCash) ||
-      (raw.tax !== 0 && (profit <= 0 || raw.tax !== corporateTax(2, profit))) ||
+      (raw.tax !== 0 && (profit <= 0 || (raw.tax !== corporateTax(2, profit) && raw.tax !== corporateTax(2, profit, NERMIN.taxPercent)))) ||
       raw.income !== income ||
       raw.sgk !== employerCost(raw.salary) - raw.salary ||
       raw.expenses !== raw.rent + raw.founder + raw.salary + raw.sgk + raw.licences + maintenance + raw.moveCost + premium + repair + spending ||

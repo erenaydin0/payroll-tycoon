@@ -9,6 +9,7 @@
  * intern are insured staff: they count for the own payroll and their wages carry the two-point discount, but they do
  * not count toward the targeted incentives.
  */
+import { seatedStaff, type StaffId } from './staff'
 import { SGK_EMPLOYER_PERCENT, minimumWage } from '../economy'
 import { internPay } from '../crew'
 import { MONTHS_PER_YEAR, priceIndex, priced } from '../inflation'
@@ -148,8 +149,8 @@ type IncentivePortfolio = Pick<Portfolio, 'level' | 'seed' | 'employees' | 'hist
 const premiumAt = (gross: number, points: number) => Math.round(gross * points / 100)
 
 /** People whose payroll the office runs for itself: the team and the insured support staff (not the founder). */
-export function insuredHeadcount(pf: Pick<Portfolio, 'employees' | 'tekir' | 'koksal' | 'intern' | 'dev'> & { secondIntern?: true }): number {
-  return pf.employees.length + Number(pf.tekir) + Number(pf.koksal) + pf.dev.team.length + Number(pf.intern > 0) * (pf.secondIntern ? 2 : 1)
+export function insuredHeadcount(pf: Pick<Portfolio, 'employees' | 'tekir' | 'koksal' | 'intern' | 'dev'> & { secondIntern?: true; staff?: readonly StaffId[] }): number {
+  return pf.employees.length + seatedStaff(pf) + Number(pf.tekir) + Number(pf.koksal) + pf.dev.team.length + Number(pf.intern > 0) * (pf.secondIntern ? 2 : 1)
 }
 
 /** Own payroll sb to process in a month on this floor (none in the garage). */

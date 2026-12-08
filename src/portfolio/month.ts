@@ -1,3 +1,5 @@
+import { taxPercentFor } from './staff'
+import { deryaPool } from './recruiting'
 import { depositInterest } from '../bank'
 import { corporateTax, officeAt, type OfficeSpec, januarySalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { INDEX_BASE, goodsIndex, isJanuary, priceIndex } from '../inflation'
@@ -177,7 +179,7 @@ export function closeMonth(
   // The premium counts as paid on time when the close can pay it from the cash (before the incentive lines and tax).
   const incentives = incentiveStatus(portfolio, month, { cashAtClose: startingCash + operating + advanceCashNet - debt + windfall, inspect: true })
   const profit = operating + incentives.net
-  const tax = corporateTax(portfolio.level, profit)
+  const tax = corporateTax(portfolio.level, profit, taxPercentFor(portfolio))
   const net = profit - tax
   return {
     survivors,
@@ -363,7 +365,8 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       ...portfolio,
       employees,
       // The intern whose İŞKUR programme ended this month start asks to stay: a fourth candidate.
-      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1, { reputation: portfolio.reputation }),
+      candidates: deryaPool(portfolio, month, candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1, { reputation: portfolio.reputation }), employees.map((e) => e.name)),
+      fair: undefined,
       ownPayroll: ownPayroll > 0 ? ownPayroll : undefined,
       informal: portfolio.informal !== undefined && month <= portfolio.informal ? portfolio.informal : undefined,
       incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,

@@ -1,3 +1,4 @@
+import { CEM, ELIF, hasStaff } from './portfolio/staff'
 import { countText, sbText, tl as money } from './format'
 import { poachScore } from './portfolio/peopleRisk'
 import { leaverOf } from './portfolio/leavers'
@@ -604,10 +605,14 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return choice === 'a'
         ? finish({ weekMod: mod(ev.amount) }, 0, `${person?.name} izne çıktı. Bu hafta kapasite −${sbText(ev.amount)}.`, 'info')
         : finish({ riskBoost: boost(SICK_RISK) }, 0, `${person?.name} hasta hasta çalışıyor. Hata riski arttı.`, 'warning')
-    case 'outage':
+    case 'outage': {
+      // Cem (staff.ts) halves the outage: the service bill or the capacity lost while waiting.
+      const share = hasStaff(pf, 'cem') ? CEM.outagePercent / 100 : 1
+      const bill = Math.round(ev.amount * share)
       return choice === 'a'
-        ? finish({}, -ev.amount, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(ev.amount)}).` : `Teknik servis bilgisayarı onardı (−${money(ev.amount)}).`, 'info')
-        : finish({ ...crisis(OUTAGE_WAIT_PERCENT), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+        ? finish({}, -bill, month === 4 ? `Gelecek dosyanın belge aktarımı hızlandı (−${money(bill)}).` : `Teknik servis bilgisayarı onardı (−${money(bill)}).`, 'info')
+        : finish({ ...crisis(Math.round(OUTAGE_WAIT_PERCENT * share)), riskBoost: boost(OUTAGE_WAIT_RISK) }, 0, month === 4 ? 'Belge aktarımı bekletildi; bu hafta kapasite düştü ve hata riski arttı.' : 'Arıza beklemede; ekip yavaşladı ve hata riski arttı.', 'warning')
+    }
     case 'rival-attack': {
       const target = pf.clients.find((c) => c.id === ev.clientId && !c.settled)
       const rivalOfferMonth = month
@@ -695,7 +700,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       const hosted = choice === 'a'
       const band = impressionBand(officeImpression(pf) + (hosted ? VISIT_HOSTING_BONUS : 0))
       const delta = VISIT_LOYALTY[band] + (hosted ? VISIT_HOSTING_LOYALTY : 0)
-      const rep = (band === 'great' ? 3 : 0) + (hosted ? VISIT_HOSTING_REPUTATION : 0)
+      const rep = (band === 'great' ? 3 : 0) + (hosted ? VISIT_HOSTING_REPUTATION : 0) + (hasStaff(pf, 'elif') ? ELIF.visitReputation : 0)
       return finish(
         { clients: moodClient(ev.clientId, delta), reputation: Math.min(100, pf.reputation + rep) },
         hosted ? -ev.amount : 0,

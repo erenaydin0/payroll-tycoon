@@ -155,6 +155,6 @@ describe('Kaşe price table', () => {
       expect(item.available || !!item.needs, item.id).toBe(true)
     }
     expect(KASE_ITEMS.filter((i) => i.available).map((i) => i.id)).toEqual(['finish-month', 'vacation', 'theme:gece', 'theme:sepya', 'theme:nane', 'theme:gunbatimi',
-      'reference-check', 'candidate-refresh', 'second-intern', 'headhunter', 'headhunter-epic', 'create:rare', 'create:epic', 'create:legendary'])
+      'reference-check', 'candidate-refresh', 'derya-fair', 'second-intern', 'headhunter', 'headhunter-epic', 'tekir', 'create:rare', 'create:epic', 'create:legendary'])
   })
 })

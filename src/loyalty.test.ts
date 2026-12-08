@@ -1,10 +1,11 @@
+import { PEOPLE_KASE } from './portfolio/recruiting'
 import { describe, expect, it } from 'vitest'
 import {
   STARTER_IDS,
   createInitialState,
   gameReducer,
   validateGameState,
-  type GameAction,
+  type CoreAction,
   type GameState,
 } from './game'
 import {
@@ -24,7 +25,7 @@ import {
 } from './portfolio'
 import { describeEvent, resolveEvent, rollEvent } from './eventRules'
 
-const run = (state: GameState, ...actions: GameAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
+const run = (state: GameState, ...actions: CoreAction[]) => actions.reduce((s, a) => gameReducer(s, a), state)
 const week = (s: GameState) => gameReducer(s.portfolio?.event ? gameReducer(s, { type: 'RESOLVE_EVENT', choice: 'a' }) : s, { type: 'WORK_WEEK' })
 
 function tutorial(starter?: string): GameState {
@@ -62,13 +63,13 @@ describe('first client choice', () => {
 describe('Tekir Abi', () => {
   it('is hired once at level 2 or higher and paid monthly with the salaries', () => {
     const s = atMonth(5)
-    const hired = run(s, { type: 'HIRE_TEKIR' })
+    const hired = run(s, { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir })
     expect(hired.portfolio!.tekir).toBe(true)
     expect(hired.cash).toBe(s.cash)
     expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIR_SALARY)
     expect(validateGameState(hired).ok).toBe(true)
-    expect(run(hired, { type: 'HIRE_TEKIR' }).feedback?.code).toBe('TEKIR_HIRED')
-    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIR' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(hired, { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir }).feedback?.code).toBe('TEKIR_HIRED_ALREADY')
+    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIR', kase: PEOPLE_KASE.tekir }).feedback?.code).toBe('LEVEL_REQUIRED')
   })
 
   it('a level 1 save cannot claim him', () => {

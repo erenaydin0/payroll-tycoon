@@ -85,7 +85,7 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
     await expectTheme(page, THEME)
     // tekir: hire Tekir Abi first (the bot does not always), so he is in the picture; the hiring toast is waited out again.
     if (floor.tekir) {
-      await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekir) window.GAME.dispatch({ type: 'HIRE_TEKIR' }) })
+      await page.evaluate(() => { if (!window.GAME?.state.portfolio?.tekir) window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...window.GAME.state, portfolio: { ...window.GAME.state.portfolio, tekir: true } } }) })
       await settleOffice(page, THEME)
     }
     const fit = await page.evaluate((rects) => {

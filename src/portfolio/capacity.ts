@@ -1,4 +1,5 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
+import { seatedStaff, staffSalary, type StaffId } from './staff'
 import { LEAVE_WORK_SHARE } from '../management'
 import { FOUNDER_CAPACITY, HOT_DESK, LICENCE, OFFICES, koksalSalary, headcountLimit, minimumWage, programMultiplier, roundSb, tekirSalary } from '../economy'
 import { INDEX_BASE, priced } from '../inflation'
@@ -14,15 +15,16 @@ import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, comp
 
 // ---------------------------------------------------------- load and capacity
 /** The payroll team includes the founder. Support staff and the software office are separate. */
-export function payrollHeadcount(portfolio: Pick<Portfolio, 'employees'>): number {
-  return 1 + portfolio.employees.length
+export function payrollHeadcount(portfolio: Pick<Portfolio, 'employees'> & { staff?: readonly StaffId[] }): number {
+  // The founder, the team and the named staff who take a seat (Cem, Elif, Derya Hanım: staff.ts).
+  return 1 + portfolio.employees.length + seatedStaff(portfolio)
 }
 
-export function hireSlots(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+export function hireSlots(portfolio: Pick<Portfolio, 'level' | 'employees'> & { staff?: readonly StaffId[] }): number {
   return Math.max(0, headcountLimit(portfolio.level) - payrollHeadcount(portfolio))
 }
 
-function hotDeskMultiplier(portfolio: Pick<Portfolio, 'level' | 'employees'>): number {
+function hotDeskMultiplier(portfolio: Pick<Portfolio, 'level' | 'employees'> & { staff?: readonly StaffId[] }): number {
   return portfolio.level >= HOT_DESK.fromLevel && payrollHeadcount(portfolio) > OFFICES[portfolio.level].people
     ? (100 + HOT_DESK.capacityPercent) / 100 : 1
 }
@@ -113,11 +115,11 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
   return Math.floor(founderExact(portfolio) + 1e-9)
 }
 
-type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'koksal' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
+type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'staff' | 'koksal' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
 /** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
-const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'benefits', 'koksal', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const CAPACITY_INPUTS = ['staff', 'level', 'seed', 'history', 'program', 'dev', 'benefits', 'koksal', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
 const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
 void capacityInputsComplete
 const CAPACITY_CACHE_SIZE = 8
@@ -155,9 +157,9 @@ export function monthSalary(employee: Pick<Employee, 'salary' | 'joinedWeek'>): 
 }
 
 /** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { koksal?: boolean; tekir?: boolean; intern?: number; secondIntern?: true; dev?: DevOffice }, index = INDEX_BASE): number {
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { koksal?: boolean; tekir?: boolean; intern?: number; secondIntern?: true; dev?: DevOffice; staff?: readonly StaffId[] }, index = INDEX_BASE): number {
   const wage = minimumWage(index)
-  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekir ? tekirSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.koksal ? koksalSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) * (portfolio.secondIntern ? 2 : 1) : 0)
+  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekir ? tekirSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.koksal ? koksalSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) * (portfolio.secondIntern ? 2 : 1) : 0) + staffSalary(portfolio, index)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {

@@ -1,3 +1,4 @@
+import { taxPercentFor } from './portfolio/staff'
 import { FOUNDER_MONTHLY_EXPENSE, MONTHLY_RENT, type GameState } from './game/state'
 import { debtPayment } from './portfolio/restructuring'
 import { activePrepayment, NO_PREPAYMENT_CASH, serviceFee } from './portfolio/prepayment'
@@ -47,7 +48,7 @@ export function forecast(state: GameState) {
     : null
   const net = operating + (incentives?.net ?? 0)
   const profit = net + interest
-  const tax = pf ? corporateTax(pf.level, profit) : 0
+  const tax = pf ? corporateTax(pf.level, profit, taxPercentFor(pf)) : 0
   const afterTax = profit - tax
   const cashChange = afterTax + flows
   return { interest, profit, tax, afterTax, expected, rent, living, salaries, sgk, licences, repair, maintenance, benefits, marketing, licence, branch, premium, fixed, incentives, net, debt, cashChange }

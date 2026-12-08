@@ -1,3 +1,4 @@
+import type { BuyPeopleAction } from '../account/paidPeople'
 import { severancePay } from '../economy'
 import { HOT_DESK, OFFICES, employerCost, headcountLimit } from '../economy'
 import { monthName } from '../calendar'
@@ -46,7 +47,7 @@ import { boardLoads, capacityOutlook } from '../portfolio'
 import Sheet from '../Sheet'
 import { GearMini, GearSection, TeamGearComplete, isFullSet } from './GearPanel'
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void }
+type Props = { state: GameState; dispatch: (action: GameAction | BuyPeopleAction) => void }
 
 export default function TeamScreen({ state, dispatch }: Props) {
   const pf = state.portfolio
@@ -169,7 +170,7 @@ export default function TeamScreen({ state, dispatch }: Props) {
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
                 <div><dt>Mola kapasitesi</dt><dd>−%{TEA_BREAK_CAPACITY_PERCENT} (haftalık)</dd></div>
               </dl>
-              {!pf.tekir && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'HIRE_TEKIR' })}>İşe al</button>}
+              {!pf.tekir && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'BUY_PEOPLE', request: { type: 'HIRE_TEKIR' } })}>İşe al</button>}
               {pf.tekir && (
                 <div className="tea-plan">
                   <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan o ayın sonuna kadar geçerlidir; ay içinde istediğin an başlatabilirsin.</p></HelpButton></strong>

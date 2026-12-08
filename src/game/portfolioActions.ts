@@ -67,7 +67,8 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'TRAIN':
     case 'PLAN_LEAVE':
     case 'SET_INSURANCE':
-    case 'HIRE_TEKIR':
+    case 'HIRE_STAFF':
+    case 'DISMISS_STAFF':
     case 'SET_TEA':
     case 'SET_OVERTIME':
     case 'HAPPY_HOUR':
@@ -108,6 +109,8 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'HEADHUNT':
     case 'CREATE_EMPLOYEE':
     case 'SECOND_INTERN':
+    case 'HIRE_TEKIR':
+    case 'CAREER_FAIR':
       return peopleActions(state, pf, action)
   }
 }
