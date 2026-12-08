@@ -122,7 +122,7 @@ function TableBody({ view, state, wallet, onKoksal, onKase, onLeave }: { view: T
       <div className="sl-price">
         <span>{view.priceText}</span>
         <b>{tl(view.fees.now)}/ay</b>
-        <small>{view.kind === 'new' || view.kind === 'rival' ? 'Liste fiyatı' : 'Bu yılın fiyatı'} {tl(view.fees.list)}/ay</small>
+        {view.fees.now !== view.fees.list && <small>{view.kind === 'new' || view.kind === 'rival' ? 'Liste fiyatı' : 'Bu yılın fiyatı'} {tl(view.fees.list)}/ay</small>}
       </div>
       {view.objection && <div className="sl-objection" role="alert"><b>İtiraz: {view.objection.label}</b><q>{view.objection.line}</q><small>Çerçeveli kartlar itirazı karşılar.</small></div>}
       {last && <p key={view.round} className="sl-reaction"><b>{last.name}:</b> +{last.points} ikna{last.fan ? ' ★' : ''}. {last.reaction}</p>}
