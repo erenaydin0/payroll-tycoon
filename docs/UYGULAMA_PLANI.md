@@ -14,7 +14,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | E | Çalışan kartları, karakterler, işe alım yolları | Bitti (E1, E2 birleşti; adlı kadronun kalan etkileri H'de) |
 | F | Fırsatlar ve pazarlık masası | Bitti (F1, F2 birleşti; ince ayar H1'de) |
 | G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bitti (G1a, G1b, G2 birleşti; gerçek mağaza ve reklam ağı bağlantısı sahibin işi, `docs/MAGAZA_HAZIRLIK.md`) |
-| H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
+| H | Son denge, mobil doğrulama, temizlik, belgeler | Bitti (H1, H1b, H2, H3a, H3b, H4, T1c; 8 Aralık 2026). Gerçek cihaz, Android derlemesi ve mağaza bağlantıları sahibin işi |
 
 Durum değerleri: Bekliyor → Sürüyor → İncelemede → Bitti. Geri gönderilen iş "Sürüyor"a döner.
 
@@ -386,4 +386,7 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
 - 8 Aralık 2026: **H4 birleşti** (Sonnet, yalnız doküman). `CLAUDE.md` (üç boyut bütçesi, ekran betikleri, paketleme komutları), `MIMARI.md` (kurulum kalıbı adları silindi, `SAVE_VERSION` 11, `LoadGuard`), `MOBIL.md` (iOS derlemesi `-derivedDataPath` proje dışında, iCloud uyarısı), `TEST_STRATEJISI.md`, `EKONOMI_KURALLARI.md` (varış 18/58/113/207), `MAGAZA_HAZIRLIK.md` (sahibin yapılacakları özeti; eskimiş Google Fonts bölümü silindi) kodla eşlendi.
 - 8 Aralık 2026: **H2 ikinci tur** (orkestratör, son derleme simülatörde). Uygulama 42 dakika kapalı kaldıktan sonra oyun 2. aydan 5. aya ilerlemiş, 9 Kaşe başarımdan gelmiş: çevrimdışı ilerleme cihazda çalışıyor. Profil, bildirim izni sayfası, H3a düzeltmeleri (üst çubuk = Finans, işaretsiz sıfır) cihazda doğrulandı. Gece teması Kaşe ile kilitli olduğundan cihazda açılmadı; Playwright görüntüleriyle kapsanıyor.
   - **Bulgu:** `npm run screens` birleşmiş ağaçta `new-offer` senaryosunda kurulum sihirbazına düşüyor (H3b başında geçiyor): H3a'ya geri gönderildi. Ayrıca E2 ajanından kalan eski bir vite süreci 5217 portunu tutuyordu; kapatıldı (önceki bazı "ekranlar temiz" raporları eski kodla konuşmuş olabilir).
+- 8 Aralık 2026: **T1c birleşti** (Sonnet, yalnız `tools/screens`). `npm run screens` ara sıra kurulum sihirbazına düşüyordu. Neden: betik sayfayı açıp kaydı sonradan yazıyordu; ilk açılan boş oyun (`useSaveSync`, `boot.fresh`) yükü olan makinede senaryo kaydının üstüne yazabiliyordu. Çözüm: `tools/screens/seed.mjs` kaydı uygulama kodu çalışmadan önce `addInitScript` ile yazar; `tools/screens/server.mjs` `assertPortFree` ile dolu portta hemen durur (13 betik). Gerçek oyuncu etkilenmez (içe aktarma ve geri yükleme platform deposundan yazar, iki sekme `staleTab` ile korunur). H3a ek testi: kurulmuş ama müşterisiz şirket kaydı profiliyle açılır.
+  - **Son doğrulama (orkestratör, `mobil-v1`):** `tsc` temiz, 927/927 test, derleme, `npm run size` 431,1/450 ve 649,6/680, `npm run screens` 396 kare 0 bulgu, satış/kadro/kredi/mağaza betikleri 444 kare 0 bulgu, iOS simülatöründe (iPhone 17) baştan sona oyun.
+  - Açık kalanlar (rapora): başarımlar sayfası tıklamasında nadir bir betik takılması (1 kez), iki yeni sekmenin aynı milisaniyelerde ilk oyunu kurması (kuramsal), iCloud'un ürettiği kopya dosyalar (`ios/App/App/config 2.xml`, `.git` içinde `index N`).
 
