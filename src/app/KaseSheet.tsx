@@ -1,4 +1,3 @@
-import { Suspense, lazy } from 'react'
 import Sheet from '../Sheet'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
@@ -11,10 +10,11 @@ import { THEMES } from '../theme/themes'
 import { themeItemId } from '../account/prices'
 import { useNow } from './useNow'
 import { KaseIcon } from './KaseChip'
+import { Lazy, lazyView } from './lazy'
 import './kase.css'
 
 // Only a build with a connected store loads (and shows) the shop; the production default sells nothing.
-const ShopSection = lazy(() => import('./ShopSection'))
+const ShopSection = lazyView(() => import('./ShopSection'))
 
 const utcOffset = () => -new Date().getTimezoneOffset()
 
@@ -51,7 +51,7 @@ export default function KaseSheet({ wallet, state, dispatch, now, onClose, onAch
         <li className="kase-row"><span><strong>Başarımlar</strong><small>{ach.earned}/{ach.total} kazanıldı · toplam {ach.kaseEarned} Kaşe</small></span><button type="button" className="chip" onClick={onAchievements}>Başarımlar</button></li>
       </ul>
 
-      {storeEnabled() && <Suspense fallback={null}><ShopSection wallet={wallet} dispatch={dispatch} /></Suspense>}
+      {storeEnabled() && <Lazy><ShopSection wallet={wallet} dispatch={dispatch} /></Lazy>}
 
       <h3 className="section-label">NELER ALIR</h3>
       <ul className="kase-list">
