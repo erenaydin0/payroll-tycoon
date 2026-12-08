@@ -43,6 +43,7 @@ for (const width of WIDTHS) {
     }, { ...pair, kase: KASE[pair.rank - 1] })
     await page.clock.runFor(500)
     const chip = page.locator('.attention-chip', { hasText: 'Yılın Bordrocusu' })
+    await waitForScreen(page, 'ceremony chip', { expect: '.attention-chip', timeout: 5000 }).catch(() => {}) // absent is judged below
     if (!(await chip.count())) { problems.push(`${pair.rank}-${pair.title}@${width}: no chip`); await context.close(); continue }
     await chip.click()
     await page.clock.runFor(500)

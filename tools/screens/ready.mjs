@@ -9,8 +9,8 @@
 // If that is not reached within `timeout` ms it throws, naming the scenario/width (tagPage) and the step; it never
 // lets a screenshot of a loader through. `loaderStats` counts every capture and every loader seen at capture time.
 // Under Playwright's fake clock (page.__fakeClock) React's Suspense reveal throttle (a setTimeout) would never fire,
-// so there the clock is advanced a little on each poll. page.__fakeClock = true marks a paused fake clock (advanced by
-// the helper); a fake clock that runs on its own needs no help, set no flag.
+// so there the clock is advanced a little while something is still missing, and only then. page.__fakeClock = true marks a
+// paused fake clock; a fake clock that runs on its own needs no help, set no flag.
 
 export const loaderStats = { checked: 0, loaders: 0, captures: 0, captureLoaders: 0 }
 
@@ -36,6 +36,11 @@ export function guardPage(page, tag) {
   return page
 }
 
+// The dev server may reload the page once (dependency re-optimisation on a first run): that is waited out, not an error.
+const retryable = (error) => {
+  if (/Execution context was destroyed|navigation/.test(String(error.message))) return 'page navigating'
+  throw error
+}
 const where = (page, step) => `${page.__tag ?? page.url()} / ${step}`
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -65,13 +70,17 @@ export async function waitForScreen(page, step, { expect, timeout = 20000 } = {}
   const started = Date.now()
   let last = '', stable = 0, why = 'not checked'
   while (Date.now() - started < timeout) {
-    if (page.__fakeClock) await page.clock.runFor(100)
-    else await pause(30)
-    why = await page.evaluate(probe, expect ?? null)
-    if (why) { stable = 0; if (/PixelLoader/.test(why)) loaderStats.loaders += 1; continue }
-    if (page.__fakeClock) await page.clock.runFor(32)
-    else await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-    const now = await page.evaluate(shape)
+    await pause(30)
+    why = await page.evaluate(probe, expect ?? null).catch(retryable)
+    if (why) {
+      stable = 0
+      if (/PixelLoader/.test(why)) loaderStats.loaders += 1
+      if (page.__fakeClock) await page.clock.runFor(100) // only while something is missing: a ready screen leaves a paused game alone
+      continue
+    }
+    // A paused fake clock has no frames to wait for (and the game must not move): two readings 30 ms apart instead.
+    if (!page.__fakeClock) await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const now = await page.evaluate(shape).catch(retryable)
     stable = now === last ? stable + 1 : 0
     last = now
     // Two equal readings in a row; a page that keeps changing for 2 s is accepted (a ticking clock must not fail a screen).
@@ -84,7 +93,7 @@ export async function waitForScreen(page, step, { expect, timeout = 20000 } = {}
 export async function waitForGame(page, step = 'GAME hook', timeout = 20000) {
   const started = Date.now()
   while (Date.now() - started < timeout) {
-    if (await page.evaluate(() => !!window.GAME?.state && typeof window.GAME.dispatch === 'function')) return
+    if (await page.evaluate(() => !!window.GAME?.state && typeof window.GAME.dispatch === 'function').catch((error) => { retryable(error); return false })) return
     if (page.__fakeClock) await page.clock.runFor(100)
     await pause(30)
   }
