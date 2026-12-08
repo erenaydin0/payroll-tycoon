@@ -2,15 +2,18 @@
  * Restructuring (konkordato) instead of bankruptcy: months flow while the player is away, so the game never ends.
  * After three red month closes in a row the negative cash becomes a restructuring debt paid back in monthly
  * instalments at the month close; reputation drops, the lowest-margin client and the latest hire leave.
- * Stage E4 adds loans: their unpaid instalments will count toward the trigger and their balance joins the debt.
+ * With credit (E4, creditRules.ts) a close is red when it ended beyond the overdraft limit or missed a loan
+ * instalment: the overdraft absorbs a shortfall first, missed instalments cost score, and the restructuring comes
+ * last and folds every loan and the overdraft into its debt.
  */
 import { severancePay } from '../economy'
-import { hasExactKeys, isInt, isPlainObject } from '../guards'
+import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import { clampReputation } from '../shop'
 import { pruneBoard } from './board'
 import { clientFee, clientWorkload } from './catalog'
 import type { Portfolio, PortfolioReport } from './model'
 import { activePrepayment } from './prepayment'
+import { SCORE, clampScore, creditOf, distressed, loanDebt } from './creditRules'
 
 export const RESTRUCTURE_AFTER = 3 // red month closes in a row
 export const RESTRUCTURE_FROM_MONTH = 7 // the first months are a learning phase
@@ -28,18 +31,19 @@ export interface Restructuring {
 export interface RestructureNotice {
   month: number // the month that starts under restructuring
   debt: number
+  loans?: number // loan balances folded into the debt (E4)
   instalment: number
   clientId: string | null
   employeeName: string | null
 }
 
-/** Red month closes in a row at the end of the history, not counting those before the latest restructuring. */
-export function redMonths(pf: { history: readonly Pick<PortfolioReport, 'month' | 'endingCash'>[]; restructuring?: Pick<Restructuring, 'month'> }): number {
+/** Red (distressed) month closes in a row at the end of the history, not counting those before the latest restructuring. */
+export function redMonths(pf: { history: readonly Pick<PortfolioReport, 'month' | 'endingCash' | 'credit'>[]; restructuring?: Pick<Restructuring, 'month'> }): number {
   const after = pf.restructuring?.month ?? 0
   let n = 0
   for (let i = pf.history.length - 1; i >= 0; i -= 1) {
     const report = pf.history[i]
-    if (report.endingCash >= 0 || report.month < RESTRUCTURE_FROM_MONTH || report.month <= after) break
+    if (!distressed(report) || report.month < RESTRUCTURE_FROM_MONTH || report.month <= after) break
     n += 1
   }
   return n
@@ -72,8 +76,11 @@ export function restructure(pf: Portfolio, month: number, cash: number): { portf
     .sort((a, b) => margin(a) - margin(b) || clientFee(a) - clientFee(b))[0]
   const hire = pf.employees[pf.employees.length - 1]
   const severance = hire ? severancePay(hire.salary, hire.tenure) : 0
-  const debt = (pf.restructuring?.debt ?? 0) + Math.max(0, -cash) + severance
+  // Every loan joins the debt; the overdraft is the negative cash. The building stays the company's.
+  const loans = loanDebt(pf)
+  const debt = (pf.restructuring?.debt ?? 0) + Math.max(0, -cash) + severance + loans
   const instalment = Math.ceil(debt / RESTRUCTURE_MONTHS)
+  const credit = creditOf(pf)
   const portfolio = pruneBoard({
     ...pf,
     clients: client ? pf.clients.filter((c) => c.id !== client.id) : pf.clients,
@@ -81,11 +88,12 @@ export function restructure(pf: Portfolio, month: number, cash: number): { portf
     otherDepartures: client ? [...(pf.otherDepartures ?? []), client.id] : pf.otherDepartures,
     reputation: clampReputation(pf.reputation - RESTRUCTURE_REPUTATION),
     restructuring: { month: month - 1, count: (pf.restructuring?.count ?? 0) + 1, debt, instalment },
+    credit: { ...credit, score: clampScore(credit.score + SCORE.restructure), loans: [] },
   })
   return {
     portfolio,
     cash: Math.max(0, cash),
-    notice: { month, debt, instalment, clientId: client?.id ?? null, employeeName: hire?.name ?? null },
+    notice: { month, debt, instalment, clientId: client?.id ?? null, employeeName: hire?.name ?? null, ...(loans > 0 && { loans }) },
   }
 }
 
@@ -97,7 +105,8 @@ export function isValidRestructuring(value: unknown, month: number): value is Re
 }
 
 export function isValidRestructureNotice(value: unknown): value is RestructureNotice {
-  return isPlainObject(value) && hasExactKeys(value, ['month', 'debt', 'instalment', 'clientId', 'employeeName']) &&
+  return isPlainObject(value) && hasKeys(value, ['month', 'debt', 'instalment', 'clientId', 'employeeName'], ['loans']) &&
+    (value.loans === undefined || (isInt(value.loans) && value.loans > 0)) &&
     isInt(value.month) && value.month >= 1 && isInt(value.debt) && value.debt >= 0 && isInt(value.instalment) && value.instalment >= 0 &&
     (value.clientId === null || typeof value.clientId === 'string') &&
     (value.employeeName === null || (typeof value.employeeName === 'string' && value.employeeName.length > 0))

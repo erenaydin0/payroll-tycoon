@@ -21,7 +21,7 @@ export const INCENTIVE_IDS = ['discount', 'women', 'youth', 'minWage', 'disabled
 export type IncentiveId = (typeof INCENTIVE_IDS)[number]
 
 /** The floor each incentive opens on (4.12, "Katlara göre açılış"); the garage is a sole trader and has none. */
-export const INCENTIVE_FLOOR: Record<IncentiveId, OfficeLevel> = { discount: 2, women: 2, youth: 2, minWage: 3, disabled: 3, iskur: 3, extra: 3, kosgeb: 3 }
+export const INCENTIVE_FLOOR: Record<IncentiveId, OfficeLevel> = { discount: 2, women: 2, youth: 2, minWage: 3, disabled: 3, iskur: 3, extra: 3, kosgeb: 2 }
 
 export const INCENTIVE_LABELS: Record<IncentiveId, string> = {
   discount: '2 puanlık prim indirimi',
@@ -108,7 +108,7 @@ export interface IncentiveRow {
   fine: number // kuruş charged this month (quota fine, late premium surcharge)
   people: number // employees it covers this month
   endsMonth: number | null // last month the current support runs; null when it renews every month
-  available: boolean // false for a seam another stage opens (KOSGEB loans come with the credit stage)
+  available: boolean // false for a seam another stage opens
 }
 
 /** One person's support this month: which programme actually pays for them and how much (kuruş). */
@@ -135,15 +135,17 @@ export interface IncentiveStatus {
 }
 
 export interface IncentiveOptions {
-  /** The cash the close ends with before the incentive lines: below zero the premium is paid late. Omitted: on time. */
+  /** The cash the close ends with before the incentive lines: below minus the overdraft limit the premium is paid late. Omitted: on time. */
   cashAtClose?: number
+  /** The overdraft (KMH) limit at the close: the bank pays the premium inside it (E4). Omitted: none. */
+  overdraftLimit?: number
   /** Own payroll sb still open at the close (the forecast passes its projection). Omitted: what is open now. */
   ownPayrollLeft?: number
   /** The close rolls the SGK inspection while an uninsured worker is on the books. */
   inspect?: boolean
 }
 
-type IncentivePortfolio = Pick<Portfolio, 'level' | 'seed' | 'employees' | 'history' | 'tekin' | 'goksel' | 'intern' | 'dev' | 'restructuring' | 'ownPayroll' | 'informal' | 'incentiveBan'>
+type IncentivePortfolio = Pick<Portfolio, 'level' | 'seed' | 'employees' | 'history' | 'tekin' | 'goksel' | 'intern' | 'dev' | 'restructuring' | 'ownPayroll' | 'informal' | 'incentiveBan' | 'credit'>
 
 const premiumAt = (gross: number, points: number) => Math.round(gross * points / 100)
 
@@ -178,11 +180,12 @@ export function staffBaseline(pf: Pick<Portfolio, 'history'>): number {
   return recent.length === 0 ? 0 : recent.reduce((sum, report) => sum + report.staff, 0) / recent.length
 }
 
-/** Unpaid premium carried from the last close: the red part of its cash, unless a restructuring rescheduled it. */
+/** Unpaid premium carried from the last close: the red part of its cash beyond the overdraft, unless a restructuring rescheduled it. */
 function overdueDebt(pf: IncentivePortfolio): number {
   const last = pf.history[pf.history.length - 1]
-  if (!last || last.endingCash >= 0 || pf.restructuring?.month === last.month) return 0
-  return -last.endingCash
+  const limit = last?.credit?.limit ?? 0
+  if (!last || last.endingCash >= -limit || pf.restructuring?.month === last.month) return 0
+  return -last.endingCash - limit
 }
 
 /** Whether this close's inspection catches the uninsured worker: a seeded roll per month. */
@@ -254,7 +257,7 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
   // The two-point discount: the two prerequisites plus the own payroll and the premium paid on time.
   const ownNeeded = pf.level >= INCENTIVE_FLOOR.discount ? ownPayrollFor(pf) : 0
   const ownLeft = Math.min(ownNeeded, options.ownPayrollLeft ?? pf.ownPayroll ?? 0)
-  const onTime = options.cashAtClose === undefined || options.cashAtClose >= 0
+  const onTime = options.cashAtClose === undefined || options.cashAtClose >= -(options.overdraftLimit ?? 0)
   const salary = salaryTotal(pf, index)
   const premium = premiumAt(salary, SGK_EMPLOYER_PERCENT)
   const discountOn = prerequisites && ownLeft <= 0 && onTime
@@ -321,7 +324,8 @@ export function incentiveStatus(pf: IncentivePortfolio, month: number, options: 
       internGrant + covered.iskur.amount, { kind: 'grant', people: covered.iskur.people, endsMonth: covered.iskur.ends ?? (internGrant > 0 ? month + pf.intern - 1 : null) }),
     row('extra', [count('count', 'Ekip, son 12 ayın ortalamasının üstünde', team.length, Math.floor(baseline) + 1), ...prerequisite],
       covered.extra.amount, { people: covered.extra.people, endsMonth: covered.extra.ends }),
-    row('kosgeb', [...prerequisite], 0, { kind: 'loan', available: false }),
+    // The KOSGEB loan itself is a credit product (creditRules.ts, TAKE_LOAN): the row says whether one is running.
+    row('kosgeb', [...prerequisite], 0, { kind: 'loan', active: (pf.credit?.loans ?? []).some((loan) => loan.product === 'kosgeb') }),
   ]
   const clawback = caught ? clawbackFor(pf) : 0
   const lines: IncentiveLines = {}

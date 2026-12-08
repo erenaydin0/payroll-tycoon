@@ -90,6 +90,10 @@ export function stepReducer(state: GameState, action: StepAction): GameState {
     case 'BUY_CERTIFICATE':
     case 'SET_MARKETING':
     case 'BUY_DOCUMENT':
+    case 'TAKE_LOAN':
+    case 'REPAY_LOAN':
+    case 'BUY_BUILDING':
+    case 'SELL_BUILDING':
     case 'OPEN_BRANCH':
     case 'SET_MANAGER':
     case 'FIX_BRANCH':

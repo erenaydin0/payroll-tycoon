@@ -8,6 +8,9 @@ import { incentiveStatus, type IncentiveStatus } from './portfolio/incentives'
 import { ownPayrollAtClose } from './portfolio/week'
 import { depositInterest } from './bank'
 import { corporateTax } from './economy'
+import { creditOf, creditPlan, flowNet, loanDue, ownedBuilding } from './portfolio/creditRules'
+import { officeCosts } from './portfolio/costs'
+import { priceIndex } from './inflation'
 
 /**
  * This month's expected result, the same sum `closeMonth` books: client fees + event money + licence income
@@ -16,6 +19,8 @@ import { corporateTax } from './economy'
  * Late payments, error penalties, goal bonuses and the SGK inspection are not known yet and are left out.
  * The deposit interest (fixed by the cash the month started with) and the corporate tax on the result are estimated
  * the way the close books them: `tax` is the estimated tax ("tahmini vergi"), `afterTax` the result after it.
+ * Credit (E4): the overdraft and loan interest lower the result; the instalments' principal and the month's loan
+ * cash move the cash; `credit.rentReplaced` is the rent an owned building saves (its upkeep is in `fixed`).
  */
 export function forecast(state: GameState) {
   const pf = state.portfolio
@@ -41,16 +46,30 @@ export function forecast(state: GameState) {
   const debt = pf ? debtPayment(pf) : 0
   // The deposit interest is fixed by the cash the month started with.
   const interest = pf ? depositInterest(pf.seed, state.month, state.monthStartingCash) : 0
-  const flows = received - refunded - applied - debt + (pf?.windfall ?? 0)
+  const flows = received - refunded - applied - debt + (pf?.windfall ?? 0) + flowNet(pf?.creditFlow)
+  const plan = pf ? creditPlan(pf, state.month, state.monthStartingCash, state.orders.kmh) : null
   const incentives: IncentiveStatus | null = pf
-    ? incentiveStatus(pf, state.month, { cashAtClose: state.monthStartingCash + operating + interest + flows, ownPayrollLeft: ownPayrollAtClose(pf) })
+    ? incentiveStatus(pf, state.month, { cashAtClose: state.monthStartingCash + operating + interest + flows - (plan ? plan.kmh + plan.late : 0), overdraftLimit: plan?.limit, ownPayrollLeft: ownPayrollAtClose(pf) })
     : null
   const net = operating + (incentives?.net ?? 0)
-  const profit = net + interest
+  const creditCost = plan?.cost ?? 0
+  const profit = net + interest - creditCost
   const tax = pf ? corporateTax(pf.level, profit) : 0
   const afterTax = profit - tax
-  const cashChange = afterTax + flows
-  return { interest, profit, tax, afterTax, expected, rent, living, salaries, sgk, licences, repair, maintenance, benefits, marketing, licence, branch, premium, fixed, incentives, net, debt, cashChange }
+  // Every instalment is expected to be paid: its interest is in the result, its principal leaves the cash too.
+  const dues = pf ? creditOf(pf).loans.map((loan) => loanDue(loan, pf.seed, state.month)) : []
+  const principal = dues.reduce((sum, due) => sum + due.due - due.interest, 0)
+  const credit = {
+    kmh: plan?.kmh ?? 0,
+    late: plan?.late ?? 0,
+    interest: plan?.interest ?? 0,
+    principal,
+    instalments: dues.reduce((sum, due) => sum + due.due, 0),
+    upkeep: costs?.upkeep ?? 0, // already in `fixed`
+    rentReplaced: pf && ownedBuilding(pf) ? officeCosts(pf.level, priceIndex(pf.seed, state.month)).rent : 0,
+  }
+  const cashChange = afterTax + flows - principal
+  return { interest, profit, tax, afterTax, expected, rent, living, salaries, sgk, licences, repair, maintenance, benefits, marketing, licence, branch, premium, fixed, incentives, net, debt, credit, cashChange }
 }
 
 /** Cash expected after this month's close (fees still to come in, costs still to go out). */

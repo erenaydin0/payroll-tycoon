@@ -44,8 +44,8 @@ describe('incentives: floors and the two-point discount', () => {
     const status = incentiveStatus(office(1, []), MONTH)
     expect(status.rows.every((r) => !r.unlocked && !r.active && r.amount === 0)).toBe(true)
     expect(status.lines).toEqual({})
-    expect(incentivesOpenedOn(2)).toEqual(['discount', 'women', 'youth'])
-    expect(incentivesOpenedOn(3)).toEqual(['minWage', 'disabled', 'iskur', 'extra', 'kosgeb'])
+    expect(incentivesOpenedOn(2)).toEqual(['discount', 'women', 'youth', 'kosgeb'])
+    expect(incentivesOpenedOn(3)).toEqual(['minWage', 'disabled', 'iskur', 'extra'])
   })
 
   it('saves two points of every gross wage, support staff included', () => {
@@ -200,8 +200,10 @@ describe('incentives: third floor', () => {
     expect(second.portfolio!.employees.at(-1)!.extra).toBeUndefined() // the second floor has no additional-employment support
   })
 
-  it('KOSGEB is listed from the third floor as a seam for the credit stage', () => {
-    expect(row(office(3, []), 'kosgeb')).toMatchObject({ unlocked: true, kind: 'loan', available: false, active: false, amount: 0 })
+  it('KOSGEB is a credit product from the second floor: the row says whether a KOSGEB loan runs', () => {
+    expect(row(office(2, []), 'kosgeb')).toMatchObject({ unlocked: true, kind: 'loan', available: true, active: false, amount: 0 })
+    const loan = { id: 'L1', product: 'kosgeb' as const, taken: MONTH, amount: 50_000_000, balance: 50_000_000, months: 18, grace: 6, rate: 0, instalment: 2_777_778 }
+    expect(row(office(3, [], { credit: { score: 1_100, loans: [loan], next: 2 } }), 'kosgeb')).toMatchObject({ active: true, amount: 0 })
   })
 })
 

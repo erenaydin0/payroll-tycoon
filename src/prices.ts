@@ -11,6 +11,7 @@ import { goodsIndex, priceIndex, priced } from './inflation'
 import { lateItem, type LateItem } from './lateGame'
 import type { OfficeLevel, Portfolio } from './portfolio/model'
 import { licencePerSeat } from './portfolio/capacity'
+import { buildingFee, buildingValue, downPayment } from './portfolio/creditRules'
 import { COMPUTERS, DECOR, HAPPY_HOUR_COST, PERKS, PIECES, completeCost, founderCourseCost, missingGear, trainingCost, type ComputerId, type DecorId, type PerkId, type PieceId } from './shop'
 
 type Priced = Pick<Portfolio, 'seed'>
@@ -52,6 +53,11 @@ export const branchProblemPrice = (pf: Priced, month: number, problem: keyof typ
 export const officeRent = (pf: Priced, month: number, level: OfficeLevel): number => officeAt(level, priceIndex(pf.seed, month), goodsIndex(pf.seed, month)).rent
 /** Moving to the next floor: the one-off move bill at this month's goods prices. */
 export const movePrice = (pf: Priced, month: number, level: OfficeLevel): number => officeAt(level, priceIndex(pf.seed, month), goodsIndex(pf.seed, month)).moveCost
+/** The cash a building purchase takes now (E4): the down payment with an investment loan, or the whole price, plus the deed fee. */
+export const buildingCashPrice = (pf: Priced, month: number, level: 4 | 5, financing: 'loan' | 'cash'): number => {
+  const price = buildingValue(pf.seed, month, level)
+  return (financing === 'loan' ? downPayment(price) : price) + buildingFee(price)
+}
 
 /** Monthly pay shown on hiring screens. */
 export const devPay = (pf: Priced, month: number, dev: Pick<Dev, 'level'>): number => devSalary(dev, wageAt(pf, month))
