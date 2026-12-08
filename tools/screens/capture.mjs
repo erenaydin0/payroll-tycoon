@@ -321,6 +321,87 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
   }
 }
 
+// The goals and Kaşe screens (clock mode, a fake clock): the top bar chip, the Kaşe sheet, the theme section (a locked
+// and an owned theme), the speed-up sheet with the two Kaşe rows (short of Kaşe and with enough), the company value and
+// the league, the ceremony chip and dialog, the achievements sheet, and the dock with the longest tempo label.
+// A debug session keeps its wallet in memory: &kase= is the starting balance, &own= the owned themes (src/debug.ts).
+const GOALS_OWN = THEME ? `&own=${THEME}` : '&own=sepya'
+const GOALS_SCENARIOS = [
+  { name: 'goals-poor', url: `${BASE}/?scenario=20&stop=midMonth&speed=1&tips=off&kase=0${GOALS_OWN}` },
+  { name: 'goals-rich', url: `${BASE}/?scenario=20&stop=midMonth&speed=1&tips=off&kase=400${GOALS_OWN}`, rich: true },
+]
+for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter) || filter === 'goals')) {
+  for (const width of WIDTHS) {
+    const dir = `${OUT}/${sc.name}/${width}`
+    mkdirSync(dir, { recursive: true })
+    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    const tag = `${sc.name}@${width}`
+    page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
+    await useTheme(context, THEME)
+    await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
+    page.__fakeClock = true
+    await page.goto(sc.url)
+    await framesOf(page, 10)
+    await expectTheme(page, THEME)
+    await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
+    const shot = async (name) => { await framesOf(page, 10); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
+    const nudge = async () => { await page.clock.runFor(500); await framesOf(page, 10) }
+    const closeAll = async () => { for (let i = 0; i < 4 && (await page.locator('.sheet-backdrop').count()); i += 1) { await page.keyboard.press('Escape'); await framesOf(page, 5) } }
+
+    // The top bar with the Kaşe chip, the ceremony chip on the scene, the dock with the longest tempo.
+    const chip = page.locator('.kase-chip')
+    if (!(await chip.count())) problems.push(`${tag}: no Kaşe chip in the top bar`)
+    const barH = await page.evaluate(() => document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0)
+    if (barH > 64) problems.push(`${tag}: the top bar is ${Math.round(barH)} px tall (it wrapped)`)
+    for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.GAME)); i += 1) await nudge()
+    await page.evaluate(() => window.GAME.dispatch({ type: 'SET_OVERTIME', level: 2 }))
+    await nudge()
+    await page.clock.runFor(9000); await framesOf(page, 5) // the first step of a debug wallet collects its achievements: let that toast pass
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.home-bottom .month-actions > button')].filter((b) => b.getBoundingClientRect().height > 49 || [...b.querySelectorAll(':scope > span')].some((t) => t.scrollWidth > t.clientWidth + 1)).map((b) => b.textContent))
+    if (cut.length) problems.push(`${tag}: dock slot cut or two lines with the longest tempo: ${cut.join(' | ')}`)
+    if (!(await page.locator('.attention-chip', { hasText: 'Yılın Bordrocusu' }).count())) problems.push(`${tag}: no ceremony chip`)
+    await shot('g01-office-chips-long-tempo')
+    await page.evaluate(() => window.GAME.dispatch({ type: 'SET_OVERTIME', level: 0 }))
+
+    await chip.click(); await nudge()
+    await shot('g02-kase-sheet')
+    await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('g02b-kase-sheet-bottom')
+    await closeAll()
+
+    await page.getByRole('button', { name: /Hızlandır/ }).click(); await nudge()
+    await shot('g03-speedups')
+    if (sc.rich) {
+      await page.getByRole('button', { name: /^60 Kaşe$/ }).click(); await nudge()
+      await shot('g03b-speedups-vacation')
+      await page.getByRole('button', { name: 'Tatili bitir' }).click(); await nudge()
+    }
+    await closeAll()
+
+    await page.locator('.top-profile').click(); await nudge()
+    await page.locator('.theme-grid').scrollIntoViewIfNeeded(); await shot('g04-profile-themes')
+    if (sc.rich) {
+      const buy = page.getByRole('button', { name: /Kaşe ile aç/ }).first()
+      if (await buy.count()) { await buy.click(); await nudge(); await shot('g04b-theme-bought') }
+    }
+    await page.locator('.achievement-card').scrollIntoViewIfNeeded(); await page.locator('.achievement-card').click(); await nudge()
+    await shot('g05-achievements')
+    await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('g05b-achievements-bottom')
+    await closeAll()
+
+    await page.locator('.bottom-nav button', { hasText: 'İşletme' }).click(); await nudge()
+    await page.locator('.standing-card').scrollIntoViewIfNeeded(); await shot('g06-company-value')
+    await page.locator('.league-table').scrollIntoViewIfNeeded(); await shot('g06b-league')
+    await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await nudge()
+
+    await page.locator('.attention-chip', { hasText: 'Yılın Bordrocusu' }).click(); await nudge()
+    await shot('g07-ceremony')
+    await page.getByRole('button', { name: 'Tamam' }).click(); await nudge()
+    if (await page.locator('.attention-chip', { hasText: 'Yılın Bordrocusu' }).count()) problems.push(`${tag}: the ceremony chip stayed after it was acknowledged`)
+    await context.close()
+  }
+}
+
 await browser.close()
 stop()
 console.log(`Screenshots: ${OUT}/`)

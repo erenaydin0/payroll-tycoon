@@ -36,7 +36,7 @@ export default function ThemeSection({ wallet, dispatch }: { wallet: Wallet; dis
                   {theme.swatch.map((colour, index) => <i key={index} style={{ background: colour }} />)}
                 </span>
                 <span className="theme-name">{theme.name}</span>
-                <small>{selected ? 'Seçili' : unlocked ? ' ' : `Kilitli · ${offer.price} Kaşe`}</small>
+                <small>{selected ? 'Seçili' : unlocked ? 'Sende' : `Kilitli · ${offer.price} Kaşe`}</small>
               </button>
               {!unlocked && offer.itemId && (
                 <>

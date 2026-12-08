@@ -3,7 +3,8 @@ import { loadGame } from '../save'
 import { gameStorage } from '../storage'
 import type { DebugBoot } from '../debug'
 import { loadWallet, setLiveWallet, type WalletLoad } from '../account/walletStore'
-import { withEveryTheme } from '../account/wallet'
+import { walletReducer, withEveryTheme, type Wallet } from '../account/wallet'
+import { themeItemId } from '../account/prices'
 
 export type BootState = { state: GameState; restorePoints: GameState[]; issue: string | null; fresh: boolean; recoveryRequired: boolean }
 
@@ -34,9 +35,23 @@ export function bootGame(debug: DebugBoot | null): BootState {
 export function bootWallet(debug: DebugBoot | null): WalletLoad {
   const loaded = loadWallet(gameStorage)
   if (!debug) return loaded
-  const wallet = withEveryTheme(loaded.wallet)
+  const wallet = debugWallet(loaded.wallet, debug)
   setLiveWallet(wallet)
   return { wallet, issue: loaded.issue }
+}
+
+/** Tooling only (`&kase=` and `&own=` of a debug session): a chosen balance and a chosen set of owned themes. */
+function debugWallet(base: Wallet, debug: Pick<DebugBoot, 'kase' | 'own'>): Wallet {
+  let wallet = debug.own === null ? withEveryTheme(base) : base
+  for (const id of debug.own ?? []) {
+    const granted = walletReducer(wallet, { type: 'GRANT_UNLOCK', itemId: themeItemId(id) })
+    if (granted.ok) wallet = granted.wallet
+  }
+  if (debug.kase > 0) {
+    const funded = walletReducer(wallet, { type: 'EARN', reason: 'purchase', amount: debug.kase, ref: 'debug' })
+    if (funded.ok) wallet = funded.wallet
+  }
+  return wallet
 }
 
 /** What screens may send: the game actions without the Kaşe-paid ones (those go through src/account/accountReducer.ts). */

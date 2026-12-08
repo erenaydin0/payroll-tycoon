@@ -39,7 +39,7 @@ export default function KaseSheet({ wallet, state, dispatch, now, onClose, onAch
 
       <h3 className="section-label">NASIL GELİR</h3>
       <ul className="kase-list">
-        <li className="kase-row"><span><strong>Reklam</strong><small>Bugün {sum.adKaseLeft}/{sum.adKaseMax} Kaşe daha kazanılır; her ödüllü reklam 1 Kaşe verir.</small></span></li>
+        <li className="kase-row"><span><strong>Reklam</strong><small>Ödüllü reklam 1 Kaşe verir; bugün {sum.adKaseLeft}/{sum.adKaseMax} hakkın kaldı.</small></span></li>
         <li className="kase-row"><span><strong>Yılın Bordrocusu</strong><small>{week.taken ? `Bu haftanın tören Kaşesi alındı. Sıradaki ödeme haftası ${whenText(week.nextWeekAt)}.` : `Bu hafta ödenmedi; her yıl sonu töreni sırana göre en çok ${week.max} Kaşe verir.`}</small></span></li>
         <li className="kase-row"><span><strong>Başarımlar</strong><small>{ach.earned}/{ach.total} kazanıldı · toplam {ach.kaseEarned} Kaşe</small></span><button type="button" className="chip" onClick={onAchievements}>Başarımlar</button></li>
       </ul>
