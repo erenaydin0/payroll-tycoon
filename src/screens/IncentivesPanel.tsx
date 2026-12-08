@@ -82,17 +82,15 @@ function IncentiveRowView({ row, booked, month }: { row: IncentiveRow; booked: B
   )
 }
 
+/** The two conditions every incentive shares, listed once from `status.shared` (the rows leave them out). */
 function Prerequisites({ status, month }: { status: IncentiveStatus; month: number }) {
   const banned = status.banUntil !== null
-  const indebted = status.overdueDebt > 0 && !(status.rows[0]?.conditions.find((c) => c.id === 'debt')?.met ?? true)
   return (
     <div className="inc-prereq-wrap">
       <div className={`inc-prereq ${status.prerequisites ? 'is-ok' : 'is-bad'}`}>
-        <strong>{status.prerequisites ? <CheckIcon /> : <WarningIcon />}{status.prerequisites ? 'Ön şartlar sağlanıyor' : 'Ön şart bozuk: teşvikler durdu'}</strong>
-        <ul>
-          <li>{indebted ? `Vadesi geçmiş SGK borcu ${tl(status.overdueDebt)}: ödenene kadar teşvik yok` : 'Vadesi geçmiş SGK borcu yok'}</li>
-          <li>{banned ? `Teşvik yasağı var: ${monthName(status.banUntil!)} ayı dahil ${countText(status.banUntil! - month + 1)} ay` : 'Teşvik yasağı yok'}</li>
-        </ul>
+        <strong>{status.prerequisites ? <CheckIcon /> : <WarningIcon />}{status.prerequisites ? 'Ortak ön şartlar sağlanıyor' : 'Ön şart bozuk: teşvikler durdu'}</strong>
+        <ul className="inc-conds">{status.shared.map((c) => <ConditionBar key={c.id} c={c} />)}</ul>
+        {banned && <small>Teşvik yasağı var: {monthName(status.banUntil!)} ayı dahil {countText(status.banUntil! - month + 1)} ay.</small>}
       </div>
       {status.informal && <div className="inc-prereq is-bad" role="alert">
         <strong><WarningIcon />Sigortasız çalışan kayıtta</strong>

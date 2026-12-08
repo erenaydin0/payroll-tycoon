@@ -495,3 +495,56 @@ Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Harcama yerleri (E5)") i�
 | ISO 27001 | 5 | 18,8 | 15 | 12–24 |
 
 Ölçümler mobil-v1 (U1 dahil) ile birleşmiş ağaçta, vergi tahmini eklendikten sonra alındı. Bütün hedefler tutuyor. Harcamalar 3. ve 4. kat varışını 4–5 ay geciktirdi (para önce harcamaya gidiyor), 5. kat 3 ay geç. Moral yan haklarla 5 puan yükseldi, hâlâ bandın içinde.
+
+### E4 sonuçları · Kredi, borç ve bina (8 Aralık 2026)
+
+Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Kredi ve bina (E4)") içinde; tek kaynak `src/portfolio/creditRules.ts`, ekran seçicisi `creditStatus` (`src/portfolio/credit.ts`). Tasarım `MOBIL_GECIS.md` 4.15 ve 4.8. Ekran yok; ekranlar sonraki işte.
+
+**Kararlar ve sapmalar**
+
+- **Yatırım kredisi yalnızca bina için** (4.–5. kat, 60 ay). Başka yatırım konusu yok.
+- **KOSGEB 2.–3. kat**, olay kartı değil başvuru eylemi; onay tohumlu zar, şans itibar (%10–90). Red de bir yıl bekletir.
+- **Bant faiz farkları yıllık puan** (+12 / +6 / 0 / −3 / −6); Köksal Bey −6 puan. Temiz ay notu yalnızca 1499'a kadar yükseltir; üst bantlar ödenen taksitle gelir.
+- **Faiz kararı olay kartı açmaz**: Ocak'ta `rateNews` metni seçicide ve dönüş özetinde. Zaman modal açmaz kuralı korunur.
+- **Taşınma şartında bina defter değeriyle** (alış − %4) ve krediler düşülerek sayılır. Piyasa değeriyle saymak alıcı botu 5. kata 12–19 ay erken götürdü (yalnızca enflasyon artışıyla).
+- **Bina 4 → 5 taşınmada kendiliğinden satılır**; 5. katta yeniden alınabilir.
+- **Bakım binde 2, yatırım farkı 8 puan** (ilk taslak binde 1 ve 6 puan alıcıyı fazla öne geçirdi).
+- **Akıllı bot** KOSGEB'i alabildiği her yıl alır, KOBİ'yi yalnızca kapanış tahmini eksiye düşerse alır (ölçümde hiç gerekmedi), fazla kasayla krediyi kapatır. Bina almaz; bina alan ayrı bot `withBuilding`. Dikkatsiz botlar kredi kullanmaz (KMH talimatı varsayılan açık).
+
+**Ölçüm kapısı (40 tohum, 260 ay; mobil-v1 ile birleşmiş ağaç)**
+
+| Ölçüm | E4 öncesi | E4 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 64 / 120 / 195 | 18 / 65 / 120 / 197 | 5. kat 188–282 |
+| 5. kata varış p10 / p90 | 185 / 204 | 180 / 211 | – |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,2 / 26,1 / 13,7 / 37,2 | aynı | 44 / 25 / 24 / 13 / 37 (±5) |
+| Canlı marj, 1 → 5. kat (medyan) | %36,1 / 28,6 / 35,6 / 37,7 / 63,9 | %36,1 / 29,2 / 35,6 / 37,6 / 63,7 | – |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
+| 120. ayda moral (medyan) | 80,2 | 80,4 | 60–85 |
+| Hiç karar vermeyen oyuncu, 60 ay | yapılandırma yok | 0/40 | 0/40 |
+| 5. katta 12 saatlik tek `TICK` (medyan) | 67,6 ms | 68,4 ms tek başına; tam paralel koşuda 183 ms | < 100 ms |
+
+5. kat iki ay geç: KOSGEB bakiyesi taşınma şartındaki kasadan düşülüyor (borç para kat atlatmaz). 5. kat canlı marjı 0,2 puan düştü (akıllı bot bina almaz; KOSGEB faizsiz).
+
+**Akıllı botun kredisi (20 tohum)**
+
+| Ölçüm | Değer |
+|---|---|
+| Kredi notu, 24 / 60. ay | 20/20 Az riskli |
+| Kredi notu, 120 / 200 / 260. ay | 19 Çok iyi, 1 İyi |
+| Esnek hesapla kapanan ay | 0 / 5200 |
+| Kaçan taksit | 0 |
+| KOSGEB / KOBİ kredisi | oyun başına 4,5 / 0 |
+| Faiz / ciro, her katta | %0 (yalnızca faizsiz KOSGEB) |
+
+**Bina mı kira mı (20 tohum, aynı tohumda `withBuilding` ile `withDevs`)**
+
+Bina 108–147. aylarda (4. kat) alındı. Tutarlar reel (ilk yıl fiyatı), medyan, alan − kiralayan.
+
+| Alıştan sonra | 0 | 12 | 24 | 36 | 48 | 60 | 72 | 84 ay |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Kasa farkı (mn TL) | −34,9 | −63,5 | −71,4 | −54,7 | −39,5 | −26,5 | −60,1 | +122,1 |
+| Şirket değeri farkı (mn TL) | +0,5 | +31,0 | +46,1 | +64,8 | +81,1 | +95,9 | +579,2 | +876,5 |
+
+5. kata varış farkı p10 / medyan / p90: −10 / −9 / −5 ay (12 ay sınırı içinde). İlk iki yıl kasada geride (tutuyor). **5. yılda kasada önde değil**: kasa farkı 60. ayda hâlâ −26,5 mn TL, 72. ayda 5. kat binası alındığı için yeniden açılıyor, 84. ayda öne geçiyor. Şirket değerinde (bina değeri dahil) ilk yıldan önde. 72. ay sonrası farklar 5. kata taşınma zamanı farkını da taşıyor.

@@ -66,6 +66,14 @@ Oyun çekirdeği saf TypeScript'tir: aynı durum ve aynı eylem her zaman aynı 
 - Aday havuzu `src/portfolio/candidates.ts` içindedir (`candidatesFor`): eski çekiliş aynen korunur, sonra tuzlu ayrı çekilişlerle kadın aday, 3. kattan bir engelli aday ve stajyerin programı biterken bir İŞKUR mezunu eklenir.
 - Testte bütün teşvik parasını kapatan anahtar `incentiveSwitch.on` yalnızca ölçüm içindir.
 
+## Kredi ve bina (E4)
+- **Durum**: `Portfolio.credit?` (`score`, `loans[]`, `next` kredi numarası, `kosgebAt?`, `building?` {`level`, `since`, `price`}); `Portfolio.creditFlow?` (ayın kredi para akışı: `drawn`, `repaid`, `property`; `startMonth` sıfırlar). Rapor: `PortfolioReport.credit` (`CreditLines`: limit, KMH, faiz, gecikme faizi, ödenmeyen faiz, anapara, ödenen/kaçan taksit, ayın akışı, kapanış notu) ve `upkeep?`. `Orders.kmh`, `Orders.repay`, `Orders.repayReserve`. `AwaySummary.credit?`. `RestructureNotice.loans?`. Kayıt sürümü 8.
+- **Seçici**: `creditStatus(pf, ay, kasa, kmhAçık)` (`src/portfolio/credit.ts`) → `{ month, score { value, band, next, reasons }, overdraft { on, limit, used, usedPercent, rate, interestNext }, products [kobi, invest, kosgeb: available, code, why, limit, rate, terms[{months, instalment}], chance?, nextApplication?], loans [id, label, balance, rate, floating, months, grace, next, payoff, interestLeft, endsMonth…], debt, instalments, policy { rate, previous, news }, building | null }`. Ret nedeni ve kodu eylemle aynıdır.
+- **Eylemler** (`src/game/creditActions.ts`, adım ve saat kipinde): `TAKE_LOAN { product: 'kobi' | 'kosgeb', amount, months? }`, `REPAY_LOAN { loanId, amount? }`, `BUY_BUILDING { financing: 'loan' | 'cash', floating? }`, `SELL_BUILDING`. `UPGRADE_OFFICE` binayı satar (`sellBuilding`).
+- **Kapanış**: `closeMonth(…, overdraft)` `creditPlan` ile faizi gidere, `settleCredit` ile vergiden sonra taksitleri kasaya işler; `CloseResult.credit` yeni kredi durumudur. `endingCash` = vergi sonrası kasa − ödenen taksit; doğrulayıcı `endingCash` aritmetiğine `unpaid − principal + drawn − repaid − property` ekler.
+- **Tahmin**: `forecast(state).credit` { `kmh`, `late`, `interest`, `principal`, `instalments`, `upkeep`, `rentReplaced` }; `cashChange` anaparayı da düşer.
+- **Haber**: `creditNews(önce, sonra, rapor)` (`src/game/creditNews.ts`) uzaktaki kapanışların kredi satırlarını üretir.
+
 ## Rastgelelik
 Yalnızca `mulberry32(seed)` ve `seedFromText` (`src/portfolio/random.ts`). RNG durumu saklanmaz; her kullanımda `(seed, ay, hafta, tuz)` ile yeniden kurulur. Kurallarda `Math.random` ve `Date.now` yasak.
 

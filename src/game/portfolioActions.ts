@@ -1,6 +1,7 @@
 /** Portfolio actions: the dispatch to the per-domain handlers and the bookkeeping after a client or person leaves. */
 import { boardActions, type BoardAction } from './boardActions'
 import { clientActions, type ClientAction } from './clientActions'
+import { creditActions, type CreditAction } from './creditActions'
 import { devActions, type DevAction } from './devActions'
 import { shopActions, type ShopAction } from './shopActions'
 import { spendingActions, type SpendingAction } from './spendingActions'
@@ -12,7 +13,7 @@ import { tl } from './shared'
 import { pruneBoard } from '../portfolio/board'
 import type { Portfolio } from '../portfolio/model'
 
-export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | DevAction | WeekAction | BoardAction
+export type PortfolioAction = ClientAction | TeamAction | ShopAction | SpendingAction | CreditAction | DevAction | WeekAction | BoardAction
 
 export function portfolioReducer(state: GameState, action: PortfolioAction): GameState {
   const pf = state.portfolio
@@ -84,6 +85,11 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'SET_MARKETING':
     case 'BUY_DOCUMENT':
       return spendingActions(state, pf, action)
+    case 'TAKE_LOAN':
+    case 'REPAY_LOAN':
+    case 'BUY_BUILDING':
+    case 'SELL_BUILDING':
+      return creditActions(state, pf, action)
     case 'HIRE_DEV':
     case 'FIRE_DEV':
     case 'START_PROGRAM':
