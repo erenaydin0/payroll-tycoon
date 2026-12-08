@@ -2,8 +2,9 @@
  * Everything the first paint does not need loads on demand (docs/dev/MOBIL.md, "Performans"): the tabs behind the
  * office, the dialogs and sheets, the setup wizard. Each loader is one function so the idle preloader and `lazy`
  * share the same import and a chunk is fetched once. While one loads, a small pixel loader stands in.
- * A chunk that cannot be fetched (web build, offline before the idle preload reached it) fails soft: the view keeps its
- * stand-in and the next tap anywhere tries the fetch again. In the native app every file is local.
+ * A chunk that cannot be fetched (web build, offline before the idle preload reached it) fails soft: in its place a small
+ * "Bağlantı yok" card offers "Yeniden dene" (and "Kapat" when the view can be closed). Nothing loads again on its own, so
+ * a sheet that failed never pops up later by itself. In the native app every file is local.
  */
 import { Component, createElement, lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactElement, type ReactNode } from 'react'
 import './lazy.css'
@@ -61,13 +62,16 @@ export const StaleTabDialog = lazyView(async () => ({ default: (await loaders.sa
 /** A failed chunk fetch, told apart from an error thrown while the loaded view renders (that one is not swallowed). */
 class ChunkLoadError extends Error {}
 
-/** Counts the player's taps: a fetch that failed is tried again only after a new tap, never in a loop on its own. */
-let taps = 0
-if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { taps += 1 }, { capture: true, passive: true })
+/**
+ * Counts the player's taps and retries: a fetch that failed is tried again only after a new tap (a view mounted again)
+ * or the card's "Yeniden dene", never in a loop on its own.
+ */
+let attempts = 0
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { attempts += 1 }, { capture: true, passive: true })
 
 /**
- * `React.lazy`, but a failed fetch is not final: React keeps a rejected lazy component rejected forever, so once the
- * player has tapped again the next render starts from a fresh one and fetches again.
+ * `React.lazy`, but a failed fetch is not final: React keeps a rejected lazy component rejected forever, so after a new
+ * attempt (a tap, or "Yeniden dene") the next render starts from a fresh one and fetches again.
  */
 export function lazyView<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): (props: P) => ReactElement {
   let failedAt: number | null = null
@@ -75,13 +79,13 @@ export function lazyView<P extends object>(load: () => Promise<{ default: Compon
     try {
       return await load()
     } catch (error) {
-      failedAt = taps
+      failedAt = attempts
       throw new ChunkLoadError(error instanceof Error ? error.message : String(error))
     }
   })
   let current = fresh()
   return function LazyView(props: P) {
-    if (failedAt !== null && failedAt !== taps) {
+    if (failedAt !== null && failedAt !== attempts) {
       failedAt = null
       current = fresh()
     }
@@ -119,26 +123,57 @@ export function PixelLoader({ label = 'Yükleniyor' }: { label?: string }) {
   )
 }
 
-/** A lazy view; dialogs show nothing while they load, the tabs pass a PixelLoader. */
-export function Lazy({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
-  return <RetryOnTap fallback={fallback}><Suspense fallback={fallback}>{children}</Suspense></RetryOnTap>
+type LazyProps = {
+  children: ReactNode
+  /** Shown while the chunk loads: nothing for dialogs, a PixelLoader for the tabs. */
+  fallback?: ReactNode
+  /** False while the view has nothing to show (a sheet host with no sheet open): a failed fetch then stays silent. */
+  open?: boolean
+  /** Closes the view; the failure card then offers "Kapat" too. */
+  onClose?: () => void
+  /** A view that may simply not appear (the tip card): a failed fetch shows nothing and waits for the next mount. */
+  quiet?: boolean
 }
 
-/** Keeps the stand-in when a chunk could not be fetched and tries again on the next tap; any other error goes on up. */
-class RetryOnTap extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: unknown }> {
+/** A lazy view; dialogs show nothing while they load, the tabs pass a PixelLoader. */
+export function Lazy({ children, fallback = null, open = true, onClose, quiet = false }: LazyProps) {
+  return <LoadGuard open={open} onClose={onClose} quiet={quiet}><Suspense fallback={fallback}>{children}</Suspense></LoadGuard>
+}
+
+/** In place of a view whose chunk could not be fetched: says so and lets the player try again (or close the view). */
+function LoadFailed({ onRetry, onClose }: { onRetry: () => void; onClose?: () => void }) {
+  return (
+    <div className="load-failed" role="alert">
+      <p>Bağlantı yok, bu bölüm yüklenemedi.</p>
+      <div className="load-failed-actions">
+        <button type="button" className="primary-button" onClick={onRetry}>Yeniden dene</button>
+        {onClose && <button type="button" className="secondary-button" onClick={onClose}>Kapat</button>}
+      </div>
+    </div>
+  )
+}
+
+type GuardProps = { children: ReactNode; open: boolean; onClose?: () => void; quiet: boolean }
+
+/**
+ * Catches a failed chunk fetch (any other error goes on up) and shows the failure card instead of an empty space. The
+ * fetch is tried again only when the player asks: "Yeniden dene", or opening the view again (a sheet host whose fetch
+ * failed while no sheet was open tries once more when one opens).
+ */
+class LoadGuard extends Component<GuardProps, { failed: unknown }> {
   state = { failed: null as unknown }
   static getDerivedStateFromError(failed: unknown) { return { failed } }
-  // Registered after the tap counter (module load), so the counter has moved on when this re-renders the view.
-  private retry = () => this.setState({ failed: null })
-  componentDidMount() { this.listen() }
-  componentDidUpdate() { this.listen() }
-  componentWillUnmount() { window.removeEventListener('pointerdown', this.retry, true) }
-  private listen() {
-    if (this.state.failed instanceof ChunkLoadError) window.addEventListener('pointerdown', this.retry, { capture: true, once: true })
+  private retry = () => {
+    attempts += 1 // a keyboard "Yeniden dene" has no pointerdown: the retry itself is a new attempt
+    this.setState({ failed: null })
+  }
+  componentDidUpdate(previous: GuardProps) {
+    if (this.state.failed instanceof ChunkLoadError && this.props.open && !previous.open && !this.props.quiet) this.retry()
   }
   render() {
     if (this.state.failed === null) return this.props.children
     if (!(this.state.failed instanceof ChunkLoadError)) throw this.state.failed
-    return this.props.fallback
+    if (this.props.quiet || !this.props.open) return null
+    return <LoadFailed onRetry={this.retry} onClose={this.props.onClose} />
   }
 }

@@ -99,8 +99,8 @@ export default function HomeScreen({ active, state, dispatch, look, primary, now
       />
 
       {active && <>
-        <Lazy fallback={null}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} wallet={wallet} now={now} speed={speed} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
-        {unseenTipCount(shownTips) > 0 && <Lazy fallback={null}><CoachModal ids={shownTips} state={state} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} /></Lazy>}
+        <Lazy open={sheet !== null} onClose={() => setSheet(null)}><HomeSheets sheet={sheet} setSheet={setSheet} state={state} dispatch={dispatch} wallet={wallet} now={now} speed={speed} look={look} notes={notes} personId={activePersonId} animateReport={animateReport} go={go} feed={feed} onFeedRead={onFeedRead} /></Lazy>
+        {unseenTipCount(shownTips) > 0 && <Lazy quiet><CoachModal ids={shownTips} state={state} blocked={modalOpen || !pf} onGo={go} onDone={() => setQuietTips(false)} /></Lazy>}
       </>}
     </main>
     <footer className={active ? 'home-dock' : undefined}>

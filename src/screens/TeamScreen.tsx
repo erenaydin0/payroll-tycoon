@@ -75,7 +75,7 @@ export default function TeamScreen({ state, wallet, dispatch, onKase }: Props) {
       {leaveOpen && <LeaveSheet state={state} pf={pf} canEdit={canEdit} dispatch={dispatch} onClose={() => setLeaveOpen(false)} />}
       {board && <BoardSheet state={state} dispatch={dispatch} onClose={() => setBoard(false)} />}
       {dressing && <DressSheet pf={pf} dressing={dressing} dispatch={dispatch} onChange={setDressing} onClose={() => setDressing(null)} />}
-      {hiring && <Lazy><HiringSheet state={state} pf={pf} wallet={wallet} dispatch={dispatch} onKase={onKase} onClose={() => setHiring(false)} /></Lazy>}
+      {hiring && <Lazy onClose={() => setHiring(false)}><HiringSheet state={state} pf={pf} wallet={wallet} dispatch={dispatch} onKase={onKase} onClose={() => setHiring(false)} /></Lazy>}
       {pf.employees.length > 0 && (
         <div className="team-list-heading">
           <h3>Çalışanlar</h3>

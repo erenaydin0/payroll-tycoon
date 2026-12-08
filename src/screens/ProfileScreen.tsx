@@ -122,7 +122,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       </div>
       <p className="sheet-foot">Payroll Tycoon · Oyun verisi yalnızca bu cihazda saklanır.</p>
 
-      {notifying && <Lazy><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
+      {notifying && <Lazy onClose={() => setNotifying(false)}><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
 
 
       {sheet === 'restore' && (
