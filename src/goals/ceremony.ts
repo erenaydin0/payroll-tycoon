@@ -15,12 +15,36 @@ export interface CeremonyTitle { min: number; title: string; blurb: string }
 
 /** The title ladder, best first: the score below picks the first one it reaches. */
 export const CEREMONY_TITLES: readonly CeremonyTitle[] = [
-  { min: 120, title: 'Bordro devi', blurb: 'Garajdan bir bordro devine. Sektör senin bordrolarınla dönüyor.' },
-  { min: 90, title: 'Sektörün yıldızı', blurb: 'Büyük müşteriler kapında sıra bekliyor; adın fuarlarda anılıyor.' },
-  { min: 60, title: 'Güvenilir orta ölçek', blurb: 'Sağlam bir ekip, düzenli müşteriler. Maaşlar hep zamanında.' },
-  { min: 35, title: 'Mahallenin bordrocusu', blurb: 'Herkes seni tanıyor, kimse SGK bildirgesini sana sormadan vermiyor.' },
-  { min: 0, title: 'Garajın inatçısı', blurb: 'Büyümedin belki ama ayaktasın. Bu da az şey değil.' },
+  { min: 120, title: 'Bordro devi', blurb: 'Çok katlı bir ofis, geniş bir ekip ve sektörün en büyük müşterileri.' },
+  { min: 90, title: 'Sektörün yıldızı', blurb: 'Büyük müşteriler, kalabalık bir ekip ve fuarlarda anılan bir ad.' },
+  { min: 60, title: 'Güvenilir orta ölçek', blurb: 'Sağlam bir ekip, düzenli müşteriler ve zamanında ödenen maaşlar.' },
+  { min: 35, title: 'Mahallenin bordrocusu', blurb: 'Küçük ama bilinen bir ofis; çevrede herkes seni tanıyor.' },
+  { min: 0, title: 'Garajın inatçısı', blurb: 'Garajdan başlayan, kendi ayakları üstünde duran küçük bir şirket.' },
 ]
+
+/** One line per rank (1..6). It speaks about the league only, never about the company's size. */
+export const RANK_LINES: readonly string[] = [
+  'Sektörün en iyi bordro şirketi sensin.',
+  'Zirvenin hemen altındasın: ikinci sıra.',
+  'Kürsüdesin: üçüncü sıra.',
+  'İlk üçün hemen ardındasın.',
+  'Sıralamanın ortasının altındasın; gelecek yıl yükselebilirsin.',
+  'Sıralamanın sonundasın; gelecek yıl bir basamak çıkmak elinde.',
+]
+
+export interface CeremonyTexts {
+  headline: string // the big title: about the rank
+  rankLine: string // under it
+  titleLine: string // "Unvan: …": the ladder title, secondary
+  blurb: string // what the ladder title means for the company's size
+}
+
+/** The dialog's texts for a rank (1..6) and a ladder title index; every pair reads coherently. */
+export function ceremonyTexts(rank: number, titleIndex: number): CeremonyTexts {
+  const r = Math.min(RANK_LINES.length, Math.max(1, Math.round(rank)))
+  const t = CEREMONY_TITLES[Math.min(CEREMONY_TITLES.length - 1, Math.max(0, Math.round(titleIndex)))]
+  return { headline: r === 1 ? 'Yılın Bordrocusu' : `${r}. sıra`, rankLine: RANK_LINES[r - 1], titleLine: `Unvan: ${t.title}`, blurb: t.blurb }
+}
 
 /** Kaşe by ceremony rank, first to sixth (design 8.1: 5–15). */
 export const CEREMONY_KASE: readonly number[] = [15, 12, 10, 8, 6, 5]

@@ -14,3 +14,6 @@
 }
 @keyframes confetti-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(190px) rotate(240deg); } }
 @keyframes ceremony-pop { from { transform: scale(.85); } to { transform: none; } }
+
+.ceremony-hero .ceremony-title { padding-top: 6px; border-top: 1px solid var(--line); }
+.ceremony-hero .ceremony-title b { color: var(--text); }
