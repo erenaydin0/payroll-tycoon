@@ -72,6 +72,15 @@ export default function AwaySummaryDialog({ state, wallet, summary, now, closedA
           <div><dt>Kazanılan müşteri</dt><dd>{summary.gained.length > 0 ? names(summary.gained) : 'Yok'}</dd></div>
           <div><dt>Kaybedilen müşteri</dt><dd>{summary.lost.length > 0 ? names(summary.lost) : 'Yok'}</dd></div>
         </dl>
+        {summary.credit && <>
+          <h3 className="section-label">KREDİ</h3>
+          <dl className="scene-facts">
+            <div><dt>Faiz ve gecikme bedeli</dt><dd>{tl(summary.credit.interest)}</dd></div>
+            {summary.credit.overdraft > 0 && <div><dt>Esnek hesapla kapanan ay</dt><dd>{countText(summary.credit.overdraft)}</dd></div>}
+            {summary.credit.paid > 0 && <div><dt>Ödenen taksit</dt><dd>{countText(summary.credit.paid)}</dd></div>}
+            {summary.credit.missed > 0 && <div><dt>Ödenemeyen taksit</dt><dd>{countText(summary.credit.missed)}</dd></div>}
+          </dl>
+        </>}
         {decisions.length > 0 && <>
           <h3 className="section-label">OFİSİN KENDİ KARARLARI</h3>
           <ul className="away-decisions">

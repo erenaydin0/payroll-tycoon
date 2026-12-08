@@ -18,7 +18,7 @@ export default function CompanyStanding({ state }: { state: GameState }) {
       <section className="standing-card" aria-label="Şirket değeri">
         <div className="standing-total"><span>Toplam</span><strong>{tlShort(value.total)}</strong></div>
         <ul className="standing-parts">
-          {value.parts.filter((part) => part.available).map((part) => (
+          {value.parts.map((part) => (
             <li key={part.id}><span>{part.label}</span><b className={part.value < 0 ? 'finance-amount-loss' : ''}>{part.value < 0 ? signedTl(part.value) : tlShort(part.value)}</b></li>
           ))}
         </ul>
