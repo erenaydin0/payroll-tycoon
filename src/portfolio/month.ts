@@ -418,7 +418,7 @@ export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus
   const workloadOk = spec !== null && workloadOf(portfolio.clients) >= (spec.terms.sb ?? 0)
   const advance = unearnedPrepayments(portfolio)
   // E4: loans owed count against the cash term and an owned building (sold when moving) for it.
-  const cashOk = spec !== null && cash - advance + netCredit(portfolio, month) >= spec.terms.cash
+  const cashOk = spec !== null && cash - advance + netCredit(portfolio) >= spec.terms.cash
   const onTimeOk = target !== 2 || (last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late))
   const reputationOk = spec !== null && portfolio.reputation >= spec.terms.reputation
   return { target, spec, advance, clientsOk, workloadOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && workloadOk && cashOk && onTimeOk && reputationOk }

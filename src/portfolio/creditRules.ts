@@ -126,7 +126,7 @@ export function scoreChange(score: number, close: { paid: number; missed: number
 
 // ---------------------------------------------------------------- products and rates
 /** Spreads over the policy rate (yearly basis points) before the score band. */
-export const SPREAD: Record<ProductId, number> = { kmh: 2_400, kobi: 1_400, invest: 600, kosgeb: 0 }
+export const SPREAD: Record<ProductId, number> = { kmh: 2_400, kobi: 1_400, invest: 800, kosgeb: 0 }
 /** A floating investment loan starts this much cheaper; then it follows every January's policy rate. */
 export const FLOATING_DISCOUNT = 200
 /** Köksal Bey (floor 4) knows the bankers: every rate this much lower. */
@@ -226,7 +226,7 @@ export const DOWN_PAYMENT_PERCENT = 30
 export const BUILDING_FEE_PERCENT = 4
 export const SALE_COST_PERCENT = 4
 /** Upkeep, insurance and property tax: per mille of the building's value every month. */
-export const UPKEEP_PERMILLE = 1
+export const UPKEEP_PERMILLE = 2
 
 export const isBuildingFloor = (level: number): level is 4 | 5 => level === 4 || level === 5
 /** The building's value in `month`: its price at that year's prices (it rises with inflation every January). */
@@ -250,12 +250,14 @@ export const buildingUpkeep = (pf: Pick<Portfolio, 'credit' | 'level' | 'seed'>,
 }
 
 /**
- * What counts toward a move's cash term besides the cash: the building's sale value (it is sold when moving) less
- * every loan still owed. Borrowed money is not the company's own: credit cannot shortcut the floors.
+ * What counts toward a move's cash term besides the cash: the building at its book value (the price paid, less the
+ * sale cost; it is sold when moving, and the gain over that comes in as cash with the move) less every loan still
+ * owed. Borrowed money is not the company's own: credit cannot shortcut the floors. Counting the building's market
+ * value instead put the buying bot 12–19 months ahead of the renting one on floor 5 (inflation alone lifted it).
  */
-export function netCredit(pf: Pick<Portfolio, 'credit' | 'level' | 'seed'>, month: number): number {
+export function netCredit(pf: Pick<Portfolio, 'credit' | 'level'>): number {
   const building = ownedBuilding(pf)
-  return (building ? buildingSale(pf.seed, month, building.level) : 0) - loanDebt(pf)
+  return (building ? building.price - Math.round(building.price * SALE_COST_PERCENT / 100) : 0) - loanDebt(pf)
 }
 
 // ---------------------------------------------------------------- the month close

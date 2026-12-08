@@ -17,6 +17,9 @@ import { defaultEventChoice, renewalChoice } from './defaultChoices'
 import { MODULE_IDS, devCandidatesFor, devPoints, devSalary, programDone } from './dev'
 import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
 import { spendingStatus } from './portfolio/spending'
+import { creditStatus } from './portfolio/credit'
+import { minLoan } from './portfolio/creditRules'
+import { projectedCash } from './forecast'
 import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spendingRules'
 
 function start(seed: number): GameState {
@@ -62,6 +65,11 @@ type Style = 'careful' | 'investor' | 'grinder' | 'managed'
 
 /** The managed player's E5 spending; the spending report switches it off to compare offices with and without one item. */
 export const botSpending = { on: true, skip: new Set<string>(), certBudget: 0.1 }
+/** The managed player's E4 credit use; the credit report switches it off to measure the bot without it. */
+export const botCredit = { on: true }
+/** Months of payroll and rent the managed player keeps before paying loans down early. */
+const BOT_REPAY_RESERVE = 6
+
 /** The managed player adds a benefit while the team's average morale is below this. */
 export const BENEFIT_MOOD = { value: 75 }
 
@@ -249,7 +257,31 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
       }
     }
     if (raises && level >= 2 && botSpending.on) spendWell()
+    if (raises && botCredit.on) borrowWell()
     return actions
+
+    /**
+     * E4, read off the credit panel: KOSGEB's interest-free money when it is offered; a short KOBİ loan instead of
+     * the dearer overdraft when the month would close in the red; loans paid down once the cash is comfortable.
+     */
+    function borrowWell() {
+      const reserve = payrollReserve(s)
+      let status = creditStatus(office(), s.month, s.cash)
+      const kosgeb = status.products.find((p) => p.id === 'kosgeb')!
+      if (kosgeb.available && kosgeb.limit > 0) act({ type: 'TAKE_LOAN', product: 'kosgeb', amount: kosgeb.limit })
+      const short = -projectedCash(s)
+      const kobi = status.products.find((p) => p.id === 'kobi')!
+      if (short > 0 && kobi.available) {
+        const amount = Math.min(kobi.limit, short + Math.round(reserve / 2))
+        if (amount >= minLoan(office().seed, s.month)) act({ type: 'TAKE_LOAN', product: 'kobi', amount, months: 12 })
+      }
+      status = creditStatus(office(), s.month, s.cash)
+      for (const loan of [...status.loans].filter((l) => l.rate > 0 && l.grace === 0).sort((a, b) => b.rate - a.rate)) {
+        const spare = Math.min(s.cash, projectedCash(s)) - reserve * BOT_REPAY_RESERVE
+        if (spare <= 0) break
+        act({ type: 'REPAY_LOAN', loanId: loan.id, amount: Math.min(spare, loan.balance) })
+      }
+    }
 
     /** E5 spending, read off the same spending panel a player sees: whatever pays back inside its window while the cash keeps a reserve. */
     function spendWell() {
@@ -391,6 +423,18 @@ const devsOn = (base: Policy): Policy => (s) => {
   return [...base(s), ...out]
 }
 export const withDevs: Policy = devsOn(growthPolicy('managed'))
+
+/**
+ * The smart bot that buys its office building on floors 4 and 5 with an investment loan (fixed rate) as soon as the
+ * cash keeps three months of payroll and rent after the down payment and the deed fee.
+ */
+export const withBuilding: Policy = (s) => {
+  const out = withDevs(s)
+  const pf = s.portfolio!
+  const offer = creditStatus(pf, s.month, s.cash).building
+  if (offer && offer.available && s.cash >= offer.downPayment + offer.fee + payrollReserve(s) * 3) out.push({ type: 'BUY_BUILDING', financing: 'loan' })
+  return out
+}
 /** The smart bot with other January fee habits (structural fee-lag checks). */
 export const withHabits = (habits: FeeHabits): Policy => devsOn(growthPolicy('managed', habits))
 
