@@ -13,6 +13,7 @@ import { pendingRenewals } from './portfolio/renewal'
 import { bootGame, bootWallet, progressFor } from './app/boot'
 import type { WalletLoad } from './account/walletStore'
 import { initShell, shellReducer } from './app/shell'
+import { pendingCeremony } from './account/selectors'
 import { useSaveSync } from './app/useSaveSync'
 import { useSaveFlows } from './app/useSaveFlows'
 import { useToast } from './app/useToast'
@@ -29,7 +30,7 @@ import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import CloseBanner from './home/CloseBanner'
 import {
-  AwaySummaryDialog, ClientsScreen, EventModal, FinanceScreen, ImportDialog, InvestScreen, Lazy, MoveInDialog, OrdersSheet, PixelLoader, ProfileScreen,
+  AchievementsSheet, AwaySummaryDialog, CeremonyDialog, KaseSheet, ClientsScreen, EventModal, FinanceScreen, ImportDialog, InvestScreen, Lazy, MoveInDialog, OrdersSheet, PixelLoader, ProfileScreen,
   NotificationAskSheet, RecoveryCallout, RenewalSheet, RestructureDialog, SetupWizard, StaleTabDialog, StarterPick, TeamScreen, preloadWhenIdle,
 } from './app/lazy'
 import type { RestoreOption } from './screens/ProfileScreen'
@@ -48,6 +49,8 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   const [offersFirst, setOffersFirst] = useState(false)
   const [picking, setPicking] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
+  const [overlay, setOverlay] = useState<'kase' | 'achievements' | null>(null)
+  const [ceremonyYear, setCeremonyYear] = useState<number | null>(null) // the result the player opened (a later year never opens by itself)
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft)
   const pf = state.portfolio
   const save = useSaveSync(boot, state, walletBoot, shell.wallet)
@@ -95,6 +98,9 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   })
 
   const onboarding = !state.profile
+  // The yearly ceremony waits as a quiet chip on the scene; only the player opens it.
+  const ceremony = pf ? pendingCeremony(state) : null
+  const ceremonyOpen = !!ceremony && ceremony.year === ceremonyYear
   const look: Look = state.profile ? lookOf(state.profile) : draft
   // Before the contract the office waits for the first client; afterwards the month runs on the clock.
   const primary: { label: string; disabled?: boolean; run: () => void } | null =
@@ -138,6 +144,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
         onCash={onboarding ? null : () => goTab('finance')}
         profileOpen={tab === 'profile'}
         onProfile={onboarding ? null : () => goTab(tab === 'profile' ? 'office' : 'profile')}
+        kase={onboarding ? null : { balance: shell.wallet.balance, onOpen: () => setOverlay('kase') }}
       />
 
       {/* On the office screen the message sits at the foot of the office picture (see HomeStage), never over the cards. */}
@@ -170,13 +177,14 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
           onLookChange={(appearance) => { if (state.profile) dispatch({ type: 'SET_PROFILE', ...state.profile, ...appearance }) }}
           onFresh={flows.startFreshGame}
           onOrders={() => setOrdersOpen(true)}
+          wallet={shell.wallet} dispatch={dispatch} onAchievements={() => setOverlay('achievements')}
         />,
       )}
 
       {!onboarding && (
         <HomeScreen
-          active={tab === 'office'} state={state} dispatch={dispatch} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)}
-          now={now} speed={speed} progress={progressFor(state)} blocked={picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || notify.askOpen || !!away || !!restructured}
+          active={tab === 'office'} state={state} dispatch={dispatch} wallet={shell.wallet} ceremony={ceremony} onCeremony={() => setCeremonyYear(ceremony?.year ?? null)} look={look} primary={primary} go={(next) => goTab(next)} onOffers={() => goTab('clients', true)}
+          now={now} speed={speed} progress={progressFor(state)} blocked={overlay !== null || ceremonyOpen || picking || movedIn !== 0 || eventOpen || renewalOpen || ordersOpen || notify.askOpen || !!away || !!restructured}
           notice={tab === 'office' ? notice : null} navigation={navigation}
           feed={feed} onFeedRead={readFeed} onWaiting={time.setCard} request={time.request} onAsk={notify.ask ? notify.openAsk : null}
         />
@@ -186,6 +194,10 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
       {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
+
+      {overlay === 'kase' && <Lazy><KaseSheet wallet={shell.wallet} state={state} dispatch={dispatch} now={now} onClose={() => setOverlay(null)} onAchievements={() => setOverlay('achievements')} onSpeedUps={() => { setOverlay(null); time.openSheet('speedups') }} /></Lazy>}
+      {overlay === 'achievements' && <Lazy><AchievementsSheet wallet={shell.wallet} state={state} onClose={() => setOverlay(null)} /></Lazy>}
+      {ceremonyOpen && ceremony && <Lazy><CeremonyDialog ceremony={ceremony} state={state} wallet={shell.wallet} now={now} dispatch={dispatch} /></Lazy>}
 
       {notify.askOpen && <Lazy><NotificationAskSheet onClose={notify.closeAsk} /></Lazy>}
 

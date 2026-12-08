@@ -1,7 +1,11 @@
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .theme-card { display: grid; gap: 6px; justify-items: start; min-height: 88px; padding: 10px 12px; border: 2px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); text-align: left; }
 .theme-card.is-current { border-color: var(--slate); box-shadow: inset 0 0 0 1px var(--slate); }
-.theme-card:disabled { opacity: .55; cursor: default; }
+.theme-item { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.theme-item .theme-card { width: 100%; }
+.theme-item.is-locked .theme-card { opacity: .8; cursor: default; }
+.theme-buy { width: 100%; padding-inline: 8px; }
+.theme-why { color: var(--text-muted); font-size: 13px; font-weight: 700; line-height: 1.25; }
 .theme-swatch { display: flex; width: 100%; height: 24px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-s); }
 .theme-swatch i { flex: 1 1 0; }
 .theme-swatch i:first-child { flex-grow: 2; }
