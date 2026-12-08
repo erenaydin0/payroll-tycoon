@@ -12,6 +12,7 @@ import { squeezeText } from '../squeeze'
 import { officeLoad } from '../loadView'
 import SectorIcon from '../SectorIcon'
 import { offerDocTerms } from '../portfolio/spending'
+import { DEFAULT_BID, leadOf } from '../portfolio/sales'
 import './spending.css'
 import EmptyState from '../EmptyState'
 
@@ -66,6 +67,7 @@ export function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Pr
           const squeeze = squeezeText(pf, entry)
           const terms = offerDocTerms(pf, id, portfolioMonth(pf))
           const missing = terms !== null && terms.missing.length > 0
+          const kind = leadOf(pf, id, portfolioMonth(pf)).kind
           return (
             <div key={id} className="offer-card kartvizit">
               <div className="card-ident"><SectorIcon sector={entry.sector} size={40} /><div><strong>{entry.name}</strong><small>{entry.sector}</small></div></div>
@@ -80,9 +82,13 @@ export function OffersView({ pf, dispatch, back }: { pf: Portfolio; dispatch: Pr
                   <ImpactLabel kind="capacity" tone={loadBand(after) === 'ok' ? 'neutral' : 'caution'} text={`Doluluk %${percent} → %${after}`} />
                   <ImpactLabel kind={squeeze ? 'risk' : 'status'} tone={squeeze ? 'caution' : 'gain'} text={squeeze ? `Plana göre ${squeeze}` : 'Yeni gecikme görünmüyor'} />
                 </div>
-                {entry.deadline >= pf.week
-                  ? <><small>{NEXT_WEEK_NOTE}</small><button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button></>
-                  : <small>Bu ayın ödeme günü geçti</small>}
+                {entry.deadline < pf.week
+                  ? <small>Bu ayın ödeme günü geçti</small>
+                  : kind === 'rival'
+                    ? <small>Rakibin müşterisi; yalnızca pazarlık masasında kazanılır.</small>
+                    : kind === 'tender'
+                      ? <><small>İhale: fiyat liste fiyatının %{DEFAULT_BID.price}'i, paket yok.</small><button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'SUBMIT_TENDER', id, ...DEFAULT_BID })}>Zarf ver</button></>
+                      : <><small>{NEXT_WEEK_NOTE}</small><button type="button" className="chip chip-solid" onClick={() => dispatch({ type: 'ACCEPT_OFFER', offerId: id })}>Kabul et</button></>}
               </div>
             </div>
           )

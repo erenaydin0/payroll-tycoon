@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { gameReducer, validateGameState, type GameState } from './game'
 import { accountReducer, initAccount } from './account/accountReducer'
 import { buySales } from './account/paidSales'
+import { goalFacts } from './account/facts'
+import { ACHIEVEMENTS } from './account/achievements'
 import { kaseItem } from './account/prices'
 import { AD_PLACEMENTS } from './account/placements'
 import { emptyWallet, type Wallet } from './account/wallet'
@@ -382,6 +384,8 @@ describe('the fair stand', () => {
     const added = next.portfolio!.offerIds.filter((id) => !s.portfolio!.offerIds.includes(id))
     expect(added.length).toBe(Math.min(standLeads(standCards(visitors, taps, false)), MAX_OPEN_LEADS - s.portfolio!.offerIds.length))
     for (const id of added) expect(next.portfolio!.sales!.leads![id].source).toBe('fair')
+    expect(next.portfolio!.sales!.wins!.fairBest).toBe(standCards(visitors, taps, false))
+    expect(goalFacts(next).fairBest).toBe(standCards(visitors, taps, false))
     expect(gameReducer(next, { type: 'FAIR_STAND', fairId: 'ik-zirvesi', size: 0, taps: [] }).feedback?.code).toBe('STAND_DONE')
     expect(gameReducer(s, { type: 'FAIR_STAND', fairId: 'ik-zirvesi', size: 0, taps: [0, 0] }).feedback?.code).toBe('BAD_TAPS')
     expect(gameReducer({ ...s, cash: 0 }, { type: 'FAIR_STAND', fairId: 'ik-zirvesi', size: 2, taps: [] }).feedback?.code).toBe('INSUFFICIENT_CASH')
@@ -537,5 +541,15 @@ describe('validation', () => {
     expect(bad({ stand: 'party' })).toBe(false)
     expect(bad({ search: s.month + 1 })).toBe(false)
     expect(validateGameState(withPf(s, { clients: s.portfolio!.clients.map((c, i) => i === 0 ? { ...c, raise: MIN_RAISE - 1 } : c) })).ok).toBe(false)
+  })
+})
+
+describe('sales achievements', () => {
+  it('the haggler, tender and fair series read the sales counters', () => {
+    for (const id of ['haggler-1', 'haggler-2', 'tender-1', 'tender-2', 'fair-1']) expect(ACHIEVEMENTS.find((t) => t.id === id)!.available, id).toBe(true)
+    const pf = floor3.portfolio!
+    const s = withPf(floor3, { sales: { ...pf.sales, wins: { atList: 12, tender: 1, fairBest: 21 } } })
+    const facts = goalFacts(s)
+    expect([facts.haggles, facts.tenders, facts.fairBest]).toEqual([12, 1, 21])
   })
 })

@@ -190,7 +190,7 @@ function fairStand(state: GameState, pf: Portfolio, fairId: string, size: number
   const until = weekIndex(month, pf.week) + leadWeeks(pf)
   const leads: Record<string, Lead> = { ...pf.sales?.leads }
   for (const id of picks) leads[id] = { source: 'fair', until }
-  const wins = { ...pf.sales?.wins, fairCards: (pf.sales?.wins?.fairCards ?? 0) + cards }
+  const wins = { ...pf.sales?.wins, fairCards: (pf.sales?.wins?.fairCards ?? 0) + cards, fairBest: Math.max(pf.sales?.wins?.fairBest ?? 0, cards) }
   const next = withSales({ ...pf, oneOff: pf.oneOff + cost, offerIds: [...pf.offerIds, ...picks] }, { ...pf.sales, leads, wins, stand: fairId })
   return portfolioUpdater({ ...state, cash: state.cash - cost })(next, 'success', 'FAIR_STAND', `${item.label} standı: ${cards} kartvizit, ${picks.length} yeni fırsat.`)
 }

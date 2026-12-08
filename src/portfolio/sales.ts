@@ -60,7 +60,7 @@ export interface TenderReport {
 
 export const WIN_PATHS = ['quick', 'table', 'tender', 'rival'] as const
 export type WinPath = (typeof WIN_PATHS)[number]
-export const WIN_KEYS = [...WIN_PATHS, 'atList', 'walked', 'tenderLost', 'fairCards'] as const
+export const WIN_KEYS = [...WIN_PATHS, 'atList', 'walked', 'tenderLost', 'fairCards', 'fairBest'] as const
 export type WinKey = (typeof WIN_KEYS)[number]
 
 export interface SalesState {
@@ -68,7 +68,7 @@ export interface SalesState {
   table?: TableState
   lastWalk?: TableState // the talk a client just walked away from: the second-chance ad reopens it (this week only)
   lapsed?: LapsedLead[]
-  wins?: Partial<Record<WinKey, number>> // lifetime counters: paths signed, deals at or above list, walks, tenders lost, fair cards
+  wins?: Partial<Record<WinKey, number>> // lifetime counters: paths signed, deals at or above list, walks, tenders lost, fair cards; fairBest: most cards at one fair
   stand?: string // the fair whose stand was played this month
   search?: number // the month the paid lead search was used
   tender?: TenderReport // the last tender opened
