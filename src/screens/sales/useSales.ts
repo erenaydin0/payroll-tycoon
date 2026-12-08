@@ -8,7 +8,7 @@ export type SalesDispatch = (action: GameAction | BuySalesAction) => void
 /**
  * Sends the sales actions of a screen and tells the result in the place the player pressed (the app's toast sits behind
  * a sheet). The answer is read from the same pure steps the reducer runs (`buySales`, `gameReducer`), so the note and the
- * game agree. Every screen that uses this imports src/sales/view.ts, which installs the table half of the core first.
+ * game agree.
  */
 export function useSales(state: GameState, wallet: Wallet, dispatch: SalesDispatch) {
   const [note, show] = useNote()

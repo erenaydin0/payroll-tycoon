@@ -1,8 +1,6 @@
 /**
  * The table and the fair stand of customer acquisition (F1): the deck the company brings to a talk, the client side of a
- * talk and the stand's visitors, cards and leads. Only the table screens, the table reducer half and the bot read it, so
- * the main chunk does not carry it (a lazy screen using an export of a module main already contains would pull that
- * export into main: docs/dev/MIMARI.md, "Ana paket sınırı"). The ledger, the tender and the sales team stay in sales.ts.
+ * talk and the stand's visitors, cards and leads. The ledger, the tender and the sales team stay in sales.ts.
  */
 import { programDone } from '../dev'
 import { cardTraits } from './card'

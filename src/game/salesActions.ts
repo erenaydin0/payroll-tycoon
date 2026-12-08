@@ -3,9 +3,7 @@
  * table for new leads, rival clients, the January raise and renewals; declining a lead; the fair stand; the sales
  * department; and the Kaşe services (`PaidSalesAction`, only the account reducer sends them, src/account/paidSales.ts).
  * The second chance is a rewarded ad: clockActions.ts counts the day's uses and calls `secondChance`.
- *
- * Only the sales screens (lazily) and the bot import this module; importing it installs it into the reducer
- * (salesCore.ts, `installSalesTable`). The tender, signing and the Kaşe prices live in salesCore.ts (main chunk).
+ * The tender, signing and the Kaşe prices are in salesCore.ts.
  */
 import { priceIndex, risePercent } from '../inflation'
 import { lateItem } from '../lateGame'
@@ -20,9 +18,9 @@ import { STAND_COST_PERCENT } from '../portfolio/salesTable'
 import { deckFor, shuffleTable, standCards, standLeads, standPicks, standVisitors, tableClient, tableSeed } from '../portfolio/salesTable'
 import { hasStaff } from '../portfolio/staff'
 import { restoreRivalFirms } from '../rivals'
-import { installSalesTable, leadClosed, salesPrice, signNew, withSales, type SalesAction, type SalesRequest, type TableAction } from './salesCore'
+import { leadClosed, salesPrice, signNew, submitTender, withSales, type SalesAction, type SalesRequest, type TableAction } from './salesCore'
 import { nameOf, portfolioUpdater, tl } from './shared'
-import { rejected, type GameState } from './state'
+import { rejected, type GameState, type PaidSalesAction } from './state'
 
 export type { SalesAction, SalesRequest }
 export { DEFAULT_BID, salesPrice }
@@ -233,4 +231,8 @@ export function secondChance(state: GameState): GameState {
   return portfolioUpdater(state)(withSales({ ...pf, offerIds: [...pf.offerIds, walk.id] }, sales), 'success', 'SECOND_CHANCE', `${nameOf(walk.id)} bir tur daha dinlemeyi kabul etti.`)
 }
 
-installSalesTable({ step: tableActions, secondChance })
+/** Every sales action: the tender in salesCore.ts, the rest at the table. */
+export function salesActions(state: GameState, pf: Portfolio, action: SalesAction | PaidSalesAction): GameState {
+  if (action.type === 'SUBMIT_TENDER') return submitTender(state, pf, action.id, { price: action.price, guarantee: action.guarantee, extras: action.extras })
+  return tableActions(state, pf, action)
+}
