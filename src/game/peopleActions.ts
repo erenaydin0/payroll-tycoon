@@ -5,7 +5,7 @@
  */
 import { charge, tl } from './shared'
 import { rejected, withFeedback, type GameAction, type GameState, type PaidCastAction, type PaidPeopleAction } from './state'
-import { castPrice } from './castActions'
+import { castPrice } from './castCore'
 import { hireSlots } from '../portfolio/capacity'
 import { RARITIES, cardOf } from '../portfolio/card'
 import { fillVacancies } from '../portfolio/leavers'

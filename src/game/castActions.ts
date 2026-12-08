@@ -1,28 +1,17 @@
 /**
- * The named cast's Kaşe services and Tekir's cat (E3, MOBIL_GECIS.md 6.1–6.3). The paid ones are `PaidCastAction`s:
- * only the account reducer sends them (src/account/paidPeople.ts, BUY_PEOPLE) after checking the wallet, `kase` must
- * equal the price (otherwise NOT_PAID), and the wallet is debited only on success. Rules in castRules.ts.
+ * The named cast's Kaşe services (E3, MOBIL_GECIS.md 6.1–6.3): `PaidCastAction`s. Only the account reducer sends them
+ * (src/account/paidPeople.ts, BUY_PEOPLE) after checking the wallet; `kase` must equal the price (otherwise NOT_PAID),
+ * and the wallet is debited only on success. Rules in castRules.ts. This module is not in the main chunk: it installs
+ * itself into castCore.ts on import (paidPeople.ts imports it).
  */
-import { rejected, withFeedback, type GameAction, type GameState, type PaidCastAction } from './state'
-import { ADVISOR, BREW, CAST_KASE, CAT_PETS_MAX, NIGHT_CARE } from '../portfolio/castRules'
+import { rejected, withFeedback, type GameState, type PaidCastAction } from './state'
+import { ADVISOR, BREW, NIGHT_CARE } from '../portfolio/castRules'
 import { portfolioMonth, type Portfolio } from '../portfolio/model'
 import { hasStaff } from '../portfolio/staff'
+import { castPrice, installCastServices } from './castCore'
 
-export type CastAction = Extract<GameAction, { type: 'PET_CAT' }>
-export type CastRequest = PaidCastAction extends infer A ? (A extends PaidCastAction ? Omit<A, 'kase'> : never) : never
-
-/** The Kaşe price of a cast service. */
-export function castPrice(action: CastRequest): number {
-  switch (action.type) {
-    case 'CEM_NIGHT': return CAST_KASE.night
-    case 'KOKSAL_ADVISOR': return CAST_KASE.advisor
-    case 'TEKIR_BREW': return CAST_KASE.brew
-    case 'TEKIR_CAT': return CAST_KASE.cat
-  }
-}
-
-export function castActions(state: GameState, pf: Portfolio, action: CastAction | PaidCastAction): GameState {
-  if ('kase' in action && action.kase !== castPrice(action)) return rejected(state, 'NOT_PAID', 'Bu hizmet için Kaşe ödemesi gerekir.')
+export function castServices(state: GameState, pf: Portfolio, action: PaidCastAction): GameState {
+  if (action.kase !== castPrice(action)) return rejected(state, 'NOT_PAID', 'Bu hizmet için Kaşe ödemesi gerekir.')
   switch (action.type) {
     case 'CEM_NIGHT': {
       if (!hasStaff(pf, 'cem')) return rejected(state, 'NO_CEM', 'Gece bakımını Bilgi işlemci Cem yapar; önce onu işe al.')
@@ -53,9 +42,7 @@ export function castActions(state: GameState, pf: Portfolio, action: CastAction 
       return withFeedback({ ...state, portfolio: { ...pf, cat: 0 } }, 'success', 'CAT_CAME', 'Tekir’in kedisi ofise taşındı. Dokununca miyavlar.')
     }
 
-    case 'PET_CAT': {
-      if (pf.cat === undefined) return rejected(state, 'NO_CAT', 'Ofiste kedi yok.')
-      return { ...state, portfolio: { ...pf, cat: Math.min(CAT_PETS_MAX, pf.cat + 1) }, feedback: null }
-    }
   }
 }
+
+installCastServices(castServices)

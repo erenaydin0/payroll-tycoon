@@ -1,15 +1,15 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { DEFAULT_LOOK, employeeLook, lookFor, type Look } from './look'
 import type { OfficeLevel } from './portfolio'
 import { LAYOUT, depthOf, type InternLevel } from './layout'
 import { CANVAS, sceneFit, type ArtLevel } from './sceneFit'
 import { CAST, type FloorCast } from './cast'
-import SceneCat from './scene/Cat'
 import { placeTags } from './sceneTags'
+
 import { tagVars } from './NameTag'
 import { useElementSize } from './useElementSize'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
@@ -19,6 +19,9 @@ import { noteSceneBox } from './preloadOffice'
 import { FloorFigure, Intern } from './scene/Figures'
 import { AtDesk, CastAtDesk, CastSeated, DeskCoffee, PersonGear, Seated, Tags } from './scene/People'
 import { DEFAULT_GEAR, type FounderLook, type Group, type SceneGear } from './scene/types'
+
+/** Tekir's cat (a Kaşe unlock, E3) is drawn by its own small chunk; it appears when that arrives. */
+const SceneCat = lazy(() => import('./scene/Cat'))
 
 export type { FounderLook, ScenePieceId, SceneGear } from './scene/types'
 
@@ -199,7 +202,7 @@ export default function OfficeScene({
             </At>
           }))}
           {walkers.map((member) => <FloorFigure key={member.id} member={member} level={level} p={p} fit={fit} onActivate={onPersonActivate} />)}
-          {!teamView && onPetCat && level >= 2 && <SceneCat level={level} onPet={onPetCat} />}
+          {!teamView && onPetCat && level >= 2 && <Suspense fallback={null}><SceneCat level={level} onPet={onPetCat} /></Suspense>}
           {!teamView && intern && level >= 3 && <Intern level={level as InternLevel} p={p} fit={fit} onActivate={onPersonActivate} />}
         </div>
         </ArtResContext.Provider>
