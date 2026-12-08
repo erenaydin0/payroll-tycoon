@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-// Budgets sit about 5% above the measured size (H3b: main 425.6 kB, startup 644.1 kB); raise only with a reason in the plan.
+// Budgets sit about 5% above the measured size (H3b with E3: main 431.0 kB, startup 649.6 kB); raise only with a reason in the plan.
 const MAIN_BUDGET_KB = 450 // the app's own startup code (React is in its own chunk)
 const STARTUP_BUDGET_KB = 680 // every JS file index.html loads before the first paint
 const CHUNK_CEILING_KB = 700 // no single JS file above this
