@@ -27,10 +27,11 @@ Henüz oyuncu yok. Kayıt şeklini bozan değişiklikte `src/save.ts` içindeki 
 
 ## Komutlar
 - `npm run dev` (Vite, 5173) · `npm test` · `npm run typecheck` · `npm run build`
-- `npm run size`: derlemeden sonra JS parçalarının boyları; ana paket bütçesi ya da 700 kB tavanı aşılınca hata verir (`tools/size.mjs`, `docs/dev/MOBIL.md`).
+- `npm run size`: derlemeden sonra JS parçalarının boyları; ana paket 450 kB, açılışta yüklenen toplam (ana paket + React) 680 kB ya da tek parça 700 kB aşılınca hata verir (`tools/size.mjs`, `docs/dev/MOBIL.md`).
 - `npm run balance`: 260 aylık denge raporu, uzun sürer (`src/**/*.report.ts`).
 - `npm run screens [-- süzgeç]`: Playwright ile 360/390/430 px ekran görüntüleri, `shots/` altına.
-- Ekran senaryoları: `?scenario=N&stop=&tab=&tips=off` (`tools/screens/scenario.ts`).
+- Ekran senaryoları: `?scenario=N&stop=&tab=&tips=off` (`tools/screens/scenario.ts`); alan betikleri `tools/screens/*.mjs` (`first-session`, `sales`, `shop`, `notifications`, `theme`, `contrast`, ...), ortak bekleme `ready.mjs`. Ayrıntı `docs/dev/TEST_STRATEJISI.md`.
+- `npm run cap:sync` · `npm run ios` · `npm run android` (Capacitor, `docs/dev/MOBIL.md`) · `npm run themes` (tema CSS'i üretir) · `npm run store-art` (mağaza görselleri).
 - `.claude/launch.json` (commit edilmez): `{ "version": "0.0.1", "configurations": [{ "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5173"], "port": 5173 }] }`
 
 ## Durum

@@ -32,7 +32,7 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - Zamanın kendiliğinden yaptığı hiçbir şey pencere (modal) açmaz: ay başı notu, ay kapanışı, otomatik kararlar kısa toast, `Gelişmeler` zilindeki okunmamış rozet ve (izlenen ay kapanışında) 9 sn'lik kart olur. Oyuncunun kendi dokunuşu dışında yalnızca dönüş özeti, yeniden yapılandırma bildirimi ve taşınma diyaloğu kendiliğinden açılır. Bekleyen olay kartı sahnede rozettir ve dokununca açılır.
 - Zamanlı arayüz saniyede en çok bir kez güncellenir ve uygulama gizliyken zamanlayıcı çalışmaz (`src/app/useNow.ts`). Ay kapanışında titreşim `platform.haptics`, hareketli kutlama `prefers-reduced-motion` açıkken kapalıdır.
 - Yılın Bordrocusu töreni de pencere açmaz: sahnenin bekleyen-çip alanında tek sakin çip (aynı iki çip sınırı, karar ve ipuçlarından sonra) ve `Gelişmeler`de bir madde olur; dokununca tören penceresi açılır, kapatınca `ACK_CEREMONY` gider. Birkaç Aralık yokken geçtiyse yalnızca sonuncusu bekler. Kutlama (düşen kâğıtlar) yalnızca `prefers-reduced-motion` kapalıyken çalışır.
-- Üst çubukta Kaşe bakiyesi 44 px'lik bir çiptir (`app/KaseChip.tsx`) ve Kaşe sayfasını açar; kasa hapı ve profil düğmesiyle 360 px'te sarmadan sığar, çubuğun yüksekliği değişmez. Sahnenin üst çip sırası kutudan taşamaz: gruplar küçülebilir, 400 px altında çip yazıları gizlenir (`home/sceneChips.css`). Satın alma yalnızca hesap eylemleriyle olur (`BUY_ITEM`, `BUY_FINISH_MONTH`, `BUY_VACATION`); ekranlar nedenini `account/kaseView.ts` seçicilerinden okur (yetmeyen bakiye: "X Kaşe gerekiyor, Y var"). Gerçek parayla Kaşe paketi satışı G2 görevidir (Kaşe sayfasında yer işaretli yorum).
+- Üst çubukta Kaşe bakiyesi 44 px'lik bir çiptir (`app/KaseChip.tsx`) ve Kaşe sayfasını açar; kasa hapı ve profil düğmesiyle 360 px'te sarmadan sığar, çubuğun yüksekliği değişmez. Sahnenin üst çip sırası kutudan taşamaz: gruplar küçülebilir, 400 px altında çip yazıları gizlenir (`home/sceneChips.css`). Satın alma yalnızca hesap eylemleriyle olur (`BUY_ITEM`, `BUY_FINISH_MONTH`, `BUY_VACATION`); ekranlar nedenini `account/kaseView.ts` seçicilerinden okur (yetmeyen bakiye: "X Kaşe gerekiyor, Y var"). Gerçek parayla Kaşe paketi satışı mağaza katmanındadır (`ShopSection`, aşağıda "Satın alma ve reklam ekranları"); üretimde sağlayıcı yoksa görünmez.
 
 ## Yaşam döngüsü ve kayıt güvenliği
 - Kayıt her anlamlı değişiklikte yazılır; ayrıca uygulama arka plana geçerken (`visibilitychange: hidden`, `pagehide`, Capacitor `App.pause`) bekleyen yazma boşaltılır.
@@ -52,11 +52,12 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
     npm run cap:sync
     cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
       -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-      -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
-    xcrun simctl boot <udid>; xcrun simctl install <udid> build/dd/Build/Products/Debug-iphonesimulator/App.app
+      -derivedDataPath /tmp/pt-dd CODE_SIGNING_ALLOWED=NO build
+    xcrun simctl boot <udid>; xcrun simctl install <udid> /tmp/pt-dd/Build/Products/Debug-iphonesimulator/App.app
     xcrun simctl launch <udid> com.payrolltycoon.app
     xcrun simctl io <udid> screenshot ekran.png
     ```
+  - **iCloud uyarısı:** proje iCloud ile eşlenen bir klasördeyse (Masaüstü, Belgeler) `-derivedDataPath` proje içinde olamaz: CodeSign adımı "resource fork, Finder information, or similar detritus not allowed" ile düşer. Türetilmiş veri yolunu eşlenmeyen bir yere (örn. `/tmp/pt-dd`) ver ve `.app`i oradan kur.
   - `npm run android`: aynısı Android için; JDK ve Android SDK ister (`docs/MAGAZA_HAZIRLIK.md`). `npx cap sync android` Java olmadan çalışır.
 - **Durum çubuğu:** web görünümü durum çubuğunun altına uzandığı için simgeler üst çubuğun rengine göre seçilir: açık temalarda (krem) koyu, koyu temada (Gece) açık simge. `src/platform/systemBars.ts` (Capacitor `SystemBars`, tarayıcıda boş işlem) tema uygulanırken (`src/theme/theme.ts`, açılışta ve değişimde) çağrılır. Koyu mu açık mı olduğu `themeColor` renginden çıkar (`isDarkTheme`), ayrı bir bayrak yok. Dikkat: Capacitor stili ARKA PLANA göre adlandırır: `LIGHT` açık zemin üstünde koyu simge, `DARK` koyu zemin üstünde açık simge; `DEFAULT` telefonun görünümünü izler ve hiç kullanılmaz. `capacitor.config.ts` içindeki `style: 'LIGHT'` yalnızca sayfa yüklenmeden önceki ilk durumdur.
 - Yerel pakette servis çalışanı (service worker) kaydedilmez (`main.tsx`, `isNative()`).

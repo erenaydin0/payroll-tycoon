@@ -116,7 +116,7 @@ Tasarım `MOBIL_GECIS.md` (müşteri kazanımı) ve `EKONOMI_PLANI.md`. Kurallar
 40 tohum, 260 ay, `policies.managed`. Bir ekonomi görevi ancak şunlar sağlanınca biter:
 | Ölçüt | Hedef |
 |---|---|
-| Kat varış ayı medyanı | 16 / 60 / 112 / 235, her biri ±%20 içinde |
+| Kat varış ayı medyanı | 16 / 60 / 112 / 235, her biri ±%20 içinde (güncel ölçüm 18 / 58 / 113 / 207) |
 | Dolu ofis marjı medyanı | Hedefin ±5 puanı içinde |
 | Akıllı botta iflas ya da yeniden yapılandırma | 0/40 |
 | 5. kata varan | En az 36/40 |
