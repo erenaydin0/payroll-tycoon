@@ -1,14 +1,20 @@
+import { Suspense, lazy } from 'react'
 import Sheet from '../Sheet'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
 import { kaseShelf, shortKaseText, whenText } from '../account/kaseView'
 import { achievementsView, ceremonyKaseWeek, walletSummary } from '../account/selectors'
 import type { Wallet } from '../account/wallet'
+import { vipView } from '../account/storeView'
+import { adsEnabled, storeEnabled } from '../platform'
 import { THEMES } from '../theme/themes'
 import { themeItemId } from '../account/prices'
 import { useNow } from './useNow'
 import { KaseIcon } from './KaseChip'
 import './kase.css'
+
+// Only a build with a connected store loads (and shows) the shop; the production default sells nothing.
+const ShopSection = lazy(() => import('./ShopSection'))
 
 const utcOffset = () => -new Date().getTimezoneOffset()
 
@@ -29,21 +35,23 @@ export default function KaseSheet({ wallet, state, dispatch, now, onClose, onAch
   const week = ceremonyKaseWeek(wallet, at, utcOffset())
   const ach = achievementsView(wallet, state)
   const shelf = kaseShelf(wallet, state)
+  const vip = vipView(wallet).owned
   const themeName = (itemId: string) => THEMES.find((theme) => themeItemId(theme.id) === itemId)?.name ?? itemId
   return (
     <Sheet title="Kaşe" onClose={onClose}>
       <div className="kase-balance">
         <KaseIcon />
-        <span><strong>{sum.balance}</strong><small>Kaşe · toplam kazanılan {sum.earned}, harcanan {sum.spent}</small></span>
+        <span><strong>{sum.balance}{vip && <span className="vip-mark">VIP</span>}</strong><small>Kaşe · toplam kazanılan {sum.earned}, harcanan {sum.spent}</small></span>
       </div>
 
       <h3 className="section-label">NASIL GELİR</h3>
       <ul className="kase-list">
-        <li className="kase-row"><span><strong>Reklam</strong><small>Ödüllü reklam 1 Kaşe verir; bugün {sum.adKaseLeft}/{sum.adKaseMax} hakkın kaldı.</small></span></li>
+        {(adsEnabled() || vip) && <li className="kase-row"><span><strong>Reklam</strong><small>{vip ? 'VIP: ödüllü reklamların ödülü reklamsız gelir; her biri' : 'Ödüllü reklam'} 1 Kaşe verir; bugün {sum.adKaseLeft}/{sum.adKaseMax} hakkın kaldı.</small></span></li>}
         <li className="kase-row"><span><strong>Yılın Bordrocusu</strong><small>{week.taken ? `Bu haftanın tören Kaşesi alındı. Sıradaki ödeme haftası ${whenText(week.nextWeekAt)}.` : `Bu hafta ödenmedi; her yıl sonu töreni sırana göre en çok ${week.max} Kaşe verir.`}</small></span></li>
         <li className="kase-row"><span><strong>Başarımlar</strong><small>{ach.earned}/{ach.total} kazanıldı · toplam {ach.kaseEarned} Kaşe</small></span><button type="button" className="chip" onClick={onAchievements}>Başarımlar</button></li>
       </ul>
-      {/* Real-money Kaşe packages (store purchase flow) go here once the purchase layer exists (task G1). */}
+
+      {storeEnabled() && <Suspense fallback={null}><ShopSection wallet={wallet} dispatch={dispatch} /></Suspense>}
 
       <h3 className="section-label">NELER ALIR</h3>
       <ul className="kase-list">

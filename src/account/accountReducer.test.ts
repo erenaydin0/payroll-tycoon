@@ -154,6 +154,35 @@ describe('achievements and ceremonies from the game', () => {
     expect(run(later, { type: 'LOAD_STATE', state: game }).wallet.earned).toBe(account.wallet.earned)
   })
 
+  it('the notice: ceremony first, then one summary line for three or more achievements', () => {
+    let account = initAccount(begin(11), emptyWallet())
+    account = run(account, { type: 'APP_PAUSE', now: T0 + 1000 })
+    account = run(account, { type: 'TICK', now: T0 + 12 * HOUR_MS })
+    expect(account.awarded.length).toBeGreaterThanOrEqual(3)
+    const message = account.notice!.message
+    expect(message).not.toContain('Başarım:')
+    expect(message).toContain(`${account.awarded.length} başarım kazandın · +${tierKase(account.awarded)} Kaşe`)
+    expect(message.split(' · ').length).toBeLessThanOrEqual(3)
+    expect(message.indexOf('Yılın Bordrocusu')).toBeLessThan(message.indexOf('başarım kazandın'))
+    expect(message.length).toBeLessThanOrEqual(70) // two lines at 360 px
+    expect(account.notice!.code).toBe('KASE_EARNED')
+  })
+
+  it('the notice keeps the single texts for one or two achievements', () => {
+    // A short unattended stretch earns only the first tiers: find a step that earned one or two.
+    for (let step = 1; step <= 48; step += 1) {
+      let account = initAccount(begin(11), emptyWallet())
+      account = run(account, { type: 'APP_PAUSE', now: T0 + 1000 })
+      account = run(account, { type: 'TICK', now: T0 + step * 15 * MINUTE_MS })
+      if (account.awarded.length === 0 || account.awarded.length > 2) continue
+      expect(account.notice!.message).toContain('Başarım: ')
+      expect(account.notice!.message).not.toContain('başarım kazandın')
+      expect((account.notice!.message.match(/Başarım:/g) ?? []).length).toBe(account.awarded.length)
+      return
+    }
+    throw new Error('no 1-2 achievement step found')
+  })
+
   it('ceremony Kaşe: once per local week, best rank of the step, difference for a better rank later', () => {
     // VIP keeps the office open 24 hours: one away TICK holds two Decembers.
     const vipWallet = walletReducer(emptyWallet(), { type: 'GRANT_PURCHASE', productId: 'vip', transactionId: 'vip-1', mode: 'restore' })

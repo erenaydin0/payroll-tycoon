@@ -80,7 +80,7 @@ export function diffFeed(prev: GameState, next: GameState, action: CoreAction): 
   // The yearly ceremony is not in the return summary, so it is told here whether or not the player was away.
   const newest = ceremonyHistory(next)[0]
   if (newest && newest.year > (ceremonyHistory(prev)[0]?.year ?? 0)) {
-    out.push({ month: newest.month, week: 4, kind: 'ceremony', tone: newest.rank <= 3 ? 'success' : 'info', text: `Yılın Bordrocusu ${newest.year}. yıl: ${newest.rank}. sıra, ${newest.title}`, lines: ['Ofiste sonucu görebilirsin.'] })
+    out.push({ month: newest.month, week: 4, kind: 'ceremony', tone: newest.rank <= 3 ? 'success' : 'info', text: `Yılın Bordrocusu ${newest.year}. yıl: ${newest.rank}. sıra · Unvan: ${newest.title}`, lines: ['Ofiste sonucu görebilirsin.'] })
   }
   const timed = TIMED.includes(action.type)
   const week = after.week

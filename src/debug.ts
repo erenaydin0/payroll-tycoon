@@ -12,6 +12,8 @@
  *   &kase=150                    start the wallet with that many Kaşe (debug only; production never reads it)
  *   &own=gece,sepya              the themes the debug wallet owns (default: all; `own=` alone: none)
  *
+ *   &name=Ad&cash=123456&month=260  override the company name, the cash (kuruş) and the month number (look-only: top bar checks)
+ *
  * In the console: GAME.state, GAME.dispatch(action), GAME.scenario(months, stop?, seed?).
  * The hidden <pre id="debuglog"> holds a one-line summary of the current state.
  */
@@ -58,8 +60,15 @@ export function readDebugBoot(search: string): DebugBoot | null {
   const state = buildScenario(months, stop, seed)
   const levelParam = Number(params.get('level'))
   const level = Number.isInteger(levelParam) && levelParam >= 1 && levelParam <= 5 ? (levelParam as OfficeLevel) : null
+  const nameParam = params.get('name')
+  const cashParam = params.get('cash')
+  const monthParam = Number(params.get('month'))
+  let shown = level && state.portfolio ? { ...state, portfolio: { ...state.portfolio, level } } : state
+  if (nameParam && shown.profile) shown = { ...shown, profile: { ...shown.profile, companyName: nameParam.slice(0, 40) } }
+  if (cashParam !== null && Number.isFinite(Number(cashParam))) shown = { ...shown, cash: Math.floor(Number(cashParam)) }
+  if (Number.isInteger(monthParam) && monthParam >= 1) shown = { ...shown, month: monthParam }
   return {
-    state: level && state.portfolio ? { ...state, portfolio: { ...state.portfolio, level } } : state,
+    state: shown,
     tab: TABS.find((t) => t === tabParam) ?? null,
     label: `Debug · ${months} ay · ${STOP_LABEL[stop]}${seed !== undefined ? ` · seed ${seed}` : ''}${speed ? ` · saat ${speed}×` : ''} · kayıt yazılmaz`,
     speed,

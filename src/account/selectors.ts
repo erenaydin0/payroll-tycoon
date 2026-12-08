@@ -147,13 +147,14 @@ export interface CeremonyView {
   playerWon: boolean
   value: number
   title: string
+  titleIndex: number // index in CEREMONY_TITLES (goals/ceremony.ts ceremonyTexts picks the texts)
   blurb: string
   kase: number // the reward this rank earns (the account pays ceremony Kaşe at most once per local week: ceremonyKaseWeek)
 }
 
 function ceremonyView(c: CeremonyResult, companyName: string): CeremonyView {
   const title = CEREMONY_TITLES[c.title]
-  return { year: c.year, month: c.month, rank: c.rank, winner: c.winner === 'player' ? companyName : RIVAL_PROFILES[c.winner].name, playerWon: c.winner === 'player', value: c.value, title: title.title, blurb: title.blurb, kase: c.kase }
+  return { year: c.year, month: c.month, rank: c.rank, winner: c.winner === 'player' ? companyName : RIVAL_PROFILES[c.winner].name, playerWon: c.winner === 'player', value: c.value, title: title.title, titleIndex: c.title, blurb: title.blurb, kase: c.kase }
 }
 
 /** Past ceremonies, newest first. */

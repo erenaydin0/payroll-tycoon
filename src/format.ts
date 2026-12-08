@@ -15,6 +15,14 @@ export const tlShort = (minor: number): string => Math.abs(minor) < 100_000_000
   ? tl(minor)
   : `${(minor / 100_000_000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} mn TL`
 
+/** Narrowest lira text: whole lira below 1 mn, then "1,64 mn TL", "100 mr TL", "2,5 tn TL" (milyon, milyar, trilyon). */
+export function tlCompact(minor: number): string {
+  const lira = Math.abs(minor) / 100
+  if (lira < 1_000_000) return tl(minor)
+  const [divisor, unit] = lira >= 1e12 ? [1e12, 'tn'] : lira >= 1e9 ? [1e9, 'mr'] : [1e6, 'mn']
+  return `${(Math.sign(minor) * lira / divisor).toLocaleString('tr-TR', { maximumFractionDigits: lira / divisor >= 100 ? 0 : lira / divisor >= 10 ? 1 : 2 })} ${unit} TL`
+}
+
 /** Turkish possessive suffix for a number, as read aloud: 47 -> "si" (kırk yedi), 60 -> "ı" (altmış), 30 -> "u" (otuz). */
 export function possessive(n: number): string {
   const v = Math.abs(Math.round(n))

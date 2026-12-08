@@ -26,6 +26,7 @@ import { usePreloadPeople } from './app/usePreloadPeople'
 import { useMusic } from './app/useMusic'
 import { usePauseWhenHidden } from './app/usePauseWhenHidden'
 import { useNotifications } from './app/useNotifications'
+import { useStoreResume } from './app/useStoreResume'
 import TopBar from './app/TopBar'
 import Toast, { toastTarget } from './app/Toast'
 import CloseBanner from './home/CloseBanner'
@@ -67,6 +68,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   usePreloadPeople(state)
   usePauseWhenHidden()
   const notify = useNotifications(state, now)
+  useStoreResume(dispatch)
   useEffect(() => preloadWhenIdle(), [])
 
   // All tab changes go through here so a stale "open the offers page" request never lingers.
@@ -125,7 +127,8 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
     ? <CloseBanner key={time.banner.id} item={time.banner} onReport={() => { time.openSheet('report'); time.dismissBanner() }} onDismiss={time.dismissBanner} />
     : null
   const notice = bannerNode ?? toastNode
-  const topLabel = onboarding ? 'Kurulum' : pf ? `${OFFICE_NAMES[pf.level]} · ${state.month}. ay` : `${state.month}. ay · ${PHASE_TEXT[state.phase]}`
+  const topOffice = !onboarding && pf ? OFFICE_NAMES[pf.level] : null
+  const topLabel = onboarding ? 'Kurulum' : pf ? `${state.month}. ay` : `${state.month}. ay · ${PHASE_TEXT[state.phase]}`
   const restoreOptions: RestoreOption[] = save.restorePoints
     .map((point, index) => ({ index, month: point.month, cash: point.cash, level: point.portfolio?.level ?? 1 }))
     .sort((a, b) => b.month - a.month)
@@ -138,6 +141,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       {debug && <div className="debug-badge" role="note">{debug.label}</div>}
       <TopBar
         title={state.profile?.companyName ?? 'Payroll Tycoon'}
+        office={topOffice}
         subtitle={topLabel}
         cash={state.cash}
         pending={pending}
@@ -193,7 +197,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       {!onboarding && !pf && state.phase === 'offer' && picking && <Lazy><StarterPick state={state} dispatch={dispatch} onClose={() => setPicking(false)} /></Lazy>}
 
       {/* Only what the player comes back to opens by itself: the return summary and the restructuring notice. */}
-      {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
+      {away && !ordersOpen && <Lazy><AwaySummaryDialog state={state} wallet={shell.wallet} summary={away} now={now} closedAt={feed.closedAway} dispatch={dispatch} onOrders={() => setOrdersOpen(true)} /></Lazy>}
 
       {overlay === 'kase' && <Lazy><KaseSheet wallet={shell.wallet} state={state} dispatch={dispatch} now={now} onClose={() => setOverlay(null)} onAchievements={() => setOverlay('achievements')} onSpeedUps={() => { setOverlay(null); time.openSheet('speedups') }} /></Lazy>}
       {overlay === 'achievements' && <Lazy><AchievementsSheet wallet={shell.wallet} state={state} onClose={() => setOverlay(null)} /></Lazy>}

@@ -72,6 +72,12 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - **Ne zaman sorulur:** ilk açılışta asla, kendiliğinden açılan pencereyle asla. Üçüncü ay kapanınca (5. ay başlayınca; aylar bir saat olur) sahnenin bekleyen-çip alanında tek sakin çip çıkar: "Ofis kapanmadan haber vereyim mi?". Dokununca dört türü sade bir dille anlatan küçük bir sayfa açılır: "Bildirimleri aç" sistem iznini sorar ve verilirse ana anahtarı açar; "Şimdi değil" en çok bir kez, 7 gerçek gün sonra yeniden sorulur, sonra hiç. Sistem izni reddedilmişse çip dönmez; Profil, Bildirimler sayfası telefonun Ayarlar bölümünden nasıl açılacağını söyler. Web'de izin her zaman `denied` olduğundan çip ve Profil satırı görünmez.
 - **Deneme:** geliştirme sunucusunda adrese `&notifications=test` eklenirse bellekte çalışan bir sağlayıcı kullanılır (izin `prompt` ile başlar, planlananlar `window.__platformTest.pendingNotifications()` ile okunur); üretim derlemesine girmez. Ekran betiği: `node tools/screens/notifications.mjs`.
 
+## Satın alma ve reklam ekranları
+- Sağlayıcı yoksa (üretim varsayılanı) hiçbir şey çizilmez: Kaşe sayfasında "MAĞAZA" bölümü ve "Satın alımları geri yükle", Profil'de "Satın alımlar" grubu, Kaşe sayfasındaki "Reklam" satırı, Hızlandır sayfasındaki reklam satırı ve dönüş özetindeki 2× düğmesi yok ("yakında" yazısı da yok). Tek istisna VIP sahibi: ödülü reklamsız aldığı için ödül satırlarını reklam ağı olmadan da görür ("Reklamsız").
+- "Satın alımları geri yükle" mağazanın sunulduğu iki yerde de durur: Kaşe sayfasındaki mağazanın altında ve Profil > Satın alımlar. Fiyat her yerde mağazanın yerelleştirilmiş metnidir; fiyat gelene kadar "Fiyatlar yükleniyor." yazar ve düğmeler kapalıdır.
+- Satın alma ve reklam sonuçları sayfanın içinde bir mesaj satırıyla (`SheetNote`, 6 sn) söylenir; reklam hiçbir zaman kendiliğinden açılmaz, her zaman oyuncunun bastığı düğmedir ve günlük hakkı satırın altında yazar.
+- `node tools/screens/shop.mjs` (360/390/430, `THEME=gece`): test mağazasıyla mağaza, VIP, reklam satırları, dönüş özeti 2×, Profil grubu ve `?providers=none` ile hiçbir şeyin çizilmediği hâl.
+
 ## Kontrol listesi (her ekran işi)
 - [ ] 360, 390 ve 430 px ekran görüntüsüne bakıldı; taşma ve kesilen metin yok.
 - [ ] Bütün düğmeler en az 44 px.

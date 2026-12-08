@@ -13,3 +13,4 @@
 /* The way out stays on screen at the foot of the scrolling summary. */
 .away-summary .away-actions { position: sticky; bottom: 0; display: grid; gap: 8px; margin: 0 -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--cream); }
 .away-summary .away-actions .screen-note { margin: 0; }
+.away-summary .away-ad-note { margin-top: -4px; color: var(--text-muted); font-size: 13px; line-height: 1.3; text-align: center; }

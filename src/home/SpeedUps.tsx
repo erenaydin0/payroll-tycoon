@@ -2,6 +2,8 @@ import { ClockIcon } from '../icons'
 import { OVERTIME_PLANS } from '../crew'
 import type { GameState } from '../game'
 import { speedUps } from '../game/timeView'
+import { adPlacementRow } from '../account/adsView'
+import type { Wallet } from '../account/wallet'
 import { useNow } from '../app/useNow'
 import { ads } from '../platform'
 import './timeUi.css'
@@ -11,6 +13,7 @@ const utcOffset = () => -new Date().getTimezoneOffset()
 
 type Props = {
   state: GameState
+  wallet: Wallet
   now: () => number
   speed: number
   active: boolean
@@ -25,9 +28,10 @@ type Props = {
  * The dock's action row: always the same three slots, so the dock (and with it the office picture) never changes
  * height: the tempo, the last month's report (disabled until the first close) and "Hızlandır".
  */
-export default function DockActions({ state, now, speed, active, onTempo, onSpeedUps, onReport }: Props) {
+export default function DockActions({ state, wallet, now, speed, active, onTempo, onSpeedUps, onReport }: Props) {
   const at = useNow(now, active && !!state.clock)
-  const up = speedUps(state, at, speed, utcOffset(), ads.isAvailable(AD_PLACEMENT))
+  const adReady = adPlacementRow(AD_PLACEMENT, { game: state, wallet, now: at, utcOffset: utcOffset(), isAdReady: ads.isAvailable }).available
+  const up = speedUps(state, at, speed, utcOffset(), adReady)
   const pf = state.portfolio!
   return (
     <>

@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { adPlacementRow, adRowNote, adRowShown } from '../account/adsView'
+import type { Wallet } from '../account/wallet'
 import { countText, signedTl, tl } from '../format'
 import type { GameState } from '../game'
 import type { AccountDispatch } from '../account/accountReducer'
 import type { AwaySummary } from '../game/summary'
 import { awayBonusOffer, limitHours } from '../game/timeView'
 import { catalogEntry } from '../portfolio'
-import { ads } from '../platform'
+import { adsEnabled, ads } from '../platform'
 import Dialog from './Dialog'
+import { SheetNote, useNote } from './SheetNote'
+import { adNote, useAdWatcher } from './useAdWatcher'
 import './away.css'
 
 const AD_PLACEMENT = 'away-bonus' as const
@@ -23,6 +27,7 @@ const clockText = (at: number) => new Date(at).toLocaleString('tr-TR', { day: 'n
 
 type Props = {
   state: GameState
+  wallet: Wallet
   summary: AwaySummary
   now: () => number
   /** When the office closed during the absence (epoch ms), if it did. */
@@ -38,19 +43,19 @@ type Props = {
  * only a `rewarded` result pays; it is absent when the core offers nothing (a loss, used today, the cap), when no ad
  * can be shown and in the garage, which runs no ads.
  */
-export default function AwaySummaryDialog({ state, summary, now, closedAt, dispatch, onOrders }: Props) {
-  const [watching, setWatching] = useState(false)
+export default function AwaySummaryDialog({ state, wallet, summary, now, closedAt, dispatch, onOrders }: Props) {
   const [all, setAll] = useState(false)
   const bonus = awayBonusOffer(state, now(), utcOffset())
-  const canDouble = bonus > 0 && ads.isAvailable(AD_PLACEMENT)
+  const row = adPlacementRow(AD_PLACEMENT, { game: state, wallet, now: now(), utcOffset: utcOffset(), isAdReady: ads.isAvailable })
+  const canDouble = bonus > 0 && !summary.bonus && adRowShown(row, adsEnabled())
+  const { watch, watching } = useAdWatcher(dispatch, state, wallet, now)
+  const [note, show] = useNote()
   const newest = [...summary.decisions].reverse()
   const decisions = all ? newest : newest.slice(0, SHOWN_DECISIONS)
   const hidden = newest.length - SHOWN_DECISIONS
   const double = async () => {
-    setWatching(true)
-    const result = await ads.show(AD_PLACEMENT)
-    setWatching(false)
-    if (result === 'rewarded') dispatch({ type: 'AD_REWARD', placement: AD_PLACEMENT, now: now(), utcOffset: utcOffset() })
+    const outcome = await watch(AD_PLACEMENT)
+    show(outcome.status === 'rewarded' ? null : adNote(outcome, ''))
   }
   return (
     <Dialog className="sheet event-sheet away-summary" role="dialog" label="Sen yokken" backdropClass="sheet-backdrop event-backdrop">
@@ -86,7 +91,11 @@ export default function AwaySummaryDialog({ state, summary, now, closedAt, dispa
         <button type="button" className="link-button away-orders" onClick={onOrders}>Talimatları düzenle</button>
         <div className="away-actions">
           {summary.bonus && <p className="screen-note">2× ödülü kasaya eklendi.</p>}
-          {canDouble && !summary.bonus && <button type="button" className="secondary-button" disabled={watching} onClick={() => { void double() }}>2× al (reklam) · + {tl(bonus)}</button>}
+          {canDouble && <>
+            <button type="button" className="secondary-button" disabled={!row.available || watching} onClick={() => { void double() }}>2× al ({row.vipSkip ? 'reklamsız' : 'reklam'}) · + {tl(bonus)}</button>
+            <small className="away-ad-note">{adRowNote(row)}</small>
+          </>}
+          <SheetNote note={note} />
           <button type="button" data-autofocus className="primary-button" onClick={() => dispatch({ type: 'ACK_AWAY_SUMMARY' })}>Ofise dön</button>
         </div>
       </div>
