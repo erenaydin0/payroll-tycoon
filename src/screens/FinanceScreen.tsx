@@ -90,7 +90,7 @@ const amountTone = (value: number) => value > 0 ? 'gain' : value < 0 ? 'loss' : 
 
 function FinanceAmount({ label, value, total = false, signed = true }: { label: string; value: number; total?: boolean; signed?: boolean }) {
   return <div className={total ? `report-total finance-total finance-total-${amountTone(value)}` : 'finance-row'}>
-    <span>{label}</span><strong className={`finance-amount-${signed ? amountTone(value) : 'neutral'}`}>{signed ? signedTl(value) : tl(value)}</strong>
+    <span>{label}</span><strong className={`finance-amount-${signed ? amountTone(value) : 'neutral'}`}>{signed && value !== 0 ? signedTl(value) : tl(value)}</strong>
   </div>
 }
 

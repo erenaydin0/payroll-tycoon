@@ -153,7 +153,7 @@ const SCENARIOS = [
       // Marketing with free capacity: the whole picker and a chosen step.
       await patch(page, `return { ...s, portfolio: { ...s.portfolio, clients: s.portfolio.clients.slice(0, 1) } }`)
       await scrollToText(page, '.section-label', 'PAZARLAMA'); await shot('marketing-free')
-      await page.getByRole('radio', { name: /Dijital reklam ve LinkedIn/ }).click(); await frames(page)
+      await page.getByRole('radio', { name: /Dijital reklam ve iş ağı ilanı/ }).click(); await frames(page)
       await shot('marketing-step2')
       // At capacity: more clients than the team can carry.
       await patch(page, `const pf = s.portfolio; const index = lib.priceIndex(pf.seed, s.month)
@@ -214,7 +214,8 @@ const SCENARIOS = [
   {
     name: 'floor3-team', query: 'scenario=60&stop=midMonth&tab=team',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: ${RICH} }`)
+      // Generated employees may already hold the certificates this floor sells: start from none so one can be bought.
+      await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, employees: s.portfolio.employees.map((e) => ({ ...e, certs: [] })) } }`)
       const name = await page.evaluate(async () => {
         const { personSupports } = await import('/src/game/incentiveView.ts')
         const { incentiveStatus } = await import('/src/portfolio.ts')

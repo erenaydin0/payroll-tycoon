@@ -7,7 +7,7 @@ export const SYSTEMS_CAPACITY = 20
 
 export const COURSES = {
   law: { label: 'Mevzuat', effect: 'Hata payı −2 puan' },
-  automation: { label: 'Otomasyon / Excel', effect: `Kapasite +${sbText(TRAINING_CAPACITY)}` },
+  automation: { label: 'Otomasyon / Tablo', effect: `Kapasite +${sbText(TRAINING_CAPACITY)}` },
   relations: { label: 'Müşteri İlişkileri', effect: 'Atanan müşterilere ay sonunda +2 memnuniyet' },
 } as const
 export type Course = keyof typeof COURSES

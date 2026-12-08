@@ -3,7 +3,7 @@ import { signedTl } from '../format'
 import { INCENTIVE_LINE_IDS, INCENTIVE_LINE_LABELS, incentiveNet, isIncentiveCost, type IncentiveLines as Lines } from '../portfolio'
 
 /** The month's incentive lines as signed amounts: gains positive, costs (the quota fine, the late fee, a clawback) negative. */
-export function signedIncentiveLines(lines: Lines | undefined): { id: string; label: string; value: number }[] {
+function signedIncentiveLines(lines: Lines | undefined): { id: string; label: string; value: number }[] {
   return INCENTIVE_LINE_IDS.filter((id) => (lines?.[id] ?? 0) !== 0)
     .map((id) => ({ id, label: INCENTIVE_LINE_LABELS[id], value: (isIncentiveCost(id) ? -1 : 1) * lines![id]! }))
 }

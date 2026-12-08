@@ -17,7 +17,7 @@ const BACKGROUNDS: readonly { id?: FounderArchetype; icon: string; label: string
   { icon: '📋', label: 'Standart başlangıç', detail: 'Ek avantaj yok; her şey senin kararlarına kalmış.', flavor: 'Temiz sayfa.' },
   { id: 'inspector', icon: '🔍', label: FOUNDER_ARCHETYPES.inspector.label, detail: FOUNDER_ARCHETYPES.inspector.detail, flavor: 'Yıllarca başkalarının bordrosunu denetledin.' },
   { id: 'sales', icon: '🎤', label: FOUNDER_ARCHETYPES.sales.label, detail: FOUNDER_ARCHETYPES.sales.detail, flavor: 'Bir kahveyle sözleşme bağlarsın.' },
-  { id: 'systems', icon: '⚙️', label: FOUNDER_ARCHETYPES.systems.label, detail: FOUNDER_ARCHETYPES.systems.detail, flavor: 'Excel makroların efsane.' },
+  { id: 'systems', icon: '⚙️', label: FOUNDER_ARCHETYPES.systems.label, detail: FOUNDER_ARCHETYPES.systems.detail, flavor: 'Tablo makroların efsane.' },
 ]
 
 const QUICK_COMPANIES = ['Ay Bordro', 'Pusula Bordro', 'Çınar Danışmanlık', 'Mavi Kalem Bordro', 'Atlas Bordro'] as const

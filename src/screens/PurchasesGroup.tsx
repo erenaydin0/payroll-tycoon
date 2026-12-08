@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SwitchTrack from './SwitchTrack'
 import type { AccountDispatch } from '../account/accountReducer'
 import { RESTORE_LABEL, VIP_STATUS_TEXT, adPreferenceView, vipView } from '../account/storeView'
 import type { Wallet } from '../account/wallet'
@@ -36,15 +37,15 @@ export default function PurchasesGroup({ wallet, dispatch }: { wallet: Wallet; d
     <>
       <h3 className="section-label">SATIN ALIMLAR</h3>
       <div className="stack purchases-group">
-        {(store || vip) && <div className="row-button" role="note"><span>VIP{vip && <span className="vip-mark">Sende</span>}<small>{vip ? VIP_STATUS_TEXT.owned : VIP_STATUS_TEXT.none}</small></span></div>}
+        {(store || vip) && <div className="status-line" role="note"><span><strong>VIP{vip && <span className="vip-mark">Sende</span>}</strong><small>{vip ? VIP_STATUS_TEXT.owned : VIP_STATUS_TEXT.none}</small></span></div>}
         {store && (
           <button type="button" className="row-button" disabled={busy} onClick={() => { void restore() }}>
             <span>{busy ? 'Bekle…' : RESTORE_LABEL}<small>VIP gibi kalıcı satın alımlarını geri getirir. Harcanan Kaşe geri verilmez.</small></span>
           </button>
         )}
         {ads && (
-          <button type="button" className="row-button" role="switch" aria-checked={preference.on} onClick={() => setConsent(chooseAdPreference(!preference.on))}>
-            <span>Reklam tercihi<small>{preference.note}</small></span>
+          <button type="button" className="row-button row-switch" role="switch" aria-checked={preference.on} onClick={() => setConsent(chooseAdPreference(!preference.on))}>
+            <span>Reklam tercihi<small>{preference.note}</small></span><SwitchTrack on={preference.on} />
           </button>
         )}
         <SheetNote note={note} />

@@ -9,7 +9,7 @@ export const SB_FEE = 50_000
 
 export type SizeId = 'micro' | 'small' | 'medium' | 'large' | 'corporate' | 'giant'
 export const SIZE_BANDS: Record<SizeId, { label: string; min: number; max: number; sb: number; level: OfficeLevel }> = {
-  micro: { label: 'Mikro', min: 2, max: 9, sb: 1.3, level: 1 },
+  micro: { label: 'Minik', min: 2, max: 9, sb: 1.3, level: 1 },
   small: { label: 'Küçük', min: 10, max: 49, sb: 1.1, level: 1 },
   medium: { label: 'Orta', min: 50, max: 249, sb: 1, level: 2 },
   large: { label: 'Büyük', min: 250, max: 999, sb: 0.8, level: 3 },

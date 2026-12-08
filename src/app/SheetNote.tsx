@@ -4,7 +4,7 @@ import './shop.css'
 export type NoteKind = 'success' | 'info' | 'warning'
 export interface Note { kind: NoteKind; message: string }
 
-export const NOTE_VISIBLE_MS = 6000
+const NOTE_VISIBLE_MS = 6000
 
 /**
  * A message inside a sheet or dialog. The app's toast sits behind a sheet on the office tab, so what a purchase or an

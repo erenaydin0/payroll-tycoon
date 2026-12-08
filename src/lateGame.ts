@@ -34,10 +34,10 @@ export const LATE_ITEMS: LateItem[] = [
   { id: 'trip', kind: 'party', label: 'Takım gezisi', blurb: 'İki günlük bir hafta sonu gezisi. Moral belirgin yükselir.', cost: 30_000_000, level: 3, cooldown: 12, morale: 15 },
   { id: 'camp', kind: 'party', label: 'Eğitim kampı', blurb: 'Dışarıdan eğitmenle üç gün: herkes bir kurs almış sayılır.', cost: 85_000_000, level: 4, cooldown: 12, courses: true },
 
-  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi (Kariyer.net)', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 60_000_000, level: 3, cooldown: 12, month: 6, reputation: 8, loyalty: 6 },
-  { id: 'new-hr-summit', kind: 'fair', label: 'New HR Summit', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 130_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
-  { id: 'gpa', kind: 'fair', label: 'GPA (Global Payroll Association) zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin derneği; zirve, sempozyum ve ödül töreni.', cost: 330_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
-  { id: 'chro-summit', kind: 'fair', label: 'CHRO Summit', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 240_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
+  { id: 'ik-zirvesi', kind: 'fair', label: 'İK Zirvesi', blurb: 'Türkiye\'nin köklü insan kaynakları zirvesi. Geniş bir stand, kalabalık bir ziyaretçi.', cost: 60_000_000, level: 3, cooldown: 12, month: 6, reputation: 8, loyalty: 6 },
+  { id: 'new-hr-summit', kind: 'fair', label: 'Yeni İK Buluşması', blurb: 'İK ve çalışan deneyimi odaklı İstanbul konferansı; yeni nesil müşteriler.', cost: 130_000_000, level: 4, cooldown: 12, month: 9, reputation: 10, loyalty: 6 },
+  { id: 'gpa', kind: 'fair', label: 'Dünya Bordro Zirvesi', blurb: 'Yıl sonunun büyük buluşması: dünya bordro profesyonellerinin buluşması; zirve, sempozyum ve ödül töreni.', cost: 330_000_000, level: 5, cooldown: 12, month: 12, reputation: 14, loyalty: 9 },
+  { id: 'chro-summit', kind: 'fair', label: 'İK Direktörleri Zirvesi', blurb: 'Büyük şirketlerin İK direktörleri ile baş başa.', cost: 240_000_000, level: 5, cooldown: 12, month: 3, reputation: 12, loyalty: 8 },
 
   { id: 'press', kind: 'pr', label: 'Basın bülteni', blurb: 'Sektör sitelerinde ve yerel basında ofisinden söz edilir. Telefonlar bir süre daha sık çalar.', cost: 0, share: 2_900, level: 2, cooldown: 3, reputation: 3, offerMonths: 2 },
   { id: 'csr', kind: 'pr', label: 'Sosyal sorumluluk projesi', blurb: 'Bir okulun bordro ve muhasebe atölyesine destek. Ekip gururlanır, müşteriler duyar.', cost: 0, share: 2_200, level: 2, cooldown: 6, reputation: 4, morale: 3, loyalty: 3, offerMonths: 1 },

@@ -114,8 +114,8 @@ export interface MarketingStep {
 export const MARKETING_STEPS: readonly MarketingStep[] = [
   { label: 'Pazarlama yok', offers: 0, share: 0 },
   { label: 'Dijital reklam', offers: 1, share: 400 },
-  { label: 'Dijital reklam ve LinkedIn', offers: 2, share: 900 },
-  { label: 'Dijital reklam, LinkedIn ve sektör dergisi', offers: 3, share: 1_300 },
+  { label: 'Dijital reklam ve iş ağı ilanı', offers: 2, share: 900 },
+  { label: 'Dijital reklam, iş ağı ilanı ve sektör dergisi', offers: 3, share: 1_300 },
 ]
 export const MAX_MARKETING = MARKETING_STEPS.length - 1
 export const MARKETING_FLOOR: OfficeLevel = 2

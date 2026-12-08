@@ -14,7 +14,7 @@ import type { GameState } from '../game'
 const QUIPS: Record<string, readonly string[]> = {
   founder: ['"Bu ay da maaşlar zamanında yatacak. Yatacak, değil mi?"', '"Garajdan buraya geldik, daha da gideriz."', '"Bir SGK bildirgesi daha, bir çay daha."'],
   tekir: ['"Çay taze, demlik dolu. Bordro bekler, çay beklemez."', '"Abi bir şeker mi iki şeker mi, söyle de karışmasın."', '"Ben otuz yıldır çay veriyorum, bu ofis gibisini görmedim."', '"Kim ince belli istedi? Hepsi aynı anda istedi."'],
-  koksal: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Excel\'de makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
+  koksal: ['"Bu puantajı sadeleştirirsek herkes rahat eder."', '"Tabloda makro gördüm mü içim rahatlar."', '"Gözlüğü takınca kesinti hatası kaçmaz."'],
   nermin: ['"Beyannameyi ben veririm, siz faturaları unutmayın."', '"Teşvik takvimini kaçırmayalım."', '"Kurumlar vergisinde indirimi hak ettik."'],
   cem: ['"Bilgisayarlar benden sorulur."', '"Yedeği aldım mı? Aldım tabii."', '"Sunucu mu çöktü? Yok, kablo."'],
   elif: ['"Arayan müşteriyi ben karşılarım."', '"Ziyaretçi geldi, çay söyleyeyim."', '"Randevu defteri tıkır tıkır."'],

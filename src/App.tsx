@@ -109,7 +109,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
   const primary: { label: string; disabled?: boolean; run: () => void } | null =
     !onboarding && !pf && state.phase === 'offer' ? { label: 'İlk müşteriyi seç', run: () => setPicking(true) } : null
   // The month's expected net (same estimate as the finance screen); booked when the month closes.
-  const pending = pf && state.phase === 'week' ? forecast(state).net : 0
+  const pending = pf && state.phase === 'week' ? forecast(state).afterTax : 0
   const offerBadge = pf && state.phase === 'week' ? signableOffers(pf).length : 0
   const renewals = pf && state.phase === 'week' ? pendingRenewals(pf, state.month) : []
   const away = !onboarding && pf ? state.away : undefined

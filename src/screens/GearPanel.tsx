@@ -60,7 +60,7 @@ function ageText(bought: number, month: number): string {
 }
 
 /** What "Eksikleri tamamla" would buy for these people (same rules as COMPLETE_GEAR). */
-export function gearNeeds(pf: Portfolio, ids: readonly string[]) {
+function gearNeeds(pf: Portfolio, ids: readonly string[]) {
   const month = portfolioMonth(pf)
   return ids.map((id) => ({ id, name: nameOf(pf, id), items: missingGear(gearOf(pf, id), month) })).filter((entry) => entry.items.length > 0)
 }
@@ -197,7 +197,7 @@ function SlotSheet({ state, pf, personId, slot, capacity, dispatch, onClose }: {
 // ---------------------------------------------------------------- complete
 
 /** "Eksikleri tamamla" for some people (one, or the whole team plus the founder). Asks before buying. */
-export function CompleteButton({ state, pf, ids, dispatch, label, team = false }: { state: GameState; pf: Portfolio; ids: readonly string[]; dispatch: Dispatch; label: string; team?: boolean }) {
+function CompleteButton({ state, pf, ids, dispatch, label, team = false }: { state: GameState; pf: Portfolio; ids: readonly string[]; dispatch: Dispatch; label: string; team?: boolean }) {
   const [asking, setAsking] = useState(false)
   const needs = gearNeeds(pf, ids)
   const all = needs.flatMap((entry) => entry.items)

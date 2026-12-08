@@ -37,7 +37,7 @@ export interface CardTrait {
 export const CARD_TRAITS = {
   early: { label: 'Erkenci', tier: 'common', effect: { capacityPercent: 3 } },
   nightOwl: { label: 'Gece kuşu', tier: 'common', effect: { overtimePercent: 0 } },
-  excel: { label: 'Excel sihirbazı', tier: 'common', effect: { excelCapacityPercent: 10 } },
+  excel: { label: 'Tablo sihirbazı', tier: 'common', effect: { excelCapacityPercent: 10 } },
   patient: { label: 'Sabırlı', tier: 'common', effect: { loyalty: 1 } },
   teamPlayer: { label: 'Takım oyuncusu', tier: 'common', effect: { teamMorale: 1 } },
   teaLover: { label: 'Çay tiryakisi', tier: 'common', effect: { teaTwice: true } },

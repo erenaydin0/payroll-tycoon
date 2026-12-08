@@ -15,9 +15,9 @@ function hq(level: OfficeLevel, cash = Math.max(...LATE_ITEMS.map((item) => item
 }
 
 describe('late-game spending', () => {
-  it('fairs carry real event names', () => {
+  it('fairs carry the invented event names', () => {
     const names = LATE_ITEMS.filter((i) => i.kind === 'fair').map((i) => i.label).join('|')
-    for (const name of ['New HR Summit', 'CHRO Summit', 'Kariyer.net', 'GPA']) expect(names).toContain(name)
+    for (const name of ['Yeni İK Buluşması', 'İK Direktörleri Zirvesi', 'İK Zirvesi', 'Dünya Bordro Zirvesi']) expect(names).toContain(name)
     expect(LATE_ITEMS.filter((i) => i.kind === 'fair')).toHaveLength(4)
     expect(LATE_ITEMS.find((i) => i.id === 'gpa')!.month).toBe(12)
   })

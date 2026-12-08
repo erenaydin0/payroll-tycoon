@@ -21,7 +21,6 @@ export interface Shell {
 }
 
 export type ShellAction = AccountAction | { type: 'FEED_READ' }
-export type ShellDispatch = (action: ShellAction) => void
 
 export function initShell(game: GameState, wallet: Wallet, restore = true): Shell {
   let feed = emptyFeed()
@@ -42,7 +41,7 @@ function add(feed: FeedState, drafts: Omit<FeedItem, 'id' | 'unread'>[], unread:
 }
 
 /** The game action an account action stands for, as the feed reads it (an unlock changes no game). */
-export function feedAction(action: AccountAction): CoreAction | null {
+function feedAction(action: AccountAction): CoreAction | null {
   switch (action.type) {
     case 'BUY_FINISH_MONTH': return { type: 'FINISH_MONTH', now: action.now, kase: 0 }
     case 'BUY_VACATION': return { type: 'START_VACATION', now: action.now, days: 0, kase: 0 }

@@ -82,8 +82,8 @@ export default function TableSheet({ state, wallet, dispatch, now, onKase, onClo
               <span className="sl-card-short">{h.counters ? 'İtirazı karşılar' : h.short}</span>
             </button>
           ))}
-          <button type="button" className="chip chip-solid sl-play" disabled={!card || !!view.closed} onClick={() => card && play(card.card)}>Oyna</button>
         </div>
+        <button type="button" className="chip chip-solid sl-play" disabled={!card || !!view.closed} onClick={() => card && play(card.card)}>Oyna</button>
       </div>
     }>
       <TableBody view={view} state={state} wallet={wallet} onKoksal={() => { buy({ type: 'KOKSAL_AGAIN' }) }} onKase={onKase} onLeave={() => { run({ type: 'DECLINE_LEAD', id: view.id }, { quiet: true }); onClose() }} />
@@ -122,9 +122,9 @@ function TableBody({ view, state, wallet, onKoksal, onKase, onLeave }: { view: T
       <div className="sl-price">
         <span>{view.priceText}</span>
         <b>{tl(view.fees.now)}/ay</b>
-        <small>{view.kind === 'new' || view.kind === 'rival' ? 'Liste fiyatı' : 'Bu yılın fiyatı'} {tl(view.fees.list)}/ay</small>
+        {view.fees.now !== view.fees.list && <small>{view.kind === 'new' || view.kind === 'rival' ? 'Liste fiyatı' : 'Bu yılın fiyatı'} {tl(view.fees.list)}/ay</small>}
       </div>
-      {view.objection && <div className="sl-objection" role="alert"><b>İtiraz: {view.objection.label}</b><q>{view.objection.line}</q><small>Çerçeveli kartlar itirazı karşılar.</small></div>}
+      {view.objection && <div className="sl-objection" role="alert"><b>İtiraz: {view.objection.label}</b><span className="sl-line">{view.objection.line}</span><small>Çerçeveli kartlar itirazı karşılar.</small></div>}
       {last && <p key={view.round} className="sl-reaction"><b>{last.name}:</b> +{last.points} ikna{last.fan ? ' ★' : ''}. {last.reaction}</p>}
       {view.koksalAgain.available && <KaseButton price={view.koksalAgain.kase} balance={wallet.balance} label="Köksal Bey'i yeniden çağır" solid={false} onBuy={onKoksal} onKase={onKase} />}
       {view.closed && <div className="sl-closed"><p>{view.closed}</p><button type="button" className="chip" onClick={onLeave}>Masadan kalk</button></div>}

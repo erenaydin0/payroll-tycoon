@@ -25,6 +25,3 @@
 .board-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 8px; }
 .board-field { display: grid; min-width: 0; gap: 3px; color: var(--text-muted); font-size: 13px; font-weight: 650; }
 .board-field select { width: 100%; min-width: 0; min-height: 44px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-warm); color: var(--navy); font: inherit; }
-
-/* Team screen entry card */
-.board-card .client-actions small { min-width: 0; }

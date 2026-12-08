@@ -35,7 +35,7 @@ export interface LeadRow {
   name: string
   sector: string
   payrolls: number
-  size: string // Mikro .. Dev
+  size: string // Minik .. Dev
   source: LeadSource
   sourceLabel: string
   kind: LeadKind | 'new'
