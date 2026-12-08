@@ -214,7 +214,8 @@ const SCENARIOS = [
   {
     name: 'floor3-team', query: 'scenario=60&stop=midMonth&tab=team',
     run: async ({ page, shot }) => {
-      await patch(page, `return { ...s, cash: ${RICH} }`)
+      // Generated employees may already hold the certificates this floor sells: start from none so one can be bought.
+      await patch(page, `return { ...s, cash: ${RICH}, portfolio: { ...s.portfolio, employees: s.portfolio.employees.map((e) => ({ ...e, certs: [] })) } }`)
       const name = await page.evaluate(async () => {
         const { personSupports } = await import('/src/game/incentiveView.ts')
         const { incentiveStatus } = await import('/src/portfolio.ts')
