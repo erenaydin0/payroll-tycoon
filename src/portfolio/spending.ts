@@ -13,7 +13,7 @@
  */
 import { SB_FEE } from '../economy'
 import { priceIndex, priced } from '../inflation'
-import { LATE_ITEMS, fairBonus, monthsUntil, offerMonthsOf, type LateItem } from '../lateGame'
+import { LATE_ITEMS, monthsUntil, offerMonthsOf, type LateItem } from '../lateGame'
 import { latePrice } from '../prices'
 import { capacityOf, employeeCapacity } from './capacity'
 import { catalogEntry, clientFee, feeFor } from './catalog'
@@ -304,6 +304,3 @@ export function offerDocTerms(pf: Pick<Portfolio, 'documents' | 'seed'>, offerId
     text: missing.length === 0 ? null : `${missing.map((id) => DOCUMENTS[id].label).join(' ve ')} istiyor. Belgesiz %${discountPercent} indirimle imzalar; belge alınınca ertesi aydan tam ücret öder.`,
   }
 }
-
-/** The extra offers running this month from the marketing budget and reputation investments (for the offer list). */
-export const extraOffers = (pf: Pick<Portfolio, 'late' | 'marketing'>, month: number): number => fairBonus(pf.late, month) + MARKETING_STEPS[pf.marketing ?? 0].offers

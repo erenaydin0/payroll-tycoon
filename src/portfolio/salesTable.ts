@@ -17,7 +17,6 @@ export const VISITORS = ['hr', 'boss', 'student', 'spy', 'pen'] as const
 export type Visitor = (typeof VISITORS)[number]
 /** Business cards each visitor gives when tapped (the rival's spy takes two of ours away). */
 export const VISITOR_CARDS: Readonly<Record<Visitor, number>> = { hr: 1, boss: 2, student: 0, spy: -2, pen: 0 }
-export const STAND_SIZES = [0, 1, 2] as const
 /** Stand size: 4 more visitors a step, for this percent of the fair's price on top. */
 export const STAND_COST_PERCENT = [0, 25, 50] as const
 export const STAND_VISITORS = 12
