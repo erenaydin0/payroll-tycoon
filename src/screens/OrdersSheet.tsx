@@ -1,32 +1,15 @@
 import type { ReactNode } from 'react'
 import type { GameAction, GameState } from '../game'
-import { GEAR_RESERVE_RANGE, MAX_LOAD_RANGE, TEA_ORDER_MORALE, type Orders } from '../game/orders'
+import { GEAR_RESERVE_RANGE, MAX_LOAD_RANGE, REPAY_RESERVE_RANGE, TEA_ORDER_MORALE, type Orders } from '../game/orders'
+import { KMH_OFF_TEXT, KMH_ON_TEXT, REPAY_OFF_TEXT, REPAY_ON_TEXT } from '../game/creditView'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { recentDecisions, type FeedState } from '../app/feed'
 import Sheet from '../Sheet'
+import { Stepper, Switch } from './OrderControls'
 import './orders.css'
 
 const LOAD_STEP = 5
 const SHOWN_DECISIONS = 6
-
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`order-switch${on ? ' is-on' : ''}`} onClick={() => onChange(!on)}>
-      <span aria-hidden="true" />
-    </button>
-  )
-}
-
-/** A value changed by thumb: minus, the value, plus. Dimmed with its order. */
-function Stepper({ label, value, min, max, step, text, disabled, onChange }: { label: string; value: number; min: number; max: number; step: number; text: string; disabled: boolean; onChange: (value: number) => void }) {
-  return (
-    <div className="order-stepper" role="group" aria-label={label}>
-      <button type="button" aria-label={`${label}: azalt`} disabled={disabled || value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
-      <output aria-live="polite">{text}</output>
-      <button type="button" aria-label={`${label}: artır`} disabled={disabled || value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
-    </div>
-  )
-}
 
 function Row({ title, text, on, label, onToggle, children }: { title: string; text: string; on?: boolean; label?: string; onToggle?: (on: boolean) => void; children?: ReactNode }) {
   return (
@@ -66,6 +49,12 @@ export default function OrdersSheet({ state, feed, dispatch, onClose }: { state:
       </Row>
 
       <Row title="Kasa koruması" text="Ay eksiyle kapanacaksa mesai kapanır, yeni müşteri imzalanmaz ve alışveriş yapılmaz." on={orders.cashGuard} onToggle={(cashGuard) => set({ cashGuard })} />
+
+      <Row title="Esnek hesabı kullan" text={orders.kmh ? KMH_ON_TEXT : KMH_OFF_TEXT} on={orders.kmh} label="KMH kullan" onToggle={(kmh) => set({ kmh })} />
+
+      <Row title="Taksitleri erken öde" text={orders.repay ? REPAY_ON_TEXT(orders.repayReserve) : REPAY_OFF_TEXT} on={orders.repay} label="Erken kapat" onToggle={(repay) => set({ repay })}>
+        <Stepper label="Kasada kalacak tutar" value={orders.repayReserve} min={REPAY_RESERVE_RANGE.min} max={REPAY_RESERVE_RANGE.max} step={1} text={`${orders.repayReserve} aylık gider`} disabled={!orders.repay} onChange={(repayReserve) => set({ repayReserve })} />
+      </Row>
 
       <Row title="Olay kartları ve yenilemeler" text="Bir kart ya da yenileme seni bir oyun haftası bekler; yanıt vermezsen en güvenli seçenek kendiliğinden uygulanır. Bunun düğmesi yok: saat hiç durmaz." />
 

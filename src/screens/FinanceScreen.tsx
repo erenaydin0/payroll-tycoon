@@ -9,6 +9,7 @@ import IncentiveLines from './IncentiveLines'
 import IncentivesPanel from './IncentivesPanel'
 import ScreenTabs from './ScreenTabs'
 import CompanyStanding from './CompanyStanding'
+import CreditPanel from './CreditPanel'
 import { forecast } from '../forecast'
 import './finance.css'
 import { canDecide, type GameAction, type GameState } from '../game'
@@ -16,10 +17,11 @@ import { sbText, percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientWorkload } from '../portfolio'
 import { CORPORATE_TAX_PERCENT } from '../economy'
 import { SPENDING_LINES as SPENDING_LINE_LABELS } from '../game/spendingLines'
+import { CREDIT_LINE_LABELS, creditExpenseRows, rentFree } from '../game/creditLines'
 import { INDEX_BASE, inflationPercent, priceIndex, risePercent, yearOf } from '../inflation'
 
 const CONCENTRATION_WARNING_PERCENT = 35
-const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'rivals', label: 'Rakipler' }] as const
+const BUSINESS_TABS = [{ id: 'finance', label: 'Finans' }, { id: 'credit', label: 'Krediler' }, { id: 'rivals', label: 'Rakipler' }] as const
 
 interface ChartPoint { month: number; net: number; cash: number }
 
@@ -69,14 +71,16 @@ function CashChart({ points }: { points: ChartPoint[] }) {
 }
 
 export default function FinanceScreen({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
-  const [tab, setTab] = useState<'finance' | 'rivals'>('finance')
+  const [tab, setTab] = useState<'finance' | 'credit' | 'rivals'>('finance')
   return (
     <div className="screen">
       <header className="screen-head"><h2>İşletme</h2></header>
       <ScreenTabs id="business" label="İşletme bölümleri" tabs={BUSINESS_TABS} active={tab} onChange={setTab}>
-        {tab === 'finance' ? <FinancePanel state={state} dispatch={dispatch} /> : state.portfolio
-          ? <LateSection market state={state} dispatch={dispatch} />
-          : <p className="screen-note">İlk müşterinle sözleşme imzaladığında rakip firmaları görebilirsin.</p>}
+        {tab === 'finance' ? <FinancePanel state={state} dispatch={dispatch} />
+          : tab === 'credit' ? <CreditPanel state={state} dispatch={dispatch} />
+          : state.portfolio
+            ? <LateSection market state={state} dispatch={dispatch} />
+            : <p className="screen-note">İlk müşterinle sözleşme imzaladığında rakip firmaları görebilirsin.</p>}
       </ScreenTabs>
     </div>
   )
@@ -94,7 +98,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, incentives, interest, tax, profit, afterTax, benefits, marketing, cashChange } = forecast(state)
+  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, credit, incentives, interest, tax, profit, afterTax, benefits, marketing, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const hasMore = ranked.length > 4
   const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
@@ -139,7 +143,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!report.insurance?.covered && <FinanceAmount label="Sigorta ödemesi" value={report.insurance.covered} />}
               {!!report.insurance?.premium && <FinanceAmount label="Poliçe primi" value={-report.insurance.premium} />}
               {report.penalty !== 0 && <FinanceAmount label="Hata telafileri" value={-report.penalty} />}
-              <FinanceAmount label="Kira" value={-report.rent} />
+              {rentFree(report.upkeep ?? 0) ? <FinanceAmount label={CREDIT_LINE_LABELS.noRent} value={0} signed={false} /> : <FinanceAmount label="Kira" value={-report.rent} />}
               <FinanceAmount label="Kurucu gideri" value={-report.founder} />
               <FinanceAmount label="Maaşlar (brüt)" value={-report.salary} />
               <FinanceAmount label="SGK işveren payı" value={-report.sgk} />
@@ -148,12 +152,14 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {!!report.benefits && <FinanceAmount label={SPENDING_LINE_LABELS.benefits} value={-report.benefits} />}
               {!!report.marketing && <FinanceAmount label={SPENDING_LINE_LABELS.marketing} value={-report.marketing} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
+              {creditExpenseRows({ kmh: report.credit?.kmh ?? 0, late: report.credit?.late ?? 0, interest: report.credit?.interest ?? 0, upkeep: report.upkeep ?? 0 }).map((row) => <FinanceAmount key={row.id} label={row.label} value={row.value} />)}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               <IncentiveLines lines={report.incentives} variant="finance" />
               {report.tax > 0 && <FinanceAmount label="Kurumlar vergisi" value={-report.tax} />}
               <FinanceAmount label="Gerçekleşen net" value={report.net} total />
               {!!report.windfall && <FinanceAmount label="Dönüş ödülü (2×)" value={report.windfall} />}
               {!!report.debtPayment && <FinanceAmount label="Yeniden yapılandırma taksiti" value={-report.debtPayment} />}
+              {!!report.credit?.principal && <FinanceAmount label={CREDIT_LINE_LABELS.principal} value={-report.credit.principal} />}
               {report.prepayment && <>
                 {report.prepayment.received > 0 && <FinanceAmount label="Peşin tahsilat" value={report.prepayment.received} />}
                 {report.prepayment.applied > 0 && <FinanceAmount label="Peşin ödemeden karşılanan gelir" value={report.prepayment.applied} signed={false} />}
@@ -166,7 +172,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {pf.eventNet !== 0 && <FinanceAmount label="Olay etkisi" value={pf.eventNet} />}
               {licence !== 0 && <FinanceAmount label="Program lisans geliri" value={licence} />}
               {branch !== 0 && <FinanceAmount label="Şube net sonucu" value={branch} />}
-              <FinanceAmount label="Kira" value={-rent} />
+              {rentFree(credit.upkeep) ? <FinanceAmount label={CREDIT_LINE_LABELS.noRent} value={0} signed={false} /> : <FinanceAmount label="Kira" value={-rent} />}
               <FinanceAmount label="Kurucu gideri" value={-living} />
               <FinanceAmount label="Maaşlar (brüt)" value={-salaries} />
               <FinanceAmount label="SGK işveren payı" value={-sgk} />
@@ -175,6 +181,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               {benefits > 0 && <FinanceAmount label={SPENDING_LINE_LABELS.benefits} value={-benefits} />}
               {marketing > 0 && <FinanceAmount label={SPENDING_LINE_LABELS.marketing} value={-marketing} />}
               {repair > 0 && <FinanceAmount label="Dizüstü tamiri" value={-repair} />}
+              {creditExpenseRows(credit).map((row) => <FinanceAmount key={row.id} label={`${row.label} (tahmini)`} value={row.value} />)}
               {premium > 0 && <FinanceAmount label="Poliçe primi" value={-premium} />}
               {pf.oneOff > 0 && <FinanceAmount label="Tek seferlik gider" value={-pf.oneOff} />}
               {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
@@ -187,6 +194,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               </>}
               <FinanceAmount label={pf.level >= 2 ? 'Vergi sonrası tahmini net' : 'Tahmini net'} value={afterTax} total />
               {debt > 0 && <FinanceAmount label="Yeniden yapılandırma taksiti (ay sonunda)" value={-debt} />}
+              {credit.principal > 0 && <FinanceAmount label={`${CREDIT_LINE_LABELS.principal} (ay sonunda)`} value={-credit.principal} />}
               {!!pf.windfall && <FinanceAmount label="Dönüş ödülü (2×, kasaya girdi)" value={pf.windfall} />}
             </>}
           </div>}

@@ -20,6 +20,7 @@ import { isJanuary, priceIndex, risePercent, yearOf } from './inflation'
 import { policyRate } from './bank'
 import IncentiveLines from './screens/IncentiveLines'
 import { SPENDING_LINES as SPENDING_LINE_LABELS } from './game/spendingLines'
+import { CREDIT_LINE_LABELS, creditExpenseRows, rentFree } from './game/creditLines'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
@@ -136,7 +137,7 @@ function MonthCosts({ state }: { state: GameState }) {
     report.eventNet !== 0 ? { label: pf.dev.started || pf.branch ? 'Olay, lisans ve şube' : 'Olay etkisi', note: '', value: report.eventNet } : null,
     report.goalBonus > 0 ? { label: 'Hedef bonusu', note: '', value: report.goalBonus } : null,
     report.interest > 0 ? { label: 'Mevduat faizi', note: `yıllık %${policyRate(pf.seed, yearOf(report.month))}`, value: report.interest } : null,
-    { label: 'Kira', note: '', value: -report.rent },
+    rentFree(report.upkeep ?? 0) ? { label: CREDIT_LINE_LABELS.noRent, note: '', value: 0 } : { label: 'Kira', note: '', value: -report.rent },
     { label: 'Kurucu gideri', note: '', value: -report.founder },
     { label: 'Maaşlar (brüt)', note: '', value: -report.salary },
     { label: 'SGK işveren payı', note: '', value: -report.sgk },
@@ -145,6 +146,7 @@ function MonthCosts({ state }: { state: GameState }) {
     report.repair ? { label: 'Dizüstü tamiri', note: report.repairs?.join(', ') ?? '', value: -report.repair } : null,
     report.benefits ? { label: SPENDING_LINE_LABELS.benefits, note: '', value: -report.benefits } : null,
     report.marketing ? { label: SPENDING_LINE_LABELS.marketing, note: '', value: -report.marketing } : null,
+    ...creditExpenseRows({ kmh: report.credit?.kmh ?? 0, late: report.credit?.late ?? 0, interest: report.credit?.interest ?? 0, upkeep: report.upkeep ?? 0 }),
   ].filter((row): row is { label: string; note: string; value: number } => row !== null)
   // The tax is taken from the profit, so it closes the list; incentives are income-side support and sit above it.
   const taxRow = report.tax > 0 ? { label: 'Kurumlar vergisi', note: `kârın %${CORPORATE_TAX_PERCENT}'si`, value: -report.tax } : null
@@ -158,7 +160,7 @@ function MonthCosts({ state }: { state: GameState }) {
         {costs.map((row) => (
           <li key={row.label} className="mc-row">
             <span>{row.label}{row.note && <small> · {row.note}</small>}</span>
-            <b className={row.value < 0 ? 'is-neg' : ''}>{signedTl(row.value)}</b>
+            <b className={row.value < 0 ? 'is-neg' : ''}>{row.value === 0 ? tl(0) : signedTl(row.value)}</b>
           </li>
         ))}
         <IncentiveLines lines={report.incentives} variant="month" />
@@ -172,6 +174,7 @@ function MonthCosts({ state }: { state: GameState }) {
         </li>
         {!!report.windfall && <li className="mc-row"><span>Dönüş ödülü (2×)</span><b>{signedTl(report.windfall)}</b></li>}
         {!!report.debtPayment && <li className="mc-row"><span>Yeniden yapılandırma taksiti</span><b className="is-neg">{signedTl(-report.debtPayment)}</b></li>}
+        {!!report.credit?.principal && <li className="mc-row"><span>{CREDIT_LINE_LABELS.principal}</span><b className="is-neg">{signedTl(-report.credit.principal)}</b></li>}
         {(report.moveCost > 0 || report.prepayment) && (
           <>
             {report.moveCost > 0 && <li className="mc-row">

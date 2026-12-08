@@ -4,8 +4,8 @@ import { createInitialState, gameReducer, type GameAction, type GameState } from
 import { HOUR_MS, MINUTE_MS, OPENING_MONTHS_MS } from '../game/clock'
 import { startClock } from '../game/clockActions'
 import { awayBonusOffer, coffeeStatus, defaultAfterText, leftText, timeStatus, waitingDecisions, weekSkipStatus } from '../game/timeView'
-import { createPortfolio } from '../portfolio'
-import { FEED_CAP, groupByMonth, recentDecisions, unreadCount } from './feed'
+import { closeMonth, createPortfolio } from '../portfolio'
+import { FEED_CAP, diffFeed, groupByMonth, recentDecisions, unreadCount } from './feed'
 import { initShell, shellReducer, type Shell } from './shell'
 import { emptyWallet } from '../account/wallet'
 
@@ -132,5 +132,22 @@ describe('feed', () => {
     const shell = run(initShell(begin(), emptyWallet(), false), { type: 'TICK', now: T0 + OPENING_MONTHS_MS[0] })
     expect(shell.feed.items.length).toBeGreaterThan(0)
     expect(shellReducer(shell, { type: 'LOAD_STATE', state: begin() }).feed.items).toEqual([])
+  })
+})
+
+describe('credit in the feed', () => {
+  it('adds the credit lines of a close the player watched, as a warning when an instalment was missed', () => {
+    const s = begin()
+    const pf = s.portfolio!
+    const closed = closeMonth(pf, s.month, s.cash).report
+    const report = { ...closed, month: s.month, credit: { ...closed.credit!, missed: 1 } }
+    const next = { ...s, portfolio: { ...pf, history: [...pf.history, report] } }
+    const items = diffFeed(s, next, { type: 'WORK_WEEK' }).filter((item) => item.kind === 'credit')
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ tone: 'warning', month: s.month })
+    expect(items[0].text).toMatch(/ödenemedi/)
+    // A quiet close (nothing happened with credit) adds no line.
+    const calm = { ...s, portfolio: { ...pf, history: [...pf.history, { ...closed, month: s.month, credit: { ...closed.credit!, missed: 0 } }] } }
+    expect(diffFeed(s, calm, { type: 'WORK_WEEK' }).filter((item) => item.kind === 'credit')).toEqual([])
   })
 })
