@@ -92,9 +92,10 @@ it('live 260-month pace and operating trace', () => {
   const checkpoints = [6, 16, 36, 60, 84, 112, 156, 200, 235, 261]
   const snapshots = new Map<number, Array<{ cash: number; level: OfficeLevel; income: number; net: number }>>()
   const operating = new Map<OfficeLevel, number[]>()
+  const financial = new Map<OfficeLevel, number[]>()
   const moodsAt120: number[] = []
   const rows = seeds.map((seed) => {
-    const full = new Map<OfficeLevel, { income: number; operating: number }>()
+    const full = new Map<OfficeLevel, { income: number; operating: number; interest: number }>()
     const result = playLong(withDevs, seed, 260, (state, report) => {
       const pf = state.portfolio!
       if (state.month === 120 && pf.employees.length > 0) {
@@ -107,16 +108,19 @@ it('live 260-month pace and operating trace', () => {
       }
       if (pf.employees.length + 1 < OFFICES[pf.level].people || report.workload < report.capacity * 0.85 ||
           (pf.level === 5 && !programDone(pf.dev)) || report.income <= 0) return
-      const sums = full.get(pf.level) ?? { income: 0, operating: 0 }
+      const sums = full.get(pf.level) ?? { income: 0, operating: 0, interest: 0 }
       sums.income += report.income
       sums.operating += report.income - report.expenses + report.moveCost - report.penalty -
         (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0)
+      // Deposit interest is financial income: it is not part of the operating margin and is reported on its own line.
+      sums.interest += report.interest
       full.set(pf.level, sums)
     })
     for (const [level, sums] of full) {
       const margins = operating.get(level) ?? []
       margins.push(100 * sums.operating / sums.income)
       operating.set(level, margins)
+      financial.set(level, [...(financial.get(level) ?? []), 100 * sums.interest / sums.income])
     }
     return result
   })
@@ -125,7 +129,7 @@ it('live 260-month pace and operating trace', () => {
   say(`smart bot: ${restructured.length}/${seeds.length} restructurings, ${rows.filter((r) => r.programAt).length}/${seeds.length} completed the own program`)
   for (const level of FLOORS) {
     const margins = operating.get(level) ?? []
-    say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length})`)
+    say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length}), deposit interest on top ${spread(financial.get(level) ?? [], 2)}% of revenue`)
     if (level === 1) continue
     const reached = rows.map((r) => r.at[level]).filter(Boolean)
     const median = reached.length ? quantile(reached, 0.5) : undefined
