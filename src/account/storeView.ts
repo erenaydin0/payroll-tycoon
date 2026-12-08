@@ -3,6 +3,7 @@
  * from the platform store (`purchases.products(STORE_PRODUCT_IDS)`), never from the catalogue.
  */
 import { STORE_PRODUCTS, VIP_PRODUCT_ID, storeProduct, type StoreProductKind } from './products'
+import type { AdConsent } from '../platform/consent'
 import { hasVip, type Wallet } from './wallet'
 import { VIP_OFFLINE_LIMIT_MS, VIP_SHORTER, HOUR_MS } from '../game/clock'
 
@@ -68,3 +69,20 @@ export function vipView(wallet: Wallet): VipView {
     ],
   }
 }
+
+export interface AdPreferenceView {
+  on: boolean // personalised ads allowed
+  note: string
+}
+
+const AD_PREFERENCE_NOTE = 'Kapalıyken de bir reklam düğmesine basarsan reklam görürsün; yalnızca ilgi alanına göre seçilmez.'
+
+/** The "Reklam tercihi" switch for the three consent states ('unknown' = not asked yet, shown as off). */
+export function adPreferenceView(consent: AdConsent): AdPreferenceView {
+  if (consent === 'granted') return { on: true, note: 'Açık · reklamlar ilgi alanına göre seçilebilir. İstediğin an kapatırsın.' }
+  if (consent === 'denied') return { on: false, note: `Kapalı · ${AD_PREFERENCE_NOTE}` }
+  return { on: false, note: `Henüz sorulmadı, kapalı sayılır · ${AD_PREFERENCE_NOTE}` }
+}
+
+/** The status line of the Profile "Satın alımlar" group. */
+export const VIP_STATUS_TEXT = { owned: 'VIP sende · reklamsız ödüller, kısa ay, 24 saat çalışan ofis', none: 'VIP yok · Kaşe sayfasındaki mağazadan alınır' } as const
