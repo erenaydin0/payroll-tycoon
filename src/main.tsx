@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
 import type { DebugBoot } from './debug'
-import { bootPlatform, isNative } from './platform'
+import { bootPlatform, isNative, storeEnabled } from './platform'
 import { applySavedTheme } from './theme/theme'
 import { bootWallet } from './app/boot'
+import { applyStoredAdPreference } from './app/adPreference'
 
 async function start() {
   // Storage reads are synchronous everywhere in the game, so the whole store is read into memory first.
@@ -17,6 +18,9 @@ async function start() {
   }
   // The wallet says which themes the player owns, so it is read before the saved theme is applied.
   const wallet = bootWallet(debug)
+  applyStoredAdPreference() // the player's own answer on personalised ads wins over the adapter's default
+  // Paid but unfinished store purchases are granted before the first render (crash safety, src/app/storeFlow.ts).
+  if (!debug && storeEnabled()) wallet.wallet = await (await import('./app/storeApp')).bootStore(wallet.wallet)
   applySavedTheme() // before the first render, so a saved theme never flashes the default colours
   // Simulator persistence check only (VITE_NATIVE_PROBE=1 build); dropped from normal builds.
   if (import.meta.env.VITE_NATIVE_PROBE === '1') await (await import('./nativeProbe')).runNativeProbe()

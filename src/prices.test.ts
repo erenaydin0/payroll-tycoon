@@ -12,7 +12,7 @@ import { LATE_ITEMS, inSeason } from './lateGame'
 import { CLIENT_CATALOG, closeMonth, createPortfolio, newClient, type Employee, type Portfolio } from './portfolio'
 import { FOUNDER_ID } from './portfolio/board'
 import {
-  branchPrice, branchProblemPrice, completeGearPrice, computerPrice, decorPrice, employeeCoursePrice, founderCoursePrice,
+  branchPrice, branchProblemPrice, buildingCashPrice, completeGearPrice, computerPrice, decorPrice, employeeCoursePrice, founderCoursePrice,
   happyHourPrice, hirePrice, latePrice, modulePrice, movePrice, perkPrice, piecePrice, programPrice, teaPrice,
 } from './prices'
 import { COMPUTERS, DECOR, PERKS, PIECES, missingGear } from './shop'
@@ -60,6 +60,7 @@ describe('price list', () => {
     const big = CLIENT_CATALOG.filter((entry) => entry.minLevel === 5).map((entry) => newClient(entry, MONTH - 3, false, priceIndex(SEED, MONTH)))
     add(office(4, { koksal: true, clients: big }), { type: 'UPGRADE_OFFICE' }, movePrice(pf, MONTH, 5))
     add(office(4), { type: 'BUY_PERK', perkId: 'sales' }, perkPrice(pf, MONTH, 'sales'))
+    for (const financing of ['loan', 'cash'] as const) add(office(4), { type: 'BUY_BUILDING', financing }, buildingCashPrice(pf, MONTH, 4, financing))
     for (const piece of Object.keys(PIECES) as (keyof typeof PIECES)[]) add(office(3), { type: 'BUY_PIECE', person: 'e1', piece }, piecePrice(pf, MONTH, piece))
     for (const computer of ['used', 'new'] as const) add(office(3), { type: 'BUY_COMPUTER', person: 'e1', computer }, computerPrice(pf, MONTH, computer))
     const team = office(3)

@@ -26,9 +26,8 @@ function begin(seed = 7, now = T0, level = 1): GameState {
 }
 
 function funded(amount: number): Wallet {
-  const r = walletReducer(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
-  if (!r.ok) throw new Error('fund')
-  return r.wallet
+  // Test funds: a balance as if earned (real money only arrives through GRANT_PURCHASE with a receipt).
+  return { ...emptyWallet(), balance: amount, earned: amount }
 }
 
 const run = (account: Account, ...actions: AccountAction[]) => actions.reduce(accountReducer, account)
@@ -155,10 +154,40 @@ describe('achievements and ceremonies from the game', () => {
     expect(run(later, { type: 'LOAD_STATE', state: game }).wallet.earned).toBe(account.wallet.earned)
   })
 
+  it('the notice: ceremony first, then one summary line for three or more achievements', () => {
+    let account = initAccount(begin(11), emptyWallet())
+    account = run(account, { type: 'APP_PAUSE', now: T0 + 1000 })
+    account = run(account, { type: 'TICK', now: T0 + 12 * HOUR_MS })
+    expect(account.awarded.length).toBeGreaterThanOrEqual(3)
+    const message = account.notice!.message
+    expect(message).not.toContain('Başarım:')
+    expect(message).toContain(`${account.awarded.length} başarım kazandın · +${tierKase(account.awarded)} Kaşe`)
+    expect(message.split(' · ').length).toBeLessThanOrEqual(3)
+    expect(message.indexOf('Yılın Bordrocusu')).toBeLessThan(message.indexOf('başarım kazandın'))
+    expect(message.length).toBeLessThanOrEqual(70) // two lines at 360 px
+    expect(account.notice!.code).toBe('KASE_EARNED')
+  })
+
+  it('the notice keeps the single texts for one or two achievements', () => {
+    // A short unattended stretch earns only the first tiers: find a step that earned one or two.
+    for (let step = 1; step <= 48; step += 1) {
+      let account = initAccount(begin(11), emptyWallet())
+      account = run(account, { type: 'APP_PAUSE', now: T0 + 1000 })
+      account = run(account, { type: 'TICK', now: T0 + step * 15 * MINUTE_MS })
+      if (account.awarded.length === 0 || account.awarded.length > 2) continue
+      expect(account.notice!.message).toContain('Başarım: ')
+      expect(account.notice!.message).not.toContain('başarım kazandın')
+      expect((account.notice!.message.match(/Başarım:/g) ?? []).length).toBe(account.awarded.length)
+      return
+    }
+    throw new Error('no 1-2 achievement step found')
+  })
+
   it('ceremony Kaşe: once per local week, best rank of the step, difference for a better rank later', () => {
     // VIP keeps the office open 24 hours: one away TICK holds two Decembers.
-    const vip = gameReducer(begin(11), { type: 'SET_VIP', on: true })
-    let account = run(initAccount(vip, emptyWallet()), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 23 * HOUR_MS, utcOffset: 180 })
+    const vipWallet = walletReducer(emptyWallet(), { type: 'GRANT_PURCHASE', productId: 'vip', transactionId: 'vip-1', mode: 'restore' })
+    if (!vipWallet.ok) throw new Error('vip')
+    let account = run(initAccount(begin(11), vipWallet.wallet), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 23 * HOUR_MS, utcOffset: 180 })
     const held = account.game.career!.ceremonies
     expect(held.length).toBeGreaterThanOrEqual(2)
     const best = Math.min(...held.map((c) => c.rank))
@@ -169,8 +198,11 @@ describe('achievements and ceremonies from the game', () => {
     account = run(account, { type: 'LOAD_STATE', state: begin(5) })
     const before = account.wallet
     account = run(account, { type: 'APP_PAUSE', now: T0 + 24 * HOUR_MS }, { type: 'TICK', now: T0 + 36 * HOUR_MS - 1000, utcOffset: 180 })
-    const rank = account.game.career!.ceremonies[0].rank
-    expect(account.wallet.earned - before.earned - tierKase(account.awarded)).toBe(Math.max(0, ceremonyKase(rank) - ceremonyKase(best)))
+    // VIP stays with the account across the new game (shorter months: this step may hold more than one ceremony).
+    expect(account.game.vip).toBe(true)
+    const rank = Math.min(...account.game.career!.ceremonies.map((c) => c.rank))
+    const newTiers = Object.keys(account.wallet.achievements).filter((id) => !Object.hasOwn(before.achievements, id))
+    expect(account.wallet.earned - before.earned - tierKase(newTiers)).toBe(Math.max(0, ceremonyKase(rank) - ceremonyKase(best)))
     expect(account.wallet.ceremony.kase).toBe(Math.max(ceremonyKase(rank), ceremonyKase(best)))
   })
 
@@ -218,3 +250,46 @@ describe('achievements and ceremonies from the game', () => {
     expect(account.awarded).toContain('clients-1')
   })
 })
+
+describe('VIP from the wallet', () => {
+  const grant = (productId: string, transactionId: string, mode: 'purchase' | 'restore' = 'purchase'): AccountAction => ({ type: 'GRANT_PURCHASE', receipt: { productId, transactionId }, mode })
+
+  it('a VIP purchase turns the game flag on in the same step, with a toast; the same receipt again does nothing', () => {
+    const start = initAccount(begin(7, T0, 2), emptyWallet())
+    expect(start.game.vip).toBeUndefined()
+    const bought = run(start, grant('vip', 't1'))
+    expect([bought.game.vip, bought.wallet.balance, bought.notice]).toEqual([true, 450, { kind: 'success', code: 'PURCHASED', message: 'VIP açıldı. +450 Kaşe' }])
+    expect(validateGameState(bought.game).ok).toBe(true)
+    const again = run(bought, grant('vip', 't1'))
+    expect(again.wallet).toBe(bought.wallet)
+    expect(again.notice).toBeNull()
+  })
+
+  it('a screen cannot switch VIP on or off', () => {
+    const plain = initAccount(begin(), emptyWallet())
+    expect(run(plain, { type: 'SET_VIP', on: true }).game.vip).toBeUndefined()
+    const vip = run(plain, grant('vip', 't1', 'restore'))
+    expect(run(vip, { type: 'SET_VIP', on: false }).game.vip).toBe(true)
+  })
+
+  it('a new game, a restore point or an imported save follows the wallet: VIP is neither lost nor faked', () => {
+    const vip = run(initAccount(begin(), emptyWallet()), grant('vip', 't1', 'restore'))
+    expect(vip.notice?.message).toBe('Reklamsız Ofis VIP geri yüklendi.')
+    expect(run(vip, { type: 'LOAD_STATE', state: createInitialState() }).game.vip).toBe(true)
+    const faked = gameReducer(begin(5), { type: 'SET_VIP', on: true })
+    expect(run(initAccount(begin(), emptyWallet()), { type: 'LOAD_STATE', state: faked }).game.vip).toBeUndefined()
+    expect(initAccount(faked, emptyWallet()).game.vip).toBeUndefined()
+    expect(initAccount(begin(), vip.wallet).game.vip).toBe(true)
+  })
+
+  it('VIP effects of the core apply: a 24-hour office and shorter months from the next week', () => {
+    const vip = run(initAccount(begin(7, T0, 2), emptyWallet()), grant('vip', 't1'))
+    const plain = initAccount(begin(7, T0, 2), emptyWallet())
+    const at = T0 + 2 * HOUR_MS
+    const a = run(vip, { type: 'TICK', now: at }, { type: 'APP_RESUME', now: at }) // the player is back: the office limit is set again
+    const b = run(plain, { type: 'TICK', now: at }, { type: 'APP_RESUME', now: at }) // the player is back: the office limit is set again
+    expect(a.game.clock!.weekMs).toBeLessThan(b.game.clock!.weekMs)
+    expect(a.game.clock!.closesAt - b.game.clock!.closesAt).toBe(12 * HOUR_MS)
+  })
+})
+

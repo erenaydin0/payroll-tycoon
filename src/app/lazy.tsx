@@ -22,6 +22,9 @@ const loaders = {
   notifications: () => import('../screens/NotificationsSheet'),
   notificationAsk: () => import('./NotificationAskSheet'),
   saveDialogs: () => import('./SaveDialogs'),
+  kase: () => import('./KaseSheet'),
+  ceremony: () => import('./CeremonyDialog'),
+  achievements: () => import('../screens/AchievementsSheet'),
   starter: () => import('../StarterPick'),
   wizard: () => import('../SetupWizard'),
 }
@@ -40,6 +43,9 @@ export const MoveInDialog = lazy(loaders.moveIn)
 export const OrdersSheet = lazy(loaders.orders)
 export const NotificationsSheet = lazy(loaders.notifications)
 export const NotificationAskSheet = lazy(loaders.notificationAsk)
+export const KaseSheet = lazy(loaders.kase)
+export const CeremonyDialog = lazy(loaders.ceremony)
+export const AchievementsSheet = lazy(loaders.achievements)
 export const StarterPick = lazy(loaders.starter)
 export const SetupWizard = lazy(loaders.wizard)
 export const ImportDialog = lazy(() => loaders.saveDialogs().then((m) => ({ default: m.ImportDialog })))

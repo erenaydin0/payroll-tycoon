@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { tl, tlShort } from '../format'
+import { tl, tlCompact } from '../format'
 import { ProfileIcon } from '../icons'
+import KaseChip from './KaseChip'
 
 function CashAmount({ cash }: { cash: number }) {
   // The till shows the real amount at once (a count-up disagreed with other cards while it ran); the change floats below the pill.
@@ -17,7 +18,7 @@ function CashAmount({ cash }: { cash: number }) {
   }, [cash])
   return (
     <strong aria-hidden="true" className={bump ? (bump.delta > 0 ? 'is-up' : 'is-down') : ''}>
-      {tlShort(cash)}
+      {tlCompact(cash)}
       {bump && <em key={bump.id} className={`cash-float${bump.delta < 0 ? ' is-neg' : ''}`}>{bump.delta > 0 ? '+' : '−'}{tl(Math.abs(bump.delta))}</em>}
     </strong>
   )
@@ -36,6 +37,9 @@ function CoinIcon() {
 
 type Props = {
   title: string
+  /** The office's name, dropped under 400 px; null when the sub-line is only text. */
+  office: string | null
+  /** "N. ay" (or the setup / phase text when there is no office). */
   subtitle: string
   cash: number
   /** The month's expected net, shown under the till while a month runs. */
@@ -44,19 +48,28 @@ type Props = {
   onCash: (() => void) | null
   profileOpen: boolean
   onProfile: (() => void) | null
+  /** The Kaşe balance and the opener of its sheet; null during setup. */
+  kase: { balance: number; onOpen: () => void } | null
 }
 
-/** Company and office on the left, the till and the profile button on the right. */
-export default function TopBar({ title, subtitle, cash, pending, onCash, profileOpen, onProfile }: Props) {
+/** Company and month on the left (the whole block opens the Profile), the till and the Kaşe chip on the right. */
+export default function TopBar({ title, office, subtitle, cash, pending, onCash, profileOpen, onProfile, kase }: Props) {
   return (
     <header className={`topbar${cash < 0 ? ' is-negative' : ''}`}>
       <h1 className="visually-hidden">Payroll Tycoon</h1>
-      <div className="top-title"><strong>{title}</strong><small>{subtitle}</small></div>
+      {onProfile ? (
+        <button type="button" className="top-title is-profile" aria-label={`Profil. ${title}, ${office ? `${office}, ` : ''}${subtitle}`} aria-pressed={profileOpen} onClick={onProfile}>
+          <strong>{title}</strong>
+          <small><ProfileIcon />{office && <span className="top-office">{office} · </span>}{subtitle}</small>
+        </button>
+      ) : (
+        <div className="top-title"><strong>{title}</strong><small>{office && <span className="top-office">{office} · </span>}{subtitle}</small></div>
+      )}
       <button type="button" className="cash-pill" onClick={() => { if (onCash) onCash() }} aria-label={`Kasa ${tl(cash)}${pending !== 0 ? `, bu ay tahmini ${pending > 0 ? 'artı' : 'eksi'} ${tl(Math.abs(pending))}` : ''}. İşletme finansı`}>
         <CoinIcon />
-        <span><CashAmount cash={cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tlShort(Math.abs(pending))}</small>}</span>
+        <span><CashAmount cash={cash} />{pending !== 0 && <small className={`pending${pending < 0 ? ' is-loss' : ''}`}>bu ay {pending > 0 ? '+' : '−'}{tlCompact(Math.abs(pending))}</small>}</span>
       </button>
-      {onProfile && <button type="button" className="top-profile" aria-label="Profil" aria-pressed={profileOpen} onClick={onProfile}><ProfileIcon /></button>}
+      {kase && <KaseChip balance={kase.balance} onOpen={kase.onOpen} />}
     </header>
   )
 }

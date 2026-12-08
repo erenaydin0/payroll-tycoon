@@ -25,6 +25,7 @@ import { activePrepayment, feeDiscount, NO_PREPAYMENT_CASH, prepayInstallment, s
 import { benefitMorale, billedBenefits, marketingOffers } from './spendingRules'
 import { payFor } from './week'
 import { debtPayment } from './restructuring'
+import { creditPlan, flowNet, netCredit, settleCredit, type Credit } from './creditRules'
 import { REPUTATION_START, clampReputation, gearEffect, reputationDelta } from '../shop'
 
 /** Three goals for a month, drawn deterministically from the ones that make sense right now. */
@@ -99,13 +100,16 @@ export interface CloseResult {
   prepayments: Portfolio['prepayments']
   reputation: number // after this month
   employees: Employee[] // with this month's morale change applied
+  credit: Credit // the score after the close, the loans after their instalments
   incentiveBan?: number // the inspection caught an uninsured worker: no incentives through this month
 }
 
+/** `overdraft` is the "KMH kullan" standing order: off, any deficit at the close is a missed payment. */
 export function closeMonth(
   portfolio: Portfolio,
   month: number,
   startingCash: number,
+  overdraft = true,
 ): CloseResult {
   const lines: ReportLine[] = []
   const survivors: PortfolioClient[] = []
@@ -151,7 +155,7 @@ export function closeMonth(
   const penalty = lines.reduce((sum, line) => sum + line.penalty, 0)
   const index = priceIndex(portfolio.seed, month)
   const costs = monthCosts(billed, month, lines.length)
-  const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair, benefits, marketing } = costs
+  const { rent, founder: founderExpense, salary, sgk, licences, maintenance, premium, repair, benefits, marketing, upkeep } = costs
   const moveCost = portfolio.oneOff
   const fine = penalty > 0 && mulberry32((portfolio.seed * 21911 + month * 4129) >>> 0)() * 100 < FINE_CHANCE
     ? regulatoryFine(penalty, index) : 0
@@ -176,12 +180,17 @@ export function closeMonth(
   const debt = debtPayment(portfolio)
   const windfall = portfolio.windfall ?? 0
   const operating = income + extra + goalBonus + interest - penalty - expenses - fine + covered
-  // The premium counts as paid on time when the close can pay it from the cash (before the incentive lines and tax).
-  const incentives = incentiveStatus(portfolio, month, { cashAtClose: startingCash + operating + advanceCashNet - debt + windfall, inspect: true })
-  const profit = operating + incentives.net
+  // E4: the overdraft and loan interest are expenses; the instalments are paid after tax, from what the close leaves.
+  const plan = creditPlan(portfolio, month, startingCash, overdraft)
+  const flows = advanceCashNet - debt + windfall + flowNet(portfolio.creditFlow)
+  // The premium counts as paid on time when the close can pay it from the cash and the overdraft (before the incentive lines and tax).
+  const incentives = incentiveStatus(portfolio, month, { cashAtClose: startingCash + operating + flows - plan.kmh - plan.late, overdraftLimit: plan.limit, inspect: true })
+  const profit = operating + incentives.net - plan.cost
   const tax = corporateTax(portfolio.level, profit, taxPercentFor(portfolio))
   const net = profit - tax
+  const settled = settleCredit(portfolio, month, plan, startingCash + net + flows + plan.interest)
   return {
+    credit: settled.credit,
     survivors,
     prepayments,
     employees: nextEmployees(billed, lines.some((line) => line.late), utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio)), month),
@@ -205,6 +214,7 @@ export function closeMonth(
       ...(maintenance > 0 && { devMaintenance: maintenance }),
       ...(benefits > 0 && { benefits }),
       ...(marketing > 0 && { marketing }),
+      ...(upkeep > 0 && { upkeep }),
       moveCost,
       expenses,
       eventNet: extra,
@@ -215,11 +225,12 @@ export function closeMonth(
       tax,
       net,
       startingCash,
-      endingCash: startingCash + net + advanceCashNet - debt + windfall,
+      endingCash: settled.cash,
       capacity,
       workload,
       staff: portfolio.employees.length,
       ...(Object.keys(incentives.lines).length > 0 && { incentives: incentives.lines }),
+      credit: settled.lines,
     },
   }
 }
@@ -375,6 +386,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month) + marketingOffers(portfolio) + teamOffers(employees), marketingOffers(portfolio) + teamOffers(employees)),
       collected: 0,
       prepaymentCash: undefined,
+      creditFlow: undefined,
       oneOff: 0,
       capBonus: 0,
       tea: 0,
@@ -427,7 +439,8 @@ export function upgradeStatus(portfolio: Portfolio, cash: number): UpgradeStatus
   const clientsOk = spec !== null && portfolio.clients.length >= (spec.terms.clients ?? 0)
   const workloadOk = spec !== null && workloadOf(portfolio.clients) >= (spec.terms.sb ?? 0)
   const advance = unearnedPrepayments(portfolio)
-  const cashOk = spec !== null && cash - advance >= spec.terms.cash
+  // E4: loans owed count against the cash term and an owned building (sold when moving) for it.
+  const cashOk = spec !== null && cash - advance + netCredit(portfolio) >= spec.terms.cash
   const onTimeOk = target !== 2 || (last !== undefined && last.lines.length > 0 && last.lines.every((line) => !line.late))
   const reputationOk = spec !== null && portfolio.reputation >= spec.terms.reputation
   return { target, spec, advance, clientsOk, workloadOk, cashOk, onTimeOk, reputationOk, ready: target !== null && clientsOk && workloadOk && cashOk && onTimeOk && reputationOk }

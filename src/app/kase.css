@@ -1,0 +1,25 @@
+/* The Kaşe balance chip of the top bar and the Kaşe sheet. Colours come from the semantic variables only. */
+.topbar:has(.kase-chip) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.kase-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 0 9px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--navy); }
+.kase-chip strong { font-size: 15px; font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kase-icon-body { fill: var(--warn); }
+.kase-icon-star { fill: var(--on-accent); }
+.kase-icon { flex: none; }
+@media (max-width: 399px) {
+  .kase-chip { gap: 3px; padding: 0 7px 0 5px; }
+  .kase-chip .kase-icon { width: 18px; height: 18px; }
+  .kase-chip strong { font-size: 14px; }
+}
+
+.kase-balance { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.kase-balance .kase-icon { width: 40px; height: 40px; }
+.kase-balance strong { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kase-balance small { color: var(--text-muted); font-size: 13px; font-weight: 700; }
+.kase-list { display: grid; gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+.kase-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+.kase-row > span { display: grid; gap: 2px; min-width: 0; }
+.kase-row strong { font-size: 15px; }
+.kase-row small { color: var(--text-muted); font-size: 13px; line-height: 1.3; }
+.kase-row .chip { flex: none; }
+.kase-row.is-owned small { color: var(--ok); font-weight: 700; }
+.kase-note { margin: 0 0 8px; color: var(--text-soft); font-size: 14px; }

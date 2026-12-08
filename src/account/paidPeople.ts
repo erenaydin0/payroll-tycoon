@@ -24,6 +24,10 @@ export function peopleItemId(request: PeopleRequest): string {
   }
 }
 
+/** Price-list rows bought on the Team screen with BUY_PEOPLE, not on the Kaşe shelf (kaseView.ts). */
+export const isPeopleItem = (itemId: string): boolean =>
+  ['candidate-refresh', 'reference-check', 'headhunter', 'headhunter-epic', 'second-intern', 'tekir', 'derya-fair'].includes(itemId) || itemId.startsWith('create:')
+
 /** The feedback code that means the game did the paid action. */
 export const PEOPLE_SUCCESS: Record<PaidPeopleAction['type'], string> = {
   REFRESH_CANDIDATES: 'POOL_REFRESHED',

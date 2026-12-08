@@ -26,7 +26,7 @@ function office(cash: number, employees: Employee[] = [person('e1')]): GameState
 }
 
 /** The same portfolio, but sitting in `month` (the history decides the month). */
-const inMonth = (pf: Portfolio, month: number): Portfolio => ({ ...pf, history: [{ month: month - 1 } as PortfolioReport] })
+const inMonth = (pf: Portfolio, month: number): Portfolio => ({ ...pf, history: [{ month: month - 1, income: 0 } as PortfolioReport] })
 
 describe('piece rules', () => {
   it('each piece reports missing, active and worn by its purchase month', () => {

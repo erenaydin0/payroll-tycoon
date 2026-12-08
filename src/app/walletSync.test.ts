@@ -4,7 +4,7 @@ import { HOUR_MS, MINUTE_MS } from '../game/clock'
 import { startClock } from '../game/clockActions'
 import { createPortfolio } from '../portfolio'
 import type { SaveStorage } from '../save'
-import { emptyWallet, walletReducer, withEveryTheme, type Wallet } from '../account/wallet'
+import { emptyWallet, withEveryTheme, type Wallet } from '../account/wallet'
 import { WALLET_STORAGE_KEY, liveWallet, loadWallet } from '../account/walletStore'
 import { ownedThemeIds } from '../theme/ownership'
 import { initShell, shellReducer } from './shell'
@@ -27,9 +27,8 @@ function memory(failing = false): SaveStorage & { values: Map<string, string>; w
 }
 
 const funded = (amount: number): Wallet => {
-  const r = walletReducer(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
-  if (!r.ok) throw new Error('fund')
-  return r.wallet
+  // Test funds: a balance as if earned (real money only arrives through GRANT_PURCHASE with a receipt).
+  return { ...emptyWallet(), balance: amount, earned: amount }
 }
 
 function secondFloor(): GameState {

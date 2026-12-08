@@ -16,7 +16,7 @@ export const SAVE_VERSION = 9 as const
 /**
  * Saves written before the current economy (version 1: before the new scale, version 2: before the calendar and taxes,
  * version 3: before the real-time clock, 4: before the incentives, 5: before the career records and the account
- * achievements, 6: before the spending places, 7: before credit and buildings (C3 takes 8), 8: before the people stage:
+ * achievements, 6: before the spending places, 7: before credit, the credit score and buildings, 8: before the people stage:
  * retirement, employee cards, recruiting, rival offers and the named cast) are not converted: nobody plays yet, so an older save counts
  * as no save and the next save replaces it with a fresh game. Newer, unknown versions stay protected.
  */

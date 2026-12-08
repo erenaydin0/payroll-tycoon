@@ -252,6 +252,10 @@ export type StepAction =
   | { type: 'BUY_CERTIFICATE'; employeeId: string; cert: CertId }
   | { type: 'SET_MARKETING'; step: number } // 0..MAX_MARKETING, billed every month
   | { type: 'BUY_DOCUMENT'; doc: DocId }
+  | { type: 'TAKE_LOAN'; product: 'kobi' | 'kosgeb'; amount: number; months?: number } // E4: months for KOBİ (12/24/36)
+  | { type: 'REPAY_LOAN'; loanId: string; amount?: number } // amount omitted: pay it off
+  | { type: 'BUY_BUILDING'; financing: 'loan' | 'cash'; floating?: boolean } // floors 4 and 5
+  | { type: 'SELL_BUILDING' }
   | { type: 'OPEN_BRANCH'; cityId: string; candidateId: string }
   | { type: 'SET_MANAGER'; candidateId: string }
   | { type: 'FIX_BRANCH' }

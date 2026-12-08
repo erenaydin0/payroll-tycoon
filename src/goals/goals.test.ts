@@ -8,7 +8,7 @@ import { VALUE_PART_IDS, companyValue, companyValueParts } from '../valuation'
 import { ACHIEVEMENTS, ACHIEVEMENT_SERIES, newAchievements, type GoalFacts } from '../account/achievements'
 import { achievementsView, ceremonyHistory, companyValueView, kasePriceList, leagueView, pendingCeremony, walletSummary, HIDDEN_NAME } from '../account/selectors'
 import { emptyWallet } from '../account/wallet'
-import { CEREMONY_KASE, CEREMONY_TITLES, ceremonyKase, ceremonyTitleIndex, holdCeremony, isValidCeremony } from './ceremony'
+import { CEREMONY_KASE, CEREMONY_TITLES, RANK_LINES, ceremonyTexts, ceremonyKase, ceremonyTitleIndex, holdCeremony, isValidCeremony } from './ceremony'
 import { emptyCareer, isValidCareer, updateCareer } from './career'
 import { leagueTable } from './league'
 
@@ -183,5 +183,22 @@ describe('screens: wallet and prices', () => {
     expect(list.find((r) => r.id === 'tekir')).toMatchObject({ available: true, affordable: true })
     expect(list.find((r) => r.id === 'koksal-advisor')).toMatchObject({ available: false, affordable: false })
     expect(walletSummary(emptyWallet(), T0)).toEqual({ balance: 0, earned: 0, spent: 0, adKaseLeft: 6, adKaseMax: 6 })
+  })
+})
+
+describe('ceremony texts', () => {
+  it('every rank and ladder title reads coherently', () => {
+    const consolation = /büyümedin|ama ayaktasın|az şey değil|yine de|neyse/i
+    for (let rank = 1; rank <= RANK_LINES.length; rank += 1) {
+      for (let title = 0; title < CEREMONY_TITLES.length; title += 1) {
+        const t = ceremonyTexts(rank, title)
+        for (const text of Object.values(t)) expect(text.length).toBeGreaterThan(0)
+        expect(t.headline).toBe(rank === 1 ? 'Yılın Bordrocusu' : `${rank}. sıra`)
+        expect(t.titleLine).toBe(`Unvan: ${CEREMONY_TITLES[title].title}`)
+        if (rank === 1) expect(`${t.rankLine} ${t.blurb}`).not.toMatch(consolation)
+        // The size blurb never judges: no word of rank or growth.
+        expect(t.blurb).not.toMatch(/büyümedin|sıra|birinci|son sıra|kazan/i)
+      }
+    }
   })
 })

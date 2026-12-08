@@ -1,0 +1,23 @@
+/* Company value, sector league and the yearly ceremony results (İşletme tab). Semantic colour variables only. */
+.standing-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.standing-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.standing-total strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.standing-parts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.standing-parts li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.standing-parts span { min-width: 0; color: var(--text-soft); }
+.standing-parts b { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.league-table { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.league-table li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); }
+.league-table li.is-player { border: 2px solid var(--slate); background: var(--frost); }
+.league-rank { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--frost); font-weight: 850; font-variant-numeric: tabular-nums; }
+.league-table li.is-player .league-rank { background: var(--slate); color: var(--on-accent); }
+.league-name { flex: 1; min-width: 0; display: grid; }
+.league-name strong, .league-name small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.league-name small { color: var(--text-muted); font-size: 13px; }
+.league-table b { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ceremony-history { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.ceremony-history li { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); font-size: 14px; }
+.ceremony-history span { flex: none; color: var(--text-muted); }
+.ceremony-history strong { min-width: 0; }

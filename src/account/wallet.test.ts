@@ -4,7 +4,7 @@ import { CEREMONY_KASE } from '../goals/ceremony'
 import { ACHIEVEMENTS } from './achievements'
 import { KASE_ADS_PER_DAY } from './placements'
 import { KASE_ITEMS, themeItemId } from './prices'
-import { emptyWallet, isValidWallet, walletProblem, walletReducer, type Wallet, type WalletAction } from './wallet'
+import { RECEIPT_ID_MAX, emptyWallet, hasVip, isValidWallet, walletProblem, walletReducer, type Wallet, type WalletAction } from './wallet'
 
 const apply = (wallet: Wallet, action: WalletAction): Wallet => {
   const result = walletReducer(wallet, action)
@@ -15,7 +15,7 @@ const code = (wallet: Wallet, action: WalletAction) => {
   const result = walletReducer(wallet, action)
   return result.ok ? 'OK' : result.refusal.code
 }
-const funded = (amount: number) => apply(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
+const funded = (amount: number): Wallet => ({ ...emptyWallet(), balance: amount, earned: amount })
 
 describe('wallet reducer', () => {
   it('earns an achievement once, with its Kaşe and the time', () => {
@@ -113,8 +113,39 @@ describe('wallet reducer', () => {
   })
 })
 
+describe('store grants', () => {
+  const grant = (productId: string, transactionId: string, mode: 'purchase' | 'restore' = 'purchase') => ({ type: 'GRANT_PURCHASE', productId, transactionId, mode }) as const
+
+  it('a Kaşe pack credits its Kaşe and bonus once per transaction id', () => {
+    const w = apply(emptyWallet(), grant('kase_medium', 't1'))
+    expect([w.balance, w.earned, w.receipts]).toEqual([330, 330, ['t1']])
+    expect(code(w, grant('kase_medium', 't1'))).toBe('RECEIPT_USED')
+    expect(apply(w, grant('kase_medium', 't2')).balance).toBe(660)
+  })
+
+  it('a restore never credits a consumable', () => {
+    expect(code(emptyWallet(), grant('kase_huge', 't1', 'restore'))).toBe('NOT_RESTORABLE')
+  })
+
+  it('VIP and the starter pack: owned for good, Kaşe on the purchase only', () => {
+    let w = apply(emptyWallet(), grant('vip', 't1'))
+    expect([w.balance, w.iap, hasVip(w)]).toEqual([450, ['vip'], true])
+    w = apply(w, grant('vip', 't1-restored', 'restore')) // a restore with a new transaction id
+    expect([w.balance, w.iap, w.receipts]).toEqual([450, ['vip'], ['t1', 't1-restored']])
+    expect(apply(w, grant('vip', 't3')).balance).toBe(450) // a second receipt for an owned product pays nothing
+    const restored = apply(emptyWallet(), grant('starter_pack', 's1', 'restore'))
+    expect([restored.balance, restored.iap]).toEqual([0, ['starter_pack']])
+  })
+
+  it('no receipt, no grant: unknown products and bad ids are refused', () => {
+    expect(code(emptyWallet(), grant('tl_bag', 't1'))).toBe('UNKNOWN_PRODUCT')
+    expect(code(emptyWallet(), grant('kase_small', ''))).toBe('BAD_RECEIPT')
+    expect(code(emptyWallet(), grant('kase_small', 'x'.repeat(RECEIPT_ID_MAX + 1)))).toBe('BAD_RECEIPT')
+  })
+})
+
 describe('wallet validator', () => {
-  const good = (): Wallet => apply(apply(funded(200), { type: 'EARN', reason: 'ceremony', rank: 2, week: 2900 }), { type: 'EARN', reason: 'achievement', id: 'floor-1', now: 5 })
+  const good = (): Wallet => apply(apply(apply(funded(200), { type: 'GRANT_PURCHASE', productId: 'vip', transactionId: 'v1', mode: 'purchase' }), { type: 'EARN', reason: 'ceremony', rank: 2, week: 2900 }), { type: 'EARN', reason: 'achievement', id: 'floor-1', now: 5 })
 
   it('accepts what the reducer makes and survives JSON', () => {
     expect(walletProblem(JSON.parse(JSON.stringify(good())))).toBeNull()
@@ -138,6 +169,14 @@ describe('wallet validator', () => {
       ['owned twice', (w) => { w.owned = ['theme:gece', 'theme:gece'] }],
       ['ads over the cap', (w) => { w.ads = { day: 4, kase: KASE_ADS_PER_DAY + 1 } }],
       ['ads extra key', (w) => { w.ads = { day: 4, kase: 1, skips: 0 } }],
+      ['receipt not a string', (w) => { w.receipts = [42] }],
+      ['empty receipt id', (w) => { w.receipts = [''] }],
+      ['receipt twice', (w) => { w.receipts = ['a', 'a'] }],
+      ['consumable as owned product', (w) => { w.iap = ['kase_small']; w.receipts = ['a'] }],
+      ['unknown owned product', (w) => { w.iap = ['gold'] ; w.receipts = ['a'] }],
+      ['owned product twice', (w) => { w.iap = ['vip', 'vip']; w.receipts = ['a', 'b'] }],
+      ['owned product without a receipt', (w) => { w.iap = ['vip']; w.receipts = [] }],
+      ['missing receipts (version 2 shape)', (w) => { delete w.receipts; delete w.iap; w.version = 2 }],
     ]
     for (const [name, spoil] of cases) {
       const w = JSON.parse(JSON.stringify(good())) as Record<string, unknown>

@@ -8,11 +8,14 @@ import LateSection from './LateSection'
 import IncentiveLines from './IncentiveLines'
 import IncentivesPanel from './IncentivesPanel'
 import ScreenTabs from './ScreenTabs'
+import CompanyStanding from './CompanyStanding'
 import { forecast } from '../forecast'
 import './finance.css'
 import { canDecide, type GameAction, type GameState } from '../game'
 import { sbText, percentOf, signedTl, tl } from '../format'
 import { catalogEntry, clientWorkload } from '../portfolio'
+import { CORPORATE_TAX_PERCENT } from '../economy'
+import { SPENDING_LINES as SPENDING_LINE_LABELS } from '../game/spendingLines'
 import { INDEX_BASE, inflationPercent, priceIndex, risePercent, yearOf } from '../inflation'
 
 const CONCENTRATION_WARNING_PERCENT = 35
@@ -91,7 +94,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const [showAll, setShowAll] = useState(false)
   const pf = state.portfolio
   const fees = pf ? pf.clients.map((client) => ({ id: client.id, fee: serviceFee(pf, client), workload: clientWorkload(client) })) : []
-  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, incentives, net: forecastNet, cashChange } = forecast(state)
+  const { expected, rent, living, salaries, sgk, licences, repair, maintenance, licence, branch, premium, fixed, debt, incentives, interest, tax, profit, afterTax, benefits, marketing, cashChange } = forecast(state)
   const ranked = [...fees].sort((a, b) => b.fee / b.workload - a.fee / a.workload)
   const hasMore = ranked.length > 4
   const visible = ranked.map((row, index) => ({ ...row, rank: index + 1 }))
@@ -101,7 +104,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
   const closed = state.phase === 'monthReport'
   const report = closed && pf ? pf.history.find((row) => row.month === state.month) : undefined
   const endingCash = !closed && pf ? state.monthStartingCash + cashChange : null
-  const net = closed ? report?.net : pf ? forecastNet : undefined
+  const net = closed ? report?.net : pf ? afterTax : undefined
   const coverage = fixed > 0 ? Math.round(expected / fixed * 100) : 100
 
   const history = pf
@@ -142,6 +145,8 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="SGK işveren payı" value={-report.sgk} />
               <FinanceAmount label="Lisanslar" value={-report.licences} />
               {!!report.devMaintenance && <FinanceAmount label="Program bakımı" value={-report.devMaintenance} />}
+              {!!report.benefits && <FinanceAmount label={SPENDING_LINE_LABELS.benefits} value={-report.benefits} />}
+              {!!report.marketing && <FinanceAmount label={SPENDING_LINE_LABELS.marketing} value={-report.marketing} />}
               {!!report.repair && <FinanceAmount label={`Dizüstü tamiri: ${report.repairs?.join(', ') ?? ''}`} value={-report.repair} />}
               {report.moveCost > 0 && <FinanceAmount label="Tek seferlik gider" value={-report.moveCost} />}
               <IncentiveLines lines={report.incentives} variant="finance" />
@@ -167,13 +172,20 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
               <FinanceAmount label="SGK işveren payı" value={-sgk} />
               <FinanceAmount label="Lisanslar" value={-licences} />
               {maintenance > 0 && <FinanceAmount label="Program bakımı" value={-maintenance} />}
+              {benefits > 0 && <FinanceAmount label={SPENDING_LINE_LABELS.benefits} value={-benefits} />}
+              {marketing > 0 && <FinanceAmount label={SPENDING_LINE_LABELS.marketing} value={-marketing} />}
               {repair > 0 && <FinanceAmount label="Dizüstü tamiri" value={-repair} />}
               {premium > 0 && <FinanceAmount label="Poliçe primi" value={-premium} />}
               {pf.oneOff > 0 && <FinanceAmount label="Tek seferlik gider" value={-pf.oneOff} />}
               {!!pf.prepaymentCash?.received && <FinanceAmount label="Kasaya giren peşin ödeme" value={pf.prepaymentCash.received} />}
               {!!pf.prepaymentCash?.refunded && <FinanceAmount label="Kasadan çıkan iade" value={-pf.prepaymentCash.refunded} />}
               <IncentiveLines lines={incentives?.lines} variant="finance" />
-              <FinanceAmount label={pf.level >= 2 ? 'Tahmini net (vergi öncesi)' : 'Tahmini net'} value={forecastNet} total />
+              {interest > 0 && <FinanceAmount label="Mevduat faizi (tahmini)" value={interest} />}
+              {pf.level >= 2 && <>
+                <FinanceAmount label="Vergi öncesi kâr" value={profit} />
+                <FinanceAmount label={`Tahmini kurumlar vergisi (kârın %${CORPORATE_TAX_PERCENT}'si)`} value={-tax} />
+              </>}
+              <FinanceAmount label={pf.level >= 2 ? 'Vergi sonrası tahmini net' : 'Tahmini net'} value={afterTax} total />
               {debt > 0 && <FinanceAmount label="Yeniden yapılandırma taksiti (ay sonunda)" value={-debt} />}
               {!!pf.windfall && <FinanceAmount label="Dönüş ödülü (2×, kasaya girdi)" value={pf.windfall} />}
             </>}
@@ -209,6 +221,7 @@ function FinancePanel({ state, dispatch }: { state: GameState; dispatch: (action
           {showAll ? 'Özeti göster' : `Tümünü gör (${ranked.length})`}<ChevronIcon />
         </button>}
       </section>}
+      {pf && <CompanyStanding state={state} />}
       <h3 className="section-label">SON AYLAR</h3>
       <CashChart points={[...history].reverse().slice(-12)} />
       {history.length === 0 && <EmptyState quip="Rakamlar ay sonunu bekliyor, ben de çayı.">Henüz kapanmış ay yok.</EmptyState>}

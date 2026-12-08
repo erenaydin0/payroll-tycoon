@@ -16,6 +16,7 @@ import { decorPrice, employeeCoursePrice, founderCoursePrice, happyHourPrice, pe
 import Avatar from '../Avatar'
 import { employeeLook, lookOf } from '../look'
 import ScreenTabs from './ScreenTabs'
+import SpendingPanel from './SpendingPanel'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import {
@@ -40,8 +41,8 @@ import {
   type Perk,
 } from '../shop'
 
-type Tab = 'team' | 'office' | 'events'
-const TABS: { id: Tab; label: string }[] = [{ id: 'team', label: 'Ekip' }, { id: 'office', label: 'Ofis' }, { id: 'events', label: 'Etkinlik' }]
+type Tab = 'team' | 'office' | 'events' | 'spend'
+const TABS: { id: Tab; label: string }[] = [{ id: 'team', label: 'Ekip' }, { id: 'office', label: 'Ofis' }, { id: 'events', label: 'Etkinlik' }, { id: 'spend', label: 'Harcama' }]
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void }
 
@@ -130,6 +131,7 @@ export default function InvestScreen({ state, dispatch }: Props) {
       </div>
 
       </>}
+      {tab === 'spend' && <SpendingPanel state={state} dispatch={dispatch} />}
       {tab === 'events' && <>
       <h3 className="section-label">GEÇİCİ</h3>
       <div className="card-list">

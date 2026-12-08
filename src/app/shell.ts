@@ -5,7 +5,7 @@
  * an empty feed. The wallet is written by useSaveSync (walletSync.ts); the account's notice reaches the toast.
  */
 import type { CoreAction, GameState } from '../game'
-import { accountReducer, type AccountAction, type AccountNotice } from '../account/accountReducer'
+import { accountReducer, withVipEntitlement, type AccountAction, type AccountNotice } from '../account/accountReducer'
 import type { Wallet } from '../account/wallet'
 import { gameStorage } from '../storage'
 import { awayItems, diffFeed, emptyFeed, storedFeed, toastPick, FEED_CAP, type FeedItem, type FeedState } from './feed'
@@ -31,7 +31,8 @@ export function initShell(game: GameState, wallet: Wallet, restore = true): Shel
       if (raw) feed = storedFeed(JSON.parse(raw))
     } catch { /* an unreadable feed is only history: start empty */ }
   }
-  return { game, wallet, feed, notice: null }
+  // VIP comes from the wallet, never from the save (accountReducer.ts).
+  return { game: withVipEntitlement(game, wallet), wallet, feed, notice: null }
 }
 
 function add(feed: FeedState, drafts: Omit<FeedItem, 'id' | 'unread'>[], unread: boolean): FeedState {
@@ -48,6 +49,7 @@ export function feedAction(action: AccountAction): CoreAction | null {
     case 'AD_REWARD': return action.placement === 'away-bonus' ? { type: 'CLAIM_AWAY_BONUS', now: action.now } : { type: 'AD_SKIP', now: action.now }
     case 'BUY_ITEM': return null
     case 'BUY_PEOPLE': return { ...action.request, kase: 0 } as CoreAction
+    case 'GRANT_PURCHASE': return null
     case 'LOAD_STATE': return null
     default: return action
   }

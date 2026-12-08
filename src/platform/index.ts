@@ -23,7 +23,8 @@ export { BackupTooLargeError } from './files'
 export type { Haptics, HapticKind } from './haptics'
 export type { Lifecycle } from './lifecycle'
 export type { BarContent, SystemBars } from './systemBars'
-export type { AdResult, Ads } from './ads'
+export type { AdResult, Ads, AdShowOptions } from './ads'
+export { adConsent, setAdConsent, type AdConsent } from './consent'
 export type { Notifications, NotificationPermission, ScheduledNotification } from './notifications'
 import type { ScheduledNotification } from './notifications'
 export type { BuyResult, Product, Purchases, Receipt } from './purchases'
@@ -115,7 +116,7 @@ let adsImpl: Ads = noAds
 export const ads: Ads = {
   isAvailable: (placement) => adsImpl.isAvailable(placement),
   preload: () => adsImpl.preload(),
-  show: (placement) => adsImpl.show(placement),
+  show: (placement, options) => adsImpl.show(placement, options),
 }
 
 let purchasesImpl: Purchases = noPurchases
@@ -127,6 +128,14 @@ export const purchases: Purchases = {
   finish: (transactionId) => purchasesImpl.finish(transactionId),
 }
 
+/** False while nothing is for sale (production without a store adapter, before boot): the store boot step is skipped. */
+export const storeEnabled = (): boolean => purchasesImpl !== noPurchases
+/** False while no ad network is connected (production without an ad adapter): screens draw no ad button. */
+export const adsEnabled = (): boolean => adsImpl !== noAds
+/** The test store is serving purchases: the game hands it its catalogue (setTestCatalogue). */
+let storeKind: ProviderChoice['kind'] = 'none'
+export const isTestStore = (): boolean => storeKind === 'test'
+
 /** True in `npm run dev` and in builds made with VITE_STORE_MODE=test; a constant, so production drops the test code. */
 const TEST_STORE: boolean = import.meta.env.DEV || import.meta.env.VITE_STORE_MODE === 'test'
 
@@ -137,9 +146,11 @@ export function setTestCatalogue(products: Product[]): void { testCatalogue = pr
 
 async function chooseStoreProviders(native: NativeProviders | null): Promise<void> {
   const env = import.meta.env
+  // Dev server and test builds only: `?providers=none` boots like production (no store, no ad network), to look at that state.
+  const noProviders = TEST_STORE && !native && new URLSearchParams(window.location.search).get('providers') === 'none'
   const choice = chooseProviders({
     native: native !== null,
-    testStore: TEST_STORE,
+    testStore: TEST_STORE && !noProviders,
     adsProvider: env.VITE_ADS_PROVIDER,
     storeProvider: env.VITE_STORE_PROVIDER,
     registered: { ads: Object.keys(ADS_ADAPTERS), purchases: Object.keys(PURCHASE_ADAPTERS) },
@@ -152,7 +163,7 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
     pendingNotifications = test.pending
   }
   // The import sits behind the constant flag: with TEST_STORE false the bundler removes it and the test chunk.
-  const test = TEST_STORE && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
+  const test = TEST_STORE && !noProviders && (choice.ads.kind === 'test' || choice.purchases.kind === 'test')
     ? (await import('./testProviders')).createTestProviders(document, storage, () => testCatalogue)
     : null
   const pick = async <T>(selected: ProviderChoice, adapters: Record<string, () => Promise<T>>, fromTest: T | undefined, fallback: T): Promise<T> => {
@@ -165,6 +176,7 @@ async function chooseStoreProviders(native: NativeProviders | null): Promise<voi
   }
   adsImpl = await pick(choice.ads, ADS_ADAPTERS, test?.ads, noAds)
   purchasesImpl = await pick(choice.purchases, PURCHASE_ADAPTERS, test?.purchases, noPurchases)
+  storeKind = choice.purchases.kind
   if (import.meta.env.DEV) {
     // Dev server only: lets a browser script drive the test ad and the test purchase sheet (see docs/dev/MOBIL.md).
     window.__platformTest = { ads, purchases, notifications, pendingNotifications: () => pendingNotifications(), setTestCatalogue }

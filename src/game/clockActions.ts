@@ -15,7 +15,8 @@ import { applyOrders } from './orderRules'
 import { tl } from './shared'
 import { rejected, withFeedback, type ClockAction, type GameState, type PaidClockAction } from './state'
 import { stepReducer } from './stepReducer'
-import { awayBonus, emptySummary, withClosing, withDecisions, withWeek, type AutoDecision } from './summary'
+import { awayBonus, emptySummary, withClosing, withCredit, withDecisions, withWeek, type AutoDecision } from './summary'
+import { creditNews } from './creditNews'
 
 /** Guard against a runaway loop: far more boundaries than a clamped absence can hold. */
 const MAX_BOUNDARIES = 10_000
@@ -117,6 +118,7 @@ function weekBoundary(state: GameState, boundary: number): GameState {
     report = worked.portfolio!.history.at(-1) ?? null
     s = stepReducer(worked, { type: 'NEXT_MONTH' })
     if (s.feedback?.code === 'RESTRUCTURED') decisions.push(decision(s, 'restructure', s.feedback.message))
+    else if (away) decisions.push(...creditNews(settled.state.portfolio!, s.portfolio!, report).map((text) => decision(s, 'credit', text)))
     // Retirements and resignations of the month start: every departure keeps its reason line in the summary.
     for (const leaver of s.portfolio!.leavers ?? []) decisions.push(decision(s, 'people', leaver.text))
   } else s = worked
@@ -124,7 +126,8 @@ function weekBoundary(state: GameState, boundary: number): GameState {
     const ordered = applyOrders(s, stepReducer)
     s = ordered.state
     decisions.push(...ordered.decisions)
-    const summary = withWeek(s.away ?? emptySummary(boundary, state.month), before, s.portfolio!.clients.map((c) => c.id), report)
+    const week = withWeek(s.away ?? emptySummary(boundary, state.month), before, s.portfolio!.clients.map((c) => c.id), report)
+    const summary = report ? withCredit(week, report.credit, report.endingCash) : week
     s = { ...s, away: withDecisions(summary, decisions) }
   }
   return withClock(s, { weekStartedAt: boundary, weekMs: weekLengthMs(s.month, s.portfolio!, !!s.vip) })
