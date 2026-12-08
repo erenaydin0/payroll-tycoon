@@ -26,9 +26,8 @@ function begin(seed = 7, now = T0, level = 1): GameState {
 }
 
 function funded(amount: number): Wallet {
-  const r = walletReducer(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
-  if (!r.ok) throw new Error('fund')
-  return r.wallet
+  // Test funds: a balance as if earned (real money only arrives through GRANT_PURCHASE with a receipt).
+  return { ...emptyWallet(), balance: amount, earned: amount }
 }
 
 const run = (account: Account, ...actions: AccountAction[]) => actions.reduce(accountReducer, account)
@@ -157,8 +156,9 @@ describe('achievements and ceremonies from the game', () => {
 
   it('ceremony Kaşe: once per local week, best rank of the step, difference for a better rank later', () => {
     // VIP keeps the office open 24 hours: one away TICK holds two Decembers.
-    const vip = gameReducer(begin(11), { type: 'SET_VIP', on: true })
-    let account = run(initAccount(vip, emptyWallet()), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 23 * HOUR_MS, utcOffset: 180 })
+    const vipWallet = walletReducer(emptyWallet(), { type: 'GRANT_PURCHASE', productId: 'vip', transactionId: 'vip-1', mode: 'restore' })
+    if (!vipWallet.ok) throw new Error('vip')
+    let account = run(initAccount(begin(11), vipWallet.wallet), { type: 'APP_PAUSE', now: T0 + 1000 }, { type: 'TICK', now: T0 + 23 * HOUR_MS, utcOffset: 180 })
     const held = account.game.career!.ceremonies
     expect(held.length).toBeGreaterThanOrEqual(2)
     const best = Math.min(...held.map((c) => c.rank))
@@ -169,8 +169,11 @@ describe('achievements and ceremonies from the game', () => {
     account = run(account, { type: 'LOAD_STATE', state: begin(5) })
     const before = account.wallet
     account = run(account, { type: 'APP_PAUSE', now: T0 + 24 * HOUR_MS }, { type: 'TICK', now: T0 + 36 * HOUR_MS - 1000, utcOffset: 180 })
-    const rank = account.game.career!.ceremonies[0].rank
-    expect(account.wallet.earned - before.earned - tierKase(account.awarded)).toBe(Math.max(0, ceremonyKase(rank) - ceremonyKase(best)))
+    // VIP stays with the account across the new game (shorter months: this step may hold more than one ceremony).
+    expect(account.game.vip).toBe(true)
+    const rank = Math.min(...account.game.career!.ceremonies.map((c) => c.rank))
+    const newTiers = Object.keys(account.wallet.achievements).filter((id) => !Object.hasOwn(before.achievements, id))
+    expect(account.wallet.earned - before.earned - tierKase(newTiers)).toBe(Math.max(0, ceremonyKase(rank) - ceremonyKase(best)))
     expect(account.wallet.ceremony.kase).toBe(Math.max(ceremonyKase(rank), ceremonyKase(best)))
   })
 

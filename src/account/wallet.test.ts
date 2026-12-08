@@ -15,7 +15,7 @@ const code = (wallet: Wallet, action: WalletAction) => {
   const result = walletReducer(wallet, action)
   return result.ok ? 'OK' : result.refusal.code
 }
-const funded = (amount: number) => apply(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
+const funded = (amount: number): Wallet => ({ ...emptyWallet(), balance: amount, earned: amount })
 
 describe('wallet reducer', () => {
   it('earns an achievement once, with its Kaşe and the time', () => {
