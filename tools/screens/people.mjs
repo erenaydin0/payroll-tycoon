@@ -4,11 +4,12 @@
 // Usage: SCREENS_PORT=5218 node tools/screens/people.mjs [out folder] [filter]   (default shots/people)
 // THEME=gece shoots under that palette theme. WIDTHS=360,390 limits the widths.
 // Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the people UI and page errors
-// (printed, exit code 1). Every picture waits until no PixelLoader is on screen.
+// (printed, exit code 1). Every picture waits for waitForScreen (tools/screens/ready.mjs) and the loader counter is printed at the end.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5218)
 const OUT = process.argv[2] ?? 'shots/people'
@@ -19,7 +20,6 @@ const HEIGHT = Number(process.env.SCREENS_HEIGHT ?? 740)
 const problems = []
 
 const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-const loaded = (page) => page.waitForFunction(() => !document.querySelector('.pixel-loader'), null, { polling: 'raf', timeout: 30000 })
 
 /** Clears the notices in front of a scenario and waits until the page stays calm and nothing is loading. */
 async function settle(page, { keepDialog = false } = {}) {
@@ -119,7 +119,7 @@ const SCENARIOS = [
   { name: 'floor2-hire', query: 'scenario=20&stop=midMonth&kase=300', run: async ({ page, shot }) => {
     await patch(page, 'return { ...s, portfolio: { ...s.portfolio, employees: s.portfolio.employees.slice(0, -1) } }')
     await openTab(page, 'Ekip')
-    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await loaded(page); await frames(page); await shot('hire-top')
+    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await waitForScreen(page, 'hiring sheet', { expect: '.pp-hiring' }); await frames(page); await shot('hire-top')
     await scrollSheet(page, '.pp-sources'); await shot('hire-sources')
     await scrollSheet(page, '.pp-odds'); await shot('hire-odds')
     await page.locator('.pp-source', { hasText: 'Aday listesini yenile' }).getByRole('button').click(); await frames(page)
@@ -131,7 +131,7 @@ const SCENARIOS = [
   } },
   { name: 'floor2-short', query: 'scenario=20&stop=midMonth', run: async ({ page, shot }) => {
     await openTab(page, 'Ekip')
-    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await loaded(page); await frames(page)
+    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await waitForScreen(page, 'hiring sheet', { expect: '.pp-hiring' }); await frames(page)
     await scrollSheet(page, '.pp-sources'); await shot('hire-short')
     await page.locator('.pp-source', { hasText: 'Aday listesini yenile' }).getByRole('button').click(); await frames(page); await shot('kase-sheet')
   } },
@@ -167,7 +167,7 @@ const SCENARIOS = [
   { name: 'floor3-intern', query: 'scenario=120&stop=midMonth&kase=300', run: async ({ page, shot }) => {
     await patch(page, 'return { ...s, portfolio: { ...s.portfolio, level: 3, intern: 6, secondIntern: false, staff: [], koksal: false, employees: s.portfolio.employees.slice(0, 4), board: undefined } }')
     await openTab(page, 'Ekip')
-    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await loaded(page); await frames(page)
+    await page.locator('.head-action').click(); await page.locator('.sheet .pp-hiring').waitFor(); await waitForScreen(page, 'hiring sheet', { expect: '.pp-hiring' }); await frames(page)
     await page.locator('.pp-source', { hasText: 'İkinci stajyer' }).scrollIntoViewIfNeeded(); await frames(page); await shot('second-intern')
     await page.locator('.pp-source', { hasText: 'İkinci stajyer' }).getByRole('button').click(); await frames(page); await shot('second-intern-bought')
   } },
@@ -191,18 +191,19 @@ for (const sc of SCENARIOS.filter((s) => !FILTER || s.name.includes(FILTER))) {
   for (const width of WIDTHS) {
     if (THEME && width !== 390 && !process.env.WIDTHS) continue
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-    const page = await context.newPage()
+    const page = guardPage(await context.newPage(), `${sc.name}@${width}`)
     const tag = `${sc.name}@${width}`
     page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
     await useTheme(context, THEME)
     await page.goto(url(sc.query))
+    await waitForGame(page, 'after goto')
     await settle(page)
     await expectTheme(page, THEME)
     const dir = `${OUT}/${THEME ?? 'default'}/${width}`
     mkdirSync(dir, { recursive: true })
     const shot = async (name) => {
       await page.waitForSelector('.toast', { state: 'detached', timeout: 15000 }).catch(() => {})
-      await loaded(page); await frames(page); await audit(page, `${tag}/${name}`)
+      await waitForScreen(page, name); await frames(page); await audit(page, `${tag}/${name}`)
       await page.screenshot({ path: `${dir}/${sc.name}-${name}.png` })
     }
     try { await sc.run({ page, shot }) } catch (e) { problems.push(`${tag}: ${String(e.message).split('\n')[0]}`); await page.screenshot({ path: `${dir}/${sc.name}-failed.png` }).catch(() => {}) }

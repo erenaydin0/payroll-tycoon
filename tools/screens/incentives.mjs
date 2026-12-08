@@ -165,10 +165,10 @@ const SCENARIOS = [
       await settle(page)
       await shot('team')
       await page.locator('.team-screen .head-action').click()
-      await page.locator('.candidate-card').first().waitFor(); await frames(page)
+      await page.locator('.pp-candidate').first().waitFor(); await frames(page)
       await shot('hire')
-      await page.locator('.candidate-card').nth(1).scrollIntoViewIfNeeded(); await frames(page); await shot('hire-2')
-      await page.locator('.back-button').click(); await frames(page)
+      await page.locator('.pp-candidate').nth(1).scrollIntoViewIfNeeded(); await frames(page); await shot('hire-2')
+      await page.locator('.sheet .sheet-close').click(); await frames(page) // the hiring sheet (stage E2) closes with its X
       // An employee with a running support: the first card whose support list shows.
       const names = await page.evaluate(async () => {
         const { personSupports } = await import('/src/game/incentiveView.ts')
@@ -181,7 +181,7 @@ const SCENARIOS = [
       const name = names[0] ?? (await page.evaluate(() => window.GAME.state.portfolio.employees[0].name))
       await page.evaluate(() => document.querySelectorAll('details.team-group').forEach((d) => { d.open = true }))
       await page.locator('.person-row', { hasText: name }).first().click()
-      await page.locator('.employee-profile').waitFor(); await frames(page)
+      await page.locator('.pp-profile').waitFor(); await frames(page)
       await shot('employee')
       await page.getByRole('button', { name: /Görünümü değiştir/ }).click()
       await page.locator('.creator').waitFor(); await frames(page)

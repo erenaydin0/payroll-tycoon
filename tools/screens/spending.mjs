@@ -226,7 +226,7 @@ const SCENARIOS = [
       })
       await page.evaluate(() => document.querySelectorAll('details.team-group').forEach((d) => { d.open = true }))
       await page.locator('.person-row', { hasText: name }).first().click()
-      await page.locator('.employee-profile').waitFor(); await frames(page)
+      await page.locator('.pp-profile').waitFor(); await frames(page)
       await shot('person')
       await scrollTo(page, '[aria-label="Sertifikalar"]'); await shot('certificates')
       await page.locator('.cert-buy:not([disabled])').first().click(); await frames(page)
@@ -240,7 +240,8 @@ const SCENARIOS = [
       await patch(page, `const pf = s.portfolio; const index = lib.priceIndex(pf.seed, s.month)
         const asking = lib.CLIENT_CATALOG.filter((e) => lib.docsRequired(e.payrolls).includes('kvkk') && !pf.clients.some((c) => c.id === e.id) && e.deadline >= pf.week)
         const client = lib.newClient(asking[0], s.month, false, index)
-        return { ...s, cash: ${RICH}, portfolio: { ...pf, documents: undefined, clients: [...pf.clients, client], offerIds: [asking[1].id, ...pf.offerIds.filter((id) => id !== asking[1].id)] } }`)
+        return { ...s, cash: ${RICH}, portfolio: { ...pf, level: 4, documents: undefined, clients: [...pf.clients, client], offerIds: [asking[1].id, ...pf.offerIds.filter((id) => id !== asking[1].id)] } }`)
+      await page.getByRole('button', { name: 'Tamam' }).click(); await frames(page) // the "Yönetim katı" move-in notice a forced floor 4 raises
       await openSpend(page)
       await scrollToText(page, '.section-label', 'BELGELER'); await shot('documents')
       await openTab(page, 'Müşteriler')
