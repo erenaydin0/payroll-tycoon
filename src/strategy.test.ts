@@ -85,8 +85,8 @@ describe('office strategy', () => {
     const pf: Portfolio = { ...state.portfolio!, employees: [leader, expert, { ...junior, archetype: 'junior', tenure: 0, level: 1, trait: 'fast' }], assign: { [big]: leader.id } }
     expect(protectedCrisisLoss(pf, 4)).toBeLessThan(4)
     expect(clientTalentBonus(pf, big)).toBe(1)
-    expect(clientRisk({ ...pf, goksel: true }, big, 20)).toBe(clientRisk(pf, big, 20) - 6)
-    const rested = applyWeek({ ...pf, tekin: true, week: 2 }).portfolio
+    expect(clientRisk({ ...pf, koksal: true }, big, 20)).toBe(clientRisk(pf, big, 20) - 6)
+    const rested = applyWeek({ ...pf, tekir: true, week: 2 }).portfolio
     expect(rested.employees[0].morale).toBe(leader.morale + TEA_BREAK_MORALE)
   })
 })

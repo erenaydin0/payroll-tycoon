@@ -203,7 +203,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
 
       {save.otherTab && <Lazy><StaleTabDialog /></Lazy>}
 
-      {movedIn !== 0 && <Lazy><MoveInDialog level={movedIn} tekin={pf?.tekin ?? false} onClose={() => setMovedIn(0)} onDone={() => { setMovedIn(0); goTab('office') }} /></Lazy>}
+      {movedIn !== 0 && <Lazy><MoveInDialog level={movedIn} tekir={pf?.tekir ?? false} onClose={() => setMovedIn(0)} onDone={() => { setMovedIn(0); goTab('office') }} /></Lazy>}
 
       {renewalOpen && pf && renewals[0] && (
         <Lazy>

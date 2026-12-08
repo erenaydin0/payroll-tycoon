@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { preloadAvatar } from '../Avatar'
 import type { GameState } from '../game'
-import { GOKSEL_LOOK, employeeLook, lookFor, lookOf } from '../look'
+import { KOKSAL_LOOK, employeeLook, lookFor, lookOf } from '../look'
 
 /** Warms the avatar cache for everyone who can appear on screen, so portraits never pop in. */
 export function usePreloadPeople(state: GameState) {
@@ -11,13 +11,13 @@ export function usePreloadPeople(state: GameState) {
   const developers = pf?.dev.team
   const manager = pf?.branch?.manager
   const hasTekir = (pf?.level ?? 1) >= 2
-  const hasGoksel = pf?.goksel
+  const hasKoksal = pf?.koksal
   useEffect(() => {
     if (profile) preloadAvatar(lookOf(profile))
     for (const person of employees ?? []) preloadAvatar(lookFor(person))
     for (const person of developers ?? []) preloadAvatar(employeeLook(person.name))
     if (manager) preloadAvatar(employeeLook(manager.name))
     if (hasTekir) preloadAvatar(undefined, true)
-    if (hasGoksel) preloadAvatar(GOKSEL_LOOK)
-  }, [profile, employees, developers, manager, hasTekir, hasGoksel])
+    if (hasKoksal) preloadAvatar(KOKSAL_LOOK)
+  }, [profile, employees, developers, manager, hasTekir, hasKoksal])
 }

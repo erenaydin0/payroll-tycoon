@@ -22,8 +22,8 @@ import { CARD_TRAITS, type CardTraitId, type TraitTier } from './traits'
 export interface SkillView {
   id: SkillId
   label: string
-  value: number // with trainings and certificates
-  base: number // as drawn
+  value: number // what the rules read (skillsOf)
+  base: number // as drawn (the same today: trainings and certificates have their own effects)
   cap: number // the grade's ceiling (skillCap)
   does: string // the rule in words
   effect: string // what it does for this person now

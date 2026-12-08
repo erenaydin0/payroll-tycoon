@@ -118,7 +118,7 @@ export function withoutLocks(look: Look, officeLevel: number): Look {
 export const DEFAULT_LOOK: Look = { style: 'f', skin: 1, hair: 1, hairstyle: 0, outfit: 0, glasses: false, pattern: 1, top: 1, brows: 0, beard: 0, scarf: 0, frame: 0, accessory: 0 }
 
 /** Köksal Bey's former generic look. He is drawn from his own sprites now; this only identifies him for Avatar's preloading (src/app/usePreloadPeople.ts) until that hook asks for his bust by name. */
-export const GOKSEL_LOOK: Look = { style: 'm', skin: 2, hair: 6, hairstyle: 1, outfit: 5, glasses: true, pattern: 6, top: 5, brows: 1, beard: 1, scarf: 0, frame: 1, accessory: 0 }
+export const KOKSAL_LOOK: Look = { style: 'm', skin: 2, hair: 6, hairstyle: 1, outfit: 5, glasses: true, pattern: 6, top: 5, brows: 1, beard: 1, scarf: 0, frame: 1, accessory: 0 }
 
 export type LooseLook = { style: LookStyle; skin: number; hair?: number; hairstyle?: number; outfit?: number; glasses?: boolean } & Partial<Record<'pattern' | 'top' | 'brows' | 'beard' | 'scarf' | 'frame' | 'accessory', number>>
 

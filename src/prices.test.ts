@@ -35,7 +35,7 @@ function office(level: 2 | 3 | 4 | 5, over: Partial<Portfolio> = {}): GameState 
   const start = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const report = { ...closeMonth(base, MONTH - 1, 0).report, month: MONTH - 1 }
-  const pf = atPrices({ ...base, level, reputation: 100, tekin: true, employees: [person('e1', 'Ayşe Koç'), person('e2', 'Can Er')], history: [report], week: 1, ...over }, MONTH)
+  const pf = atPrices({ ...base, level, reputation: 100, tekir: true, employees: [person('e1', 'Ayşe Koç'), person('e2', 'Can Er')], history: [report], week: 1, ...over }, MONTH)
   return { ...start, phase: 'week', month: MONTH, cash: RICH, monthStartingCash: RICH, portfolio: pf }
 }
 
@@ -58,7 +58,7 @@ describe('price list', () => {
 
     // Enough big clients for the fifth floor's workload term.
     const big = CLIENT_CATALOG.filter((entry) => entry.minLevel === 5).map((entry) => newClient(entry, MONTH - 3, false, priceIndex(SEED, MONTH)))
-    add(office(4, { goksel: true, clients: big }), { type: 'UPGRADE_OFFICE' }, movePrice(pf, MONTH, 5))
+    add(office(4, { koksal: true, clients: big }), { type: 'UPGRADE_OFFICE' }, movePrice(pf, MONTH, 5))
     add(office(4), { type: 'BUY_PERK', perkId: 'sales' }, perkPrice(pf, MONTH, 'sales'))
     for (const piece of Object.keys(PIECES) as (keyof typeof PIECES)[]) add(office(3), { type: 'BUY_PIECE', person: 'e1', piece }, piecePrice(pf, MONTH, piece))
     for (const computer of ['used', 'new'] as const) add(office(3), { type: 'BUY_COMPUTER', person: 'e1', computer }, computerPrice(pf, MONTH, computer))

@@ -254,7 +254,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     })
   }
   // Tekir Abi's tea round is only flavour (no economy effect), so it is drawn half as often.
-  if (pf.level >= 2 && pf.tekin && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
+  if (pf.level >= 2 && pf.tekir && rand() < 0.5) options.push(() => ({ id: 'tea', clientId: null, employeeId: null, amount: 0 }))
   if (referrals.length > 0) {
     options.push(() => {
       const e = pick(referrals)

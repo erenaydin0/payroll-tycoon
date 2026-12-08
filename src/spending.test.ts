@@ -44,7 +44,7 @@ function office(level: OfficeLevel, over: Partial<Portfolio> = {}, cash = RICH):
   const base = createPortfolio(SEED, MONTH - 1, 0)
   const report = { ...closeMonth(base, MONTH - 1, 0).report, month: MONTH - 1 }
   const employees = level === 1 ? [] : [person('e1'), person('e2')]
-  const pf = atPrices({ ...base, level, reputation: 60, tekin: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
+  const pf = atPrices({ ...base, level, reputation: 60, tekir: level >= 2, employees, history: [report], week: 1, ...over }, MONTH)
   return { ...start, phase: 'week', month: MONTH, cash, monthStartingCash: cash, portfolio: pf }
 }
 

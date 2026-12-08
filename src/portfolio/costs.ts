@@ -31,7 +31,7 @@ export interface MonthCosts {
   total: number // every line above
 }
 
-type CostPortfolio = Pick<Portfolio, 'level' | 'employees' | 'seed' | 'history' | 'dev' | 'program' | 'tekin' | 'goksel' | 'intern' | 'secondIntern' | 'insured' | 'clients' | 'benefits' | 'monthUse' | 'marketing'>
+type CostPortfolio = Pick<Portfolio, 'level' | 'employees' | 'seed' | 'history' | 'dev' | 'program' | 'tekir' | 'koksal' | 'intern' | 'secondIntern' | 'insured' | 'clients' | 'benefits' | 'monthUse' | 'marketing'>
 
 /** Recurring costs of a month (one-off spending is booked separately in `oneOff`). `clientCount` is the number of insured contracts. */
 export function monthCosts(pf: CostPortfolio, month: number, clientCount = pf.clients.length): MonthCosts {

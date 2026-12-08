@@ -32,7 +32,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
   const delivered = result.collectedNow.length
   const late = result.newlyLate.length
   const summary = `${pf.week}. hafta bitti` + (delivered ? ` · ${delivered} teslim${gained ? ` (${tl(gained)} ay sonunda)` : ''}` : '') + (late ? ` · ${late} gecikti` : '')
-  const teaBreak = pf.tekin && pf.employees.length > 0 && pf.week === TEA_BREAK_WEEK ? ` · Tekir Abi’nin molası: moral +${TEA_BREAK_MORALE}` : ''
+  const teaBreak = pf.tekir && pf.employees.length > 0 && pf.week === TEA_BREAK_WEEK ? ` · Tekir Abi’nin molası: moral +${TEA_BREAK_MORALE}` : ''
   const kind: FeedbackKind = late > 0 ? 'warning' : gained > 0 ? 'success' : 'info'
   if (pf.week < WEEKS_PER_MONTH) {
     const nextWeek = pf.week + 1

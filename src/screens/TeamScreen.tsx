@@ -14,9 +14,9 @@ import {
   hireSlots,
   payrollHeadcount,
   founderCapacity,
-  GOKSEL_CAPACITY,
-  GOKSEL_ERROR,
-  GOKSEL_HOLDING_ERROR,
+  KOKSAL_CAPACITY,
+  KOKSAL_ERROR,
+  KOKSAL_HOLDING_ERROR,
   capacityOf,
   employeeErrorRate,
   founderErrorRate,
@@ -35,7 +35,7 @@ import BulkHire from './BulkHire'
 import DevPanel from './DevPanel'
 import BranchPanel from './BranchPanel'
 import { titleOf, INTERN_CAPACITY, MAX_LEVEL, MENTEE_CAPACITY, MENTEE_ERROR, MENTOR_CAPACITY, PROMOTION_ERROR_BASELINE, PROMOTION_MONTHS, TALENTS, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS, TRAITS, eligibleForPromotion, mentorships, monthsToPromotion, moraleBand, moraleEffectText } from '../crew'
-import { gokselPay, internMonthlyPay, teaPrice, tekinPay } from '../prices'
+import { koksalPay, internMonthlyPay, teaPrice, tekirPay } from '../prices'
 import HelpButton from '../HelpButton'
 import EmptyState from '../EmptyState'
 import Avatar from '../Avatar'
@@ -139,15 +139,15 @@ export default function TeamScreen({ state, dispatch }: Props) {
         })}
         {pf.level >= 2 && pf.employees.length === 0 && <EmptyState quip="Masalar boş, çay soğuyor. Birini işe al da dem tazelensin.">Masalar boş. Bir uzman al; aylık maaşı gider yazılır.</EmptyState>}
         {pf.level >= 2 && (
-          <PersonRow avatar={<Avatar person="tekir" scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekin ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
-            side={<span className={`row-status${pf.tekin ? ' is-ok' : ''}`}>{tl(tekinPay(pf, state.month))}/ay</span>} onOpen={() => setOpen('tekin')} />
+          <PersonRow avatar={<Avatar person="tekir" scale={0.9} label="Tekir Abi" />} name="Tekir Abi" line={pf.tekir ? (pf.tea > 0 ? `Çaycı · ${TEA_PLANS[pf.tea].label}` : 'Çaycı · çay molası seçilebilir') : 'Çaycı · işe alınabilir'}
+            side={<span className={`row-status${pf.tekir ? ' is-ok' : ''}`}>{tl(tekirPay(pf, state.month))}/ay</span>} onOpen={() => setOpen('tekir')} />
         )}
-        {pf.goksel && <PersonRow avatar={<Avatar person="koksal" scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(GOKSEL_CAPACITY)}`} side={<span className="row-status">{tl(gokselPay(pf, state.month))}</span>} onOpen={() => setOpen('goksel')} />}
+        {pf.koksal && <PersonRow avatar={<Avatar person="koksal" scale={1} label="Köksal Bey" />} name="Köksal Bey" line={`Bordro analisti · +${sbText(KOKSAL_CAPACITY)}`} side={<span className="row-status">{tl(koksalPay(pf, state.month))}</span>} onOpen={() => setOpen('koksal')} />}
         {pf.intern > 0 && <PersonRow avatar={<span className="row-glyph" aria-hidden="true">🎒</span>} name="Stajyer" line={`${pf.intern} ay daha · +${sbText(INTERN_CAPACITY)}`} side={<span className="row-status">{tl(internMonthlyPay(pf, state.month))}</span>} onOpen={() => setOpen('intern')} />}
       </div>
       {pf.level === 1 && <p className="screen-note">İşe alım 2. seviye ofiste açılır.</p>}
       {open && (
-        <Sheet title={open === 'founder' ? founderName : open === 'tekin' ? 'Tekir Abi' : open === 'goksel' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
+        <Sheet title={open === 'founder' ? founderName : open === 'tekir' ? 'Tekir Abi' : open === 'koksal' ? 'Köksal Bey' : open === 'intern' ? 'Stajyer' : pf.employees.find((e) => e.id === open)?.name ?? 'Ekip'} onClose={() => setOpen(null)}>
           {open === 'founder' && (
             <StaffCard gold={isFullSet(pf, 'founder')} role={pf.founderArchetype ? FOUNDER_ARCHETYPES[pf.founderArchetype].label : 'Kurucu'} detail={SPECIALTIES[founderSpecialty(pf)].label} avatar={state.profile && <Avatar look={lookOf(state.profile)} scale={1.25} label={founderName} />}>
               <dl className="team-metrics">
@@ -162,15 +162,15 @@ export default function TeamScreen({ state, dispatch }: Props) {
           {pf.employees.filter((e) => e.id === open).map((employee) => (
             <EmployeeCard key={employee.id} state={state} dispatch={dispatch} pf={pf} employee={employee} onRestyle={() => { setOpen(null); setDressing({ id: employee.id, name: employee.name, look: lookFor(employee) }) }} onFire={canEdit ? () => { setOpen(null); dispatch({ type: 'FIRE_EMPLOYEE', employeeId: employee.id }) } : undefined} />
           ))}
-          {open === 'tekin' && (
-            <StaffCard role="Çaycı" detail={pf.tekin ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar person="tekir" scale={1.25} label="Tekir Abi" />}>
+          {open === 'tekir' && (
+            <StaffCard role="Çaycı" detail={pf.tekir ? `Her ay ${TEA_BREAK_WEEK}. hafta çay molası` : 'İşe alınabilir'} avatar={<Avatar person="tekir" scale={1.25} label="Tekir Abi" />}>
               <dl className="team-metrics">
-                <div><dt>Aylık brüt maaş</dt><dd>{tl(tekinPay(pf, state.month))}</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(tekirPay(pf, state.month))}</dd></div>
                 <div><dt>Mola morali</dt><dd className="loyalty-dot loyalty-high">+{TEA_BREAK_MORALE} puan</dd></div>
                 <div><dt>Mola kapasitesi</dt><dd>−%{TEA_BREAK_CAPACITY_PERCENT} (haftalık)</dd></div>
               </dl>
-              {!pf.tekin && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'HIRE_TEKIN' })}>İşe al</button>}
-              {pf.tekin && (
+              {!pf.tekir && <button type="button" className="chip chip-solid staff-hire" disabled={!canEdit} onClick={() => dispatch({ type: 'HIRE_TEKIR' })}>İşe al</button>}
+              {pf.tekir && (
                 <div className="tea-plan">
                   <strong>Çay molası <HelpButton title="Çay molası"><p>Tekir Abi çay saatini sıklaştırınca ekibin morali yükselir ama o ay iş biraz yavaşlar. Moral yavaş değişir: yüksek moral kapasite ve hata payını iyileştirir, düşük moral kötüleştirir. Plan o ayın sonuna kadar geçerlidir; ay içinde istediğin an başlatabilirsin.</p></HelpButton></strong>
                   {pf.tea > 0 ? <small>Bu ay: {TEA_PLANS[pf.tea].label}.</small> : (
@@ -184,14 +184,14 @@ export default function TeamScreen({ state, dispatch }: Props) {
               )}
             </StaffCard>
           )}
-          {open === 'goksel' && (
+          {open === 'koksal' && (
             <StaffCard role="Bordro analisti" detail="Kendi masasında" avatar={<Avatar person="koksal" scale={1.25} label="Köksal Bey" />}>
               <dl className="team-metrics">
-                <div><dt>Kapasite</dt><dd>+{sbText(GOKSEL_CAPACITY)}</dd></div>
-                <div><dt>Hata payı</dt><dd>−{GOKSEL_ERROR} puan</dd></div>
-                <div><dt>Aylık brüt maaş</dt><dd>{tl(gokselPay(pf, state.month))}</dd></div>
+                <div><dt>Kapasite</dt><dd>+{sbText(KOKSAL_CAPACITY)}</dd></div>
+                <div><dt>Hata payı</dt><dd>−{KOKSAL_ERROR} puan</dd></div>
+                <div><dt>Aylık brüt maaş</dt><dd>{tl(koksalPay(pf, state.month))}</dd></div>
               </dl>
-              <small>Holding dosyalarında hata riskini {GOKSEL_HOLDING_ERROR} puan daha düşürür.</small>
+              <small>Holding dosyalarında hata riskini {KOKSAL_HOLDING_ERROR} puan daha düşürür.</small>
             </StaffCard>
           )}
           {open === 'intern' && (
@@ -216,7 +216,7 @@ function TeamSummary({ pf, canEdit, onBoard }: { pf: Portfolio; canEdit: boolean
   if (pf.employees.length === 0) return null
   const average = Math.round(pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length)
   const unhappy = pf.employees.filter((e) => moraleBand(e.morale) === 'low').length
-  const support = [pf.tekin && 'Tekir Abi', pf.goksel && 'Köksal Bey', pf.intern > 0 && 'stajyer'].filter(Boolean)
+  const support = [pf.tekir && 'Tekir Abi', pf.koksal && 'Köksal Bey', pf.intern > 0 && 'stajyer'].filter(Boolean)
   const board = onBoard ? boardSummary(pf) : null
   return (
     <section className="team-card" aria-label="Ekip özeti">

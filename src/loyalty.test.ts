@@ -9,7 +9,7 @@ import {
 } from './game'
 import {
   MAX_RAISE,
-  TEKIN_SALARY,
+  TEKIR_SALARY,
   salaryTotal,
   catalogEntry,
   clientFee,
@@ -62,18 +62,18 @@ describe('first client choice', () => {
 describe('Tekir Abi', () => {
   it('is hired once at level 2 or higher and paid monthly with the salaries', () => {
     const s = atMonth(5)
-    const hired = run(s, { type: 'HIRE_TEKIN' })
-    expect(hired.portfolio!.tekin).toBe(true)
+    const hired = run(s, { type: 'HIRE_TEKIR' })
+    expect(hired.portfolio!.tekir).toBe(true)
     expect(hired.cash).toBe(s.cash)
-    expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIN_SALARY)
+    expect(salaryTotal(hired.portfolio!)).toBe(salaryTotal(s.portfolio!) + TEKIR_SALARY)
     expect(validateGameState(hired).ok).toBe(true)
-    expect(run(hired, { type: 'HIRE_TEKIN' }).feedback?.code).toBe('TEKIN_HIRED')
-    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIN' }).feedback?.code).toBe('LEVEL_REQUIRED')
+    expect(run(hired, { type: 'HIRE_TEKIR' }).feedback?.code).toBe('TEKIR_HIRED')
+    expect(run(atMonth(5, 1), { type: 'HIRE_TEKIR' }).feedback?.code).toBe('LEVEL_REQUIRED')
   })
 
   it('a level 1 save cannot claim him', () => {
-    const s = JSON.parse(JSON.stringify(atMonth(5, 1))) as { portfolio: { tekin: boolean } }
-    s.portfolio.tekin = true
+    const s = JSON.parse(JSON.stringify(atMonth(5, 1))) as { portfolio: { tekir: boolean } }
+    s.portfolio.tekir = true
     expect(validateGameState(s).ok).toBe(false)
   })
 })

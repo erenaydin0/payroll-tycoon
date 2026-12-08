@@ -81,7 +81,7 @@ export function stepReducer(state: GameState, action: StepAction): GameState {
     case 'SET_INSURANCE':
     case 'HAPPY_HOUR':
     case 'BUY_DECOR':
-    case 'HIRE_TEKIN':
+    case 'HIRE_TEKIR':
     case 'HIRE_DEV':
     case 'FIRE_DEV':
     case 'START_PROGRAM':

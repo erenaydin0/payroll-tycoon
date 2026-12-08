@@ -88,28 +88,12 @@ export function cardOf(person: Carded): PersonCard {
   return person.card ?? { rarity: 'common', skills: NEUTRAL, traits: [] }
 }
 
-/** Skills with what the person learned: trainings add Hız, certificates add points; the grade caps them. */
-const skillMemo = new WeakMap<object, Skills>()
+/**
+ * The skills the rules read: the card's own. Trainings and certificates keep their own effects (crew.ts, spendingRules.ts)
+ * and do not add skill points as well: counted twice they moved the fifth floor 12 months earlier (E1 measurement).
+ */
 export function skillsOf(person: Carded & { level?: number; trainings?: number; certs?: readonly string[] }): Skills {
-  const base = cardOf(person).skills
-  if (!person.card) return base
-  // People are immutable and the capacity and error rules ask many times a week: keep the answer per person object.
-  const known = skillMemo.get(person)
-  if (known) return known
-  const skills = learnedSkills(person, base)
-  skillMemo.set(person, skills)
-  return skills
-}
-
-function learnedSkills(person: Carded & { level?: number; trainings?: number; certs?: readonly string[] }, base: Skills): Skills {
-  const certs = person.certs ?? []
-  const add: Partial<Skills> = {
-    speed: (person.trainings ?? 0) + (certs.includes('payroll') ? 1 : 0),
-    regulation: certs.includes('sgk') ? 2 : 0,
-    accuracy: certs.includes('kvkk') ? 1 : 0,
-  }
-  const cap = skillCap(person.level ?? 1)
-  return Object.fromEntries(SKILL_IDS.map((id) => [id, Math.max(base[id], Math.min(cap, base[id] + (add[id] ?? 0)))])) as Skills
+  return cardOf(person).skills
 }
 
 /** Every card trait that works: the shown ones and the hidden one. */
@@ -265,6 +249,8 @@ export function topRarity(floor: number): Rarity {
 
 /** Chance a common card carries one negative trait. */
 export const COMMON_NEGATIVE_PERCENT = 15
+/** Chance the hidden trait is a good one; otherwise it is a flaw (what the reference check is for). */
+export const HIDDEN_GOOD_PERCENT = 35
 
 function pickFrom(pool: readonly CardTraitId[], rand: () => number, taken: readonly CardTraitId[]): CardTraitId {
   const free = pool.filter((id) => !taken.includes(id))
@@ -289,7 +275,7 @@ export function drawCard(rarity: Rarity, level: number, floor: number, rand: () 
   else add(traitsOfTier('common'))
   if (rarity === 'epic') add([...traitsOfTier('rare'), ...traitsOfTier('epic')])
   if (rarity === 'legendary') { add(traitsOfTier('rare')); add(traitsOfTier('legendary')) }
-  const hidden = floor >= FULL_CARD_FLOOR ? pickFrom(rand() < 0.5 ? traitsOfTier('common') : traitsOfTier('negative'), rand, traits) : undefined
+  const hidden = floor >= FULL_CARD_FLOOR ? pickFrom(rand() * 100 < HIDDEN_GOOD_PERCENT ? traitsOfTier('common') : traitsOfTier('negative'), rand, traits) : undefined
   const others = (['food', 'retail', 'service', 'industry', 'corporate'] as const).filter((id) => id !== specialty)
   const specialty2 = rarity === 'legendary' ? others[Math.floor(rand() * others.length)] : undefined
   return { rarity, skills, traits, ...(hidden && { hidden }), ...(specialty2 && { specialty2 }) }

@@ -59,7 +59,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekin', 'goksel', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekir', 'koksal', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -149,14 +149,14 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (!isInt(value.monthMod) || value.monthMod > 0 || value.monthMod < MONTH_MOD_MIN) return bad('Takvim etkisi geçersiz.')
   if (!isValidDecorList(value.decor)) return bad('Ofis dekoru geçersiz.')
   if (!isValidMilestoneList(value.milestones)) return bad('Kilometre taşı listesi geçersiz.')
-  if (typeof value.tekin !== 'boolean' || (value.tekin && level < 2)) return bad('Tekir Abi durumu geçersiz.')
-  if (typeof value.goksel !== 'boolean' || (value.goksel && level < 4)) return bad('Köksal Bey durumu geçersiz.')
+  if (typeof value.tekir !== 'boolean' || (value.tekir && level < 2)) return bad('Tekir Abi durumu geçersiz.')
+  if (typeof value.koksal !== 'boolean' || (value.koksal && level < 4)) return bad('Köksal Bey durumu geçersiz.')
   if (!isInt(value.intern) || value.intern < 0 || value.intern > 3 || (value.intern > 0 && level < 3)) return bad('Staj bilgisi geçersiz.')
   if (!isValidDevOffice(value.dev, level) || (value.program && programDone(value.dev))) return bad('Yazılım ofisi bilgisi geçersiz.')
   if (!isValidLate(value.late, level)) return bad('Geç oyun kaydı geçersiz.')
   if (!isValidBranch(value.branch, level)) return bad('Şube ofisi bilgisi geçersiz.')
   if (!isInt(value.overtime) || value.overtime < 0 || value.overtime > MAX_OVERTIME) return bad('Mesai planı geçersiz.')
-  if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekin)) return bad('Çay planı geçersiz.')
+  if (!isInt(value.tea) || value.tea < 0 || value.tea > MAX_TEA || (value.tea > 0 && !value.tekir)) return bad('Çay planı geçersiz.')
   if (!isInt(value.founderTrainings) || value.founderTrainings < 0 || value.founderTrainings > MAX_TRAININGS) return bad('Kurucu eğitimi geçersiz.')
   if (!validCourses(value.founderCourses, value.founderTrainings) ||
       (value.founderArchetype !== undefined && !FOUNDER_ARCHETYPE_IDS.some((id) => id === value.founderArchetype)) ||

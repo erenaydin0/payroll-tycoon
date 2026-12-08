@@ -238,7 +238,7 @@ export type StepAction =
   | { type: 'RESOLVE_EVENT'; choice: EventChoice }
   | { type: 'ACCEPT_CLIENT'; now?: number } // with `now` the clock starts with the contract
   | { type: 'SET_STARTER'; catalogId: string }
-  | { type: 'HIRE_TEKIN' }
+  | { type: 'HIRE_TEKIR' }
   | { type: 'HIRE_DEV'; candidateId: string }
   | { type: 'FIRE_DEV'; devId: string }
   | { type: 'START_PROGRAM' }

@@ -1,6 +1,6 @@
 import { prepareTinted, TintedImg, type Tint } from './recolor'
 import { ProfileIcon } from './icons'
-import { GOKSEL_LOOK, type Look } from './look'
+import { KOKSAL_LOOK, type Look } from './look'
 import { castById } from './cast'
 import { lookTints } from './lookTint'
 import { spriteFit, type ArtRes } from './sceneFit'
@@ -34,7 +34,7 @@ const defaultRes = (): ArtRes => spriteFit(2, typeof window === 'undefined' ? 1 
 
 /** Warms the decode cache. A second argument of `true`, or Köksal Bey's look, preloads that named character's bust (existing callers in src/app keep working). */
 export function preloadAvatar(look?: Look, tekir = false) {
-  const named: NamedPerson | undefined = tekir ? 'tekir' : look === GOKSEL_LOOK ? 'koksal' : undefined
+  const named: NamedPerson | undefined = tekir ? 'tekir' : look === KOKSAL_LOOK ? 'koksal' : undefined
   const res = defaultRes()
   const layers = named ? [{ stem: bustStem(named), tint: {} as Tint }] : portraitLayers(look)
   for (const { stem, tint } of layers) {

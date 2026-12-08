@@ -49,7 +49,7 @@ describe('incentives: floors and the two-point discount', () => {
   })
 
   it('saves two points of every gross wage, support staff included', () => {
-    const pf = office(2, team, { tekin: true })
+    const pf = office(2, team, { tekir: true })
     const salary = salaryTotal(pf, priceIndex(7, MONTH))
     const discount = row(pf, 'discount')
     expect(discount.active).toBe(true)

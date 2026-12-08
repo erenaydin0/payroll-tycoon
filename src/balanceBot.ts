@@ -18,6 +18,7 @@ import { MODULE_IDS, devCandidatesFor, devPoints, devSalary, programDone } from 
 import { PIECE_IDS, PIECES, computerState, pieceState, type ComputerId } from './shop'
 import { spendingStatus } from './portfolio/spending'
 import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spendingRules'
+import { candidateValue, cardOf, rarityRank } from './portfolio/card'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -110,8 +111,8 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
     if (raises && level >= 2 && office().employees.length >= 2 && s.cash > payrollReserve(s) * 2) {
       const pf = office()
       const mood = pf.employees.reduce((sum, e) => sum + e.morale, 0) / pf.employees.length
-      if (!pf.tekin && mood < 70) act({ type: 'HIRE_TEKIN' })
-      if (office().tekin && mood < 75) {
+      if (!pf.tekir && mood < 70) act({ type: 'HIRE_TEKIR' })
+      if (office().tekir && mood < 75) {
         const tea = mood < 65 ? 2 : 1
         if (s.cash > teaPrice(office(), s.month, tea) + payrollReserve(s)) act({ type: 'SET_TEA', level: tea })
       }
@@ -171,6 +172,12 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
           // Keep three places for seniors: otherwise the 1,200 sb move gate can be out of reach.
           if (!candidate || (START_LEVEL[candidate.archetype] < 3 && pf.employees.some((e) => e.level < 3))) break
           if (s.cash < computerPrice(pf, s.month, laptop) + employerCost(candidate.salary) + reserve * 0.35) break
+          act({ type: 'HIRE_EMPLOYEE', candidateId: candidate.id, computer: laptop })
+          rooms -= 1
+        } else if (raises && cardPick(pf, s.month)) {
+          // E1: the managed player reads the cards: a rare or better pool candidate worth more than their cost first.
+          const candidate = cardPick(pf, s.month)!
+          if (s.cash < computerPrice(pf, s.month, laptop) + employerCost(candidate.salary) + reserve * 0.65) break
           act({ type: 'HIRE_EMPLOYEE', candidateId: candidate.id, computer: laptop })
           rooms -= 1
         } else {
@@ -297,14 +304,23 @@ function growthPolicy(style: Style, habits: FeeHabits = {}): Policy {
  * incentive is short, someone young while the youth incentive is short).
  */
 function preferQualifying(pf: Portfolio, month: number, pool: Candidate[]): Candidate | undefined {
-  const best = Math.max(0, ...pool.map((c) => c.capacity))
+  // E1: the card decides what a candidate is worth (capacity, error and wage together), not the capacity alone.
+  const value = (c: Candidate) => candidateValue(c, pf, month)
+  const best = Math.max(...pool.map(value))
   const team = pf.employees
   const women = team.filter((e) => genderOf(e) === 'f').length
   const young = team.filter((e) => isYoung(e, month)).length
   const helps = (c: Candidate) =>
     Number(genderOf(c) === 'f' && (women < WOMEN.min || women * 100 < WOMEN.sharePercent * (team.length + 1))) +
     Number(isYoung(c, month) && young < YOUTH.min)
-  return pool.filter((c) => c.capacity * 100 >= best * 95).sort((a, b) => helps(b) - helps(a) || b.capacity - a.capacity)[0]
+  return pool.filter((c) => value(c) >= best - Math.abs(best) * 0.05).sort((a, b) => helps(b) - helps(a) || value(b) - value(a))[0]
+}
+
+/** From the third floor: the best rare-or-better pool candidate who earns more than they cost (E1 cards). */
+function cardPick(pf: Portfolio, month: number): Candidate | undefined {
+  return pf.candidates
+    .filter((c) => c.archetype !== 'tired' && rarityRank(cardOf(c).rarity) >= 1 && candidateValue(c, pf, month) > 0)
+    .sort((a, b) => candidateValue(b, pf, month) - candidateValue(a, pf, month))[0]
 }
 
 /** From the third floor: a pool candidate the state pays the premium for (disabled, or the İŞKUR graduate). */

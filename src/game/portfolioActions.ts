@@ -67,7 +67,7 @@ function route(state: GameState, pf: NonNullable<GameState['portfolio']>, action
     case 'TRAIN':
     case 'PLAN_LEAVE':
     case 'SET_INSURANCE':
-    case 'HIRE_TEKIN':
+    case 'HIRE_TEKIR':
     case 'SET_TEA':
     case 'SET_OVERTIME':
     case 'HAPPY_HOUR':

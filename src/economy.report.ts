@@ -22,7 +22,7 @@ const LEVEL_MIX: Record<OfficeLevel, readonly number[]> = {
 
 function fullOffice(seed: number, level: OfficeLevel) {
   const month = 2 // reference prices, before the existing rent index and fee negotiations
-  const pf = { ...createPortfolio(seed, month, 0), level, clients: [], goals: [], goksel: level >= 4, tekin: level === 2,
+  const pf = { ...createPortfolio(seed, month, 0), level, clients: [], goals: [], koksal: level >= 4, tekir: level === 2,
     program: level >= 2 && level < 5, dev: level === 5 ? { ...NO_DEV, started: true, points: PROGRAM_POINTS } : NO_DEV }
   const employees: Employee[] = []
   for (const [i, count] of LEVEL_MIX[level].entries()) {

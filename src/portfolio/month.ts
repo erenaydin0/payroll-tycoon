@@ -74,8 +74,8 @@ export function createPortfolio(seed: number, month: number, cash: number, first
     monthMod: calendarMod(month),
     decor: [],
     milestones: [],
-    tekin: false,
-    goksel: false,
+    tekir: false,
+    koksal: false,
     intern: 0,
     dev: NO_DEV,
     late: { last: {}, firms: rivalFirms(NO_LATE) },
@@ -229,6 +229,11 @@ export function billedView(portfolio: Portfolio): Portfolio {
   return { ...portfolio, overtime: Math.max(portfolio.overtime, used.overtime), program: portfolio.program || used.program }
 }
 
+/** Morale from the card's team lift stops here (E1): a leader keeps a team content, not euphoric. */
+export const CARD_LIFT_CEILING = 80
+/** A calm month (no lateness, a light calendar) lifts morale only below this (E1, the people stage's morale guard). */
+export const EASE_CEILING = 85
+
 /** Month-end morale: lateness, load, tea breaks, cheerful colleagues and the standing desk move everyone a little. */
 export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: number, month = portfolioMonth(portfolio)): Employee[] {
   const cheerful = portfolio.employees.filter((e) => e.trait === 'cheerful' && e.morale >= CHEERFUL_MIN_MORALE)
@@ -238,11 +243,14 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   return portfolio.employees.map((e) => {
     // Strain (overtime, lateness, a full calendar) is scaled by Dayanıklılık and the stamina traits (card.ts).
     const strain = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 0) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : 0)
-    const ease = (anyLate ? 0 : 2) + (load <= 70 ? 1 : 0)
+    // A calm month cheers people up to EASE_CEILING; past it only real perks (tea, benefits, a leader) move morale.
+    const ease = e.morale >= EASE_CEILING ? 0 : (anyLate ? 0 : 2) + (load <= 70 ? 1 : 0)
     const bad = Math.round(strain * strainPercent(e) / 100) + ease + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
     const card = traitEffect(e)
     const tea = TEA_PLANS[portfolio.tea].morale * (card.teaTwice ? 2 : 1)
-    const good = tea + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale + card.morale + teamMoraleFor(portfolio.employees, e.id, portfolio.level)
+    // The card's lift (a leader, team players, the person's own traits) carries morale up to CARD_LIFT_CEILING, not past it.
+    const lift = card.morale + teamMoraleFor(portfolio.employees, e.id, portfolio.level)
+    const good = tea + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale + (lift > 0 && e.morale >= CARD_LIFT_CEILING ? 0 : lift)
     // Last month's mood fades toward the baseline while this month's conditions move it again.
     const recovery = Math.round((MORALE_BASELINE - e.morale) / 3)
     return { ...e, morale: clampMorale(e.morale + recovery + moraleShift(e.trait, bad) + good) }

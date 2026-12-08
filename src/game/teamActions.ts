@@ -1,5 +1,5 @@
 import { employerCost, severancePay } from '../economy'
-import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice, tekinPay } from '../prices'
+import { employeeCoursePrice, founderCoursePrice, happyHourPrice, hirePrice, teaPrice, tekirPay } from '../prices'
 /** Team decisions: hiring, firing, training and the monthly morale plans. */
 import { COURSES, COURSE_IDS, leaveOptions } from '../management'
 import { MAX_LEVEL, MAX_OVERTIME, MAX_TEA, MORALE_START, MORALE_TRAINING_GAIN, OVERTIME_PLANS, START_LEVEL, TEA_PLANS, clampMorale, moraleShift } from '../crew'
@@ -14,7 +14,7 @@ import { WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/mo
 import { countText, sbText } from '../format'
 import { COMPUTERS, COMPUTER_IDS, FOUNDER_COURSE_WEEK_LOSS, HAPPY_HOUR_PERCENT, MAX_TRAININGS, TRAINING_CAPACITY, type PersonGear } from '../shop'
 
-export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIN' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
+export type TeamAction = Extract<GameAction, { type: 'HIRE_EMPLOYEE' | 'HIRE_BULK' | 'FIRE_EMPLOYEE' | 'TRAIN' | 'PLAN_LEAVE' | 'SET_INSURANCE' | 'HIRE_TEKIR' | 'SET_TEA' | 'SET_OVERTIME' | 'HAPPY_HOUR' }>
 
 export function teamActions(state: GameState, pf: Portfolio, action: TeamAction): GameState {
   const update = portfolioUpdater(state)
@@ -131,19 +131,19 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
       )
     }
 
-    case 'HIRE_TEKIN': {
+    case 'HIRE_TEKIR': {
       if (pf.level < 2) return rejected(state, 'LEVEL_REQUIRED', 'Tekir Abi için 2. seviye ofis gerekir.')
-      if (pf.tekin) return rejected(state, 'TEKIN_HIRED', 'Tekir Abi zaten ofiste.')
+      if (pf.tekir) return rejected(state, 'TEKIR_HIRED', 'Tekir Abi zaten ofiste.')
       return withFeedback(
-        { ...state, portfolio: { ...pf, tekin: true } },
+        { ...state, portfolio: { ...pf, tekir: true } },
         'success',
-        'TEKIN_HIRED',
-        `Tekir Abi işe başladı (aylık ${tl(tekinPay(pf, state.month))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
+        'TEKIR_HIRED',
+        `Tekir Abi işe başladı (aylık ${tl(tekirPay(pf, state.month))}, maaşlarla birlikte ödenir). İlk çayı o getirdi.`,
       )
     }
 
     case 'SET_TEA': {
-      if (!pf.tekin) return rejected(state, 'NO_TEKIN', 'Çay molası için önce Tekir Abi işe alınmalı.')
+      if (!pf.tekir) return rejected(state, 'NO_TEKIR', 'Çay molası için önce Tekir Abi işe alınmalı.')
       if (!Number.isInteger(action.level) || action.level < 1 || action.level > MAX_TEA) return rejected(state, 'BAD_TEA', 'Geçersiz çay planı.')
       if (pf.tea > 0) return rejected(state, 'TEA_SET', 'Bu ay için çay planı zaten yapıldı.')
       const plan = TEA_PLANS[action.level]

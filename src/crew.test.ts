@@ -40,7 +40,7 @@ describe('morale', () => {
     const calm = { ...base, employees: [person()] }
     expect(nextEmployees(calm, false, 60)[0].morale).toBeGreaterThan(MORALE_START)
     expect(nextEmployees(calm, true, 120)[0].morale).toBeLessThan(MORALE_START)
-    const teaTime = { ...calm, tekin: true, tea: 2 }
+    const teaTime = { ...calm, tekir: true, tea: 2 }
     expect(nextEmployees(teaTime, false, 60)[0].morale).toBeGreaterThan(nextEmployees(calm, false, 60)[0].morale)
     const withCheer = { ...base, employees: [person(), person({ id: 'e2', name: 'Neşeli', trait: 'cheerful' })] }
     expect(nextEmployees(withCheer, false, 60)[0].morale).toBeGreaterThan(nextEmployees({ ...base, employees: [person(), person({ id: 'e2', name: 'Diğer' })] }, false, 60)[0].morale)
@@ -82,8 +82,8 @@ describe('traits', () => {
 describe('tea breaks', () => {
   it('need Tekir Abi, cost money, cost capacity and last one month', () => {
     const s = team(start(), person())
-    expect(run(s, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('NO_TEKIN')
-    const hired = run(s, { type: 'HIRE_TEKIN' })
+    expect(run(s, { type: 'SET_TEA', level: 1 }).feedback?.code).toBe('NO_TEKIR')
+    const hired = run(s, { type: 'HIRE_TEKIR' })
     const before = capacityOf(hired.portfolio!)
     const tea = run(hired, { type: 'SET_TEA', level: 2 })
     expect(tea.portfolio!.tea).toBe(2)

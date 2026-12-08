@@ -14,8 +14,8 @@ import {
   employeeCapacity,
   offersFor,
   upgradeStatus,
-  GOKSEL_CAPACITY,
-  GOKSEL_SALARY,
+  KOKSAL_CAPACITY,
+  KOKSAL_SALARY,
   newClient,
   salaryTotal,
   teamErrorRate,
@@ -77,24 +77,24 @@ describe('moving up', () => {
     expect(upgradeStatus(start(5).portfolio!, 99_999_999).target).toBeNull()
   })
 
-  it('the top floor brings Goksel Bey with a fixed salary and simpler files', () => {
+  it('the top floor brings Koksal Bey with a fixed salary and simpler files', () => {
     expect(OFFICES[4].terms.cash).toBeGreaterThan(OFFICES[3].terms.cash)
     expect(OFFICES[4].rent).toBeGreaterThan(OFFICES[3].rent)
     const plain = createPortfolio(1, 3, 0)
     const floor = { ...plain, level: 4 as const }
-    const withGoksel = { ...floor, goksel: true }
-    expect(capacityOf(withGoksel)).toBe(capacityOf(floor) + GOKSEL_CAPACITY)
-    expect(salaryTotal(withGoksel)).toBe(salaryTotal(floor) + GOKSEL_SALARY)
-    expect(teamErrorRate(withGoksel)).toBeLessThan(teamErrorRate(floor))
+    const withKoksal = { ...floor, koksal: true }
+    expect(capacityOf(withKoksal)).toBe(capacityOf(floor) + KOKSAL_CAPACITY)
+    expect(salaryTotal(withKoksal)).toBe(salaryTotal(floor) + KOKSAL_SALARY)
+    expect(teamErrorRate(withKoksal)).toBeLessThan(teamErrorRate(floor))
     let s = start(3, OFFICES[4].terms.cash)
     const clients = CLIENT_CATALOG.filter((entry) => entry.minLevel === 3).map((entry) => newClient(entry))
     s = { ...s, portfolio: { ...s.portfolio!, reputation: 100, offerIds: [], clients } }
     const moved = run(s, { type: 'UPGRADE_OFFICE' })
     expect(moved.portfolio!.level).toBe(4)
-    expect(moved.portfolio!.goksel).toBe(true)
+    expect(moved.portfolio!.koksal).toBe(true)
     expect(validateGameState(moved).ok).toBe(true)
-    const cheat = JSON.parse(JSON.stringify(start(3))) as { portfolio: { goksel: boolean } }
-    cheat.portfolio.goksel = true
+    const cheat = JSON.parse(JSON.stringify(start(3))) as { portfolio: { koksal: boolean } }
+    cheat.portfolio.koksal = true
     expect(validateGameState(cheat).ok).toBe(false)
   })
 

@@ -51,7 +51,7 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
   // are billed for every week they ran, so switching them off would not save this month and only cost their build-up.
   if (guarded() && (pf().marketing ?? 0) > 0) act({ type: 'SET_MARKETING', step: 0 }, 'cash', 'Kasa eksiye düşecekti: pazarlama bütçesi kapatıldı.')
 
-  if (orders.tea && pf().tekin && pf().tea === 0 && pf().employees.length > 0) {
+  if (orders.tea && pf().tekir && pf().tea === 0 && pf().employees.length > 0) {
     const mood = pf().employees.reduce((sum, e) => sum + e.morale, 0) / pf().employees.length
     const price = teaPrice(pf(), s.month, 1)
     if (mood < TEA_ORDER_MORALE && (!orders.cashGuard || projectedCash(s) - price >= 0)) act({ type: 'SET_TEA', level: 1 }, 'tea', `Moral düştü (ortalama ${Math.round(mood)}): sık çay molası başladı.`)

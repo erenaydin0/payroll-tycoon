@@ -6,7 +6,7 @@
 import { BRANCH_COST, CITIES, PROBLEMS, managerSalary, type CityId, type Manager } from './branch'
 import { TEA_PLANS, internPay } from './crew'
 import { MODULES, PROGRAM_COST, devSalary, type Dev, type ModuleId } from './dev'
-import { gokselSalary, grossSalary, minimumWage, officeAt, revenueShare, tekinSalary } from './economy'
+import { koksalSalary, grossSalary, minimumWage, officeAt, revenueShare, tekirSalary } from './economy'
 import { goodsIndex, priceIndex, priced } from './inflation'
 import { lateItem, type LateItem } from './lateGame'
 import type { OfficeLevel, Portfolio } from './portfolio/model'
@@ -56,10 +56,10 @@ export const movePrice = (pf: Priced, month: number, level: OfficeLevel): number
 /** Monthly pay shown on hiring screens. */
 export const devPay = (pf: Priced, month: number, dev: Pick<Dev, 'level'>): number => devSalary(dev, wageAt(pf, month))
 export const managerPay = (pf: Priced, month: number, manager: Pick<Manager, 'level'>): number => managerSalary(manager, wageAt(pf, month))
-export const tekinPay = (pf: Priced, month: number): number => tekinSalary(priceIndex(pf.seed, month))
+export const tekirPay = (pf: Priced, month: number): number => tekirSalary(priceIndex(pf.seed, month))
 /** Base gross pay of a title before trait differences, at this year's wage. */
 export const titlePay = (pf: Priced, month: number, level: number): number => grossSalary(level, 0, wageAt(pf, month))
-export const gokselPay = (pf: Priced, month: number): number => gokselSalary(priceIndex(pf.seed, month))
+export const koksalPay = (pf: Priced, month: number): number => koksalSalary(priceIndex(pf.seed, month))
 export const internMonthlyPay = (pf: Priced, month: number): number => internPay(wageAt(pf, month))
 /** A branch city's fee per client and monthly rent at this year's prices, as the month report books them. */
 export const cityTerms = (pf: Priced, month: number, city: CityId): { fee: number; rent: number } => ({
