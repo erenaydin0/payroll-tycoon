@@ -9,6 +9,8 @@ import { capacityOf, catalogEntry, clientFee, monthCosts, newClient, utilization
 import { computerPrice, piecePrice, teaPrice } from '../prices'
 import { GEAR_LEVEL, PIECES, PIECE_IDS, computerState, pieceState } from '../shop'
 import { TEA_ORDER_MORALE } from './orders'
+import { PRODUCTS, creditOf, kmhLimit, minLoan } from '../portfolio/creditRules'
+import { tl } from './shared'
 import type { AutoDecision, AutoDecisionKind } from './summary'
 import type { GameState, StepAction } from './state'
 
@@ -36,7 +38,9 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
   }
   const pf = () => s.portfolio!
   if (!s.portfolio || s.phase !== 'week') return { state, decisions }
-  const guarded = () => orders.cashGuard && projectedCash(s) < 0
+  // With "KMH kullan" on, the office keeps working into the overdraft: the guard steps in only below its limit.
+  const room = orders.kmh ? kmhLimit(s.portfolio) : 0
+  const guarded = () => orders.cashGuard && projectedCash(s) < -room
 
   if (guarded() && pf().overtime > 0) act({ type: 'SET_OVERTIME', level: 0 }, 'cash', 'Kasa eksiye düşecekti: mesai kapatıldı.')
   else if (orders.overtime) {
@@ -95,6 +99,17 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
         if (pieceState(employee.gear, piece, s.month) === 'active' || !affordable(piecePrice(pf(), s.month, piece))) continue
         if (act({ type: 'BUY_PIECE', person: employee.id, piece }, 'gear', `${employee.name} için ${PIECES[piece].short.toLocaleLowerCase('tr')} alındı.`)) buys += 1
       }
+    }
+  }
+  // Early repayment: cash above the reserve (now and at the close) pays the dearest loan down; KOSGEB is interest free.
+  if (orders.repay && !guarded()) {
+    const reserve = orders.repayReserve * monthCosts(pf(), s.month).total
+    const loans = creditOf(pf()).loans.filter((loan) => loan.rate > 0 && loan.grace === 0).sort((a, b) => b.rate - a.rate)
+    for (const loan of loans) {
+      const spare = Math.min(s.cash, projectedCash(s)) - reserve
+      const amount = Math.min(loan.balance, spare)
+      if (amount < Math.min(loan.balance, minLoan(pf().seed, s.month))) break
+      act({ type: 'REPAY_LOAN', loanId: loan.id, amount }, 'credit', `${PRODUCTS[loan.product].label}: ${tl(amount)} erken ödendi${amount === loan.balance ? ', kredi kapandı' : ''}.`)
     }
   }
   return { state: s, decisions }

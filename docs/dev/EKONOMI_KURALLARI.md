@@ -24,7 +24,7 @@ Tasarım `MOBIL_GECIS.md` 4.12. Kurallar ve sabitler tek yerde: `src/portfolio/i
 - **İŞKUR** (3. kat): stajyerin programı süresince ücreti ve primi devletten; programı biten stajyer 4. aday olarak (`iskur`) gelir, işe alınırsa 12 ay (`ISKUR_HIRE_MONTHS`) asgari ücret tabanlı prim desteği.
 - **İlave istihdam** (3. kat): son 12 kapanışın ortalama ekibinin üstündeki işe alım `extra` işaretlenir; 12 ay, kadın ya da işe girerken genç ise 18 ay (`EXTRA`) asgari ücret tabanlı prim desteği.
 - **Kişi başı destekler üst üste binmez**: engelli, ilave, genç ve İŞKUR'dan en büyüğü seçilir ve indirimlerden sonra kalan primle sınırlanır.
-- **KOSGEB** (3. kat): yalnızca satır (`kind: 'loan'`, `available: false`); kredi aşaması bağlar.
+- **KOSGEB** (2.–3. kat): satır (`kind: 'loan'`) yalnızca gösterir; açık bir KOSGEB kredisi varken `active`. Başvuru kredi eylemidir (`TAKE_LOAN`, "Kredi ve bina (E4)").
 - **Sigortasız deneme kartı** (`informal`, 2. kattan yılda bir, 3. hafta): kabul edilirse son işe alınanın 3 aylık primi (brüt × %21,75 × 3) o ay kasaya girer ve çalışan 3 ay kayıt dışı kalır. Bu sürede her kapanışta %15 denetim (`INFORMAL`, tohumlu); yakalanırsa 12 ay bütün teşvikler durur, son 12 ayın teşvik kazancı geri ödenir (`clawback`) ve itibar −10.
 - **Rapor**: teşvikler `monthCosts` içine karışmaz. Rapordaki `incentives` satırlarının neti (`incentiveNet`) vergi öncesi sonuca eklenir; doğrulayıcı aritmetiği buna göre kurar.
 
@@ -41,6 +41,28 @@ Tasarım `MOBIL_GECIS.md` 4.13. Kurallar ve sabitler `src/portfolio/spendingRule
 - **Gider**: yan haklar ve pazarlama `monthCosts` içindedir (`benefits`, `marketing`), raporda ve tahminde adıyla ayrı satır. Sertifika, belge, itibar yatırımı ve fırsat kartı `oneOff`.
 - **Talimat**: kasa koruması ay eksiye düşecekse pazarlama bütçesini kapatır. Yan hakları kapatmaz (o ayı kurtarmaz, birikimi bozar).
 - **Geri dönüş tahmini** (`spendingStatus.payback`): ek kapasite liste ücretiyle (`SB_FEE`, yılın fiyatıyla) satılmış sayılır; ek teklif %50 ihtimalle müşteri olur ve katın başvuru marjını kazandırır; belge, isteyen müşterilerin kaybettiği indirimi geri getirir. Moral, ayrılma, hata ve memnuniyet sayılmaz. Pencereler `src/spending.report.ts` ile ölçülür.
+
+## Kredi ve bina (E4)
+Tasarım `MOBIL_GECIS.md` 4.15 ve 4.8. Kurallar ve sabitler tek yerde: `src/portfolio/creditRules.ts`; ekranların okuduğu tek seçici `creditStatus(portföy, ay, kasa, kmhAçık)` (`src/portfolio/credit.ts`); eylemler `src/game/creditActions.ts`. Tutarlar kuruş, faizler yıllık baz puan (aylık faiz = bakiye × faiz / 120.000). Bütün tutarlar yılın fiyat endeksiyle (`priced`) büyür; faizler politika faizine (`policyRate`, `src/bank.ts`) bağlıdır.
+
+- **Kredi notu** 0–1900, başlangıç 1100. Bantlar: En riskli 0–699 (faiz +12 puan, limit %50), Orta riskli 700–1099 (+6, %75), Az riskli 1100–1499 (0, %100), İyi 1500–1699 (−3, %125), Çok iyi 1700–1900 (−6, %150).
+- **Not her kapanışta** (`scoreChange`): zamanında ödenen taksit +6; borçsuz ve gecikmesiz ay +3 (yalnızca 1499'a kadar; "İyi" ve üstü yalnızca ödenen taksitle gelir); ay esnek hesapla kapandı −4, limitin yarısından fazlası −10, %80'inden fazlası −20; limitin de altında kapandı (vergi ve SGK gecikti) −50; ödenemeyen taksit başına −80; yeniden yapılandırma −300.
+- **Faiz** = politika faizi + ürün farkı + bant farkı − Köksal Bey (4. kattan, 6 puan). Ürün farkı: KMH 24, KOBİ 14, yatırım 8, KOSGEB faizsiz. Sabit kredi imzadaki faizi tutar; değişken yatırım kredisi 2 puan ucuz başlar ve her Ocak politika faizi + farkıyla yeniden hesaplanır (kalan vade aynı, taksit değişir).
+- **Esnek hesap (KMH)**, 1. kattan, eylemi yok: "Esnek hesabı kullan" talimatı açıkken (varsayılan) ay eksi kasayla açılırsa limit içindeki açık KMH faiziyle, limit dışı ya da talimat kapalıyken tamamı KMH + 12 puanla (`late`) faizlenir. Limit = son 3 kapanışın ortalama geliri × bant yüzdesi.
+- **KOBİ kredisi** (`TAKE_LOAN`), 2. kattan, not ≥ 700, vade 12 / 24 / 36 ay, eşit taksit. Limit = son 6 kapanışın ortalama geliri × 3 × bant yüzdesi − açık KOBİ bakiyeleri. En az bir asgari ücret.
+- **Yatırım kredisi**, yalnızca bina alırken (4.–5. kat), not ≥ 1100, 60 ay, sabit ya da değişken.
+- **KOSGEB desteği** (`TAKE_LOAN`), 2.–3. kat, not ≥ 700: en çok 500.000 TL (yılın fiyatıyla), faizsiz, 6 ay ödemesiz, sonra 18 taksit. Yılda bir başvuru (red de sayılır); açık KOSGEB varken başvurulmaz. Onay şansı itibar (%10–90), zar tohumlu (`kosgebApproved`).
+- **Erken ödeme** (`REPAY_LOAN`): masrafsız; kısmi ödeme vadeyi korur, taksiti düşürür. "Taksitleri erken öde" talimatı (varsayılan açık, 6 aylık gider yedeği): yedeğin üstündeki kasa (şimdi ve kapanış tahmininde) en pahalı krediyi öder; KOSGEB'e dokunmaz.
+- **Kapanış sırası** (`creditPlan`, `settleCredit`): faizler ayın gideridir (vergi öncesi). Vergiden sonra taksitler imza sırasıyla ödenir: ödeme sonrası kasa −KMH limitinin altına inmiyorsa ödenir (KMH açığı karşılar), inerse ödenmez: faizi ve taksitin %3'ü bakiyeye eklenir, vade aynı kalır, not −80. Böylece önce esnek hesap, sonra kaçan taksit, en son yeniden yapılandırma gelir.
+- **Yeniden yapılandırma**: "kırmızı ay" artık limit dışında kapanan ya da taksit kaçıran aydır (`distressed`); üst üste 3 kırmızı ay yapılandırır. Bütün kredi bakiyeleri yapılandırma borcuna katılır, krediler kapanır, not −300, bina şirkette kalır. Yapılandırma borcu bitmeden yeni kredi yok (bina yalnızca peşin).
+- **Bina** (`BUY_BUILDING`, `SELL_BUILDING`), 4. ve 5. kat: fiyat 105 mn TL / 375 mn TL (ilk yıl fiyatı, her Ocak enflasyonla artar), tapu masrafı %4 (o ayın gideri, `oneOff`), krediyle alışta peşinat %30 ve kalan 60 ay yatırım kredisi. Kira kalkar; bakım, sigorta ve emlak vergisi her ay değerin binde 2'si (`upkeep`). Satışta %4 masraf düşer, önce yatırım kredisi kapanır. Üst kata taşınırken bina kendiliğinden satılır.
+- **Taşınma şartındaki kasa**: kasa + binanın defter değeri (alış fiyatı − %4) − bütün kredi borçları (`netCredit`). Borç para kat atlatmaz.
+- **Şirket değeri**: `property` = binanın bu yılki değeri; `debt` = kredi bakiyeleri + yapılandırma borcu.
+- **Para akışı ay içinde**: kredi parası ve erken ödeme kasayı hemen değiştirir, `creditFlow` (`drawn`, `repaid`, `property`) olarak tutulur; ay içi kasa denetimi ve rapor aritmetiği bunu ekler.
+- **Faiz haberi**: politika faizi değişen her Ocak `rateNews` metni (seçicide `policy.news`, dönüş özetinde Gelişmeler satırı). Olay kartı açılmaz.
+- **Dönüş özeti**: uzaktayken kapanan ayların faizi, KMH faizi, ödenen ve kaçan taksit `summary.credit` içinde; kaçan taksit ve limit dışı kapanış `credit` türünde karar satırıdır.
+- **Ret kodları**: `KMH_AUTOMATIC`, `INVEST_FOR_BUILDING`, `UNKNOWN_PRODUCT`, `RESTRUCTURING`, `LEVEL_REQUIRED`, `LEVEL_TOO_HIGH`, `SCORE_TOO_LOW`, `BAD_AMOUNT`, `BAD_TERM`, `OVER_LIMIT`, `KOSGEB_OPEN`, `KOSGEB_WAIT`, `KOSGEB_DECLINED` (uyarı), `AMOUNT_OVERFLOW`, `UNKNOWN_LOAN`, `INSUFFICIENT_CASH`, `BUILDING_OWNED`, `BAD_FINANCING`, `NO_BUILDING`.
+- **Ölçüm**: `src/credit.report.ts` (akıllı botun kredi kullanımı, kira–bina karşılaştırması).
 
 ## Kaşe (D1)
 Kaşe hesaba bağlı ikinci para birimidir; oyun kaydında değil cüzdanda durur (`docs/dev/MIMARI.md`, "Hesap katmanı").
