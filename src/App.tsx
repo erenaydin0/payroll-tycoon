@@ -165,7 +165,7 @@ export default function App({ debug = null, wallet = null }: { debug?: DebugBoot
       )}
 
       {!onboarding && tab === 'clients' && screen(<ClientsScreen key={offersFirst ? 'offers' : 'main'} state={state} dispatch={dispatch} openOffers={offersFirst} onPickStarter={() => setPicking(true)} />)}
-      {!onboarding && tab === 'team' && screen(<TeamScreen state={state} dispatch={dispatch} />)}
+      {!onboarding && tab === 'team' && screen(<TeamScreen state={state} wallet={shell.wallet} dispatch={dispatch} onKase={() => setOverlay('kase')} />)}
       {!onboarding && tab === 'finance' && screen(<FinanceScreen state={state} dispatch={dispatch} />)}
       {!onboarding && tab === 'invest' && screen(<InvestScreen state={state} dispatch={dispatch} />)}
       {!onboarding && tab === 'profile' && screen(

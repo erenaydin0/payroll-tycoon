@@ -206,6 +206,7 @@ function MonthCosts({ state }: { state: GameState }) {
       </article>}
       {isYearEnd(report.month) && <YearEnd report={report} history={pf.history} />}
       {report.departed.length > 0 && <p className="feedback feedback-warning">{report.departed.map(name).join(', ')} ile sözleşme sona erdi.</p>}
+      {(pf.leavers ?? []).map((leaver) => <p key={leaver.id} className="feedback feedback-warning">{leaver.text}</p>)}
     </>
   )
 }

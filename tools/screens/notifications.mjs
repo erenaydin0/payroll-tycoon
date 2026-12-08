@@ -4,6 +4,7 @@
 // THEME=gece shoots under that palette theme. Devices: WIDTHS=360,390 (default). Problems print as lines and the exit code is 1.
 import { spawn } from 'node:child_process'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -50,11 +51,12 @@ mkdirSync(OUT, { recursive: true })
 for (const width of WIDTHS) {
   const tag = `${width}${THEME ? `-${THEME}` : ''}`
   const context = await browser.newContext({ viewport: { width, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', timezoneId: 'Europe/Istanbul' })
-  const page = await context.newPage()
+  const page = guardPage(await context.newPage(), tag)
   page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
   await useTheme(page, THEME)
   // Month 7 of a garage game, the clock running at real speed, with the in-memory test notifications (permission 'prompt').
   await page.goto(`http://localhost:${PORT}/?scenario=6&tips=off&speed=1&notifications=test`)
+  await waitForGame(page, 'after goto')
   await settle(page)
   await expectTheme(page, THEME)
 

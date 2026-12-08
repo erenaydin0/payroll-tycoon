@@ -15,10 +15,11 @@ import { catalogEntry } from '../portfolio'
 import { pendingRenewals } from '../portfolio/renewal'
 import { creditNews } from '../game/creditNews'
 import { distressed } from '../portfolio/creditRules'
+import { peopleDrafts } from './peopleFeed'
 
 export const FEED_CAP = 30
 
-export type FeedKind = 'close' | 'ceremony' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed' | 'credit'
+export type FeedKind = 'close' | 'ceremony' | 'month' | 'payroll' | 'event' | 'client' | 'decision' | 'away' | 'closed' | 'credit' | 'people'
 export type FeedTone = 'info' | 'success' | 'warning'
 
 export interface FeedItem {
@@ -53,7 +54,7 @@ export const storedFeed = (items: unknown): FeedState => {
   return { ...emptyFeed(), items: valid.map((item) => ({ ...item, unread: false })), serial: valid.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1 }
 }
 
-const KINDS: readonly string[] = ['close', 'ceremony', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed', 'credit']
+const KINDS: readonly string[] = ['close', 'ceremony', 'month', 'payroll', 'event', 'client', 'decision', 'away', 'closed', 'credit', 'people']
 const TONES: readonly string[] = ['info', 'success', 'warning']
 
 function isFeedItem(value: unknown): value is FeedItem {
@@ -118,6 +119,7 @@ export function diffFeed(prev: GameState, next: GameState, action: CoreAction): 
       if (lost.length > 0) out.push({ month: next.month, week, kind: 'client', tone: 'warning', text: `Ayrılan müşteri: ${names(lost)}` })
       if (gained.length > 0) out.push({ month: next.month, week, kind: 'client', tone: 'success', text: `Yeni müşteri: ${names(gained)}` })
     }
+    out.push(...peopleDrafts(prev, next))
     if (prev.clock && next.clock && !officeClosed(prev.clock) && officeClosed(next.clock)) {
       out.push({ month: next.month, week, kind: 'closed', tone: 'warning', text: `Ofis kapandı: ${limitHours(!!next.vip)} saat uğramadın, saat durdu.` })
     }
@@ -135,7 +137,7 @@ export function awayItems(state: GameState): Draft[] {
 }
 
 /** The feed's single toast: a month close first, then what needs a look, then the rest. */
-const PRIORITY: Record<FeedKind, number> = { close: 0, ceremony: 1, event: 1, closed: 2, client: 3, decision: 4, credit: 4, payroll: 5, month: 6, away: 7 }
+const PRIORITY: Record<FeedKind, number> = { close: 0, ceremony: 1, event: 1, closed: 2, client: 3, people: 3, decision: 4, credit: 4, payroll: 5, month: 6, away: 7 }
 
 export function toastPick(items: readonly FeedItem[]): FeedItem | null {
   return [...items].sort((a, b) => PRIORITY[a.kind] - PRIORITY[b.kind])[0] ?? null

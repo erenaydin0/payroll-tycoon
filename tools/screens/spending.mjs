@@ -8,6 +8,7 @@
 // (printed, exit code 1). Like incentives.mjs it never sleeps: the page is polled with requestAnimationFrame.
 import { spawn } from 'node:child_process'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -268,19 +269,20 @@ mkdirSync(OUT, { recursive: true })
 for (const sc of SCENARIOS.filter((s) => !FILTER || s.name.includes(FILTER))) {
   for (const width of WIDTHS) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-    const page = await context.newPage()
+    const page = guardPage(await context.newPage(), `${sc.name}@${width}`)
     const tag = `${sc.name}@${width}`
     page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
     page.on('console', (m) => { if (['supported'].some((p) => m.text().startsWith(p))) console.log(`${tag} ${m.text()}`) })
     await useTheme(context, THEME)
     await page.goto(url(sc.query))
+    await waitForGame(page, 'after goto')
     await settle(page, { keepEvent: false })
     await expectTheme(page, THEME)
     const dir = `${OUT}/${THEME ?? 'default'}/${width}`
     mkdirSync(dir, { recursive: true })
     const shot = async (name) => {
       await page.waitForSelector('.toast', { state: 'detached', timeout: 15000 }).catch(() => {})
-      await frames(page); await audit(page, `${tag}/${name}`)
+      await waitForScreen(page, name); await frames(page); await audit(page, `${tag}/${name}`)
       await page.screenshot({ path: `${dir}/${sc.name}-${name}.png` }) }
     // console.log from page code is forwarded above; run the scenario's steps
     try { await sc.run({ page, shot }) } catch (e) { problems.push(`${tag}: ${String(e.message).split('\n')[0]}`); await page.screenshot({ path: `${dir}/${sc.name}-failed.png` }).catch(() => {}) }

@@ -7,7 +7,7 @@
 | Değişmez | `validateGameState` | Bot her ay sonunda durumu doğrular; yeni alanlar ve kasa yolları doğrulayıcıda olmalı |
 | Denge | `src/balance.test.ts` (hızlı korumalar), `npm run balance` (uzun rapor, `src/*.report.ts`) | Varış ayları, marjlar, yeniden yapılandırma, moral; `away.report.ts`: hiç karar vermeyen oyuncu ve 5. katta 12 saatlik tek `TICK` süresi |
 | Zaman | Sahte saat (`src/clock.test.ts`): `TICK` eylemine elle `now` verilir | Kapalıyken akan aylar, saat geri alınırsa yok sayma, 12 saat sınırı, talimatların uygulanması |
-| Ekran | `npm run screens` (Playwright, 360/390/430 px, DPR 2, dokunmatik) | Taşma, kesilen metin, 44 px altı hedef |
+| Ekran | `npm run screens` (Playwright, 360/390/430 px, DPR 2, dokunmatik) | Taşma, kesilen metin, 44 px altı hedef. Bekleme kuralı: her görüntü ve denetimden önce `tools/screens/ready.mjs` içindeki `waitForScreen` çalışır (PixelLoader yok, tembel parça ve CSS, yazı tipleri ve görseller yüklü, yerleşim iki okumada aynı); süre dolarsa betik senaryo, genişlik ve adım adıyla hata verir, sabit `waitForTimeout` bu iş için kullanılmaz. Her betik sonunda `Loader check: 0 loader captures` yazar |
 | Yerel | iOS simülatörü (`npx cap run ios`) | Açılış, güvenli alan, arka plana alma ve dönme, kayıt kalıcılığı |
 
 ## Kurallar

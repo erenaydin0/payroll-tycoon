@@ -15,7 +15,7 @@ const HEAD_ORIGIN = { x: 117, y: 81 }
 // The named characters' portraits are 40x48 busts on their own canvas (PT_PIX_Bust_<sprite>), drawn straight onto the card.
 const BUST = { x: 0, y: 0, w: 40, h: 48 }
 /** The named characters that have a bust (ids in src/cast.ts). */
-export type NamedPerson = 'tekir' | 'koksal'
+export type NamedPerson = 'tekir' | 'koksal' | 'nermin' | 'cem' | 'elif' | 'derya'
 const bustStem = (person: NamedPerson) => `Bust_${castById(person)?.sprite ?? 'Tekir'}`
 const decoded = new Set<string>()
 

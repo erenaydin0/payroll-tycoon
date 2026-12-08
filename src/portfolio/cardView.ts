@@ -8,9 +8,10 @@ import { employerCost, minimumWage, salaryBand } from '../economy'
 import { TRAITS } from '../crew'
 import { priceIndex } from '../inflation'
 import {
-  ACCURACY_STEP, FIRST_SKILLS, FULL_CARD_FLOOR, HIDDEN_MONTHS, LEADERSHIP, REGULATION_STEP, RARITIES, SKILLS, SKILL_IDS, SKILL_PIVOT, SPEED_PERCENT,
+  ACCURACY_STEP, FIRST_SKILLS, FULL_CARD_FLOOR, HIDDEN_MONTHS, LEADERSHIP, REGULATION_STEP, RARITIES, SKILL_IDS, SKILL_PIVOT, SPEED_PERCENT,
   cardCapacityPercent, cardError, cardOf, hiddenKnown, skillCap, skillsOf, strainPercent, wagePercentOf, type Rarity, type SkillId,
 } from './card'
+import { SKILLS } from './skillTexts'
 import { incentiveStatus, INCENTIVE_LABELS, type IncentiveId } from './incentives'
 import type { Portfolio } from './model'
 import { ageAt, retirementMonth } from './people'
@@ -60,7 +61,7 @@ export interface EmployeeCardView {
   poach: number // how much a rival wants this person (0: never courted)
 }
 
-function skillEffect(id: SkillId, value: number, level: number, floor: number): string {
+export function skillEffect(id: SkillId, value: number, level: number, floor: number): string {
   const over = value - SKILL_PIVOT
   switch (id) {
     case 'speed': return `Kapasite ${over >= 0 ? '+' : '−'}%${Math.abs(over * SPEED_PERCENT)}`
@@ -80,15 +81,25 @@ function skillEffect(id: SkillId, value: number, level: number, floor: number): 
   }
 }
 
-const traitView = (id: CardTraitId): TraitView => ({ id, label: CARD_TRAITS[id].label, blurb: CARD_TRAIT_BLURBS[id], tier: CARD_TRAITS[id].tier })
+export const traitView = (id: CardTraitId): TraitView => ({ id, label: CARD_TRAITS[id].label, blurb: CARD_TRAIT_BLURBS[id], tier: CARD_TRAITS[id].tier })
+
+/** The skills a floor's card shows (floor 2 the first three, from FULL_CARD_FLOOR all six, the garage none). */
+export const shownSkills = (floor: number): readonly SkillId[] => (floor >= FULL_CARD_FLOOR ? SKILL_IDS : floor >= 2 ? FIRST_SKILLS : [])
 
 /** The card of one employee, or null when nobody on the team has that id. */
+/**
+ * The reasons of a resignation risk as the player reads them: the internal score points are not shown. A reason that
+ * lowers the risk says so in words ("riski azaltır") where the points carried the sign.
+ */
+export const plainReason = (reason: string): string => reason.replace(/ \(\+\d+\)$/, '').replace(/ \([−-]\d+\)$/, ' riski azaltır')
+export const plainRisk = <T extends { reasons: string[] }>(risk: T): T => ({ ...risk, reasons: risk.reasons.map(plainReason) })
+
 export function employeeCard(pf: Portfolio, employeeId: string, month: number): EmployeeCardView | null {
   const e = pf.employees.find((p) => p.id === employeeId)
   if (!e) return null
   const card = cardOf(e)
   const skills = skillsOf(e)
-  const shown: readonly SkillId[] = pf.level >= FULL_CARD_FLOOR ? SKILL_IDS : pf.level >= 2 ? FIRST_SKILLS : []
+  const shown = shownSkills(pf.level)
   const known = hiddenKnown(e)
   const specialty = e.specialty ?? fallbackSpecialty(e.id)
   const band = salaryBand(e.level, wagePercentOf(e), minimumWage(priceIndex(pf.seed, month)))
@@ -120,7 +131,7 @@ export function employeeCard(pf: Portfolio, employeeId: string, month: number): 
     tenure: e.tenure,
     retiresAt,
     retiresIn: retiresAt - month,
-    risk: resignRisk(pf, e, month),
+    risk: plainRisk(resignRisk(pf, e, month)),
     poach: poachScore(e),
   }
 }
