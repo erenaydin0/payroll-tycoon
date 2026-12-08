@@ -1,9 +1,8 @@
 import { ImpactLabel } from './ImpactLabels'
-import { activePrepayment } from './portfolio/prepayment'
 import { anniversaryHeadline } from './calendar'
 import { canDecide, type GameAction, type GameState } from './game'
 import { countText, goalTl, sbText, percentOf, signedTl, tl } from './format'
-import { officeLoad } from './loadView'
+import { goalLive, loadSummary } from './home/monthLoad'
 import './screens/finance.css'
 import './monthClose.css'
 import { useEffect, useState } from 'react'
@@ -24,13 +23,10 @@ import { SPENDING_LINES as SPENDING_LINE_LABELS } from './game/spendingLines'
 import {
   LATE_DISCOUNT_PERCENT,
   OFFICE_NAMES,
-  capacityOutlook,
   catalogEntry,
   efficiencyPercent,
-  errorRisk,
   riskBand,
   ERROR_PENALTY_PERCENT,
-  loadBand,
   weekPlan,
 } from './portfolio'
 
@@ -41,16 +37,6 @@ const bandText = {
   tight: 'Dikkat: ekip dolu',
   over: 'Taşma: bazı işler gecikecek',
 } as const
-
-/** Headline numbers for the home screen chips. */
-export function loadSummary(state: GameState) {
-  const pf = state.portfolio!
-  // Same figures as the office's "Bu ay" card: open work and the capacity still to come this month.
-  const { capacityLeft: capacity, workLeft: workload } = capacityOutlook(pf)
-  const percent = officeLoad(pf)
-  const risk = errorRisk(pf)
-  return { capacity, workload, percent, band: loadBand(percent), risk, riskBand: riskBand(risk) }
-}
 
 /** Everything the home screen keeps out of sight: load, risk, delivery calendar, calendar note and the move-up card. */
 export function PlanDetails({ state, dispatch, onCalendar }: { state: GameState; dispatch: (action: GameAction) => void; onCalendar?: () => void }) {
@@ -126,13 +112,6 @@ export function GoalsList({ state }: { state: GameState }) {
       })}
     </ul>
   )
-}
-
-/** How many goals already hold (for the floating button). */
-export function goalsHolding(state: GameState): { holding: number; total: number } {
-  const pf = state.portfolio!
-  const { percent } = loadSummary(state)
-  return { holding: pf.goals.filter((goal) => goalLive(goal, pf, state.cash, percent) === 'ok').length, total: pf.goals.length }
 }
 
 /** The rest of the month under the payments: costs, the result against last month, reputation and year-end notes. */
@@ -235,17 +214,6 @@ export function goalText(goal: PortfolioGoal): string {
     case 'cash': return `Ay sonu kasan ${goalTl(goal.target)} olsun`
     case 'clients': return `Ay sonunda en az ${countText(goal.target)} müşterin olsun`
     case 'noerror': return 'Hata telafisi ödemeden bitir'
-  }
-}
-
-/** Live status: ok = already holding, fail = already lost, wait = decided at month close. */
-export function goalLive(goal: PortfolioGoal, pf: NonNullable<GameState['portfolio']>, cash: number, load: number): 'ok' | 'fail' | 'wait' {
-  switch (goal.id) {
-    case 'ontime': return pf.clients.some((c) => c.late) ? 'fail' : 'wait'
-    case 'load': return load >= BUSY_LOAD_PERCENT && load <= 100 ? 'ok' : 'fail'
-    case 'cash': return cash - (pf.prepaymentCash?.received ?? 0) + pf.clients.reduce((sum, client) => sum + (activePrepayment(pf, client.id) ? 0 : client.paid), 0) + pf.eventNet >= goal.target ? 'ok' : 'wait'
-    case 'clients': return pf.clients.length >= goal.target ? 'ok' : 'wait'
-    case 'noerror': return 'wait'
   }
 }
 

@@ -18,22 +18,16 @@ import {
   canShare,
   clientWorkload,
   manualAssignments,
-  activeAssignments,
   boardLoads,
   catalogEntry,
   clientSpecialty,
   isMatch,
   loadBand,
   utilizationPercent,
-  type Portfolio,
 } from '../portfolio'
 
 type Props = { state: GameState; dispatch: (action: GameAction) => void; onClose: () => void }
 
-/** Number of clients someone looks after, for the team card and the home hint. */
-export function boardSummary(pf: Portfolio): { assigned: number; total: number } {
-  return { assigned: activeAssignments(pf).size, total: pf.clients.length }
-}
 
 /** İş dağıtım tahtası: who looks after which client this month. Full-screen sheet. */
 export default function BoardSheet({ state, dispatch, onClose }: Props) {
