@@ -17,7 +17,7 @@ import { rejected, withFeedback, type ClockAction, type GameState, type PaidCloc
 import { stepReducer } from './stepReducer'
 import { awayBonus, emptySummary, withClosing, withCredit, withDecisions, withWeek, type AutoDecision } from './summary'
 import { creditNews } from './creditNews'
-import { secondChance } from './salesActions'
+import { secondChance } from './salesCore'
 
 /** Guard against a runaway loop: far more boundaries than a clamped absence can hold. */
 const MAX_BOUNDARIES = 10_000

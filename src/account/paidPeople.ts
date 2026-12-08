@@ -8,6 +8,7 @@ import { gameReducer, type GameState } from '../game'
 import { peoplePrice, type PeopleRequest } from '../game/peopleActions'
 import type { PaidPeopleAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
+import { installBuyer } from './accountReducer'
 
 export type BuyPeopleAction = { type: 'BUY_PEOPLE'; request: PeopleRequest; now?: number; utcOffset?: number }
 
@@ -60,3 +61,6 @@ export function buyPeople(game: GameState, wallet: Wallet, action: BuyPeopleActi
   if (!paid.ok) return { ok: false, ...moved, code: paid.refusal.code, message: paid.refusal.message }
   return { ok: true, game: next, wallet: paid.wallet, price }
 }
+
+// Installed into the account reducer on import (the hiring screens load this module lazily).
+installBuyer('BUY_PEOPLE', buyPeople)

@@ -7,17 +7,19 @@ import { CARD_IDS } from './negotiation'
 import { LEAD_SOURCES, MAX_LAPSED, WIN_KEYS, type TableState } from './sales'
 
 const isCard = (value: unknown): boolean => (CARD_IDS as readonly unknown[]).includes(value)
+const isRival = (value: unknown): boolean => (RIVAL_IDS as readonly unknown[]).includes(value)
+const isClient = (value: unknown): boolean => typeof value === 'string' && !!catalogEntry(value)
 const TALK_KINDS = ['new', 'rival', 'raise', 'renewal']
 const MAX_DECK = CARD_IDS.length + 1 // Köksal Bey can come back once (Kaşe)
 
 function validTable(raw: unknown): raw is TableState {
   if (!isPlainObject(raw) || !hasKeys(raw, ['id', 'kind', 'stamp', 'deck', 'moves'], ['extra', 'rival'])) return false
-  if (typeof raw.id !== 'string' || !catalogEntry(raw.id) || !TALK_KINDS.includes(raw.kind as string) || !isInt(raw.stamp) || raw.stamp < 0) return false
+  if (!isClient(raw.id) || !TALK_KINDS.includes(raw.kind as string) || !isInt(raw.stamp) || raw.stamp < 0) return false
   if (!Array.isArray(raw.deck) || raw.deck.length === 0 || raw.deck.length > MAX_DECK || !raw.deck.every(isCard)) return false
   if (!Array.isArray(raw.moves) || raw.moves.length > raw.deck.length || !raw.moves.every(isCard)) return false
   const count = (list: unknown[], card: unknown) => list.filter((item) => item === card).length
   if (raw.moves.some((card) => count(raw.moves as unknown[], card) > count(raw.deck as unknown[], card))) return false
-  if ((raw.kind === 'rival') !== (raw.rival !== undefined) || (raw.rival !== undefined && !(RIVAL_IDS as readonly unknown[]).includes(raw.rival))) return false
+  if ((raw.kind === 'rival') !== (raw.rival !== undefined) || (raw.rival !== undefined && !isRival(raw.rival))) return false
   return raw.extra === undefined || (isInt(raw.extra) && raw.extra >= 1 && raw.extra <= 4)
 }
 
@@ -32,7 +34,7 @@ export function isValidSales(value: unknown, month: number, offerIds: readonly s
       if (!listed.has(id) || !isPlainObject(lead) || !hasKeys(lead, ['source', 'until'], ['kind', 'rival', 'prep'])) return false
       if (!(LEAD_SOURCES as readonly unknown[]).includes(lead.source) || !isInt(lead.until) || lead.until < 0) return false
       if (lead.kind !== undefined && lead.kind !== 'rival' && lead.kind !== 'tender') return false
-      if ((lead.kind === 'rival') !== (lead.rival !== undefined) || (lead.rival !== undefined && !(RIVAL_IDS as readonly unknown[]).includes(lead.rival))) return false
+      if ((lead.kind === 'rival') !== (lead.rival !== undefined) || (lead.rival !== undefined && !isRival(lead.rival))) return false
       if (lead.prep !== undefined && lead.prep !== true) return false
     }
   }
@@ -49,8 +51,8 @@ export function isValidSales(value: unknown, month: number, offerIds: readonly s
     if (!Array.isArray(lapsed) || lapsed.length === 0 || lapsed.length > MAX_LAPSED) return false
     const seen = new Set<string>()
     for (const item of lapsed) {
-      if (!isPlainObject(item) || !hasKeys(item, ['id', 'until'], ['walked']) || typeof item.id !== 'string' || !catalogEntry(item.id) || seen.has(item.id) || !isInt(item.until) || (item.walked !== undefined && item.walked !== true)) return false
-      seen.add(item.id)
+      if (!isPlainObject(item) || !hasKeys(item, ['id', 'until'], ['walked']) || !isClient(item.id) || seen.has(item.id as string) || !isInt(item.until) || (item.walked !== undefined && item.walked !== true)) return false
+      seen.add(item.id as string)
     }
   }
   if (value.lastWalk !== undefined) {
@@ -64,9 +66,9 @@ export function isValidSales(value: unknown, month: number, offerIds: readonly s
   const tender = value.tender
   if (tender !== undefined) {
     if (!isPlainObject(tender) || !hasExactKeys(tender, ['id', 'month', 'won', 'ours', 'best', 'winner', 'price', 'reason'])) return false
-    if (typeof tender.id !== 'string' || !catalogEntry(tender.id) || !isInt(tender.month) || tender.month > month || typeof tender.won !== 'boolean') return false
+    if (!isClient(tender.id) || !isInt(tender.month) || tender.month > month || typeof tender.won !== 'boolean') return false
     if (!isInt(tender.ours) || !isInt(tender.best) || !isInt(tender.price)) return false
-    if (tender.won ? tender.winner !== null : !(RIVAL_IDS as readonly unknown[]).includes(tender.winner)) return false
+    if (tender.won ? tender.winner !== null : !isRival(tender.winner)) return false
     if (!['price', 'reputation', 'documents', 'guarantee'].includes(tender.reason as string)) return false
   }
   return true

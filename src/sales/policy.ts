@@ -5,6 +5,8 @@
  * that suits the client best. It never sees the hidden budget. `bestPlay` is the oracle: it searches every line.
  */
 import { gameReducer, type CoreAction, type GameState } from '../game'
+// The table half of the sales actions installs itself into the reducer on import (salesCore.ts).
+import '../game/salesActions'
 import type { Portfolio } from '../portfolio/model'
 import { DEFAULT_BID, TENDER_EXTRAS_MAX, TENDER_PRICES, bidPercent, deckFor, leadOf, shuffleTable, tableClient, tableSeed, tenderParts, type Bid } from '../portfolio/sales'
 import { BAR_FULL, CARD_RULES, LAST_WORD_BAR, QUICK_PERCENT, cardPoints, counters, negotiate, personalityHint, type CardId, type Personality, type TableClient, type Talk } from '../portfolio/negotiation'

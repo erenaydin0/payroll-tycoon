@@ -104,16 +104,9 @@ export const leadWeeks = (pf: Pick<Portfolio, 'staff'>): number => LEAD_WEEKS + 
 
 /** The sales state with nothing in it removed (undefined when empty), so a save without sales has no key. */
 export function tidySales(sales: SalesState): SalesState | undefined {
-  const out: SalesState = {}
-  if (sales.leads && Object.keys(sales.leads).length > 0) out.leads = sales.leads
-  if (sales.table) out.table = sales.table
-  if (sales.lastWalk) out.lastWalk = sales.lastWalk
-  if (sales.lapsed && sales.lapsed.length > 0) out.lapsed = sales.lapsed
-  if (sales.wins && Object.keys(sales.wins).length > 0) out.wins = sales.wins
-  if (sales.stand !== undefined) out.stand = sales.stand
-  if (sales.search !== undefined) out.search = sales.search
-  if (sales.tender) out.tender = sales.tender
-  return Object.keys(out).length > 0 ? out : undefined
+  // Undefined fields, empty lists and empty records go (every object field — table, tender — has keys when set).
+  const out = Object.fromEntries(Object.entries(sales).filter(([, value]) => value !== undefined && (typeof value !== 'object' || Object.keys(value).length > 0)))
+  return Object.keys(out).length > 0 ? out as SalesState : undefined
 }
 
 export const countWin = (sales: SalesState | undefined, ...keys: WinKey[]): SalesState => {

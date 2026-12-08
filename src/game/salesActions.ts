@@ -1,57 +1,36 @@
 /**
- * Customer acquisition actions (F1, src/portfolio/sales.ts and negotiation.ts): the negotiation table for new leads,
- * rival clients, the January raise and renewals; declining a lead; the sealed tender; the fair stand; the sales
+ * The table half of the customer acquisition actions (F1, src/portfolio/sales.ts and negotiation.ts): the negotiation
+ * table for new leads, rival clients, the January raise and renewals; declining a lead; the fair stand; the sales
  * department; and the Kaşe services (`PaidSalesAction`, only the account reducer sends them, src/account/paidSales.ts).
  * The second chance is a rewarded ad: clockActions.ts counts the day's uses and calls `secondChance`.
+ *
+ * Only the sales screens (lazily) and the bot import this module; importing it installs it into the reducer
+ * (salesCore.ts, `installSalesTable`). The tender, signing and the Kaşe prices live in salesCore.ts (main chunk).
  */
 import { priceIndex, risePercent } from '../inflation'
 import { lateItem } from '../lateGame'
 import { latePrice } from '../prices'
-import { catalogEntry, clientFee, newClient, raisePreview, raisedClient } from '../portfolio/catalog'
-import { MAX_RAISE, coolingOff, type Portfolio, type PortfolioClient } from '../portfolio/model'
-import { negotiate, dealRaise, type CardId, type Talk } from '../portfolio/negotiation'
+import { catalogEntry, clientFee, raisePreview, raisedClient } from '../portfolio/catalog'
+import { MAX_RAISE, type Portfolio } from '../portfolio/model'
+import { negotiate, type CardId, type Talk } from '../portfolio/negotiation'
 import { pendingRenewals, renewalOffer } from '../portfolio/renewal'
 import {
-  DEFAULT_BID, MAX_OPEN_LEADS, SALES_KASE, bidPercent, countWin, deckFor, leadOf, leadPool, leadWeeks, salesSeats, salesTeam,
-  shuffleTable, standCards, standLeads, standPicks, standVisitors, tableClient, tableSeed, tenderResult, tidySales, validBid, weekIndex,
-  STAND_COST_PERCENT, type Bid, type Lead, type SalesState, type TableState,
+  DEFAULT_BID, MAX_OPEN_LEADS, countWin, deckFor, leadOf, leadPool, leadWeeks, salesSeats, salesTeam,
+  shuffleTable, standCards, standLeads, standPicks, standVisitors, tableClient, tableSeed, weekIndex,
+  STAND_COST_PERCENT, type Lead, type TableState,
 } from '../portfolio/sales'
 import { hasStaff } from '../portfolio/staff'
 import { restoreRivalFirms } from '../rivals'
+import { installSalesTable, leadClosed, salesPrice, signNew, withSales, type SalesAction, type SalesRequest, type TableAction } from './salesCore'
 import { nameOf, portfolioUpdater, tl } from './shared'
-import { rejected, safeAdd, type GameAction, type GameState, type PaidSalesAction } from './state'
+import { rejected, type GameState } from './state'
 
-/** A paid sales action as a screen asks for it (the account reducer adds the `kase` it took). */
-export type SalesRequest = PaidSalesAction extends infer A ? (A extends PaidSalesAction ? Omit<A, 'kase'> : never) : never
-
-export type SalesAction = Extract<GameAction, { type: 'OPEN_TABLE' | 'PLAY_CARD' | 'DECLINE_LEAD' | 'SUBMIT_TENDER' | 'FAIR_STAND' | 'SET_SALES' }>
-
-const withSales = (pf: Portfolio, sales: SalesState): Portfolio => ({ ...pf, sales: tidySales(sales) })
+export type { SalesAction, SalesRequest }
+export { DEFAULT_BID, salesPrice }
 
 /** The table as it stands. */
 export function tableTalk(pf: Portfolio, table: TableState): Talk {
   return negotiate(tableSeed(pf, table), tableClient(pf, table), table.deck, table.moves)
-}
-
-/** Why a lead cannot go to the table or be signed now ('' when it can). */
-function leadClosed(pf: Portfolio, month: number, id: string): string {
-  const entry = catalogEntry(id)
-  if (!entry || !pf.offerIds.includes(id) || coolingOff(pf, month).has(id)) return 'Bu fırsat artık açık değil.'
-  if (entry.deadline < pf.week) return `${entry.name} için bu ayın ödeme günü (${entry.deadline}. hafta) geçti; fırsat gelecek ay da açıksa yeniden değerlendirilebilir.`
-  return ''
-}
-
-/** A new contract from the table or a tender: the deal's real raise, the talk's satisfaction change, the free month. */
-function signNew(state: GameState, pf: Portfolio, id: string, percent: number, loyalty: number, freeMonth: boolean): { pf: Portfolio; free: number } | GameState {
-  const entry = catalogEntry(id)!
-  const base = newClient(entry, state.month, pf.founderArchetype === 'sales', priceIndex(pf.seed, state.month))
-  const client: PortfolioClient = { ...base, raise: dealRaise(percent), loyalty: Math.max(0, Math.min(100, base.loyalty + loyalty)) }
-  const free = freeMonth ? clientFee(client) : 0
-  const eventNet = safeAdd(pf.eventNet, -free)
-  if (eventNet === null) return rejected(state, 'AMOUNT_OVERFLOW', 'İndirim güvenli tutar sınırını aşıyor.')
-  const leads = { ...pf.sales?.leads }
-  delete leads[id]
-  return { pf: { ...pf, eventNet, clients: [...pf.clients, client], offerIds: pf.offerIds.filter((item) => item !== id), sales: tidySales({ ...pf.sales, leads, table: undefined }) }, free }
 }
 
 const percentText = (percent: number) => percent === 100 ? 'liste fiyatından' : percent > 100 ? `liste fiyatının %${percent - 100} üstünden` : `liste fiyatının %${100 - percent} altından`
@@ -148,30 +127,6 @@ function playCard(state: GameState, pf: Portfolio, card: CardId): GameState {
   return portfolioUpdater(state)(withSales(pf, { ...pf.sales, table: next }), 'info', 'TABLE_MOVE', `İkna ${Math.min(100, talk.persuasion)}/100, ${talk.patience - talk.round} tur kaldı.${said}`)
 }
 
-function submitTender(state: GameState, pf: Portfolio, id: string, bid: Bid): GameState {
-  const month = state.month
-  const closed = leadClosed(pf, month, id)
-  if (closed) return rejected(state, 'UNKNOWN_OFFER', closed)
-  if (leadOf(pf, id, month).kind !== 'tender') return rejected(state, 'NOT_A_TENDER', `${nameOf(id)} ihaleye çıkmadı.`)
-  if (!validBid(bid)) return rejected(state, 'BAD_BID', 'Geçersiz teklif zarfı.')
-  const report = tenderResult(pf, month, id, bid)
-  const update = portfolioUpdater(state)
-  if (report.won) {
-    const percent = bidPercent(bid)
-    const signed = signNew(state, pf, id, percent, 0, false)
-    if ('phase' in signed) return signed
-    const sales = countWin({ ...signed.pf.sales, tender: report }, 'tender', ...(percent >= 100 ? ['atList' as const] : []))
-    return update(withSales(signed.pf, sales), 'success', 'TENDER_WON', `Zarflar açıldı: ${nameOf(id)} ihalesini ${report.ours}–${report.best} kazandın.`)
-  }
-  const leads = { ...pf.sales?.leads }
-  delete leads[id]
-  const firms = restoreRivalFirms(pf.late, pf.seed, month, pf.rivalOfferMonth)
-  const winner = report.winner!
-  const late = { ...pf.late, firms: { ...firms, [winner]: { ...firms[winner], clients: firms[winner].clients + 1 } } }
-  const sales = countWin({ ...pf.sales, leads, tender: report }, 'tenderLost')
-  return update(withSales({ ...pf, late, offerIds: pf.offerIds.filter((item) => item !== id) }, sales), 'warning', 'TENDER_LOST', `Zarflar açıldı: ${nameOf(id)} ihalesi ${report.best}–${report.ours} kaybedildi.`)
-}
-
 function fairStand(state: GameState, pf: Portfolio, fairId: string, size: number, taps: readonly number[]): GameState {
   const month = state.month
   const item = lateItem(fairId)
@@ -213,7 +168,7 @@ function setSales(state: GameState, pf: Portfolio, employeeId: string, on: boole
   return portfolioUpdater(state)(next, 'success', 'SALES_SET', on ? `${person.name} satış departmanına geçti.` : `${person.name} bordro ekibine döndü.`)
 }
 
-export function salesActions(state: GameState, pf: Portfolio, action: SalesAction | PaidSalesAction): GameState {
+function tableActions(state: GameState, pf: Portfolio, action: TableAction): GameState {
   const month = state.month
   if ('kase' in action && action.kase !== salesPrice(action)) return rejected(state, 'NOT_PAID', 'Bu hizmet için Kaşe ödemesi gerekir.')
   const update = portfolioUpdater(state)
@@ -227,7 +182,6 @@ export function salesActions(state: GameState, pf: Portfolio, action: SalesActio
       const table = pf.sales?.table?.id === action.id ? undefined : pf.sales?.table
       return update(withSales({ ...pf, offerIds: pf.offerIds.filter((id) => id !== action.id) }, { ...pf.sales, leads, table }), 'info', 'LEAD_DECLINED', `${nameOf(action.id)} fırsatı kapatıldı.`)
     }
-    case 'SUBMIT_TENDER': return submitTender(state, pf, action.id, { price: action.price, guarantee: action.guarantee, extras: action.extras })
     case 'FAIR_STAND': return fairStand(state, pf, action.fairId, action.size, action.taps)
     case 'SET_SALES': return setSales(state, pf, action.employeeId, action.on)
     case 'PREP_FILE': {
@@ -267,16 +221,6 @@ export function salesActions(state: GameState, pf: Portfolio, action: SalesActio
   }
 }
 
-/** The Kaşe price of a paid sales service (SALES_KASE). */
-export function salesPrice(action: SalesRequest): number {
-  switch (action.type) {
-    case 'PREP_FILE': return SALES_KASE.prep
-    case 'RECALL_LEAD': return SALES_KASE.recall
-    case 'FIND_LEAD': return SALES_KASE.search
-    case 'KOKSAL_AGAIN': return SALES_KASE.koksal
-  }
-}
-
 /** The second chance (rewarded ad): the client who just walked away sits down for one more round. */
 export function secondChance(state: GameState): GameState {
   const pf = state.portfolio!
@@ -290,4 +234,4 @@ export function secondChance(state: GameState): GameState {
   return portfolioUpdater(state)(withSales({ ...pf, offerIds: [...pf.offerIds, walk.id] }, sales), 'success', 'SECOND_CHANCE', `${nameOf(walk.id)} bir tur daha dinlemeyi kabul etti.`)
 }
 
-export { DEFAULT_BID }
+installSalesTable({ step: tableActions, secondChance })

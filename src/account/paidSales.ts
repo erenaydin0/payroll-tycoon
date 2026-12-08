@@ -1,13 +1,14 @@
 /**
- * Kaşe-paid sales services (F1): the account half of src/game/salesActions.ts, built like paidPeople.ts. One step,
+ * Kaşe-paid sales services (F1): the account half of src/game/salesActions.ts (prices in salesCore.ts), built like paidPeople.ts. One step,
  * atomic: time is processed up to `now` when the clock runs, the price comes from the request (`salesPrice`), the
  * wallet must hold it, the game takes the action with the amount, and only a game success debits the wallet (SPEND
  * reason 'service' under the price-list row of the service).
  */
 import { gameReducer, type GameState } from '../game'
-import { salesPrice, type SalesRequest } from '../game/salesActions'
+import { salesPrice, type SalesRequest } from '../game/salesCore'
 import type { PaidSalesAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
+import { installBuyer } from './accountReducer'
 
 export type { SalesRequest }
 export type BuySalesAction = { type: 'BUY_SALES'; request: SalesRequest; now?: number; utcOffset?: number }
@@ -50,3 +51,5 @@ export function buySales(game: GameState, wallet: Wallet, action: BuySalesAction
   if (!paid.ok) return { ok: false, ...moved, code: paid.refusal.code, message: paid.refusal.message }
   return { ok: true, game: next, wallet: paid.wallet, price }
 }
+
+installBuyer('BUY_SALES', buySales)
