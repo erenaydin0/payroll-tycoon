@@ -1,8 +1,8 @@
 /**
  * H3b: the reducers know every action statically. This file imports only the game and the account reducer (vitest
  * isolates test files, so no screen module, selector or bot is loaded): the negotiation table, the Kaşe sales and
- * people services and a table left open across an app restart all work on the first action, and nothing answers
- * with a "still loading" refusal.
+ * people services, the named cast's services (E3) and a table left open across an app restart all work on the first
+ * action, and nothing answers with a "still loading" refusal.
  */
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
@@ -12,6 +12,7 @@ import { emptyWallet } from './account/wallet'
 import { startClock } from './game/clockActions'
 import { RECRUIT_FLOOR } from './portfolio/recruiting'
 import { exportGameJson, importGameJson } from './save'
+import { CAST_KASE } from './portfolio/castRules'
 
 const T0 = Date.UTC(2026, 2, 2, 10)
 const rich = (balance: number) => ({ ...emptyWallet(), balance, earned: balance })
@@ -65,5 +66,14 @@ describe('sales and paid services without any lazy module', () => {
     const card = handOf(resumed.game)[0]
     const played = accountReducer(resumed, { type: 'PLAY_CARD', card })
     expect(['TABLE_MOVE', 'TABLE_DEAL', 'TABLE_WALKED']).toContain(played.game.feedback?.code)
+  })
+
+  it('runs the cast services and petting the cat with nothing else loaded', () => {
+    const { s } = started()
+    const office = { ...s, portfolio: { ...s.portfolio!, tekir: true } }
+    expect(gameReducer(office, { type: 'PET_CAT' }).feedback?.code).toBe('NO_CAT')
+    const came = gameReducer(office, { type: 'TEKIR_CAT', kase: CAST_KASE.cat })
+    expect(came.feedback?.code).toBe('CAT_CAME')
+    expect(gameReducer(came, { type: 'PET_CAT' }).portfolio!.cat).toBe(1)
   })
 })

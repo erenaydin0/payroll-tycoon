@@ -9,7 +9,6 @@ import { peoplePrice, type PeopleRequest } from '../game/peopleActions'
 import type { PaidPeopleAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
 import { kaseItem } from './prices'
-import '../game/castActions' // installs the cast services (castCore.ts) with the buyer that sends them
 
 export type BuyPeopleAction = { type: 'BUY_PEOPLE'; request: PeopleRequest; now?: number; utcOffset?: number }
 
