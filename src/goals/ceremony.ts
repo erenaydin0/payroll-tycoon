@@ -28,7 +28,7 @@ export const RANK_LINES: readonly string[] = [
   'Zirvenin hemen altındasın: ikinci sıra.',
   'Kürsüdesin: üçüncü sıra.',
   'İlk üçün hemen ardındasın.',
-  'Sıralamanın ortasının altındasın; gelecek yıl yükselebilirsin.',
+  'Sondan ikincisin; gelecek yıl yükselebilirsin.',
   'Sıralamanın sonundasın; gelecek yıl bir basamak çıkmak elinde.',
 ]
 
