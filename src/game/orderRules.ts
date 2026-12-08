@@ -13,6 +13,7 @@ import { hireSlots } from '../portfolio/capacity'
 import { openVacancies, replacementFor } from '../portfolio/leavers'
 import { PRODUCTS, creditOf, kmhLimit, minLoan } from '../portfolio/creditRules'
 import { tl } from './shared'
+import { DEFAULT_BID, leadOf } from '../portfolio/sales'
 import type { AutoDecision, AutoDecisionKind } from './summary'
 import type { GameState, StepAction } from './state'
 
@@ -63,9 +64,11 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
 
   if (orders.offers && !guarded()) {
     const index = priceIndex(pf().seed, s.month)
+    // F1: the sales team signs at the average result (ACCEPT_OFFER) and sends the default envelope to tenders; a
+    // rival's client needs the player at the table.
     const offers = pf().offerIds.flatMap((id) => {
       const entry = catalogEntry(id)
-      return entry && entry.deadline >= pf().week ? [newClient(entry, s.month, pf().founderArchetype === 'sales', index)] : []
+      return entry && entry.deadline >= pf().week && leadOf(pf(), id, s.month).kind !== 'rival' ? [newClient(entry, s.month, pf().founderArchetype === 'sales', index)] : []
     }).sort((a, b) => clientFee(b) - clientFee(a))
     // Capacity and the late count only change when an offer is signed: work them out once per signing (a TICK
     // that catches up many months runs this every week).
@@ -74,6 +77,15 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
     for (const client of offers) {
       const clients = [...pf().clients, client]
       if (utilizationPercent(workloadOf(clients), capacity) > orders.maxLoad || lateCount({ ...pf(), clients }) > late) continue
+      if (leadOf(pf(), client.id, s.month).kind === 'tender') {
+        const next = reduce(s, { type: 'SUBMIT_TENDER', id: client.id, ...DEFAULT_BID })
+        if (next.portfolio === s.portfolio) continue
+        s = next
+        decisions.push({ month: s.month, week: pf().week, kind: 'offer', text: next.feedback?.message ?? `${catalogEntry(client.id)!.name} ihalesine teklif verildi.` })
+        capacity = capacityOf(pf())
+        late = lateCount(pf())
+        continue
+      }
       if (act({ type: 'ACCEPT_OFFER', offerId: client.id }, 'offer', `${catalogEntry(client.id)!.name} ile sözleşme imzalandı.`)) {
         capacity = capacityOf(pf())
         late = lateCount(pf())

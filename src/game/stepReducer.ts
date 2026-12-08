@@ -103,6 +103,12 @@ export function stepReducer(state: GameState, action: StepAction): GameState {
     case 'SET_OVERTIME':
     case 'NEGOTIATE':
     case 'RENEW_CONTRACT':
+    case 'OPEN_TABLE':
+    case 'PLAY_CARD':
+    case 'DECLINE_LEAD':
+    case 'SUBMIT_TENDER':
+    case 'FAIR_STAND':
+    case 'SET_SALES':
     case 'WORK_WEEK':
     case 'RESOLVE_EVENT':
     case 'SET_DEPARTMENT':

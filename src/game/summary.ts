@@ -7,7 +7,7 @@ import type { PortfolioReport } from '../portfolio/model'
 import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 import type { CreditLines } from '../portfolio/creditRules'
 
-export const AUTO_DECISION_KINDS = ['event', 'renewal', 'january', 'offer', 'overtime', 'tea', 'gear', 'cash', 'restructure', 'people', 'credit'] as const
+export const AUTO_DECISION_KINDS = ['event', 'renewal', 'january', 'offer', 'overtime', 'tea', 'gear', 'cash', 'restructure', 'people', 'credit', 'leads'] as const
 export type AutoDecisionKind = (typeof AUTO_DECISION_KINDS)[number]
 
 export interface AutoDecision {

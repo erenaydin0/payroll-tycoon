@@ -9,7 +9,7 @@ import { pendingRenewals } from '../portfolio/renewal'
 import { catalogEntry } from '../portfolio/catalog'
 import { WEEKS_PER_MONTH } from '../portfolio/model'
 import { weekPlan } from '../portfolio/week'
-import { AD_SKIPS_PER_DAY, AD_SKIP_LEVEL, DAY_MS, VACATION_KASE, VACATION_MAX_DAYS, adsToday, coffeeAt, finishCost, localDay, newClock, offlineLimitMs, weekLengthMs, type Clock } from './clock'
+import { AD_SKIPS_PER_DAY, AD_SKIP_LEVEL, SECOND_CHANCES_PER_DAY, DAY_MS, VACATION_KASE, VACATION_MAX_DAYS, adsToday, coffeeAt, finishCost, localDay, newClock, offlineLimitMs, weekLengthMs, type Clock } from './clock'
 import { mergeOrders } from './orders'
 import { applyOrders } from './orderRules'
 import { tl } from './shared'
@@ -17,6 +17,7 @@ import { rejected, withFeedback, type ClockAction, type GameState, type PaidCloc
 import { stepReducer } from './stepReducer'
 import { awayBonus, emptySummary, withClosing, withCredit, withDecisions, withWeek, type AutoDecision } from './summary'
 import { creditNews } from './creditNews'
+import { secondChance } from './salesCore'
 
 /** Guard against a runaway loop: far more boundaries than a clamped absence can hold. */
 const MAX_BOUNDARIES = 10_000
@@ -123,6 +124,11 @@ function weekBoundary(state: GameState, boundary: number): GameState {
     for (const leaver of s.portfolio!.leavers ?? []) decisions.push(decision(s, 'people', leaver.text))
   } else s = worked
   if (away) {
+    // F1: leads that closed with this boundary (their month ran out) while nobody was there to take them.
+    const signed = new Set(s.portfolio!.clients.map((c) => c.id))
+    const listed = new Set(s.portfolio!.offerIds)
+    const expired = settled.state.portfolio!.offerIds.filter((id) => !listed.has(id) && !signed.has(id)).length
+    if (expired > 0) decisions.push(decision(s, 'leads', `${expired} fırsatın süresi doldu.`))
     const ordered = applyOrders(s, stepReducer)
     s = ordered.state
     decisions.push(...ordered.decisions)
@@ -237,6 +243,15 @@ export function clockReducer(state: GameState, action: ClockAction | PaidClockAc
         portfolio: { ...s.portfolio!, windfall: (s.portfolio!.windfall ?? 0) + amount },
         away: { ...s.away!, bonus: true },
       }, 'success', 'AWAY_BONUS', `Kasaya ${tl(amount)} eklendi.`)
+    }
+
+    case 'SECOND_CHANCE': {
+      if (!running(state)) return rejected(state, 'INVALID_PHASE', 'Saat henüz çalışmıyor.')
+      const s = present(state, action.now)
+      const ads = adsToday(s.clock!, localDay(s.clock!.lastTickAt, action.utcOffset))
+      if ((ads.chances ?? 0) >= SECOND_CHANCES_PER_DAY) return rejected(s, 'AD_LIMIT', `Bugünkü ${SECOND_CHANCES_PER_DAY} ikinci şans hakkı kullanıldı.`)
+      const next = s.phase === 'week' ? secondChance(s) : rejected(s, 'INVALID_PHASE', 'Bu işlem şu anda yapılamaz.')
+      return next.feedback?.code === 'SECOND_CHANCE' ? withClock(next, { ads: { ...ads, chances: (ads.chances ?? 0) + 1 } }) : next
     }
 
     case 'ACK_AWAY_SUMMARY': {

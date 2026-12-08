@@ -5,6 +5,7 @@ import { resolveEvent } from './eventRules'
 import { koksalChoice } from './defaultChoices'
 import { gameReducer, validateGameState, type GameState } from './game'
 import { accountReducer, initAccount } from './account/accountReducer'
+import './account/paidPeople' // installs the BUY_PEOPLE buyer, as the hiring screens do
 import { ACHIEVEMENT_SERIES } from './account/achievements'
 import { goalFacts } from './account/facts'
 import { emptyWallet, type Wallet } from './account/wallet'

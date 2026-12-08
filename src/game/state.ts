@@ -15,6 +15,7 @@ import type { RestructureNotice } from '../portfolio/restructuring'
 import type { BenefitId, CertId, DocId } from '../portfolio/spendingRules'
 import type { Career } from '../goals/career'
 import type { CreateRequest } from '../portfolio/recruiting'
+import type { CardId } from '../portfolio/negotiation'
 import type { Clock } from './clock'
 import { DEFAULT_ORDERS, type Orders } from './orders'
 import type { AwaySummary } from './summary'
@@ -169,6 +170,7 @@ export type ClockAction =
   | { type: 'AD_SKIP'; now: number; utcOffset?: number }
   | { type: 'END_VACATION'; now: number }
   | { type: 'CLAIM_AWAY_BONUS'; now: number; utcOffset?: number }
+  | { type: 'SECOND_CHANCE'; now: number; utcOffset?: number } // rewarded ad: the client who just walked away, one more round
   | { type: 'ACK_AWAY_SUMMARY' }
   | { type: 'SET_ORDERS'; orders: Partial<Orders> }
   | { type: 'SET_VIP'; on: boolean }
@@ -195,10 +197,20 @@ export type PaidPeopleAction =
   | { type: 'HIRE_TEKIR'; kase: number } // Tekir Abi, an account unlock: `kase` is his price, paid now or on an earlier game
   | { type: 'CAREER_FAIR'; kase: number } // Derya Hanım's career fair
 
+/**
+ * Sales services paid with Kaşe (F1, src/game/salesActions.ts). Only the account reducer sends them
+ * (src/account/paidSales.ts); `kase` is the amount it took.
+ */
+export type PaidSalesAction =
+  | { type: 'PREP_FILE'; id: string; kase: number } // the client's card before the table
+  | { type: 'RECALL_LEAD'; id: string; kase: number } // Elif's reminder call: a lapsed lead comes back
+  | { type: 'FIND_LEAD'; kase: number } // one new lead, once a month
+  | { type: 'KOKSAL_AGAIN'; kase: number } // Köksal Bey's card back in the hand of the talk at the table
+
 /** What screens, bots and tests may send. */
 export type GameAction = StepAction | ClockAction
 /** Everything the game reducer accepts. */
-export type CoreAction = GameAction | PaidClockAction | PaidPeopleAction
+export type CoreAction = GameAction | PaidClockAction | PaidPeopleAction | PaidSalesAction
 
 export type StepAction =
   | {
@@ -265,6 +277,12 @@ export type StepAction =
   | { type: 'SET_OVERTIME'; level: number }
   | { type: 'NEGOTIATE'; clientId: string; ask: number }
   | { type: 'RENEW_CONTRACT'; clientId: string; choice: RenewalChoice }
+  | { type: 'OPEN_TABLE'; id: string } // F1: a lead (offer id) or, in January or at a renewal, a client
+  | { type: 'PLAY_CARD'; card: CardId } // a card from the hand of the talk at the table
+  | { type: 'DECLINE_LEAD'; id: string }
+  | { type: 'SUBMIT_TENDER'; id: string; price: number; guarantee: boolean; extras: number }
+  | { type: 'FAIR_STAND'; fairId: string; size: number; taps: number[] } // the visitors tapped (standVisitors indices)
+  | { type: 'SET_SALES'; employeeId: string; on: boolean } // the sales department (floor 3+, sales corner)
   | { type: 'ASSIGN_CLIENT'; clientId: string; personId: string | null; partnerId?: string }
   | { type: 'SET_DEPARTMENT'; specialty: SpecialtyId; managerId: string | null }
   | { type: 'AUTO_ASSIGN' }

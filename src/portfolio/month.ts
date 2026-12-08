@@ -17,6 +17,7 @@ import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, wor
 import { monthCosts } from './costs'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
 import { candidatesFor } from './candidates'
+import { rollLeads, salesLeads } from './sales'
 import { strainPercent, teamLoyaltyBonus, teamMorale, teamOffers, traitEffect, wagePercentOf } from './card'
 import { INFORMAL, incentiveStatus, ownPayrollFor } from './incentives'
 import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
@@ -371,9 +372,10 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
   const dev = advanceDev(portfolio.dev)
   const intern = Math.max(0, portfolio.intern - 1)
   const ownPayroll = ownPayrollFor({ ...portfolio, employees, intern, dev })
-  return {
-    changes,
-    portfolio: {
+  // F1: the month's new leads; the fairs, the marketing budget and the sales department bring the tail of the list.
+  const labels = { fair: fairBonus(portfolio.late, month), marketing: marketingOffers(portfolio), sales: teamOffers(employees) + salesLeads({ employees }) }
+  const fresh = offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), labels.fair + labels.marketing + labels.sales, labels.marketing + labels.sales)
+  const started: Portfolio = {
       ...portfolio,
       employees,
       // The intern whose İŞKUR programme ended this month start asks to stay: a fourth candidate.
@@ -384,7 +386,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,
       week: 1,
       clients,
-      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month) + marketingOffers(portfolio) + teamOffers(employees), marketingOffers(portfolio) + teamOffers(employees)),
+      offerIds: fresh,
       collected: 0,
       prepaymentCash: undefined,
       creditFlow: undefined,
@@ -415,8 +417,8 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       readvertised: undefined,
       secondIntern: intern > 0 ? portfolio.secondIntern : undefined,
       goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
-    },
   }
+  return { changes, portfolio: { ...started, ...rollLeads(portfolio, started, month, fresh, labels) } }
 }
 
 // ---------------------------------------------------------------- level up

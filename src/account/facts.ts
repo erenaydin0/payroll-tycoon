@@ -39,5 +39,9 @@ export function goalFacts(game: Pick<GameState, 'portfolio' | 'career'>, nightOw
     masters: Math.max(best.masters, live.masters),
     cast: Math.max(best.cast, live.cast),
     nightOwl: Number(nightOwl),
+    // F1 sales counters live in the game (lifetime of this company); a tier passed stays earned on the account.
+    haggles: pf?.sales?.wins?.atList ?? 0,
+    tenders: pf?.sales?.wins?.tender ?? 0,
+    fairBest: pf?.sales?.wins?.fairBest ?? 0,
   }
 }

@@ -46,9 +46,10 @@ export function feedAction(action: AccountAction): CoreAction | null {
   switch (action.type) {
     case 'BUY_FINISH_MONTH': return { type: 'FINISH_MONTH', now: action.now, kase: 0 }
     case 'BUY_VACATION': return { type: 'START_VACATION', now: action.now, days: 0, kase: 0 }
-    case 'AD_REWARD': return action.placement === 'away-bonus' ? { type: 'CLAIM_AWAY_BONUS', now: action.now } : { type: 'AD_SKIP', now: action.now }
+    case 'AD_REWARD': return action.placement === 'away-bonus' ? { type: 'CLAIM_AWAY_BONUS', now: action.now } : action.placement === 'second-chance' ? { type: 'SECOND_CHANCE', now: action.now } : { type: 'AD_SKIP', now: action.now }
     case 'BUY_ITEM': return null
     case 'BUY_PEOPLE': return { ...action.request, kase: 0 } as CoreAction
+    case 'BUY_SALES': return { ...action.request, kase: 0 } as CoreAction
     case 'GRANT_PURCHASE': return null
     case 'LOAD_STATE': return null
     default: return action

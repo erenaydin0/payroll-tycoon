@@ -35,6 +35,9 @@ export interface GoalFacts {
   stars: number // 1 an epic on the team, 2 a legendary, 3 five legendaries at once
   masters: number // Usta-grade people at once
   cast: number // named characters on the team at once
+  haggles: number // deals at or above the list price (the negotiation table, F1)
+  tenders: number // tenders won
+  fairBest: number // most business cards collected at one fair stand
 }
 
 export type GoalFact = keyof GoalFacts
@@ -175,15 +178,15 @@ export const ACHIEVEMENT_SERIES: readonly AchievementSeries[] = [
     [2, 'İlk Efsanevi', 'Kadroda bir Efsanevi çalışan.', 5],
     [3, 'Efsaneler takımı', 'Aynı anda 5 Efsanevi çalışan.', 5],
   ]),
-  series('haggler', 'Pazarlık ustası', null, [
+  series('haggler', 'Pazarlık ustası', 'haggles', [
     [10, 'Pazarlık ustası', 'Liste fiyatı ya da üstüne 10 anlaşma.', 3],
     [50, 'Masanın hakimi', 'Liste fiyatı ya da üstüne 50 anlaşma.', 5],
-  ], { needs: 'pazarlık masası (F1)' }),
-  series('tender', 'İhale', null, [
+  ]),
+  series('tender', 'İhale', 'tenders', [
     [1, 'İlk ihale', 'Bir ihale kazan.', 3],
     [10, 'İhale ustası', '10 ihale kazan.', 5],
-  ], { needs: 'ihaleler (1.1 sürümü)' }),
-  series('fair', 'Fuar avcısı', null, [[20, 'Fuar avcısı', 'Bir fuarda 20 kartvizit topla.', 3]], { needs: 'fuar standı (1.1 sürümü)' }),
+  ]),
+  series('fair', 'Fuar avcısı', 'fairBest', [[20, 'Fuar avcısı', 'Bir fuarda 20 kartvizit topla.', 3]]),
   series('cast', 'Tam kadro', 'cast', [[6, 'Tam kadro', 'Tekir Abi, Köksal Bey, Nermin Hanım, Cem, Elif ve Derya Hanım aynı anda kadroda.', 5]]),
   series('decor', 'Ofis koleksiyonu', null, [
     [5, 'Süslü ofis', '5 dekor topla.', 3],

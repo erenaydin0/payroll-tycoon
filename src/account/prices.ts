@@ -9,6 +9,7 @@
 import { FINISH_KASE_PER_WEEK, VACATION_KASE, VACATION_MAX_DAYS } from '../game/clock'
 import { THEMES } from '../theme/themes'
 import { PEOPLE_KASE } from '../portfolio/recruiting'
+import { SALES_KASE } from '../portfolio/sales'
 
 export type KaseItemKind = 'service' | 'unlock'
 
@@ -34,15 +35,15 @@ export const KASE_ITEMS: readonly KaseItem[] = [
   ...THEMES.filter((theme) => THEME_KASE[theme.id] !== undefined).map((theme): KaseItem => ({ id: themeItemId(theme.id), name: `Tema: ${theme.name}`, price: THEME_KASE[theme.id], kind: 'unlock', available: true })),
   { id: 'reference-check', name: 'Referans kontrolü (gizli özelliği gör)', price: PEOPLE_KASE.reference, kind: 'service', available: true },
   { id: 'candidate-refresh', name: 'Aday listesini yenile', price: PEOPLE_KASE.refresh, kind: 'service', available: true },
-  later('prep-file', 'Hazırlık dosyası (pazarlıktan önce müşterinin kartı)', 10, 'service', 'pazarlık masası (F1)'),
-  later('elif-reminder', 'Elif: hatırlatma araması', 10, 'service', 'süresi geçen fırsatı geri getirme (fırsat hunisi, F1)'),
+  { id: 'prep-file', name: 'Hazırlık dosyası (pazarlıktan önce müşterinin kartı)', price: SALES_KASE.prep, kind: 'service', available: true },
+  { id: 'elif-reminder', name: 'Elif: hatırlatma araması', price: SALES_KASE.recall, kind: 'service', available: true },
   later('cem-night', 'Cem: gece bakımı', 15, 'service', 'aylık kapasite hizmeti (Cem işe alınabiliyor; hizmetin kendisi yapılmadı)'),
   later('nermin-yearend', 'Nermin Hanım: yıl sonu kapanışı', 20, 'service', 'yıl sonu vergi indirimi hizmeti (Nermin Hanım işe alınabiliyor; hizmetin kendisi yapılmadı)'),
-  later('new-lead', 'Yeni fırsat ara', 10, 'service', 'fırsat hunisi (F1)'),
+  { id: 'new-lead', name: 'Yeni fırsat ara (ayda bir)', price: SALES_KASE.search, kind: 'service', available: true },
   later('koksal-audit', 'Köksal Bey denetimi', 25, 'service', 'Köksal Bey denetim hizmeti (yapılmadı)'),
   { id: 'derya-fair', name: 'Derya Hanım: kariyer fuarı', price: PEOPLE_KASE.fair, kind: 'service', available: true },
   { id: 'second-intern', name: 'İkinci stajyer', price: PEOPLE_KASE.secondIntern, kind: 'service', available: true },
-  later('koksal-table', 'Masada Köksal Bey (ikinci kez)', 40, 'service', 'pazarlık masası (F1)'),
+  { id: 'koksal-table', name: 'Masada Köksal Bey (ikinci kez)', price: SALES_KASE.koksal, kind: 'service', available: true },
   { id: 'headhunter', name: 'Yetenek avcısı (seçilen uzmanlıkta en az Nadir aday)', price: PEOPLE_KASE.headhunter, kind: 'service', available: true },
   { id: 'headhunter-epic', name: 'Yetenek avcısı (seçilen uzmanlıkta en az Epik aday)', price: PEOPLE_KASE.headhunterEpic, kind: 'service', available: true },
   { id: 'tekir', name: 'Tekir Abi', price: PEOPLE_KASE.tekir, kind: 'unlock', available: true },

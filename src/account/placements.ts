@@ -32,7 +32,7 @@ export const AD_PLACEMENTS: Readonly<Record<AdPlacementId, AdPlacement>> = {
   'tea-round': { id: 'tea-round', name: 'Tekir Abi’nin çay turu', reward: 'O hafta çay bedelsiz, +4 moral + 1 Kaşe', perDay: 1, paysKase: true, minLevel: 2, built: false },
   'bank-advance': { id: 'bank-advance', name: 'Köksal Bey’in banka avansı', reward: 'Aylık netin %35’i avans + 1 Kaşe', perDay: 1, paysKase: true, minLevel: 2, built: false },
   'candidate-refresh': { id: 'candidate-refresh', name: 'İlanı yeniden yayınla', reward: 'Aday havuzu yenilenir', perDay: 5, paysKase: false, minLevel: 2, built: false },
-  'second-chance': { id: 'second-chance', name: 'Pazarlıkta ikinci şans', reward: 'Kaçan müşteriyle bir tur daha', perDay: 2, paysKase: false, minLevel: 2, built: false },
+  'second-chance': { id: 'second-chance', name: 'Pazarlıkta ikinci şans', reward: 'Kaçan müşteriyle bir tur daha', perDay: 2, paysKase: false, minLevel: 2, built: true },
 }
 
 export function isAdPlacementId(value: unknown): value is AdPlacementId {

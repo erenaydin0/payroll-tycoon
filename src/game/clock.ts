@@ -29,6 +29,8 @@ export const COFFEE_MAX = 2
 export const COFFEE_START = 1
 /** Rewarded-ad week skips per real day, from the second floor on. */
 export const AD_SKIPS_PER_DAY = 4
+/** Rewarded-ad second chances at the negotiation table a day (F1, placements.ts 'second-chance'). */
+export const SECOND_CHANCES_PER_DAY = 2
 export const AD_SKIP_LEVEL = 2
 /** Vacation mode freezes the clock for at most this many days. */
 export const VACATION_MAX_DAYS = 7
@@ -41,7 +43,7 @@ export interface Clock {
   away: boolean // the app reported going to the background: orders run and the return summary collects
   vacationUntil?: number // vacation mode: the clock stands still until here
   coffee: { stock: number; since: number } // coffee-break charges and the time the next one started filling
-  ads: { day: number; skips: number; bonus: boolean } // today's (local day number) rewarded-ad uses
+  ads: { day: number; skips: number; bonus: boolean; chances?: number } // today's (local day number) rewarded-ad uses (chances: F1 second chances)
 }
 
 type LengthInput = Pick<Portfolio, 'level' | 'program' | 'dev'>
@@ -148,6 +150,6 @@ export function isValidClock(value: unknown): value is Clock {
     typeof value.away === 'boolean' &&
     (value.vacationUntil === undefined || (isInt(value.vacationUntil) && value.vacationUntil >= 0)) &&
     isPlainObject(coffee) && hasExactKeys(coffee, ['stock', 'since']) && isInt(coffee.stock) && coffee.stock >= 0 && coffee.stock <= COFFEE_MAX && isInt(coffee.since) &&
-    isPlainObject(ads) && hasExactKeys(ads, ['day', 'skips', 'bonus']) && isInt(ads.day) && ads.day >= -1 &&
+    isPlainObject(ads) && hasKeys(ads, ['day', 'skips', 'bonus'], ['chances']) && (ads.chances === undefined || (isInt(ads.chances) && ads.chances >= 1 && ads.chances <= SECOND_CHANCES_PER_DAY)) && isInt(ads.day) && ads.day >= -1 &&
     isInt(ads.skips) && ads.skips >= 0 && ads.skips <= AD_SKIPS_PER_DAY && typeof ads.bonus === 'boolean'
 }

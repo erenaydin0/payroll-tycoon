@@ -12,6 +12,7 @@ import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
 import type { PersonCard } from './card'
+import type { SalesState } from './sales'
 import type { Leaver } from './leavers'
 import type { Pity } from './recruiting'
 import type { Restructuring } from './restructuring'
@@ -41,6 +42,8 @@ export const KOKSAL_HOLDING_ERROR = 6
 export const KOKSAL_ERROR = 2 // error-rate points removed
 export const ERROR_PENALTY_PERCENT = 25
 export const MAX_RAISE = 30 // percent a client's fee may rise over the catalog price
+/** The lowest `raise` a contract can carry: a table deal at the bottom of the range (negotiation.ts, MIN_DEAL_RAISE). */
+export const MIN_RAISE = -16
 export const LOYALTY_START = 50
 export const LOYALTY_LEAVE = 15 // a client this unhappy walks away at month end
 /** January asks: real percent on top of catching the fee up to the year's price level. */
@@ -95,6 +98,7 @@ export interface Employee extends Candidate {
   joinedWeek?: number // hired in this week of the current month (2..4): the month's salary counts from it
   extra?: true // hired above the last 12 months' average team size on floor 3+: additional-employment support (incentives.ts)
   certs?: CertId[] // certificates this person holds (spendingRules.ts): lasting output and error effects
+  sales?: true // works in the sales department (F1, sales.ts): brings leads, no payroll capacity
 }
 
 export interface PortfolioClient {
@@ -105,7 +109,7 @@ export interface PortfolioClient {
   late: boolean // missed this month's pay-day deadline
   settled: boolean // invoice collected this month
   paid: number // kuruş collected this month
-  raise: number // real percent added to the list fee by negotiations (0..MAX_RAISE)
+  raise: number // real percent added to the standard fee by negotiations (MIN_RAISE..MAX_RAISE; a table deal under list −5 % is negative)
   feeIndex: number // price level the fee is set at: the index of the year it was signed or last caught up (see inflation.ts)
   loyalty: number // 0..100: how happy the client is with the service
   asked: boolean // already negotiated a raise this month
@@ -256,6 +260,7 @@ export interface Portfolio {
   leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
   credit?: Credit // E4 (creditRules.ts): score, loans, KOSGEB application, owned building; absent until the first close
   creditFlow?: CreditFlow // credit cash moved this month (loans drawn, repaid early, building bought or sold)
+  sales?: SalesState // F1 (sales.ts): lead sources and expiry, the open negotiation table, lapsed leads, win counters
 }
 
 
