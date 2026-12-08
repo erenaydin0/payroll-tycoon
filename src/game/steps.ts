@@ -80,7 +80,7 @@ export function workWeek(state: GameState, pf: Portfolio): GameState {
   }
   const career = updateCareer(state.career, portfolio, closed.report, closed.report.endingCash)
   const ceremony = career.ceremonies.at(-1)
-  const ceremonyText = ceremony && ceremony.month === closed.report.month ? ` · Yılın Bordrocusu: ${ceremony.rank}. sıra, ${CEREMONY_TITLES[ceremony.title].title}` : ''
+  const ceremonyText = ceremony && ceremony.month === closed.report.month ? ` · Yılın Bordrocusu: ${ceremony.rank}. sıra · Unvan: ${CEREMONY_TITLES[ceremony.title].title}` : ''
   return withFeedback(
     { ...state, phase: 'monthReport', cash: closed.report.endingCash, portfolio, career },
     departed.length > 0 || kind === 'warning' ? 'warning' : 'success',
