@@ -11,8 +11,8 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | B | Zaman: saat, talimatlar, dönüş özeti, yeniden yapılandırma | Bitti (B1, B2, B2b; çekirdekteki iki küçük saat düzeltmesi C2 ile gelecek) |
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bitti (C1, C2, C3, C3b ve arayüzleri C4a, C4b, C4c birleşti; ince ayar H1'de) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bitti (D1, D2, D2b birleşti; lig dengesi H1'de) |
-| E | Çalışan kartları, karakterler, işe alım yolları | Sürüyor (E1 birleşti; E2 arayüz sürüyor) |
-| F | Fırsatlar ve pazarlık masası | Bekliyor |
+| E | Çalışan kartları, karakterler, işe alım yolları | Bitti (E1, E2 birleşti; adlı kadronun kalan etkileri H'de) |
+| F | Fırsatlar ve pazarlık masası | Sürüyor (F1 birleşti; F2 arayüz sürüyor) |
 | G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bitti (G1a, G1b, G2 birleşti; gerçek mağaza ve reklam ağı bağlantısı sahibin işi, `docs/MAGAZA_HAZIRLIK.md`) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
@@ -346,4 +346,11 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Açık (H2): ekipman ızgarası 6 → 3 sütun oldu (kurucu sayfası da etkilendi, bakılacak); 5. katta 360 px'te Tekir Abi sol kenara 12 px; ikinci stajyerin Kaşe yetmez hâli çekilmedi.
 - 8 Aralık 2026: **T1 birleşti** (Sonnet). `tools/screens/ready.mjs`: `waitForScreen`, `waitForGame`, `guardPage`; yakalanan her görüntüde `.pixel-loader` aranır, varsa betik düşer. Tam `npm run screens`: 396 görüntüde 0 yükleyici (766 kez beklendi; eskiden bunlar görüntüye giriyordu), tembel sekmelerde **yeni bulgu yok**. Süre 172 → 230 sn. 8 px taşma yeniden üretilemedi (2640 örnek, CPU 40× kısmaya kadar); tek taşma uygulama bağlanmadan önceki karede, denetim artık `#root` dolmadan yapılmıyor.
   - Açık: `credit.mjs` ve `spending.mjs` kat 4 senaryoları düşüyor ("Peşin al" ve belge adımı 30 sn zaman aşımı; `mobil-v1`'de de aynı) → T1b düzeltme turu; `people.mjs` ortak bekleme yardımcısına geçecek.
+- 8 Aralık 2026: **F1 birleşti** (Opus). Teklifler bir oyun ayı açık kalan fırsat (Elif ile 6 hafta); kaynak fırsatın üstünde. Liste fiyatı = standart ücret + %5; hızlı kabul, talimat ve uzaktaki oyuncu listenin %95'ini (eski standart ücret) alır. Pazarlık masası: beş kartlık el, sabır 4–6 tur, ikna çubuğu, itirazlar, "son söz" kuralı (masadan müşteri kaybedilmez). İhale (4. kattan, kurumsal müşteri, kapalı zarf puanı), fuar standı (kartvizit toplama), rakipten müşteri (Tekir Abi dedikodusu, yalnızca masada), satış departmanı (3. kattan). Kaşe: hazırlık dosyası 10, Elif'in araması 10, yeni fırsat 10 (ayda bir), Köksal'ı yeniden çağırma 40; ödüllü reklam `second-chance` günde 2. `SAVE_VERSION` 10. Seçiciler `src/sales/view.ts` (`funnelView`, `tableView`, `leadCardView`, `rivalView`, `tenderView`, `tenderReportView`, `fairView`, `salesTeamView`, `salesOrderRows`, `clientTalks`, `secondChanceView`).
+  - Ölçüm (ajan, 40 tohum): varış 18/60/117/187 (önce 18/60/116/186), 40/40, canlı marj değişmedi, hiç karar vermeyen 0/40, 600 ay geçerli. Ücret/liste: masaya oturmayan %95,2, bot %95,5, en iyi oyun %99,0 → **beceri tavanı +%4,0** (hedef en çok %5–8). `TICK` tek başına 75 ms, tam koşuda 143 ms.
+  - **Yapı kararı (ajanın, kabul edildi, H3'te gözden geçirilecek):** bütçeye sığmak için masa eylemleri (`src/game/salesActions.ts`) ana paketten çıkarıldı ve içe aktarılınca indirgeyiciye kendini kuruyor (`installSalesTable`); kurulmadan gelen masa eylemi `SALES_LOADING` ile reddedilir. `BUY_SALES` ve `BUY_PEOPLE` aynı yolda (`installBuyer`, `SERVICE_LOADING`). Uzaktaki oyuncu etkilenmez (talimat yalnızca hızlı kabul ve ihale gönderir). Sakınca: indirgeyicinin sonucu modülün yüklü olup olmadığına bağlı; ekranlar eylemden önce modülü yüklemek zorunda.
+  - **Karar:** ana paket bütçesi 450 → **460 kB** (F2 ile). 450, üç özellik seti gelmeden önceki anlık değerin %8 üstüydü; belgedeki tavan 560. Açılış toplamı 668,3 kB (diyetten önce 661,3): H3'te gerçek diyet (olay kuralları ve hikâyeler 41 kB) yeniden ele alınacak.
+  - Sapmalar: ihalede "ayrılan ekip" yok; rakip müşteri olay kartı yok; Ocak zammında masa isteğe bağlı, bot eski yolda; rakip teklifli yenileme masaya gelmez; sabır 4–6 (tasarım 3–5); bot masaya 3. kattan oturur.
+  - Doğrulama (orkestratör): `tsc` temiz, 902 test, derleme, `npm run size` 449,8 / 450.
+- 8 Aralık 2026: **F2** (Sonnet, `mv1/f2-sales-ui`) başladı; **T1b** sürüyor.
 
