@@ -130,7 +130,7 @@ button.client-row:active { transform: scale(.99); }
 .employee-section-label strong { font-size: 14px; }
 .detail-section { display: grid; gap: 5px; padding-top: 10px; border-top: 1px solid var(--line); min-width: 0; }
 .detail-section h3 { margin: 0 0 2px; font-size: 14px; color: var(--navy); }
-.detail-section p, .employee-effects { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.detail-section p, .employee-effects { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
 .detail-section p b, .employee-effects dt { color: var(--navy); }
 .detail-section .board-field { font-size: 13px; }
 .detail-section .board-field select { min-height: 44px; font-size: 16px; }

@@ -23,5 +23,5 @@
 .shop-perks small { color: var(--text-muted); font-size: 13px; line-height: 1.3; }
 .shop-restore { margin: 0 0 8px; }
 .vip-mark { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid var(--warn); border-radius: 99px; background: var(--warn-soft); color: var(--navy); font-size: 12px; font-weight: 900; letter-spacing: .06em; vertical-align: middle; }
-.purchases-group .row-button { display: block; }
-.purchases-group .row-button small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; font-weight: 500; line-height: 1.3; }
+.purchases-group .row-button:not(.row-switch) { display: block; }
+.purchases-group .row-button small, .purchases-group .status-line small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; font-weight: 500; line-height: 1.3; }

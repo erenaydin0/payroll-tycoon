@@ -37,7 +37,7 @@ export default function PurchasesGroup({ wallet, dispatch }: { wallet: Wallet; d
     <>
       <h3 className="section-label">SATIN ALIMLAR</h3>
       <div className="stack purchases-group">
-        {(store || vip) && <div className="status-line" role="note"><span>VIP{vip && <span className="vip-mark">Sende</span>}<small>{vip ? VIP_STATUS_TEXT.owned : VIP_STATUS_TEXT.none}</small></span></div>}
+        {(store || vip) && <div className="status-line" role="note"><span><strong>VIP{vip && <span className="vip-mark">Sende</span>}</strong><small>{vip ? VIP_STATUS_TEXT.owned : VIP_STATUS_TEXT.none}</small></span></div>}
         {store && (
           <button type="button" className="row-button" disabled={busy} onClick={() => { void restore() }}>
             <span>{busy ? 'Bekle…' : RESTORE_LABEL}<small>VIP gibi kalıcı satın alımlarını geri getirir. Harcanan Kaşe geri verilmez.</small></span>
