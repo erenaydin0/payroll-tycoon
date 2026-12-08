@@ -12,7 +12,9 @@ Hedef cihaz: dikey tutulan telefon, 360–430 px genişlik, tek elle kullanım. 
 - Üzerine gelme (hover) ile açılan bilgi yok; bilgi dokununca açılır.
 
 ## Performans ve pil
-- Açılış: ilk boyama için tek JS paketi 700 KB'yi (sıkıştırılmamış) geçmez; ana paket 560 KB'yi geçmez. Ağır ekranlar ve pencereler `React.lazy` ile ayrı parçadır (`src/app/lazy.tsx`); yedek parça boşta (`requestIdleCallback`) önden yüklenir, böylece sekme değişiminde boş ekran görünmez. Pencereler yüklenirken hiçbir şey, sekmeler piksel yükleyici (`PixelLoader`) gösterir.
+- Açılış: hiçbir JS parçası 700 kB'yi, ana paket (`index-*.js`, uygulamanın açılış kodu) 450 kB'yi geçmez (sıkıştırılmamış, 1 kB = 1000 bayt). Bütçe yalnızca plana yazılan bir gerekçeyle artar ve hiçbir zaman 560 kB'yi geçmez. React kendi parçasındadır (`react-*.js`); `index.html` ana paketi, React'i ve küçük Rolldown çalışma zamanını birlikte, paralel yükler (`vite.config.ts`). Derlemeden sonra `npm run size` her parçayı listeler ve sınır aşılınca hata verir.
+- Ofisin ilk boyamasının kullanmadığı her şey ayrı parçadır: ağır ekranlar ve pencereler `src/app/lazy.tsx` üzerinden yüklenir; yedek parça boşta (`requestIdleCallback`) önden yüklenir, böylece sekme değişiminde boş ekran görünmez. Pencereler yüklenirken hiçbir şey, sekmeler piksel yükleyici (`PixelLoader`) gösterir. Açılış kodundaki bir dosya, tembel bir ekranın dosyasından tek bir işlev ya da sabit almaz (o ekranın tamamını ana pakete çeker); paylaşılan seçici küçük bir dosyaya taşınır (`home/monthLoad.ts`, `screens/boardView.ts`).
+- Bir parça indirilemezse (web sürümünde, önden yükleme bitmeden ağ koptuysa) uygulama çökmez: görünüm yer tutucusunda kalır ve oyuncunun sonraki dokunuşunda yeniden denenir. Yüklenen ekranın kendi hatası yutulmaz.
 - Sonsuz CSS animasyonları uygulama arka plandayken ve sahne görünmüyorken durur (`animation-play-state`, `visibilitychange`, Capacitor `pause`).
 - `prefers-reduced-motion` açıkken sahne animasyonları kapalıdır.
 - Zamanlayıcı: oyun saati için saniyede en çok bir `TICK`; arka planda zamanlayıcı çalışmaz, dönüşte tek `TICK` aradaki süreyi işler.

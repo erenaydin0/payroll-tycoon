@@ -27,6 +27,7 @@ Henüz oyuncu yok. Kayıt şeklini bozan değişiklikte `src/save.ts` içindeki 
 
 ## Komutlar
 - `npm run dev` (Vite, 5173) · `npm test` · `npm run typecheck` · `npm run build`
+- `npm run size`: derlemeden sonra JS parçalarının boyları; ana paket bütçesi ya da 700 kB tavanı aşılınca hata verir (`tools/size.mjs`, `docs/dev/MOBIL.md`).
 - `npm run balance`: 260 aylık denge raporu, uzun sürer (`src/**/*.report.ts`).
 - `npm run screens [-- süzgeç]`: Playwright ile 360/390/430 px ekran görüntüleri, `shots/` altına.
 - Ekran senaryoları: `?scenario=N&stop=&tab=&tips=off` (`tools/screens/scenario.ts`).
