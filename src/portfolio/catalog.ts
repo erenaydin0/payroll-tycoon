@@ -241,6 +241,7 @@ export function offersFor(
   level: OfficeLevel = 2,
   satisfaction = 50,
   extra = 0,
+  limitBonus = 0, // the marketing budget brings offers above the floor's usual limit
 ): string[] {
   const rand = mulberry32((seed * 7919 + month * 104_729) >>> 0)
   const pool = CLIENT_CATALOG
@@ -257,7 +258,7 @@ export function offersFor(
     const rest = pool.filter((id) => catalogEntry(id)!.minLevel !== level)
     pool.splice(0, pool.length, ...top.slice(0, 2), ...rest.slice(0, 1), ...top.slice(2), ...rest.slice(1))
   }
-  const selected = pool.slice(0, Math.min(offerLimitFor(level), offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
+  const selected = pool.slice(0, Math.min(offerLimitFor(level) + limitBonus, offerCountFor(reputation, perks, level, rand(), satisfaction) + extra))
   if (month === 3 && selected.length > 0) {
     // The second played month is the first deliberate portfolio comparison:
     // keep two eligible offers with different deadlines on the board.

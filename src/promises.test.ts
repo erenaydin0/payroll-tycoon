@@ -19,6 +19,7 @@ import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, MORALE_TRAINING_GAIN, TRAITS, TRAIT_IDS
 import { SOFTWARE_ERROR, offerCountFor, type PersonGear } from './shop'
 import { BRANCH_LOSS_HEALTH, CITIES, PROBLEM_HEALTH_LOSS, advanceBranch, type Branch } from './branch'
 import { LATE_ITEMS, lateItem } from './lateGame'
+import { latePrice } from './prices'
 import { RIVAL_ATTACK_THRESHOLD, RIVAL_LOSS, RIVAL_STEP, marketPressure, rivalLoss } from './rivals'
 import { MILESTONES as ACHIEVEMENTS, ACH_BIG_FEE, ACH_CASH, ACH_CLIENTS, ACH_FULL_SETS_ALL_MIN, ACH_FULL_SETS_FEW, ACH_REPUTATION, type MilestoneContext as AchievementContext } from './goals/milestones'
 import { calendarRisk, riskyMonthNames } from './calendar'
@@ -191,9 +192,11 @@ describe('clients, rival and offers', () => {
     for (const item of LATE_ITEMS) {
       const month = item.month ?? 6
       const pf = { ...office(5, { employees: [person('a', { morale: 50 })] }), late: { last: {}, rival: 60 } }
-      const state: GameState = { ...s, month, cash: s.cash + item.cost, monthStartingCash: s.monthStartingCash + item.cost, portfolio: { ...pf, week: 1 } }
+      const price = latePrice(pf, month, item)
+      const state: GameState = { ...s, month, cash: s.cash + price, monthStartingCash: s.monthStartingCash + price, portfolio: { ...pf, week: 1 } }
       const after = run(state, { type: 'BUY_LATE', itemId: item.id }).portfolio!
-      expect(after.oneOff - pf.oneOff).toBe(item.cost)
+      expect(after.oneOff - pf.oneOff, item.id).toBe(price)
+      if (item.share === undefined) expect(price).toBe(item.cost)
       if (item.morale) expect(after.employees[0].morale - 50).toBe(item.morale)
       if (item.reputation) expect(after.reputation - pf.reputation).toBe(item.reputation)
       if (item.loyalty) expect(after.clients[0].loyalty - pf.clients[0].loyalty).toBe(item.loyalty)

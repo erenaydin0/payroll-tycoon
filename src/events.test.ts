@@ -171,7 +171,7 @@ describe('event cards', () => {
         expect(describeEvent(ev, p).choices).toHaveLength(2)
       }
     }
-    expect([...seen].sort()).toEqual(EVENT_IDS.filter((id) => id !== 'story' && id !== 'rival-attack' && id !== 'headhunt' && id !== 'interim').sort())
+    expect([...seen].sort()).toEqual(EVENT_IDS.filter((id) => id !== 'story' && id !== 'rival-attack' && id !== 'headhunt' && id !== 'interim' && id !== 'opportunity').sort())
     expect(drawn / 1200).toBeGreaterThan(0.2)
     // The yearly uninsured-trial card (E3) comes on top of the random draw at week 3.
     expect(drawn / 1200).toBeLessThan(0.42)

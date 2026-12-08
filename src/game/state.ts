@@ -11,6 +11,7 @@ import type { PayrollChange } from '../portfolio/month'
 import type { RenewalChoice } from '../portfolio/renewal'
 import type { ComputerId, DecorId, PerkId, PieceId } from '../shop'
 import type { RestructureNotice } from '../portfolio/restructuring'
+import type { BenefitId, CertId, DocId } from '../portfolio/spendingRules'
 import type { Career } from '../goals/career'
 import type { Clock } from './clock'
 import { DEFAULT_ORDERS, type Orders } from './orders'
@@ -230,6 +231,10 @@ export type StepAction =
   | { type: 'START_PROGRAM' }
   | { type: 'START_MODULE'; moduleId: ModuleId }
   | { type: 'BUY_LATE'; itemId: string }
+  | { type: 'SET_BENEFIT'; benefit: BenefitId; on: boolean } // team-wide, billed per person every month
+  | { type: 'BUY_CERTIFICATE'; employeeId: string; cert: CertId }
+  | { type: 'SET_MARKETING'; step: number } // 0..MAX_MARKETING, billed every month
+  | { type: 'BUY_DOCUMENT'; doc: DocId }
   | { type: 'OPEN_BRANCH'; cityId: string; candidateId: string }
   | { type: 'SET_MANAGER'; candidateId: string }
   | { type: 'FIX_BRANCH' }

@@ -128,6 +128,16 @@ export const PROGRAM_MULTIPLIER = 1.5
 export const OWN_PROGRAM_MULTIPLIER = 2
 export const MODULE_CAPACITY_PERCENT = 5
 
+// Full office turnover at the reference prices in the economy plan.
+const TYPICAL_REVENUE: Record<OfficeLevel, number> = {
+  1: 6_000_000, 2: 61_500_000, 3: 276_000_000, 4: 891_000_000, 5: 3_960_000_000,
+}
+
+/** A share of a typical office's monthly turnover, in basis points, at a price level; rounded to whole liras. */
+export function revenueShare(level: OfficeLevel, basisPoints: number, index = INDEX_BASE): number {
+  return Math.round(TYPICAL_REVENUE[level] * (index / INDEX_BASE) * basisPoints / 1_000_000) * 100
+}
+
 export function programMultiplier(on: boolean, ownProgram: boolean, modules = 0): number {
   return ownProgram ? OWN_PROGRAM_MULTIPLIER * (100 + MODULE_CAPACITY_PERCENT * modules) / 100 : on ? PROGRAM_MULTIPLIER : 1
 }

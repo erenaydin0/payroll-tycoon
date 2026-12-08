@@ -8,6 +8,7 @@ import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffic
 import { clientWorkload } from './catalog'
 import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
+import { benefitSb, certError, certSb } from './spendingRules'
 import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
 
 // ---------------------------------------------------------- load and capacity
@@ -51,18 +52,35 @@ export function brokenLaptops(portfolio: Pick<Portfolio, 'employees' | 'seed' | 
   return portfolio.employees.filter((e) => laptopBroken(portfolio.seed, month, e))
 }
 
-type StaffCapacity = Pick<Portfolio, 'employees' | 'level' | 'seed' | 'history' | 'program' | 'dev'>
+type StaffCapacity = Pick<Portfolio, 'employees' | 'level' | 'seed' | 'history' | 'program' | 'dev' | 'benefits'>
 
-function employeeExact(portfolio: StaffCapacity, employee: Employee, pairs = mentorships(portfolio.employees)): number {
+/** What every person's capacity shares this month: worked out once when the whole team is summed. */
+interface StaffContext {
+  month: number
+  pairs: ReadonlyMap<string, string> // mentee id -> mentor id
+  mentors: ReadonlySet<string>
+  benefit: number // the benefits' flat sb per person
+  office: number // hot desks and the payroll software
+}
+
+function staffContext(portfolio: StaffCapacity): StaffContext {
   const month = portfolioMonth(portfolio)
-  const mentorBonus = pairs.has(employee.id) ? MENTEE_CAPACITY : Array.from(pairs.values()).includes(employee.id) ? -MENTOR_CAPACITY : 0
+  const pairs = mentorships(portfolio.employees)
+  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio) }
+}
+
+function employeeExact(portfolio: StaffCapacity, employee: Employee, ctx = staffContext(portfolio)): number {
+  const { month } = ctx
+  const mentorBonus = ctx.pairs.has(employee.id) ? MENTEE_CAPACITY : ctx.mentors.has(employee.id) ? -MENTOR_CAPACITY : 0
   const base = employee.capacity + TRAITS[employee.trait].capacity + mentorBonus
   const computer = computerOutputPercent(employee.gear, month) / 100
   const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
+  // Certificates and the team's benefits add flat sb (E5): they do not grow with the person's grade or equipment.
+  const flat = certSb(employee) + ctx.benefit
   const morale = moraleFactorPercent(employee.morale) / 100
   const repair = laptopBroken(portfolio.seed, month, employee) ? 7 / 8 : 1
   const leave = employee.leave?.active ? LEAVE_WORK_SHARE : 1
-  return base * computer * gear * morale * repair * leave * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
+  return (base * computer * gear + flat) * morale * repair * leave * ctx.office
 }
 
 export function employeeCapacity(portfolio: StaffCapacity, employee: Employee): number {
@@ -95,7 +113,7 @@ type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'per
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
 /** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
-const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'benefits', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
 const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
 void capacityInputsComplete
 const CAPACITY_CACHE_SIZE = 8
@@ -117,8 +135,8 @@ export function capacityOf(portfolio: OfficeCapacity): number {
 }
 
 function computeCapacity(portfolio: OfficeCapacity): number {
-  const pairs = mentorships(portfolio.employees)
-  const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, pairs), founderExact(portfolio))
+  const ctx = staffContext(portfolio)
+  const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, ctx), founderExact(portfolio))
   const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
   const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
   const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
@@ -159,7 +177,7 @@ export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
 export function employeeErrorRate(employee: Employee, fatigued: boolean, mentored = false, gearError = 0): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
+  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - certError(employee) - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -196,10 +214,10 @@ export function teamErrorRate(portfolio: OfficeLoad): number {
   const fatigued = load > BUSY_LOAD_PERCENT
   const month = portfolioMonth(portfolio)
   let weighted = founderGearedCapacity(portfolio) * founderErrorRate(portfolio.history.length, lawCourses(portfolio.founderTrainings, portfolio.founderCourses), portfolio.founderArchetype === 'inspector', gearEffect(founderGearView(portfolio), month).error)
-  const mentored = mentorships(portfolio.employees)
+  const ctx = staffContext(portfolio)
   for (const employee of portfolio.employees) {
-    const rate = employeeErrorRate(employee, fatigued, mentored.has(employee.id), gearEffect(employee.gear, month).error)
-    weighted += employeeExact(portfolio, employee, mentored) * rate
+    const rate = employeeErrorRate(employee, fatigued, ctx.pairs.has(employee.id), gearEffect(employee.gear, month).error)
+    weighted += employeeExact(portfolio, employee, ctx) * rate
   }
   const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
   return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)

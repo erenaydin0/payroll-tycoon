@@ -7,7 +7,8 @@ import { monthName } from '../calendar'
 import { charge, tl } from './shared'
 import { completeGearPrice, computerPrice, decorPrice, latePrice, movePrice, perkPrice, piecePrice } from '../prices'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
-import { applyToTeam, fairBonus, inSeason, lateItem, monthsUntil } from '../lateGame'
+import { applyToTeam, fairBonus, inSeason, lateItem, monthsUntil, offerMonthsOf } from '../lateGame'
+import { marketingOffers } from '../portfolio/spendingRules'
 import { leadRival, RIVAL_PROFILES, restoreRivalFirms } from '../rivals'
 import { MOVE_CAPACITY_PERCENT, OFFICE_NAMES_TO, coolingOff, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { upgradeStatus } from '../portfolio/month'
@@ -44,7 +45,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       if (cash === null) return rejected(state, 'AMOUNT_OVERFLOW', 'Tutar güvenli sayı sınırını aşıyor.')
       const unavailable = [...pf.clients.map((client) => client.id), ...coolingOff(pf, state.month)]
       // A move opens the new floor's market immediately; keep the existing monthly offer limit.
-      const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month))
+      const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month) + marketingOffers(pf), marketingOffers(pf))
       return withFeedback(
         // Moving takes the week in progress: the team works at MOVE_CAPACITY_PERCENT that week.
         { ...state, cash, portfolio: { ...pf, level, offerIds, goksel: level >= 4 ? true : pf.goksel, oneOff: pf.oneOff + moveCost, moveWeek: pf.week } },
@@ -196,7 +197,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
         { ...state, cash: spent, portfolio: next },
         'success',
         'LATE_BOUGHT',
-        `${item.label} tamam (${tl(cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ` ${RIVAL_PROFILES[lead].name} baskısı hafifledi.` : ' Ekip memnun.'}`,
+        `${item.label} tamam (${tl(cost)}).${item.kind === 'fair' ? ' Standda ilgi büyüktü: itibar ve müşteri memnuniyeti arttı, gelecek ay bir teklif daha gelebilir.' : item.kind === 'rival' ? ` ${RIVAL_PROFILES[lead].name} baskısı hafifledi.` : item.kind === 'pr' ? ` İtibar +${item.reputation ?? 0}; ${offerMonthsOf(item)} ay boyunca her ay bir teklif daha gelir.` : ' Ekip memnun.'}`,
       )
     }
   }

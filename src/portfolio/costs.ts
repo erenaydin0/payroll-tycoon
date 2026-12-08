@@ -9,6 +9,7 @@ import { COMPUTERS } from '../shop'
 import { brokenLaptops, licenceTotal, salaryTotal } from './capacity'
 import { type OfficeLevel, type Portfolio } from './model'
 import { goodsIndex, priceIndex, priced } from '../inflation'
+import { benefitCost, billedBenefits, marketingPrice } from './spendingRules'
 
 /** Rent and the founder's draw for an office level at a price level (both step up once a year, in January). */
 export function officeCosts(level: OfficeLevel, index: number): { rent: number; founder: number } {
@@ -25,10 +26,12 @@ export interface MonthCosts {
   premium: number // liability insurance
   repair: number // used-laptop repairs
   repairs: string[] // names of the people whose used laptop broke
+  benefits: number // team benefits: every benefit that runs this month, for every employee
+  marketing: number // the marketing budget step in force
   total: number // every line above
 }
 
-type CostPortfolio = Pick<Portfolio, 'level' | 'employees' | 'seed' | 'history' | 'dev' | 'program' | 'tekin' | 'goksel' | 'intern' | 'insured' | 'clients'>
+type CostPortfolio = Pick<Portfolio, 'level' | 'employees' | 'seed' | 'history' | 'dev' | 'program' | 'tekin' | 'goksel' | 'intern' | 'insured' | 'clients' | 'benefits' | 'monthUse' | 'marketing'>
 
 /** Recurring costs of a month (one-off spending is booked separately in `oneOff`). `clientCount` is the number of insured contracts. */
 export function monthCosts(pf: CostPortfolio, month: number, clientCount = pf.clients.length): MonthCosts {
@@ -41,6 +44,8 @@ export function monthCosts(pf: CostPortfolio, month: number, clientCount = pf.cl
   const premium = pf.insured ? insurancePremium(clientCount, index) : 0
   const broken = brokenLaptops(pf, month)
   const repair = broken.length * priced(COMPUTERS.used.repairCost, goodsIndex(pf.seed, month))
-  return { rent, founder, salary, sgk, licences, maintenance, premium, repair, repairs: broken.map((e) => e.name),
-    total: rent + founder + salary + sgk + licences + maintenance + premium + repair }
+  const benefits = benefitCost(billedBenefits(pf), pf.employees.length, index)
+  const marketing = marketingPrice(pf.marketing ?? 0, pf.level, index)
+  return { rent, founder, salary, sgk, licences, maintenance, premium, repair, repairs: broken.map((e) => e.name), benefits, marketing,
+    total: rent + founder + salary + sgk + licences + maintenance + premium + repair + benefits + marketing }
 }
