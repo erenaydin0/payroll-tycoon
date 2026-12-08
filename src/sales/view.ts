@@ -5,8 +5,6 @@
  */
 import type { GameState } from '../game'
 import { tableTalk } from '../game/salesActions'
-// The Kaşe sales services install their buyer into the account reducer on import (accountReducer.ts).
-import '../account/paidSales'
 import { tl } from '../game/shared'
 import { leadClosed } from '../game/salesCore'
 import { SECOND_CHANCES_PER_DAY } from '../game/clock'

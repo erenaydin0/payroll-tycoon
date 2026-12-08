@@ -1,14 +1,14 @@
 /**
  * The named cast's Kaşe services (E3, MOBIL_GECIS.md 6.1–6.3): `PaidCastAction`s. Only the account reducer sends them
  * (src/account/paidPeople.ts, BUY_PEOPLE) after checking the wallet; `kase` must equal the price (otherwise NOT_PAID),
- * and the wallet is debited only on success. Rules in castRules.ts. This module is not in the main chunk: it installs
- * itself into castCore.ts on import (paidPeople.ts imports it).
+ * and the wallet is debited only on success. Rules in castRules.ts. Petting Tekir's cat (`PET_CAT`) is a plain step from
+ * the office scene. `gameReducer` reaches `castActions` statically (portfolioActions.ts, H3b).
  */
 import { rejected, withFeedback, type GameState, type PaidCastAction } from './state'
-import { ADVISOR, BREW, NIGHT_CARE } from '../portfolio/castRules'
+import { ADVISOR, BREW, CAT_PETS_MAX, NIGHT_CARE } from '../portfolio/castRules'
 import { portfolioMonth, type Portfolio } from '../portfolio/model'
 import { hasStaff } from '../portfolio/staff'
-import { castPrice, installCastServices } from './castCore'
+import { castPrice, type CastAction } from './castCore'
 
 export function castServices(state: GameState, pf: Portfolio, action: PaidCastAction): GameState {
   if (action.kase !== castPrice(action)) return rejected(state, 'NOT_PAID', 'Bu hizmet için Kaşe ödemesi gerekir.')
@@ -45,4 +45,10 @@ export function castServices(state: GameState, pf: Portfolio, action: PaidCastAc
   }
 }
 
-installCastServices(castServices)
+export function castActions(state: GameState, pf: Portfolio, action: CastAction | PaidCastAction): GameState {
+  if (action.type === 'PET_CAT') {
+    if (pf.cat === undefined) return rejected(state, 'NO_CAT', 'Ofiste kedi yok.')
+    return { ...state, portfolio: { ...pf, cat: Math.min(CAT_PETS_MAX, pf.cat + 1) }, feedback: null }
+  }
+  return castServices(state, pf, action)
+}

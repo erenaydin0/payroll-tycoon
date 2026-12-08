@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { preloadAvatar } from '../Avatar'
+import { preloadAvatar } from '../avatarArt'
 import type { GameState } from '../game'
 import { KOKSAL_LOOK, employeeLook, lookFor, lookOf } from '../look'
 

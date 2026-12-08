@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ART_STEMS, artOfUrl, artRect, artUrl } from './artFiles'
 import { CANVAS, type ArtLevel } from '../sceneFit'
-import { faceGeometry, upscaleGrid } from '../recolor'
+import { faceGeometry, upscaleGrid } from '../recolor/grid'
 
 const LEVEL_OF: Record<string, ArtLevel> = { S2_: 2, S3_: 3, S4_: 4, S5_: 4, S6_: 4, S7_: 5 }
 

@@ -8,7 +8,6 @@ import { gameReducer, type GameState } from '../game'
 import { salesPrice, type SalesRequest } from '../game/salesCore'
 import type { PaidSalesAction } from '../game/state'
 import { walletReducer, type Wallet } from './wallet'
-import { installBuyer } from './accountReducer'
 
 export type { SalesRequest }
 export type BuySalesAction = { type: 'BUY_SALES'; request: SalesRequest; now?: number; utcOffset?: number }
@@ -51,5 +50,3 @@ export function buySales(game: GameState, wallet: Wallet, action: BuySalesAction
   if (!paid.ok) return { ok: false, ...moved, code: paid.refusal.code, message: paid.refusal.message }
   return { ok: true, game: next, wallet: paid.wallet, price }
 }
-
-installBuyer('BUY_SALES', buySales)

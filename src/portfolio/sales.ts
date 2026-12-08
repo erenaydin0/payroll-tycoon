@@ -16,7 +16,7 @@ import { mulberry32 } from './random'
 import { hasStaff } from './staff'
 import { docValid, docsRequired } from './spendingRules'
 import { coolingOff, type Employee, type Portfolio } from './model'
-import { DEAL_RANGE, LIST_PREMIUM, QUICK_PERCENT, dealRaise, talkSeed, type CardId, type TalkKind } from './negotiation'
+import { DEAL_RANGE, QUICK_PERCENT, dealRaise, talkSeed, type CardId, type TalkKind } from './negotiation'
 
 export const LEAD_SOURCES = ['reputation', 'marketing', 'sales', 'referral', 'fair', 'gossip', 'kase'] as const
 export type LeadSource = (typeof LEAD_SOURCES)[number]
@@ -56,7 +56,6 @@ export interface TenderReport {
 }
 
 export const WIN_PATHS = ['quick', 'table', 'tender', 'rival'] as const
-export type WinPath = (typeof WIN_PATHS)[number]
 export const WIN_KEYS = [...WIN_PATHS, 'atList', 'walked', 'tenderLost', 'fairCards', 'fairBest'] as const
 export type WinKey = (typeof WIN_KEYS)[number]
 
@@ -272,8 +271,3 @@ export function tenderResult(pf: Portfolio, month: number, id: string, bid: Bid)
   const reason = (Object.keys(gaps) as (keyof typeof gaps)[]).sort((a, b) => won ? gaps[b] - gaps[a] : gaps[a] - gaps[b])[0]
   return { id, month, won, ours, best: best.score, winner: won ? null : best.rival, price: bid.price, reason }
 }
-
-// ---------------------------------------------------------------- the fair stand
-
-/** The list price of a new client in percent of the standard fee, for the screens. */
-export const LIST_PERCENT_OF_FEE = 100 + LIST_PREMIUM

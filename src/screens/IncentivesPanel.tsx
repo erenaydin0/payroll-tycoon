@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { monthName } from '../calendar'
-import { CheckIcon, ChevronIcon, WarningIcon } from '../icons'
+import { CheckIcon, WarningIcon } from '../icons'
+import { ChevronIcon } from '../sheetIcons'
 import { countText, sbText, signedTl, tl } from '../format'
 import { PREREQUISITE_CONDITIONS } from '../game/incentiveView'
 import { MONTHS_PER_YEAR } from '../inflation'

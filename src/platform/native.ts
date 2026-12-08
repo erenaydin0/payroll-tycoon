@@ -12,9 +12,11 @@ import type { Files, FileDom } from './files'
 import { pickWithInput } from './files'
 import type { Haptics } from './haptics'
 import type { LifecycleHub } from './lifecycle'
-import { createLocalNotifications, type NotificationPermission, type NotificationPort, type Notifications } from './notifications'
+import type { NotificationPermission, Notifications } from './notifications'
+import { createLocalNotifications, type NotificationPort } from './localNotifications'
 import type { StorageBackend } from './storage'
-import { createSystemBars, type SystemBars } from './systemBars'
+import { createSystemBars } from './nativeBars'
+import type { SystemBars } from './systemBars'
 
 export function preferencesBackend(preferences: Pick<PreferencesPlugin, 'keys' | 'get' | 'set'>): StorageBackend {
   return {

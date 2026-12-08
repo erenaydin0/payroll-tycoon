@@ -16,7 +16,8 @@ import { lookOf, type Look } from '../look'
 import ThemeSection from '../theme/ThemeSection'
 import PurchasesGroup from './PurchasesGroup'
 import SwitchTrack from './SwitchTrack'
-import { BellIcon, ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, MedalIcon, SlidersIcon, UploadIcon } from '../icons'
+import { BellIcon, MedalIcon } from '../icons'
+import { ChevronIcon, DownloadIcon, EditIcon, HistoryIcon, SlidersIcon, UploadIcon } from '../sheetIcons'
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { isNative } from '../platform'
 import { Lazy, NotificationsSheet } from '../app/lazy'
@@ -122,7 +123,7 @@ export default function ProfileScreen({ state, saveMessage, importMessage, resto
       </div>
       <p className="sheet-foot">Payroll Tycoon · Oyun verisi yalnızca bu cihazda saklanır.</p>
 
-      {notifying && <Lazy><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
+      {notifying && <Lazy onClose={() => setNotifying(false)}><NotificationsSheet onClose={() => setNotifying(false)} /></Lazy>}
 
 
       {sheet === 'restore' && (

@@ -4,16 +4,16 @@
  */
 import type { GameState } from '../game'
 import { finishCost, localDay, localWeek, localWeekStart } from '../game/clock'
-import { CEREMONY_KASE, CEREMONY_TITLES, type CeremonyResult } from '../goals/ceremony'
-import { unseenCeremony } from '../goals/career'
+import { CEREMONY_KASE } from '../goals/ceremony'
 import { leagueTable, type LeagueRow } from '../goals/league'
-import { RIVAL_PROFILES } from '../rivals'
 import { VALUE_PART_IDS, VALUE_PART_LABELS, companyValueParts, type ValuePartId } from '../valuation'
 import { ACHIEVEMENT_SERIES } from './achievements'
 import { goalFacts } from './facts'
 import { KASE_ADS_PER_DAY } from './placements'
 import { KASE_ITEMS, type KaseItemKind } from './prices'
 import { adKaseToday, ceremonyKaseThisWeek, type Wallet } from './wallet'
+
+export { ceremonyHistory, pendingCeremony, type CeremonyView } from './ceremonyView'
 
 export const HIDDEN_NAME = 'Gizli başarım'
 export const HIDDEN_TEXT = 'Kazanınca açılır.'
@@ -137,36 +137,6 @@ export function kasePriceList(wallet: Wallet, game?: Pick<GameState, 'portfolio'
 export function leagueView(game: Pick<GameState, 'portfolio' | 'cash' | 'month' | 'profile'>): LeagueRow[] | null {
   if (!game.portfolio) return null
   return leagueTable(game.portfolio, game.cash, game.month, game.profile?.companyName ?? 'Şirketin', game.profile?.founderName ?? 'Kurucu')
-}
-
-export interface CeremonyView {
-  year: number
-  month: number
-  rank: number
-  winner: string // the winning firm's name
-  playerWon: boolean
-  value: number
-  title: string
-  titleIndex: number // index in CEREMONY_TITLES (goals/ceremony.ts ceremonyTexts picks the texts)
-  blurb: string
-  kase: number // the reward this rank earns (the account pays ceremony Kaşe at most once per local week: ceremonyKaseWeek)
-}
-
-function ceremonyView(c: CeremonyResult, companyName: string): CeremonyView {
-  const title = CEREMONY_TITLES[c.title]
-  return { year: c.year, month: c.month, rank: c.rank, winner: c.winner === 'player' ? companyName : RIVAL_PROFILES[c.winner].name, playerWon: c.winner === 'player', value: c.value, title: title.title, titleIndex: c.title, blurb: title.blurb, kase: c.kase }
-}
-
-/** Past ceremonies, newest first. */
-export function ceremonyHistory(game: Pick<GameState, 'career' | 'profile'>): CeremonyView[] {
-  const name = game.profile?.companyName ?? 'Şirketin'
-  return [...(game.career?.ceremonies ?? [])].reverse().map((c) => ceremonyView(c, name))
-}
-
-/** The newest ceremony the player has not been shown (send `ACK_CEREMONY` once it is shown); null if none. */
-export function pendingCeremony(game: Pick<GameState, 'career' | 'profile'>): CeremonyView | null {
-  const c = unseenCeremony(game.career)
-  return c ? ceremonyView(c, game.profile?.companyName ?? 'Şirketin') : null
 }
 
 export interface CompanyValueView {

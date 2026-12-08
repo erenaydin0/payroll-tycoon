@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { capacitorNotificationPort } from './native'
-import { createLocalNotifications, deniedNotifications, type NotificationPermission, type NotificationPort } from './notifications'
+import { deniedNotifications, type NotificationPermission } from './notifications'
+import { createLocalNotifications, type NotificationPort } from './localNotifications'
 
 const NOW = 1_000_000
 

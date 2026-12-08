@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState, type GameAction, type GameState } from './game'
 import { MILESTONES, newMilestones } from './goals/milestones'
-import { calendarMod, calendarNote, calendarRisk, isYearEnd, monthName, yearSummary } from './calendar'
+import { calendarMod, calendarNote, calendarRisk, monthName } from './calendar'
+import { isYearEnd, yearSummary } from './yearReview'
 import { capacityOf, createPortfolio, errorRisk, startMonth } from './portfolio'
 import { DECOR, DECOR_REPUTATION_GAIN } from './shop'
 

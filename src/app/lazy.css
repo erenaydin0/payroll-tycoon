@@ -6,3 +6,8 @@
 .pixel-loader i:nth-child(4) { animation-delay: .75s; }
 @keyframes pixel-load { 0%, 100% { opacity: .25; } 25% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pixel-loader i { animation: none; opacity: .6; } }
+/* A view whose chunk could not be fetched (offline web build): a small card above the dock, never an empty space. */
+.load-failed { position: fixed; z-index: 75; left: 12px; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: 0 auto; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--navy); box-shadow: 0 10px 28px var(--blue-16-a22); }
+.load-failed p { margin: 0 0 10px; font-weight: 700; }
+.load-failed-actions { display: flex; gap: 8px; }
+.load-failed-actions .secondary-button { margin-top: 0; }

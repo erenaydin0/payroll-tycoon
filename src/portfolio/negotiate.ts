@@ -1,8 +1,7 @@
 /**
  * The table half of the negotiation rules (docs/MOBIL_GECIS.md 7.2): card rules, what a card does with a client, and the
- * replay `negotiate(seed, client, deck, moves)`. Only the table screens, the table reducer half and the bot read it, so
- * the main chunk (which only needs the constants and seeds of negotiation.ts) does not carry it: a lazy screen using an
- * export of a module that main already contains would pull that export into main (docs/dev/MIMARI.md, "Ana paket sınırı").
+ * replay `negotiate(seed, client, deck, moves)`, read by the table actions (src/game/salesActions.ts), the table
+ * screens and the bot.
  */
 import { mulberry32 } from './random'
 import {

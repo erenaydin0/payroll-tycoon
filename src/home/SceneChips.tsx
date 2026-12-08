@@ -4,7 +4,7 @@ import { defaultAfterText, waitingDecisions, type Waiting } from '../game/timeVi
 import type { GameState } from '../game'
 import { useNow } from '../app/useNow'
 import { worstKind, type Note } from './homeNotes'
-import type { CeremonyView } from '../account/selectors'
+import type { CeremonyView } from '../account/ceremonyView'
 import './timeUi.css'
 import './sceneChips.css'
 

@@ -1,6 +1,6 @@
 // The top bar with normal and extreme values at 360/390/430 px: how many characters of the company name show, the
 // target sizes and the gaps between targets, and a picture of each. Usage: node tools/screens/topbar.mjs  (THEME=gece for a palette)
-// Output: shots/topbar/<case>/<width>.png. Debug params: &name= &cash= (kuruş) &month= &kase= (src/debug.ts).
+// Output: shots/topbar/<case>/<width>.png. Debug params: &name= &cash= (kuruş) &month= &kase= (src/devtools/debug.ts).
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'

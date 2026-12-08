@@ -1,6 +1,7 @@
 import { SystemBarsStyle } from '@capacitor/core'
 import { describe, expect, it } from 'vitest'
-import { BAR_STYLE, createSystemBars, silentSystemBars } from './systemBars'
+import { BAR_STYLE, createSystemBars } from './nativeBars'
+import { silentSystemBars } from './systemBars'
 
 describe('system bars', () => {
   it('maps icon colour to the Capacitor style named after the background', () => {

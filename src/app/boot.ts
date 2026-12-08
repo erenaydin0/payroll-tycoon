@@ -1,7 +1,7 @@
 import { createInitialState, type GameAction, type GameState } from '../game'
 import { loadGame } from '../save'
 import { gameStorage } from '../storage'
-import type { DebugBoot } from '../debug'
+import type { DebugBoot } from '../devtools/debug'
 import { loadWallet, setLiveWallet, type WalletLoad } from '../account/walletStore'
 import { walletReducer, withEveryTheme, type Wallet } from '../account/wallet'
 import { themeItemId } from '../account/prices'
@@ -10,7 +10,7 @@ export type BootState = { state: GameState; restorePoints: GameState[]; issue: s
 
 /** Reads the save once at start-up; a broken or unreadable save leaves recovery to the player. */
 export function bootGame(debug: DebugBoot | null): BootState {
-  // Debug session (dev server only): the scenario plays in memory, see debug.ts.
+  // Debug session (dev server only): the scenario plays in memory, see devtools/debug.ts.
   if (debug) return { state: debug.state, restorePoints: [], issue: debug.label, fresh: true, recoveryRequired: false }
   try {
     const loaded = loadGame(gameStorage)
@@ -29,7 +29,7 @@ export function bootGame(debug: DebugBoot | null): BootState {
 
 /**
  * Reads the Kaşe wallet (its own key, outside the save) and makes it the live wallet theme ownership reads. Called
- * before the saved theme is applied. A debug session reads its in-memory store (debug.ts swaps it in first), so the
+ * before the saved theme is applied. A debug session reads its in-memory store (devtools/debug.ts swaps it in first), so the
  * real wallet is never touched, and starts with every theme granted so screenshot runs can pick any theme.
  */
 export function bootWallet(debug: DebugBoot | null): WalletLoad {
