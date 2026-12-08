@@ -6,14 +6,10 @@ import { createPortfolio } from '../portfolio'
 import { ceremonyReward, kaseShelf, shortKaseText, themeOffer, timeKaseView } from './kaseView'
 import { CEREMONY_KASE_TAKEN } from './selectors'
 import { THEME_KASE, themeItemId } from './prices'
-import { emptyWallet, walletReducer, type Wallet } from './wallet'
+import { emptyWallet, type Wallet } from './wallet'
 
 const T0 = Date.UTC(2026, 0, 5, 9, 0, 0)
-const funded = (amount: number): Wallet => {
-  const r = walletReducer(emptyWallet(), { type: 'EARN', reason: 'purchase', amount, ref: 'test' })
-  if (!r.ok) throw new Error('fund')
-  return r.wallet
-}
+const funded = (amount: number): Wallet => ({ ...emptyWallet(), balance: amount, earned: amount })
 function running() {
   const signed = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
   return startClock({ ...signed, portfolio: createPortfolio(7, signed.month, signed.cash) }, T0)

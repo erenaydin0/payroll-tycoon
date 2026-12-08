@@ -47,10 +47,8 @@ function debugWallet(base: Wallet, debug: Pick<DebugBoot, 'kase' | 'own'>): Wall
     const granted = walletReducer(wallet, { type: 'GRANT_UNLOCK', itemId: themeItemId(id) })
     if (granted.ok) wallet = granted.wallet
   }
-  if (debug.kase > 0) {
-    const funded = walletReducer(wallet, { type: 'EARN', reason: 'purchase', amount: debug.kase, ref: 'debug' })
-    if (funded.ok) wallet = funded.wallet
-  }
+  // Tooling only: a balance without a store purchase (the real path is GRANT_PURCHASE); balance = earned - spent still holds.
+  if (debug.kase > 0) wallet = { ...wallet, balance: wallet.balance + debug.kase, earned: wallet.earned + debug.kase }
   return wallet
 }
 
