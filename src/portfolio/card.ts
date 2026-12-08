@@ -28,9 +28,9 @@ export type Rarity = (typeof RARITY_IDS)[number]
 
 export const RARITIES: Record<Rarity, { label: string; color: string; skillTotal: number; wagePercent: number; floor: number }> = {
   common: { label: 'Sıradan', color: 'Gri', skillTotal: 42, wagePercent: 0, floor: 1 },
-  rare: { label: 'Nadir', color: 'Mavi', skillTotal: 50, wagePercent: 10, floor: 2 },
-  epic: { label: 'Epik', color: 'Mor', skillTotal: 60, wagePercent: 25, floor: 3 },
-  legendary: { label: 'Efsanevi', color: 'Altın', skillTotal: 72, wagePercent: 50, floor: 4 },
+  rare: { label: 'Nadir', color: 'Mavi', skillTotal: 50, wagePercent: 5, floor: 2 },
+  epic: { label: 'Epik', color: 'Mor', skillTotal: 60, wagePercent: 18, floor: 3 },
+  legendary: { label: 'Efsanevi', color: 'Altın', skillTotal: 72, wagePercent: 47, floor: 4 },
 }
 
 export const rarityRank = (rarity: Rarity): number => RARITY_IDS.indexOf(rarity)

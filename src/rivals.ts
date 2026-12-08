@@ -45,6 +45,8 @@ const MARKET_START_CASH = 42_000_000
 const MARKET_CASH_VARIANCE = 1_500_000
 /** Rivals win a little real raise each January like a careful player does, up to this premium over the price level. */
 const RIVAL_REAL_RAISE = { perYear: 3, max: 10 }
+/** Share of the player's cash term a rival needs in the bank to move up (H1: 0.55 kept every rival below the fifth floor). */
+export const RIVAL_MOVE_CASH_SHARE = 0.32
 
 export function isRivalId(value: unknown): value is RivalId {
   return typeof value === 'string' && Object.hasOwn(RIVAL_PROFILES, value)
@@ -126,7 +128,7 @@ export function nextRivalFirms(firms: RivalFirms, seed: number, month: number, p
     const upgrade = next && OFFICES[next]
     const goods = goodsIndex(seed, month)
     const moveCost = upgrade ? priced(upgrade.moveCost, goods) : 0
-    if (next && upgrade && clean && clients >= MARKET_MOVE_CLIENTS[next] && reputation >= upgrade.terms.reputation && cash >= Math.max(moveCost + 3 * priced(upgrade.rent, prices), priced(upgrade.terms.cash, prices) * 0.55)) {
+    if (next && upgrade && clean && clients >= MARKET_MOVE_CLIENTS[next] && reputation >= upgrade.terms.reputation && cash >= Math.max(moveCost + 3 * priced(upgrade.rent, prices), priced(upgrade.terms.cash, prices) * RIVAL_MOVE_CASH_SHARE)) {
       level = next
       cash -= moveCost
     }

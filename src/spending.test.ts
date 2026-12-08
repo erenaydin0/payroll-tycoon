@@ -82,7 +82,7 @@ describe('benefits', () => {
     const full = capacityOf({ ...pf, benefits: { meal: MONTH - BENEFIT_RAMP_MONTHS } })
     expect(first).toBeGreaterThan(without)
     expect(full).toBeGreaterThan(first)
-    expect(capacityOf({ ...pf, benefits: { meal: MONTH - BENEFIT_RAMP_MONTHS + 1 } })).toBe(full) // full from the sixth month
+    expect(capacityOf({ ...pf, benefits: { meal: MONTH - BENEFIT_RAMP_MONTHS + 1 } })).toBe(full) // full from the BENEFIT_RAMP_MONTHS-th month
     // A week worked with the benefit, then switched off: the month still bills it.
     const worked = run(s, { type: 'WORK_WEEK' }, { type: 'SET_BENEFIT', benefit: 'meal', on: false })
     expect(worked.portfolio!.monthUse?.benefits).toEqual(['meal'])
@@ -269,7 +269,7 @@ describe('spendingStatus', () => {
   })
 
   it('payback rules: a ramping benefit and offers that turn into clients', () => {
-    expect(rampPayback(300, 100)).toBe(3)
+    expect(rampPayback(300, 100)).toBe(2) // 75 − 100, then 150 − 100: even in the second month with a 4-month ramp
     expect(rampPayback(100, 100)).toBeNull()
     expect(clientPayback(1_000, 2, 100)).toBe(7)
     expect(OFFER_TAKE_PERCENT).toBe(50)

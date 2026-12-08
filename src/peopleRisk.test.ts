@@ -79,11 +79,13 @@ describe('rival offers', () => {
     expect(cardOf(person('a')).rarity).toBe('common')
   })
 
-  it('unanswered, the counter order decides: keep (on, the default) or let go', () => {
-    const e = person('a')
-    const pf = { ...office([e]), event: { id: 'headhunt' as const, clientId: null, employeeId: e.id, amount: Math.round(e.salary * 1.2) } }
-    expect(defaultEventChoice({ portfolio: pf, month: MONTH })).toBe('a')
-    expect(defaultEventChoice({ portfolio: pf, month: MONTH, orders: { counter: true } })).toBe('a')
-    expect(defaultEventChoice({ portfolio: pf, month: MONTH, orders: { counter: false } })).toBe('b')
+  it('unanswered, the counter order decides: keep a rare or better card (on, the default) or let go', () => {
+    const offer = (e: Employee) => ({ ...office([e]), event: { id: 'headhunt' as const, clientId: null, employeeId: e.id, amount: Math.round(e.salary * 1.2) } })
+    const rare = offer(person('a', { card: card({ rarity: 'rare' }) }))
+    expect(defaultEventChoice({ portfolio: rare, month: MONTH })).toBe('a')
+    expect(defaultEventChoice({ portfolio: rare, month: MONTH, orders: { counter: true } })).toBe('a')
+    expect(defaultEventChoice({ portfolio: rare, month: MONTH, orders: { counter: false } })).toBe('b')
+    // H1: a common card leaves with a reference even with the order on (an agency hire costs less than the raise).
+    expect(defaultEventChoice({ portfolio: offer(person('b')), month: MONTH, orders: { counter: true } })).toBe('b')
   })
 })

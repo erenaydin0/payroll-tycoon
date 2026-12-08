@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, validateGameState } from './game'
 import { resolveEvent, rollEvent } from './eventRules'
 import { forecast } from './forecast'
-import { INSURANCE_PREMIUM_PER_CLIENT, SYSTEMS_CAPACITY, TRANSFER_COOLDOWN, insurancePremium } from './management'
+import { INSURANCE_PREMIUM_PER_CLIENT, SYSTEMS_CAPACITY, TRANSFER_CHANCE, TRANSFER_COOLDOWN, insurancePremium } from './management'
 import { capacityOf, catalogEntry, clientTalentBonus, closeMonth, employeeErrorRate, founderCapacity, newClient, startMonth, validatePortfolio, type Employee, type Portfolio } from './portfolio'
 
 const employee: Employee = {
@@ -53,13 +53,14 @@ describe('personnel and financial management', () => {
     expect(validateGameState(started).ok).toBe(true)
   })
 
-  it('draws a rare fourth-week transfer that shares the existing event slot and cooldown', () => {
+  it('draws a fourth-week transfer that shares the existing event slot and cooldown', () => {
     const state = team(30)
     const base = { ...state.portfolio, week: 4, history: [closeMonth(state.portfolio, 29, state.cash).report] }
     const fixtures = Array.from({ length: 500 }, (_, seed) => ({ ...base, seed }))
     const eligible = fixtures.filter((pf) => rollEvent(pf, 30, 4)?.id === 'headhunt')
     expect(eligible.length).toBeGreaterThan(0)
-    expect(eligible.length).toBeLessThan(45)
+    // About TRANSFER_CHANCE percent of the seeds draw it when nothing else took the month's event slot.
+    expect(eligible.length).toBeLessThan(500 * (TRANSFER_CHANCE + 5) / 100)
     const pf = eligible[0]
     const event = rollEvent(pf, 30, 4)!
     expect(rollEvent({ ...pf, eventsThisMonth: 1 }, 30, 4)).toBeNull()

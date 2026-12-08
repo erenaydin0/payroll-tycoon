@@ -4,9 +4,15 @@ import { playLong, quantile, reportSeeds, say, withDevs, withHabits } from './ba
 import { CITIES, CITY_IDS, BRANCH_COST, branchResult, newBranch } from './branch'
 import { MORALE_START, START_LEVEL } from './crew'
 import { NO_DEV, PROGRAM_COST, PROGRAM_POINTS, advanceDev, devLicence, devMaintenance, devSalaryTotal, programDone } from './dev'
-import { LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost } from './economy'
+import { LEVEL_CAPACITY, LICENCE, OFFICES, SB_FEE, employerCost, grossSalary, minimumWage } from './economy'
+import { priceIndex, priced } from './inflation'
+import { monthCosts } from './portfolio/costs'
 import { bulkCandidates, capacityOf, closeMonth, createPortfolio, licenceTotal, type Employee, type OfficeLevel } from './portfolio'
 import { PIECE_IDS, paybackMonths, usedComputerPayback } from './shop'
+import { RARITIES, RARITY_IDS, drawCard, wagePercentOf, type Rarity } from './portfolio/card'
+import { errorRisk } from './portfolio/capacity'
+import { ERROR_PENALTY_PERCENT } from './portfolio/model'
+import { mulberry32 } from './portfolio/random'
 
 const FLOORS = [1, 2, 3, 4, 5] as const
 const TARGET_MARGINS = [44, 25, 24, 13, 37]
@@ -87,14 +93,70 @@ it('full office margins and payback (reference prices)', () => {
   }
 })
 
+it('a team of the best cards against an all-common team (live bot teams)', () => {
+  // The smart bot's team at a month on floors 3, 4 and 5, every card redrawn at one rarity (the same draws for every
+  // rarity, wage expectation included). Profit: the team's capacity sold at this year's list fee, less the expected
+  // error compensation and the month's recurring costs.
+  const checkpoints: Record<number, OfficeLevel> = { 100: 3, 160: 4, 240: 5 }
+  const gains = new Map<string, number[]>()
+  for (const seed of reportSeeds(12)) {
+    playLong(withDevs, seed, 241, (state) => {
+      const pf = state.portfolio!
+      if (checkpoints[state.month] !== pf.level) return
+      const index = priceIndex(pf.seed, state.month)
+      const redrawn = (rarity: Rarity) => {
+        const rand = mulberry32(seed * 7_919 + state.month)
+        const employees = pf.employees.map((e) => {
+          const card = drawCard(rarity, e.level, pf.level, rand, e.specialty)
+          return { ...e, card, salary: grossSalary(e.level, wagePercentOf({ trait: e.trait, card }), minimumWage(index)) }
+        })
+        const team = { ...pf, employees }
+        const revenue = capacityOf(team) * priced(SB_FEE, index)
+        return revenue * (1 - errorRisk({ ...team, riskBoost: 0, overtime: 0 }) * ERROR_PENALTY_PERCENT / 10_000) - monthCosts(team, state.month).total
+      }
+      const base = redrawn('common')
+      for (const rarity of RARITY_IDS.slice(1).filter((r) => RARITIES[r].floor <= pf.level)) {
+        const key = `${pf.level} ${rarity}`
+        gains.set(key, [...(gains.get(key) ?? []), 100 * (redrawn(rarity) - base) / Math.abs(base)])
+      }
+    })
+  }
+  for (const level of [3, 4, 5]) {
+    say(`floor ${level} bot team with every card redrawn, profit vs all-common p10/med/p90: ${RARITY_IDS.slice(1).filter((r) => RARITIES[r].floor <= level).map((r) => `${r} ${spread(gains.get(`${level} ${r}`) ?? [], 1)}%`).join(' · ')}`)
+  }
+})
+
+it('state incentives: how often each line pays on each floor (smart bot)', () => {
+  const ids = ['discount', 'women', 'youth', 'minWage', 'disabled', 'iskur', 'extra'] as const
+  const seen = new Map<number, { closes: number; paid: Record<string, number>; amount: Record<string, number>; income: number }>()
+  for (const seed of reportSeeds(20)) {
+    playLong(withDevs, seed, 230, (state, report) => {
+      const level = state.portfolio!.level
+      if (level < 2) return
+      const row = seen.get(level) ?? { closes: 0, paid: {}, amount: {}, income: 0 }
+      row.closes += 1
+      row.income += report.income
+      for (const id of ids) {
+        const amount = report.incentives?.[id] ?? 0
+        if (amount > 0) { row.paid[id] = (row.paid[id] ?? 0) + 1; row.amount[id] = (row.amount[id] ?? 0) + amount }
+      }
+      seen.set(level, row)
+    })
+  }
+  for (const [level, row] of [...seen].sort((a, b) => a[0] - b[0])) {
+    say(`floor ${level} incentives (share of closes paid, share of revenue): ${ids.map((id) => `${id} ${(100 * (row.paid[id] ?? 0) / row.closes).toFixed(0)}% / ${(100 * (row.amount[id] ?? 0) / row.income).toFixed(2)}%`).join(' · ')} (closes ${row.closes})`)
+  }
+})
+
 it('live 260-month pace and operating trace', () => {
   const seeds = reportSeeds(40)
   const checkpoints = [6, 16, 36, 60, 84, 112, 156, 200, 235, 261]
   const snapshots = new Map<number, Array<{ cash: number; level: OfficeLevel; income: number; net: number }>>()
   const operating = new Map<OfficeLevel, number[]>()
+  const financial = new Map<OfficeLevel, number[]>()
   const moodsAt120: number[] = []
   const rows = seeds.map((seed) => {
-    const full = new Map<OfficeLevel, { income: number; operating: number }>()
+    const full = new Map<OfficeLevel, { income: number; operating: number; interest: number }>()
     const result = playLong(withDevs, seed, 260, (state, report) => {
       const pf = state.portfolio!
       if (state.month === 120 && pf.employees.length > 0) {
@@ -107,16 +169,19 @@ it('live 260-month pace and operating trace', () => {
       }
       if (pf.employees.length + 1 < OFFICES[pf.level].people || report.workload < report.capacity * 0.85 ||
           (pf.level === 5 && !programDone(pf.dev)) || report.income <= 0) return
-      const sums = full.get(pf.level) ?? { income: 0, operating: 0 }
+      const sums = full.get(pf.level) ?? { income: 0, operating: 0, interest: 0 }
       sums.income += report.income
       sums.operating += report.income - report.expenses + report.moveCost - report.penalty -
         (report.insurance?.fine ?? 0) + (report.insurance?.covered ?? 0)
+      // Deposit interest is financial income: it is not part of the operating margin and is reported on its own line.
+      sums.interest += report.interest
       full.set(pf.level, sums)
     })
     for (const [level, sums] of full) {
       const margins = operating.get(level) ?? []
       margins.push(100 * sums.operating / sums.income)
       operating.set(level, margins)
+      financial.set(level, [...(financial.get(level) ?? []), 100 * sums.interest / sums.income])
     }
     return result
   })
@@ -125,7 +190,7 @@ it('live 260-month pace and operating trace', () => {
   say(`smart bot: ${restructured.length}/${seeds.length} restructurings, ${rows.filter((r) => r.programAt).length}/${seeds.length} completed the own program`)
   for (const level of FLOORS) {
     const margins = operating.get(level) ?? []
-    say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length})`)
+    say(`live floor ${level} operating margin p10/med/p90 ${spread(margins, 2)}% (n=${margins.length}), deposit interest on top ${spread(financial.get(level) ?? [], 2)}% of revenue`)
     if (level === 1) continue
     const reached = rows.map((r) => r.at[level]).filter(Boolean)
     const median = reached.length ? quantile(reached, 0.5) : undefined

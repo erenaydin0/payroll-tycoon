@@ -649,3 +649,71 @@ Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("Satış (F1)"), alanlar, 
 - **Fırsat aşamaları**: Toplantı = hazırlık dosyası alınmış fırsat. Ay ortası referans fırsatları gelecek aya taşınabilir. Elif ile geri çağırma yalnızca süresi dolan (masadan kalkmayan) fırsatta; ikinci şans yalnızca kartlar bitmeden kalkılmışsa. "Yeni fırsat ara" ayda bir. Fuar standı yalnızca o ay fuar alındıysa.
 - **Ana paket**: masa yarısı ve Kaşe hizmet alıcıları (satış ve insanlar) ana pakette değil; içe aktarılınca kendilerini indirgeyiciye bağlar. Ana paket 439,9 → 449,8 kB (bütçe 450).
 - **Uzakta `TICK`**: 5. katta 12 saat: tam ölçümde medyan 143 ms (yük altında), tek başına 75 ms.
+
+### H1 sonuçları · Son denge turu ve uzakta `TICK` hızı (8 Aralık 2026)
+
+Kurallar ve değişen sabitler `docs/dev/EKONOMI_KURALLARI.md` içinde. Ölçümler 40 tohum, 260 ay (aksi yazılmadıkça), akıllı bot `withDevs`. Makine paylaşımlıydı (yük ortalaması 4–13); süreler medyandır.
+
+**Ölçüm kapısı**
+
+| Ölçüt | H1 öncesi | H1 sonu | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 60 / 117 / 187 | 18 / 58 / 113 / 204 (5. kat p10/p90 191 / 215) | 16 / 60 / 112 / 235 (±%20) |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,5 / 25,5 / 12,8 / 36,6 | aynı | 44 / 25 / 24 / 13 / 37 (±5) |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0 |
+| 120. ayda moral (medyan) | 79,9 | 80,1 | 60–85 |
+| Hiç karar vermeyen, 60 ay | 0/40 yapılandırma | 0/40 | batmaz |
+| 600 ay geçerlilik (akıllı bot, yalnızca `TICK`) | 12/12, 12/12 | 12/12, 12/12 | hepsi |
+
+**Uzakta `TICK` (A bölümü).** Sonucu değiştirmeyen önbellekler: kişi başı kapasitenin moral dışı kısmı ve bozuk dizüstü (`kept.ts`, kişi kimliği + girdi listesi), `capacityOf` mesai ayrı anahtar, `weekPlan` portföy başına, teşvik olguları ekip başına ve kişi başına, kişi başı destekler olgu + anahtar başına, `manualAssignments` erken çıkış, `pairPeople` küme. 5. katta 12 saatlik tek `TICK`, aynı nesnede 5 tekrar: tek başına ~70 ms → 44–45,5 ms (yük 4–8), denge değişikliklerinden sonra 47–52 ms (yük 13). Sonuç özeti (`TICK_HASH`) hızlandırma boyunca değişmedi; ekonomi değişince güncellendi. Tam `npm run balance` içinde, yedi rapor paralel koşarken ve makine yükü 13 iken medyan 152 ms (sınır 100): bu yük altında sınır tutmuyor.
+
+**Maddeler**
+
+| # | Konu | Önce | Sonra | Durum |
+|---|---|---|---|---|
+| 1 | 5. kata varış | 187 | 204 | Düzeldi (kaldıraç: 5. kat kasa şartı 350 → 500 mn TL; tercih edilen maaş kaldıracı ölçüldü, etkisiz: 187 → 186) |
+| 2 | 5. kat canlı işletme marjı | %64,5 | %63,6 (mevduat faizi ayrıca %9,3) | Değişmedi, açıklandı |
+| 3 | Nadir kartın kâra etkisi (ekip tümüyle o nadirlikte, Sıradan'a göre, 3 / 4 / 5. kat) | Nadir −2,8 / −1,7 / +0,7; Epik −5,9 / −2,1 / +4,1; Efsanevi – / −0,6 / +14,5 | Nadir +2,5 / +3,1 / +2,5; Epik +1,8 / +4,1 / +6,9; Efsanevi – / +0,8 / +15,4 | Düzeldi |
+| 4 | Rakibe giden (10 yılda, medyan) | 0,0 | 3,2 (p10/p90 2,4 / 4,2); her teklife "a" diyen 0 | Düzeldi |
+| 5 | Kredi notu yalnızca KOSGEB ile | 120. ayda 19/20 "Çok iyi" | 19/20 "İyi", 1 "Az riskli", 0 "Çok iyi" | Düzeldi; KOBİ: rapor |
+| 6 | Bina mı kira mı, 5. yılda kasa farkı | −28,6 mn TL | −24,0 mn TL (değer +99,4 mn, 5. kata 10 ay erken) | İyileşti, hedef tutmadı |
+| 7 | Geri dönüş: yan hak tahmini / çatal; bordro sertifikası | 5–6 / 7–11 ay; 11,4–12 / 12–19 ay | 3–4 / 6–10 ay; 9 / 9–12 ay | İyileşti |
+| 8 | Lig: akıllı botun 4. yıldan sonra birinci olduğu yıllar | %88 (p10 %76) | %47 (p10/p90 %23 / %72); hiç karar vermeyen %98 4–6. sırada | Düzeldi |
+| 9 | Genç istihdamı 2. katta | kapanışların %0'ı | %25 | Düzeldi |
+| 10 | Satış beceri tavanı | +%4,0 | +%4,0 | Rapor (değiştirilmedi) |
+
+**Değişen sabitler**
+
+| Sabit | Eski | Yeni |
+|---|---|---|
+| `OFFICES[5].terms.cash` | 35.000.000.000 kuruş (350 mn TL) | 50.000.000.000 (500 mn TL) |
+| `RARITIES.*.wagePercent` (Nadir / Epik / Efsanevi) | 10 / 25 / 50 | 5 / 18 / 47 |
+| `TRANSFER_CHANCE` / `TRANSFER_COOLDOWN` | 4 / 18 | 25 / 12 |
+| `counter` talimatı | her teklife karşı zam | Nadir ve üstüne karşı zam, Sıradan gider |
+| `SCORE.paid` | 6 | 2 |
+| `UPKEEP_PERMILLE` / `DOWN_PAYMENT_PERCENT` | 2 / 30 | 1,5 / 20 |
+| `BENEFIT_RAMP_MONTHS` | 6 | 4 |
+| `CERTIFICATES.payroll.price` | 6.000.000 (60.000 TL) | 4.500.000 (45.000 TL) |
+| `RIVAL_MOVE_CASH_SHARE` (önce satır içi 0,55) | 0,55 | 0,32 |
+| `YOUTH.min` | 3 | 1 |
+
+`SAVE_VERSION` değişmedi (10): kayıt şekli değişmedi.
+
+**Kararlar ve açıklamalar**
+- **5. kat varışı (1).** 4. kattan sonra bağlayan tek şart kasa (20 tohum: iş yükü ve itibar 102–147. ayda, kasa 171–215. ayda tutuyor). Aday ücretini aynı nadirlikte beceri toplamıyla artırmak (puan başı +%2) ölçüldü ve geri alındı: 4–5. kat ekibi ajans işe alımı, kart seçimi değil; varış 187 → 186. Kasa şartı 430 mn TL ile 204'e çıktı; yan hak, sertifika ve teşvik ayarlarından sonra 191'e indi, 500 mn TL ile yine 204.
+- **5. kat marjı (2), değişmedi.** Tanı: önceki not "mevduat faizi işletme sonucuna giriyor" diyordu; ölçüm bunu doğrulamıyor, faiz bu marjın dışında (raporda artık ayrı satır: 5. katta gelirin %9,3'ü). Asıl neden kişi başı kapasite: 230. ayda kişi başı 1.036 sb, referans dolu ofiste ~352 sb. Kıdem (derece 3,4), ekipman (+%10), düz sb (yan hak 35 + sertifika 13), modüller (×1,25) ve moral birlikte gelir/maliyet oranını referansın ~1,76 katına çıkarıyor. %35–45 için bu oran ~1,15 olmalı: ya dolu ofis kapısı (%37 ±5) bozulur ya da oyuncunun yükseltmelerinin çoğu değersizleşir. Modül kapasitesi 0'a indirilerek denendi: %56,6, yetmiyor ve modüllerin anlamını siliyor; geri alındı. Kural gereği kapı kazandı; hedeften vazgeçildi.
+- **Kartlar (3).** Yeni ölçüm: akıllı botun 3 / 4 / 5. kattaki ekibi, bütün kartlar tek nadirlikte yeniden çekilerek (aynı çekimler, ücret beklentisi dahil). Önce ücretli Nadir ve Epik kart 3–4. katta bedava Sıradan'dan az kazandırıyordu. Şimdi her nadirlik Sıradan'a eşit ya da üstünde; tamamı Efsanevi 5. kat ekibi +%15,4 ile tavanın hemen üstünde. 4. katta tek tük tohumda kâr sıfıra yakın olduğu için p10 oranları anlamsız büyük çıkıyor; medyan geçerli.
+- **Rakip transferi (4).** Ölçüm hatası bulundu: ayın ayrılanları kapanışta siliniyor, rapor onları kapanıştan sonra okuyordu; hafta içinde giden kişi hiç sayılmıyordu. `playMonth` artık haftalık bir gözlemci alıyor.
+- **KOBİ (5), önerildi, zorlanmadı.** Akıllı bot 5.200 kapanışın hiçbirinde eksiye düşmedi ve hiç taksit kaçırmadı; işe alım ve taşınmayı kasa ile KOSGEB karşılıyor. KOBİ faizi her zaman politika + en az 3 puan, mevduat politika faizini kazanıyor; borç kat şartında kasadan düşülüyor (`netCredit`). Bu yüzden botun hiçbir sık durumunda KOBİ akılcı değil. Öneri: KOBİ'yi "taşınma ayında maaş açığı" ya da "dolu ofiste ek ekip dalgası" gibi kasanın geçici yetmediği bir anda gösteren bir senaryo ya da 2. katta düşük kasayla başlayan bir zorluk; kural değiştirilmedi.
+- **Bina (6).** İki izinli kaldıraç da uygulandı; 5. yılda kasa farkı −28,6 → −24,0 mn TL. Alıcı 5. kata 10 ay erken varıyor ve oradaki taşınma ile ikinci bina alımı kirada kazanılanı harcıyor; kasada "5. yılda önde" hedefi tutmadı, şirket değerinde ilk yıldan önde. Yatırım farkı ve `RATE_FLOOR_MARGIN` kuralı gereği değişmedi.
+- **Geri dönüş (7).** 3 aylık yan hak birikimi de denendi: sağlık sigortası tahmini 2 aya düşüp pencerenin altına indi; 4 ay seçildi. Çatal ölçümü dağınık (aynı ayarla 3. katta SGK sertifikası 12 ile 26 ay arasında oynadı), yalnızca karşılaştırma içindir.
+- **Lig (8).** Hiçbir rakip 5. kata çıkamıyordu (taşınma için oyuncunun kasa şartının %55'i gerekiyordu, 5. kat şartı da yükseldi). Pay %30'da %32, %35'te %50 kazanma verdi; %32 seçildi. İlk üç yıl rakipler küçük başladığı için neredeyse herkes birinci; değiştirilmedi.
+- **Teşvikler (9).** Yeni rapor her teşvik satırının hangi katta kapanışların ne kadarında ödendiğini sayıyor. Genç istihdamı dışında açıldığı katta hiç ödenmeyen satır yok: indirim ~%99, kadın %56–100, asgari ücret ve engelli (3. kattan) %89–100, İŞKUR %11–19, ilave istihdam %25–69.
+- **Satış beceri tavanı (10).** En iyi oyun %99,05, masaya hiç oturmayan %95,25: +%4,0 (hedef %5–8). Yalnızca rapor; satış kuralları F2'nin alanında.
+
+**Riskler ve doğrulanmayanlar**
+- `away.report.ts` 100 ms sınırı tam denge koşusunda, yedi rapor paralel ve makine yükü yüksekken tutmuyor (152 ms); tek başına 52 ms.
+- `balance.test.ts` "investing play" testi yük altında bir kez 5 sn zaman aşımına uğradı, tekrar koşuda geçti.
+- 5. kat canlı marjı hedefin çok üstünde kalıyor (madde 2).
+- Kart ücret beklentisinin düşmesi Kaşe ile oluşturulan Nadir/Epik kartları da ucuzlattı; Kaşe hiçbir zaman TL vermiyor, ama ücretli kart artık ücretsizden biraz kârlı.

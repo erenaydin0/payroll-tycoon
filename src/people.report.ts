@@ -30,10 +30,15 @@ it('600 months: the smart bot on 12 seeds stays valid every month; leavers per t
     let s = startGame(seed)
     const count: Record<LeaveReason, number> = { retired: 0, resigned: 0, poached: 0 }
     while (s.month < 600) {
-      s = playMonth(s, withDevs)
+      // A month's leavers live until its close: resignations and retirements arrive at the month start, a poached person
+      // in a week. Each is counted once, by person.
+      const gone = new Map<string, LeaveReason>()
+      const note = (state: GameState) => { for (const leaver of state.portfolio!.leavers ?? []) gone.set(leaver.id, leaver.reason) }
+      note(s)
+      s = playMonth(s, withDevs, note)
       const check = validateGameState(s)
       if (!check.ok) throw new Error(`seed ${seed}, month ${s.month}: ${check.reason}`)
-      for (const leaver of s.portfolio!.leavers ?? []) count[leaver.reason] += 1
+      for (const reason of gone.values()) count[reason] += 1
       if (s.month === 240) {
         const pf = s.portfolio!
         const rarity = zero()

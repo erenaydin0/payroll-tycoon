@@ -47,7 +47,7 @@ export function applyOrders(state: GameState, reduce: Reduce): { state: GameStat
 
   if (guarded() && pf().overtime > 0) act({ type: 'SET_OVERTIME', level: 0 }, 'cash', 'Kasa eksiye düşecekti: mesai kapatıldı.')
   else if (orders.overtime) {
-    const atRisk = weekPlan({ ...pf(), overtime: 0 }).some((row) => row.risk)
+    const atRisk = weekPlan(pf().overtime === 0 ? pf() : { ...pf(), overtime: 0 }).some((row) => row.risk)
     const want = atRisk ? 1 : 0
     if (want !== pf().overtime) act({ type: 'SET_OVERTIME', level: want }, 'overtime', atRisk ? 'Gecikme riski vardı: yoğun mesaiye geçildi.' : 'Risk kalmadı: normal tempoya dönüldü.')
   }
