@@ -67,7 +67,30 @@ Sürüm uyumu 7 Aralık 2026'da npm kayıtlarından okundu; seçmeden önce yeni
 - **Satın alma:** App Store Connect ve Play Console'da ürünler (Kaşe paketleri tüketilebilir, VIP ve benzeri tek seferlik açılımlar tüketilemez), her biri için ürün kimliği, fiyat katmanı ve Türkçe başlık/açıklama; iOS'ta Paid Apps sözleşmesi, vergi ve banka bilgileri; Xcode'da In-App Purchase yeteneği. RevenueCat seçilirse genel SDK anahtarı (iOS ve Android için ayrı) ortam ayarına gider. Ürün kimlikleri oyun kodundadır, gizli değildir; sunucu anahtarları ve paylaşılan sırlar uygulamaya hiç girmez.
 - Ortam ayarları `.env.production.local` gibi depoya girmeyen dosyada ya da derleme makinesinde durur.
 
+### Mağaza ürünleri (G1b)
+Katalog `src/account/products.ts` içindedir; kimlikler aşağıdaki gibi iki mağazada da **aynen** oluşturulur ve sonradan değiştirilmez. Oyun fiyatı kendisi yazmaz: ekrandaki fiyat mağazanın yerelleştirilmiş metnidir (`Product.priceText`). Fiyat sütunu yalnızca öneridir (App Store Türkiye, 3 Aralık 2026 kademelerine göre); son karar sahibindir.
+
+| Kimlik | Tür (App Store / Play) | İçerik | Önerilen fiyat |
+|---|---|---|---|
+| `starter_pack` | Non-Consumable / tek seferlik ürün | Çaycı Başlangıç Paketi: 150 Kaşe, hesap başına bir kez | 29,99 TL |
+| `kase_small` | Consumable / tüketilebilir | 150 Kaşe | 59,99 TL |
+| `kase_medium` | Consumable / tüketilebilir | 300 + 30 ek Kaşe | 119,99 TL |
+| `kase_large` | Consumable / tüketilebilir | 600 + 100 ek Kaşe | 239,99 TL |
+| `kase_huge` | Consumable / tüketilebilir | 1.000 + 200 ek Kaşe | 399,99 TL |
+| `vip` | Non-Consumable / tek seferlik ürün | Reklamsız Ofis VIP: ödüller reklamsız, ay %25 kısa, ofis 24 saat çalışır; ilk alışta 450 Kaşe | 199,99 TL |
+
+Sahibin her ürün için yapacakları: App Store Connect'te In-App Purchase (tür, kimlik, fiyat kademesi, Türkçe görünen ad ve açıklama, inceleme ekran görüntüsü ve notu), Play Console'da "Uygulama içi ürünler" altında aynı kimlikle ürün (tüketilebilir paketler tüketildiğinde yeniden satın alınabilir; uyarlayıcı Play tarafında `consume`, kalıcılarda `acknowledge` çağırır). Tasarımdaki "Destekçi Paketi" ve "Patron Sermaye Paketi" bu sürümde yok: içeriklerindeki kedi, rozet, Köksal Bey odası ve alternatif ofis henüz yapılmadı, "aylık net TL" içeriği ise kural gereği (Kaşe ile ya da parayla TL alınmaz) çıkarıldı.
+
+Not (inceleme riski): başlangıç paketi kalıcı ürün olarak tanımlandı, çünkü "hesap başına bir kez" ve "geri yüklenebilir" ancak böyle sağlanır; Kaşe yalnızca ilk alışta verilir, geri yüklemede yalnızca sahiplik (paket bir daha önerilmez) döner. Apple incelemesi bunu sorun ederse paket tüketilebilir yapılır ve bir kez sınırı yalnızca cüzdanla korunur (geri yüklemede dönmez).
+
+### Makbuz, geri yükleme ve çökme güvenliği
+- **Akış** (`src/app/storeFlow.ts`): satın alma → makbuz → Kaşe ve sahiplik cüzdana yazılır ve diske boşaltılır → ancak sonra mağazaya `finish` (iOS `finishTransaction`, Play `consume`/`acknowledge`). Uygulama bu arada kapanırsa mağaza işlemi bitmemiş tutar; sonraki açılışta ilk çizimden önce `bootStore` bekleyenleri bir kez verir. Cüzdan her verilmiş işlem kimliğini saklar; aynı makbuz ikinci kez Kaşe vermez (çift geri çağrı, yeniden başlatma, geri yükleme, ikinci sekme).
+- **Geri yükleme** ("Satın alımları geri yükle", mağaza ekranında her zaman görünür olmalı): önce bekleyenler verilir, sonra mağazanın döndürdüğü kalıcı ürünler (VIP, başlangıç paketi) sahiplik olarak geri gelir. Harcanan Kaşe paketleri hiçbir zaman yeniden verilmez; geri yükleme Kaşe vermez. Ekrana neyin geri geldiği yazılır.
+- **Makbuz doğrulama**: bugün makbuz cihazdaki mağaza eklentisinden geldiği gibi güvenilir sayılır (sunucu yok). Sunucu doğrulaması sahibin sonraki kararıdır; gelirse: uyarlayıcı makbuzu (iOS JWS işlemi, Play satın alma jetonu) bir sunucuya gönderir, sunucu Apple App Store Server API ve Google Play Developer API ile doğrular, `grant` yalnızca sunucu "geçerli" deyince çağrılır, iade ve geri ödeme bildirimleri (App Store Server Notifications, Play RTDN) sunucuda işlenir. Oyun tarafında değişen tek yer `grant` öncesi bir doğrulama adımıdır; cüzdan ve akış aynı kalır. Bu, sunucu anahtarlarının uygulamaya hiç girmemesini de gerektirir.
+- **Cihazda doğrulanamayanlar**: gerçek StoreKit/Play davranışı (Ask to Buy ve geciken ödemede `pending`, geri yüklemede işlem kimliklerinin aynı mı yeni mi geldiği, kalıcı ürünün yeniden satın alınması). Akış her iki durumda da doğru çalışacak şekilde yazıldı: yeni kimlikli geri yükleme yalnızca sahipliği yazar.
+
 ### Onay ve gizlilik gereklilikleri
+- **Oyundaki yer:** `src/platform/consent.ts` (`adConsent`, `setAdConsent`: `unknown | granted | denied`). Reklam uyarlayıcısı ilk reklam isteğinden önce (uyarlayıcının açılışında ya da ilk `preload` içinde) Google UMP'yi, iOS'ta ardından ATT'yi çağırır ve sonucu `setAdConsent` ile bildirir. `watchAd` kişiselleştirilmiş reklamı yalnızca `granted` iken ister; `unknown` ve `denied` kişiselleştirilmemiş reklam ister (`ads.show(placement, { personalised })`).
 - **Reklam onayı:** Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'deki kullanıcılar için onay (consent) akışı gerekir (Türkiye bu listede değil; yayımlamadan önce Google'ın güncel listesine bakılır). Google AdMob için Google UMP (User Messaging Platform) kullanılır: AdMob'da gizlilik ve mesajlaşma ekranı oluşturulur, uygulama ilk reklam isteğinden önce onay durumunu sorgular. Onay verilmemişse reklam gösterilmez ya da kişiselleştirilmemiş reklam istenir. Bu akış adaptörün işidir ve oyun kodundan önce çalışmalıdır.
 - **iOS App Tracking Transparency:** Reklam ağı cihaz tanıtıcısı (IDFA) kullanacaksa `Info.plist` içine `NSUserTrackingUsageDescription` (Türkçe açıklama) eklenir ve ilk reklamdan önce sistem izin penceresi gösterilir. İzin istenmezse reklam yine gösterilebilir ama kişiselleştirilmez.
 - **Gizlilik beyanları:** App Store "App Privacy" ve Play "Veri güvenliği" formları, kullanılan reklam ve satın alma hizmetlerinin topladığı verileri içermelidir. Gizlilik politikası adresi iki mağazada da istenir. Çocuklara yönelik kategori seçilmeyecek; yaş derecelendirmesi reklam içeriğiyle uyumlu olmalı.
