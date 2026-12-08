@@ -11,6 +11,12 @@
  *   (the best rank among them, at most once per local week, see wallet.ts), and achievements newly satisfied (each
  *   once). Ceremony Kaşe needs the real time of the step: an action without `now` (step mode, LOAD_STATE) pays none. This reads records the game keeps at month close, so it
  *   is cheap, and a long `TICK` cannot skip a tier.
+ * - `GRANT_PURCHASE`: a store receipt the purchase flow (src/app/storeFlow.ts) has already stored; the wallet
+ *   credits it once per transaction id (see wallet.ts).
+ * - VIP is an account entitlement (`wallet.iap`). After every step, and in `initAccount`, the game's `vip` flag is set
+ *   to match the wallet, so the core's VIP effects keep working and a new game, a restore point or a backup import
+ *   can neither lose nor fake it. A `SET_VIP` sent by a screen is ignored (the type still allows it because
+ *   screens type their dispatch as `GameAction`), and the step's result is re-synced with the wallet anyway.
  * Bots and step-mode tests keep calling `gameReducer` directly; the account layer is not needed to play.
  */
 import { gameReducer, type GameAction, type GameState } from '../game'
@@ -21,7 +27,8 @@ import { achievementById, newAchievements } from './achievements'
 import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
 import { kaseItem } from './prices'
-import { walletReducer, type Wallet, type WalletAction } from './wallet'
+import { storeProduct } from './products'
+import { hasVip, walletReducer, type GrantMode, type Wallet, type WalletAction } from './wallet'
 
 export interface AccountNotice {
   kind: 'success' | 'info' | 'warning'
@@ -38,12 +45,16 @@ export interface Account {
   awarded: string[]
 }
 
+/** A store receipt as the account sees it (structurally the platform's `Receipt`). */
+export interface StoreReceipt { productId: string; transactionId: string }
+
 export type AccountAction =
   | AppAction
   | { type: 'BUY_FINISH_MONTH'; now: number; utcOffset?: number }
   | { type: 'BUY_VACATION'; now: number; utcOffset?: number }
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
+  | { type: 'GRANT_PURCHASE'; receipt: StoreReceipt; mode: GrantMode }
 
 /** The dispatch the app shell hands to screens: every game action plus the account's own (paid time, ads, unlocks). */
 export type AccountDispatch = (action: AccountAction) => void
@@ -52,7 +63,13 @@ export type AccountDispatch = (action: AccountAction) => void
 export const NIGHT_OWL_HOUR = 3
 
 export function initAccount(game: GameState, wallet: Wallet): Account {
-  return { game, wallet, notice: null, awarded: [] }
+  return { game: withVipEntitlement(game, wallet), wallet, notice: null, awarded: [] }
+}
+
+/** The game with its `vip` flag matching the wallet's entitlement (the same object when it already matches). */
+export function withVipEntitlement(game: GameState, wallet: Wallet): GameState {
+  const vip = hasVip(wallet)
+  return !!game.vip === vip ? game : gameReducer(game, { type: 'SET_VIP', on: vip })
 }
 
 const refuse = (account: Account, code: string, message: string): Account => ({ ...account, notice: { kind: 'warning', code, message }, awarded: [] })
@@ -167,8 +184,35 @@ function buyItem(account: Account, itemId: string): Account {
   return { ...account, wallet: paid.wallet, awarded: [], notice: { kind: 'success', code: 'UNLOCKED', message: `${item.name} açıldı · ${item.price} Kaşe ödendi.` } }
 }
 
+function grantPurchase(account: Account, action: Extract<AccountAction, { type: 'GRANT_PURCHASE' }>): Account {
+  const { receipt, mode } = action
+  const result = walletReducer(account.wallet, { type: 'GRANT_PURCHASE', productId: receipt.productId, transactionId: receipt.transactionId, mode })
+  // A receipt already granted (a double callback, another tab) changes nothing and says nothing.
+  if (!result.ok) return result.refusal.code === 'RECEIPT_USED' ? (account.notice || account.awarded.length > 0 ? { ...account, notice: null, awarded: [] } : account) : refuse(account, result.refusal.code, result.refusal.message)
+  if (result.wallet.iap.length === account.wallet.iap.length && result.amount === 0) return { ...account, wallet: result.wallet, notice: null, awarded: [] }
+  return { ...account, wallet: result.wallet, awarded: [], notice: { kind: 'success', code: mode === 'restore' ? 'RESTORED' : 'PURCHASED', message: grantMessage(receipt.productId, result.amount, mode) } }
+}
+
+/** The toast after a grant (Turkish, shown as it is). */
+export function grantMessage(productId: string, kase: number, mode: GrantMode): string {
+  const product = storeProduct(productId)
+  const name = product?.title ?? 'Ürün'
+  if (mode === 'restore') return `${name} geri yüklendi.`
+  if (product?.kind === 'vip') return `VIP açıldı. +${kase} Kaşe`
+  if (product?.kind === 'starter') return `${name} alındı. +${kase} Kaşe`
+  return `+${kase} Kaşe eklendi.`
+}
+
 export function accountReducer(account: Account, action: AccountAction): Account {
+  const next = step(account, action)
+  const game = withVipEntitlement(next.game, next.wallet)
+  return game === next.game ? next : { ...next, game }
+}
+
+function step(account: Account, action: AccountAction): Account {
+  if (action.type === 'SET_VIP') return account
   switch (action.type) {
+    case 'GRANT_PURCHASE': return grantPurchase(account, action)
     case 'BUY_FINISH_MONTH': return buyFinishMonth(account, action)
     case 'BUY_VACATION': return buyVacation(account, action)
     case 'AD_REWARD': return adReward(account, action)
