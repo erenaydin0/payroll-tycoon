@@ -5,7 +5,7 @@ import { INDEX_BASE, goodsIndex, isJanuary, priceIndex } from '../inflation'
 import { assignmentTeams, clientRisk, clientSpecialty, clientTalentBonus } from './board'
 import { advanceBranch, branchResult } from '../branch'
 import { calendarMod, calendarRisk } from '../calendar'
-import { TRAITS, AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
+import { AMBITIOUS_DRIFT, CHEERFUL_LIFT, CHEERFUL_MIN_MORALE, MENTEE_MORALE, MORALE_BASELINE, OVERTIME_PLANS, TEA_PLANS, clampMorale, mentorships, moraleShift } from '../crew'
 import { NO_DEV, advanceDev, devLicence, moduleTotals, programDone } from '../dev'
 import { GOALS_PER_MONTH, goalCashTarget, goalReward, goalRewardFor, type GoalResult, type PortfolioGoal } from '../events'
 import { FINE_CHANCE, INSURANCE_COVERAGE, LEAVE_PARTS, earnsLeave, onLeave, regulatoryFine, summerStart, type FounderArchetype } from '../management'
@@ -15,6 +15,7 @@ import { capacityOf, errorPenalty, errorRisk, errorRoll, utilizationPercent, wor
 import { monthCosts } from './costs'
 import { averageLoyalty, catalogEntry, clientPayrollMax, newClient, offersFor, payrollRange, workloadFor } from './catalog'
 import { candidatesFor } from './candidates'
+import { strainPercent, teamLoyaltyBonus, teamMoraleFor, teamOffers, traitEffect, wagePercentOf } from './card'
 import { INFORMAL, incentiveStatus, ownPayrollFor } from './incentives'
 import { BUSY_LOAD_PERCENT, JUNIOR_GROWTH, JUNIOR_GROWTH_MONTHS, LOYALTY_DRIFT, LOYALTY_ERROR, LOYALTY_LATE, LOYALTY_LEAVE, LOYALTY_ON_TIME, coolingOff, currentDepartures, portfolioMonth, type Employee, type JourneyStats, type OfficeLevel, type Portfolio, type PortfolioClient, type PortfolioReport, type ReportLine } from './model'
 import { mulberry32 } from './random'
@@ -114,6 +115,7 @@ export function closeMonth(
   const billed = billedView(portfolio)
   const risk = errorRisk(billed)
   const teams = assignmentTeams(portfolio)
+  const cardLoyalty = teamLoyaltyBonus(portfolio.employees)
   for (const client of portfolio.clients) {
     const entry = catalogEntry(client.id)!
     const term = activePrepayment(portfolio, client.id)
@@ -126,7 +128,7 @@ export function closeMonth(
     const discount = feeDiscount(portfolio, client)
     lines.push({ clientId: client.id, payrolls: client.payrolls, fee, feeIndex: term ? term.feeIndex : client.feeIndex, done, paid, late, penalty, ...(term && { prepaidBaseFee: term.baseFee }), ...(discount > 0 && { discount }) })
     const streak = late ? client.lateStreak + 1 : 0
-    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -LOYALTY_LATE : LOYALTY_ON_TIME) + (penalty > 0 ? -LOYALTY_ERROR : 0) - LOYALTY_DRIFT + moduleTotals(portfolio.dev).loyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
+    const loyalty = Math.max(0, Math.min(100, client.loyalty + (late ? -LOYALTY_LATE : LOYALTY_ON_TIME) + (penalty > 0 ? -LOYALTY_ERROR : 0) - LOYALTY_DRIFT + moduleTotals(portfolio.dev).loyalty + cardLoyalty + clientTalentBonus(portfolio, client.id, teams) - rivalLoss(portfolio.late)))
     const leaves = streak >= 2 || loyalty <= LOYALTY_LEAVE
     if (term && prepayments) {
       prepayment.applied += paid
@@ -234,8 +236,13 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
   const mentees = mentorships(portfolio.employees)
   const perks = benefitMorale(billedBenefits(portfolio))
   return portfolio.employees.map((e) => {
-    const bad = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 2) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : load <= 70 ? 1 : 0) + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
-    const good = TEA_PLANS[portfolio.tea].morale + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale
+    // Strain (overtime, lateness, a full calendar) is scaled by Dayanıklılık and the stamina traits (card.ts).
+    const strain = -OVERTIME_PLANS[portfolio.overtime].morale + (anyLate ? -5 : 0) + (load > 100 ? -5 : load > BUSY_LOAD_PERCENT ? -2 : 0)
+    const ease = (anyLate ? 0 : 2) + (load <= 70 ? 1 : 0)
+    const bad = Math.round(strain * strainPercent(e) / 100) + ease + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
+    const card = traitEffect(e)
+    const tea = TEA_PLANS[portfolio.tea].morale * (card.teaTwice ? 2 : 1)
+    const good = tea + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale + card.morale + teamMoraleFor(portfolio.employees, e.id, portfolio.level)
     // Last month's mood fades toward the baseline while this month's conditions move it again.
     const recovery = Math.round((MORALE_BASELINE - e.morale) / 3)
     return { ...e, morale: clampMorale(e.morale + recovery + moraleShift(e.trait, bad) + good) }
@@ -335,7 +342,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
     const planned = month === summer && earnsLeave(tenure) ? summer + 2 : employee.leave?.month
     const { leave: _oldLeave, joinedWeek: _joined, ...person } = employee
     // January: every salary follows the year's inflation (the minimum wage rises with it).
-    const salary = january ? januarySalary(employee.salary, salaryBand(employee.level, TRAITS[employee.trait].salaryPercent, wage), oldIndex, newIndex, portfolio.interim ?? 0) : employee.salary
+    const salary = january ? januarySalary(employee.salary, salaryBand(employee.level, wagePercentOf(employee), wage), oldIndex, newIndex, portfolio.interim ?? 0) : employee.salary
     return { ...person, tenure, salary, capacity: grows ? employee.capacity + JUNIOR_GROWTH : employee.capacity,
       ...(planned !== undefined && planned + LEAVE_PARTS > month && { leave: { month: planned, active: onLeave(planned, month) } }) }
   })
@@ -348,13 +355,13 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       ...portfolio,
       employees,
       // The intern whose İŞKUR programme ended this month start asks to stay: a fourth candidate.
-      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1),
+      candidates: candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1, { reputation: portfolio.reputation }),
       ownPayroll: ownPayroll > 0 ? ownPayroll : undefined,
       informal: portfolio.informal !== undefined && month <= portfolio.informal ? portfolio.informal : undefined,
       incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,
       week: 1,
       clients,
-      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month) + marketingOffers(portfolio), marketingOffers(portfolio)),
+      offerIds: offersFor(portfolio.seed, month, [...clients.map((client) => client.id), ...coolingOff(portfolio, month)], portfolio.reputation, portfolio.perks, portfolio.level, averageLoyalty(clients), fairBonus(portfolio.late, month) + marketingOffers(portfolio) + teamOffers(employees), marketingOffers(portfolio) + teamOffers(employees)),
       collected: 0,
       prepaymentCash: undefined,
       oneOff: 0,
@@ -379,6 +386,7 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       moveWeek: undefined,
       monthUse: undefined,
       windfall: undefined,
+      leavers: undefined,
       goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
     },
   }

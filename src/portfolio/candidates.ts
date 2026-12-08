@@ -8,7 +8,8 @@
  * kinds and pay of the pool are the same as before E3.
  */
 import { grossSalary, minimumWage } from '../economy'
-import { START_LEVEL, TRAITS, TRAIT_IDS } from '../crew'
+import { START_LEVEL, TRAIT_IDS } from '../crew'
+import { drawCard, poolOdds, rollRarity, wagePercentOf, type Rarity } from './card'
 import { priceIndex } from '../inflation'
 import { FEMALE_FIRST_NAMES } from '../look'
 import { CANDIDATES_PER_MONTH, capacityRange, type ArchetypeId, type Candidate, type Portfolio } from './model'
@@ -24,16 +25,31 @@ const FEMALE_NAME_INDICES = CANDIDATE_NAMES.flatMap((name, i) => (FEMALE_FIRST_N
 
 /** Floor from which a disabled job seeker from the İŞKUR list is in every monthly pool. */
 export const DISABLED_CANDIDATE_LEVEL = 3
-const SALT = { age: 7_919, woman: 104_723, disabled: 15_731, graduate: 48_611 } as const
+const SALT = { age: 7_919, woman: 104_723, disabled: 15_731, graduate: 48_611, card: 61_331, redraw: 92_821 } as const
 
 const drawFor = (seed: number, month: number, slot: number, salt: number) => mulberry32((seed * 2_246_822 + month * 3_266_489 + slot * 668_265 + salt) >>> 0)
 
-function makeCandidate(seed: number, month: number, slot: number, id: string, name: string, archetype: ArchetypeId, level: number, roll: number): Candidate {
+/** How a candidate's card is drawn: the rarity (fixed, or from the odds with `roll`) and the office floor. */
+export interface CardDraw { rarity?: Rarity; odds?: Record<Rarity, number>; floor: number; salt?: number }
+
+function makeCandidate(seed: number, month: number, slot: number, id: string, name: string, archetype: ArchetypeId, level: number, roll: number, draw: CardDraw = { rarity: 'common', floor: 1 }): Candidate {
   const { min, max } = capacityRange(level)
-  const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + slot * 7) >>> 0)() * TRAIT_IDS.length)]
-  const salary = grossSalary(level, TRAITS[trait].salaryPercent, minimumWage(priceIndex(seed, month)))
-  const age = drawFor(seed, month, slot, SALT.age)
-  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary, trait, specialty: specialtyFor(seed, month, slot), born: birthFor(CANDIDATE_AGES[archetype], month, age(), age()) }
+  const trait = TRAIT_IDS[Math.floor(mulberry32((seed * 17 + month * 31 + slot * 7 + (draw.salt ?? 0)) >>> 0)() * TRAIT_IDS.length)]
+  const age = drawFor(seed, month, slot, SALT.age + (draw.salt ?? 0))
+  const specialty = specialtyFor(seed, month, slot + (draw.salt ?? 0))
+  // The card has its own draws, so names, kinds, capacities and ages are the same as before the card existed.
+  const cardRand = drawFor(seed, month, slot, SALT.card + (draw.salt ?? 0))
+  const rarity = draw.rarity ?? rollRarity(draw.odds ?? poolOdds(draw.floor, 0), cardRand())
+  const card = drawCard(rarity, level, draw.floor, cardRand, specialty)
+  const salary = grossSalary(level, wagePercentOf({ trait, card }), minimumWage(priceIndex(seed, month)))
+  return { id, name, archetype, capacity: min + Math.floor(roll * (max - min + 1)), salary, trait, specialty, born: birthFor(CANDIDATE_AGES[archetype], month, age(), age()), card }
+}
+
+/** A candidate with a given card rarity (the headhunter, the career fair, the pity guarantee). */
+export function candidateWith(seed: number, month: number, slot: number, id: string, taken: readonly string[], draw: CardDraw & { archetype?: ArchetypeId }): Candidate {
+  const rand = drawFor(seed, month, slot, SALT.redraw + (draw.salt ?? 0))
+  const archetype: ArchetypeId = draw.archetype ?? (rand() < 0.4 ? 'expert' : rand() < 0.5 ? 'steady' : 'junior')
+  return makeCandidate(seed, month, slot, id, candidateNames(new Set(taken), rand), archetype, START_LEVEL[archetype], rand(), draw)
 }
 
 /** A free name: a first name (from `firsts`, indices into CANDIDATE_NAMES) with a surname, not yet taken. */
@@ -60,14 +76,18 @@ function candidateNames(taken: Set<string>, rand: () => number, firsts: readonly
  * The monthly pool. `level` is the office floor at the month start (it decides the disabled candidate);
  * `graduate` adds the intern who just finished the İŞKUR programme as a fourth candidate.
  */
-export function candidatesFor(seed: number, month: number, takenNames: readonly string[], level = 1, graduate = false): Candidate[] {
-  const rand = mulberry32((seed * 104_729 + month * 15_485_863) >>> 0)
+export function candidatesFor(seed: number, month: number, takenNames: readonly string[], level = 1, graduate = false, options: { reputation?: number; draw?: number } = {}): Candidate[] {
+  // `draw` > 0 is a refresh of the month's pool (re-advertised or paid): other people, same rules.
+  const draw = options.draw ?? 0
+  const salt = draw * SALT.redraw
+  const rand = mulberry32((seed * 104_729 + month * 15_485_863 + salt) >>> 0)
+  const card: CardDraw = { odds: poolOdds(level, options.reputation ?? 0), floor: level, salt }
   const taken = new Set(takenNames)
   const kinds: readonly ArchetypeId[] = ['junior', rand() < 0.5 ? 'steady' : 'tired', 'expert']
   const pool = Array.from({ length: CANDIDATES_PER_MONTH }, (_, i) => {
     const archetype = kinds[i]
     const name = candidateNames(taken, rand)
-    return makeCandidate(seed, month, i, `c${month}-${i}`, name, archetype, START_LEVEL[archetype], rand())
+    return makeCandidate(seed, month, i, draw > 0 ? `r${month}-${draw}-${i}` : `c${month}-${i}`, name, archetype, START_LEVEL[archetype], rand(), card)
   })
   if (!pool.some((c) => genderOf(c) === 'f')) {
     const draw = drawFor(seed, month, 0, SALT.woman)
@@ -79,14 +99,15 @@ export function candidatesFor(seed: number, month: number, takenNames: readonly 
     pool[slot] = { ...pool[slot], disabled: true }
   }
   if (graduate) {
-    const draw = drawFor(seed, month, CANDIDATES_PER_MONTH, SALT.graduate)
-    const intern = makeCandidate(seed, month, CANDIDATES_PER_MONTH, `i${month}`, candidateNames(taken, draw), 'junior', START_LEVEL.junior, draw())
-    pool.push({ ...intern, born: birthFor(GRADUATE_AGES, month, draw(), draw()), iskur: true })
+    const next = drawFor(seed, month, CANDIDATES_PER_MONTH, SALT.graduate)
+    const intern = makeCandidate(seed, month, CANDIDATES_PER_MONTH, `i${month}`, candidateNames(taken, next), 'junior', START_LEVEL.junior, next(), card)
+    pool.push({ ...intern, born: birthFor(GRADUATE_AGES, month, next(), next()), iskur: true })
   }
   return pool
 }
 
-export function bulkCandidates(pf: Pick<Portfolio, 'seed' | 'employees' | 'candidates'>, month: number, level: number, count: number): Candidate[] {
+/** Agency hires: always Sıradan cards (the pool and the paid services are where rarer people come from). */
+export function bulkCandidates(pf: Pick<Portfolio, 'seed' | 'employees' | 'candidates'> & { level?: number }, month: number, level: number, count: number): Candidate[] {
   const ids = new Set(pf.employees.map(({ id }) => id))
   const names = new Set([...pf.employees, ...pf.candidates].map(({ name }) => name))
   let slot = 0
@@ -95,6 +116,6 @@ export function bulkCandidates(pf: Pick<Portfolio, 'seed' | 'employees' | 'candi
     const i = slot++
     const rand = mulberry32((pf.seed * 104_729 + month * 15_485_863 + (i + 1) * 8191) >>> 0)
     const archetype = level === 1 ? 'junior' : level === 2 && rand() < 0.5 ? 'tired' : level >= 3 ? 'expert' : 'steady'
-    return makeCandidate(pf.seed, month, i + CANDIDATES_PER_MONTH, `b${month}-${i}`, candidateNames(names, rand), archetype, level, rand())
+    return makeCandidate(pf.seed, month, i + CANDIDATES_PER_MONTH, `b${month}-${i}`, candidateNames(names, rand), archetype, level, rand(), { rarity: 'common', floor: pf.level ?? level })
   })
 }

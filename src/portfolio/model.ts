@@ -10,6 +10,8 @@ import type { GoalResult, PendingEvent, PortfolioGoal, StoryProgress } from '../
 import type { LateState } from '../lateGame'
 import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
+import type { PersonCard } from './card'
+import type { Leaver } from './leavers'
 import type { Restructuring } from './restructuring'
 import type { SpecialtyId } from './specialty'
 import type { BenefitId, Benefits, CertId, Documents } from './spendingRules'
@@ -74,6 +76,7 @@ export interface Candidate {
   born: number // game month of birth (can be negative): age grows with the game years (see people.ts)
   disabled?: true // a disabled person from the İŞKUR list: counts toward the quota, employer premium paid by the state
   iskur?: true // finished the İŞKUR on-the-job training here: 12 months of employer premium support once hired
+  card?: PersonCard // skills, rarity, card traits and the hidden trait (card.ts); absent only in hand-built test people
 }
 
 export interface Employee extends Candidate {
@@ -239,6 +242,7 @@ export interface Portfolio {
   benefits?: Benefits // team benefits switched on, with the month each started (E5, spendingRules.ts)
   marketing?: number // the marketing budget step (1..MAX_MARKETING); absent means none
   documents?: Documents // KVKK and ISO 27001: the last month each is valid in
+  leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
 }
 
 

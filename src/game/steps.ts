@@ -14,6 +14,7 @@ import { closeMonth, journeyStats, startMonth, updateJourney } from '../portfoli
 import { activePrepayment } from '../portfolio/prepayment'
 import { pendingRenewals } from '../portfolio/renewal'
 import { afterDebtPayment, restructure, restructuringDue } from '../portfolio/restructuring'
+import { retireStaff } from '../portfolio/leavers'
 import { applyWeek } from '../portfolio/week'
 import { clampReputation } from '../shop'
 import { nameOf, tl } from './shared'
@@ -95,8 +96,11 @@ export function nextMonth(state: GameState): GameState {
   const started = startMonth(state.portfolio, upcoming, state.cash)
   // Three red closes in a row: the company is restructured instead of going bankrupt, and the game goes on.
   const crisis = restructuringDue(state.portfolio) ? restructure(started.portfolio, upcoming, state.cash) : null
-  const cash = crisis ? crisis.cash : state.cash
-  const portfolio = crisis ? crisis.portfolio : started.portfolio
+  const opening = crisis ? crisis.cash : state.cash
+  // Retirements at the month start: severance is a one-off of the new month (cash = opening cash − one-offs).
+  const retired = retireStaff(crisis ? crisis.portfolio : started.portfolio, upcoming)
+  const cash = safeAdd(opening, -retired.severance) ?? opening
+  const portfolio = retired.portfolio
   // Month-start agenda card (month 4 is the scripted document-delay card, handled inside rollEvent).
   const monthPortfolio = { ...portfolio, event: rollEvent(portfolio, upcoming, 1) }
   const calendar = calendarNote(upcoming)
@@ -107,17 +111,18 @@ export function nextMonth(state: GameState): GameState {
       month: upcoming,
       phase: 'week',
       cash,
-      monthStartingCash: cash,
+      monthStartingCash: opening,
       portfolio: monthPortfolio,
       payrollNotice: changes.length > 0 ? changes : undefined,
       ...(crisis && { restructureNotice: crisis.notice }),
     },
     crisis || calendar ? 'warning' : 'info',
     crisis ? 'RESTRUCTURED' : 'NEXT_MONTH_STARTED',
-    crisis
+    (crisis
       ? `Şirket yeniden yapılandırıldı: ${tl(crisis.notice.debt)} borç 24 taksite bölündü, itibar düştü.`
       : calendar
       ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite −%${Math.abs(calendar.capacityPercent)}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
-      : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`,
+      : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`)
+      + (retired.leavers.length > 0 ? ` ${retired.leavers.map((l) => l.text).join(' ')}` : ''),
   )
 }

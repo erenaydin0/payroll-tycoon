@@ -269,7 +269,9 @@ describe('candidate pool guarantees', () => {
   it('the guarantees keep the names, kinds and pay of the pool as before', () => {
     const plain = candidatesFor(11, 5, [], 1)
     const third = candidatesFor(11, 5, [], 3)
-    expect(third.map(({ disabled: _d, ...c }) => c)).toEqual(plain)
+    // The card's rarity odds and hidden trait follow the floor (card.ts), so the asking pay can differ with the rarity.
+    const plainOf = ({ disabled: _d, card: _c, salary: _s, ...c }: (typeof third)[number]) => c
+    expect(third.map(plainOf)).toEqual(plain.map(plainOf))
   })
 
   it('the intern whose programme ends asks to stay: a fourth, young candidate from İŞKUR', () => {

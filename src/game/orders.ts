@@ -12,9 +12,11 @@ export interface Orders {
   gear: boolean // buy missing equipment, fastest payback first...
   gearReserve: number // ...keeping this many months of running costs in the cash
   cashGuard: boolean // when the month would end below zero: overtime off, no new clients, no purchases
+  replace: boolean // fill a vacancy (retirement, resignation, a rival's offer taken) from the candidate pool
+  counter: boolean // answer a rival's offer to a good employee with the counter raise when it pays (people.ts, offerAnswer)
 }
 
-export const DEFAULT_ORDERS: Orders = { offers: true, maxLoad: 85, overtime: true, tea: true, gear: true, gearReserve: 3, cashGuard: true }
+export const DEFAULT_ORDERS: Orders = { offers: true, maxLoad: 85, overtime: true, tea: true, gear: true, gearReserve: 3, cashGuard: true, replace: true, counter: true }
 export const MAX_LOAD_RANGE = { min: 50, max: 100 } as const
 export const GEAR_RESERVE_RANGE = { min: 1, max: 12 } as const
 export const TEA_ORDER_MORALE = 50
@@ -23,7 +25,7 @@ const ORDER_KEYS = Object.keys(DEFAULT_ORDERS)
 
 export function isValidOrders(value: unknown): value is Orders {
   return isPlainObject(value) && hasKeys(value, ORDER_KEYS, []) &&
-    ['offers', 'overtime', 'tea', 'gear', 'cashGuard'].every((key) => typeof value[key] === 'boolean') &&
+    ['offers', 'overtime', 'tea', 'gear', 'cashGuard', 'replace', 'counter'].every((key) => typeof value[key] === 'boolean') &&
     isInt(value.maxLoad) && value.maxLoad >= MAX_LOAD_RANGE.min && value.maxLoad <= MAX_LOAD_RANGE.max &&
     isInt(value.gearReserve) && value.gearReserve >= GEAR_RESERVE_RANGE.min && value.gearReserve <= GEAR_RESERVE_RANGE.max
 }

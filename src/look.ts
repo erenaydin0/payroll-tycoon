@@ -241,3 +241,15 @@ export function employeeLook(name: string): Look {
 export function lookFor(person: { name: string; look?: Look }): Look {
   return person.look ? fitLook(person.look) : employeeLook(person.name)
 }
+
+/** Ages at which the founder's hair turns grey, white, and reading glasses appear (cosmetic only). */
+export const AGEING = { grey: 50, glasses: 55, white: 65 } as const
+const GREY_HAIR = 6
+const WHITE_HAIR = 7
+
+/** The founder's look at an age: greying hair from AGEING.grey, glasses from AGEING.glasses, white hair from AGEING.white. */
+export function agedLook(look: Look, age: number): Look {
+  const hair = age >= AGEING.white ? WHITE_HAIR : age >= AGEING.grey && look.hair !== WHITE_HAIR ? GREY_HAIR : look.hair
+  const glasses = look.glasses || age >= AGEING.glasses
+  return hair === look.hair && glasses === look.glasses ? look : { ...look, hair, glasses }
+}

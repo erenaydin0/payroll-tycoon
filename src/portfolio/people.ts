@@ -10,9 +10,21 @@ import type { ArchetypeId } from './model'
 
 export type Gender = LookStyle
 
-/** Working age bounds the validator accepts (the game has no retirement; a long game ages people past 60). */
+/**
+ * Retirement (MOBIL_GECIS.md 2.1, "Uzun takvimin sonuçları"): at a month start an employee who has reached
+ * RETIREMENT_AGE, or who has RETIREMENT_TENURE months of seniority at RETIREMENT_TENURE_AGE or older, retires with
+ * severance (leavers.ts). The founder ages only in looks and never retires.
+ */
+export const RETIREMENT_AGE = 65
+export const RETIREMENT_TENURE = 240
+export const RETIREMENT_TENURE_AGE = 55
+/** Oldest age at which anyone is offered a job: a hire always has years ahead of them. */
+export const MAX_HIRE_AGE = 55
+/** Working age bounds the validator accepts: retirement happens at a month start, so one year of margin is ample. */
 export const MIN_WORK_AGE = 18
-export const MAX_WORK_AGE = 80
+export const MAX_WORK_AGE = RETIREMENT_AGE + 1
+/** The founder's age in the first played month; only the founder's looks follow it (look.ts, agedLook). */
+export const FOUNDER_START_AGE = 32
 
 /** Age range of a new candidate by kind, in whole years. */
 export const CANDIDATE_AGES: Record<ArchetypeId, { min: number; max: number }> = {
@@ -42,6 +54,24 @@ export function bornAt(age: number, month: number, offset: number): number {
 export function birthFor(range: { min: number; max: number }, month: number, roll: number, spread: number): number {
   const age = range.min + Math.floor(roll * (range.max - range.min + 1))
   return bornAt(age, month, Math.floor(spread * MONTHS_PER_YEAR))
+}
+
+/** Whether this person retires at the start of `month` (their tenure already counts that month). */
+export function retires(person: { born: number; tenure: number }, month: number): boolean {
+  const age = ageAt(person, month)
+  return age >= RETIREMENT_AGE || (person.tenure >= RETIREMENT_TENURE && age >= RETIREMENT_TENURE_AGE)
+}
+
+/** The first month start at which this person retires, counted from `month` with their tenure then. */
+export function retirementMonth(person: { born: number; tenure: number }, month: number): number {
+  const byAge = person.born + RETIREMENT_AGE * MONTHS_PER_YEAR
+  const bySeniority = Math.max(month + RETIREMENT_TENURE - person.tenure, person.born + RETIREMENT_TENURE_AGE * MONTHS_PER_YEAR)
+  return Math.max(month, Math.min(byAge, bySeniority))
+}
+
+/** The founder's age in a game month (the first played month is 2). */
+export function founderAgeAt(month: number): number {
+  return FOUNDER_START_AGE + Math.floor(Math.max(0, month - 2) / MONTHS_PER_YEAR)
 }
 
 export function validBirth(born: unknown, month: number): born is number {

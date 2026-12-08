@@ -1,8 +1,8 @@
 import { countText, sbText, tl as money } from './format'
+import { wagePercentOf } from './portfolio/card'
 import { LEVEL_CAPACITY, SGK_EMPLOYER_PERCENT, grossSalary, interimSalary, minimumWage, salaryBand, severancePay } from './economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, priced, yearOf } from './inflation'
 import { INCENTIVE_FLOOR, INFORMAL } from './portfolio/incentives'
-import { TRAITS } from './crew'
 import { officeLoad } from './loadView'
 import { squeezeText } from './squeeze'
 import { effect, type DecisionEffect } from './decisionImpact'
@@ -177,7 +177,7 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     const transfer = mulberry32((pf.seed * 113 + month * 12007) >>> 0)
     if (transfer() * 100 < TRANSFER_CHANCE) {
       const eligible = pf.employees.filter((employee) => employee.tenure >= TRANSFER_MIN_TENURE && employee.level >= 2 &&
-        Math.round(employee.salary * 1.2) <= grossSalary(employee.level, TRAITS[employee.trait].salaryPercent, wageOf(pf)) * 2)
+        Math.round(employee.salary * 1.2) <= grossSalary(employee.level, wagePercentOf(employee), wageOf(pf)) * 2)
       const person = eligible[Math.floor(transfer() * eligible.length)]
       if (person) {
         const rivalId = transfer() < 0.5 ? 'kartal' as const : undefined
@@ -226,10 +226,10 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     if (ready.length > 0) {
       options.push(() => {
         const e = pick(ready)
-        return { id: 'promotion', clientId: null, employeeId: e.id, amount: grossSalary(e.level + 1, TRAITS[e.trait].salaryPercent, wageOf(pf)) }
+        return { id: 'promotion', clientId: null, employeeId: e.id, amount: grossSalary(e.level + 1, wagePercentOf(e), wageOf(pf)) }
       })
     }
-    const raisable = pf.employees.filter((e) => e.salary <= grossSalary(e.level, TRAITS[e.trait].salaryPercent, wageOf(pf)) * 1.3)
+    const raisable = pf.employees.filter((e) => e.salary <= grossSalary(e.level, wagePercentOf(e), wageOf(pf)) * 1.3)
     if (raisable.length > 0) {
       options.push(() => {
         const e = pick(raisable)
@@ -421,7 +421,7 @@ export function describeEvent(ev: PendingEvent, pf: Portfolio, month?: number): 
         ],
       }
     case 'interim': {
-      const extra = pf.employees.reduce((sum, e) => sum + interimSalary(e.salary, salaryBand(e.level, TRAITS[e.trait].salaryPercent, wageOf(pf)), ev.amount) - e.salary, 0)
+      const extra = pf.employees.reduce((sum, e) => sum + interimSalary(e.salary, salaryBand(e.level, wagePercentOf(e), wageOf(pf)), ev.amount) - e.salary, 0)
       return {
         id: ev.id,
         title: 'Ara zam talebi',
@@ -655,7 +655,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
         : finish({}, 0, 'Normal mesaiye devam ettiniz.', 'info')
     case 'interim':
       return choice === 'a'
-        ? finish({ interim: ev.amount, employees: pf.employees.map((e) => ({ ...e, salary: interimSalary(e.salary, salaryBand(e.level, TRAITS[e.trait].salaryPercent, wageOf(pf)), ev.amount), morale: clampMorale(e.morale + moraleShift(e.trait, INTERIM_MORALE)) })) }, 0, `Maaşlara %${ev.amount} ara zam yapıldı. Ekip rahatladı.`, 'success')
+        ? finish({ interim: ev.amount, employees: pf.employees.map((e) => ({ ...e, salary: interimSalary(e.salary, salaryBand(e.level, wagePercentOf(e), wageOf(pf)), ev.amount), morale: clampMorale(e.morale + moraleShift(e.trait, INTERIM_MORALE)) })) }, 0, `Maaşlara %${ev.amount} ara zam yapıldı. Ekip rahatladı.`, 'success')
         : finish({ employees: pf.employees.map((e) => ({ ...e, morale: clampMorale(e.morale + moraleShift(e.trait, -INTERIM_WAIT_MORALE)) })) }, 0, "Ara zam Ocak'a kaldı. Ekipte homurdanma var.", 'warning')
     case 'informal':
       return choice === 'a'
@@ -698,7 +698,7 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       if (!person) return finish({}, 0, 'Çalışan artık ekipte değil.', 'info')
       if (!eligibleForPromotion(person, employeeErrorRate(person, false, mentorships(pf.employees).has(person.id)))) return finish({}, 0, 'Terfi koşulları henüz tamamlanmadı.', 'info')
       if (choice === 'a') {
-        const salary = grossSalary(person.level + 1, TRAITS[person.trait].salaryPercent, wageOf(pf))
+        const salary = grossSalary(person.level + 1, wagePercentOf(person), wageOf(pf))
         return finish({ employees: pf.employees.map((e) => (e.id === person.id ? { ...e, level: e.level + 1, promotedAtTenure: e.tenure, salary, capacity: e.capacity + LEVEL_CAPACITY[e.level] - LEVEL_CAPACITY[e.level - 1], morale: clampMorale(e.morale + moraleShift(e.trait, PROMOTION_MORALE)) } : e)) }, 0, `${person.name} terfi etti: ${titleOf(person.level + 1)}, maaş ${money(salary)}.`, 'success')
       }
       return finish({ employees: moodOf(person.id, -PROMOTION_MORALE) }, 0, `${person.name} terfisini beklemeye devam ediyor, biraz küs.`, 'warning')

@@ -6,7 +6,7 @@ import { catalogEntry } from '../portfolio/catalog'
 import type { PortfolioReport } from '../portfolio/model'
 import { hasExactKeys, hasKeys, isInt, isPlainObject } from '../guards'
 
-export const AUTO_DECISION_KINDS = ['event', 'renewal', 'january', 'offer', 'overtime', 'tea', 'gear', 'cash', 'restructure'] as const
+export const AUTO_DECISION_KINDS = ['event', 'renewal', 'january', 'offer', 'overtime', 'tea', 'gear', 'cash', 'restructure', 'people'] as const
 export type AutoDecisionKind = (typeof AUTO_DECISION_KINDS)[number]
 
 export interface AutoDecision {

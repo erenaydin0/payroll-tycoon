@@ -8,6 +8,7 @@ import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffic
 import { clientWorkload } from './catalog'
 import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, GOKSEL_CAPACITY, GOKSEL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
+import { cardCapacityPercent, cardError, teamCardError, traitEffect } from './card'
 import { benefitSb, certError, certSb } from './spendingRules'
 import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
 
@@ -61,19 +62,22 @@ interface StaffContext {
   mentors: ReadonlySet<string>
   benefit: number // the benefits' flat sb per person
   office: number // hot desks and the payroll software
+  program: boolean // a payroll program runs (the subscription or the own program): the program and Excel traits read it
 }
 
 function staffContext(portfolio: StaffCapacity): StaffContext {
   const month = portfolioMonth(portfolio)
   const pairs = mentorships(portfolio.employees)
-  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio) }
+  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio), program: portfolio.program || programDone(portfolio.dev) }
 }
 
 function employeeExact(portfolio: StaffCapacity, employee: Employee, ctx = staffContext(portfolio)): number {
   const { month } = ctx
   const mentorBonus = ctx.pairs.has(employee.id) ? MENTEE_CAPACITY : ctx.mentors.has(employee.id) ? -MENTOR_CAPACITY : 0
-  const base = employee.capacity + TRAITS[employee.trait].capacity + mentorBonus
-  const computer = computerOutputPercent(employee.gear, month) / 100
+  // The card (E1): Hız and the capacity traits scale the person's own base; a common card at the pivot changes nothing.
+  const base = (employee.capacity + TRAITS[employee.trait].capacity + mentorBonus) * (100 + cardCapacityPercent(employee, ctx.program)) / 100
+  const ownLaptop = computerState(employee.gear, month) === 'missing' && traitEffect(employee).ownComputer
+  const computer = (ownLaptop ? COMPUTERS.used.capacityPercent : computerOutputPercent(employee.gear, month)) / 100
   const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
   // Certificates and the team's benefits add flat sb (E5): they do not grow with the person's grade or equipment.
   const flat = certSb(employee) + ctx.benefit
@@ -177,7 +181,7 @@ export const FOUNDER_ERROR_MIN = 2
 
 /** Chance (percent) that one of this person's deliveries needs correction. Experience lowers it. */
 export function employeeErrorRate(employee: Employee, fatigued: boolean, mentored = false, gearError = 0): number {
-  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - certError(employee) - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + moraleErrorShift(employee.morale))
+  return Math.max(2, baseErrorRate(employee, fatigued) - gearError - certError(employee) - TRAINING_ERROR_STEP * lawCourses(employee.trainings, employee.courses) - PROMOTION_ERROR * promotionsOf(employee) - (mentored ? MENTEE_ERROR : 0) + TRAITS[employee.trait].error + cardError(employee) + moraleErrorShift(employee.morale))
 }
 
 function baseErrorRate(employee: Employee, fatigued: boolean): number {
@@ -201,7 +205,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0, inspector = 
 /** Only the unprotected share of the team loses capacity during a crisis. */
 export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb: number): number {
   const total = capacityOf({ ...pf, overtime: 0 })
-  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis')).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
+  const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis') || traitEffect(e).crisis).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
   return Math.round(lossSb * (1 - Math.min(1, protectedSb / Math.max(1, total))))
 }
 
@@ -220,7 +224,7 @@ export function teamErrorRate(portfolio: OfficeLoad): number {
     weighted += employeeExact(portfolio, employee, ctx) * rate
   }
   const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
+  return Math.max(1, Math.round(weighted / nominal) + surcharge + teamCardError(portfolio.employees) - (portfolio.goksel ? GOKSEL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */

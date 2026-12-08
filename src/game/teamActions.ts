@@ -8,6 +8,7 @@ import { charge, portfolioUpdater, tl } from './shared'
 import { rejected, safeSubtract, withFeedback, type GameAction, type GameState } from './state'
 import { capacityOf, employeeCapacity, hireSlots, weekBudget } from '../portfolio/capacity'
 import { bulkCandidates } from '../portfolio/candidates'
+import { fillVacancies } from '../portfolio/leavers'
 import { INCENTIVE_FLOOR, staffBaseline } from '../portfolio/incentives'
 import { WEEKS_PER_MONTH, portfolioMonth, type Portfolio } from '../portfolio/model'
 import { countText, sbText } from '../format'
@@ -54,6 +55,7 @@ export function teamActions(state: GameState, pf: Portfolio, action: TeamAction)
             employees: [...pf.employees, ...employees],
             candidates: pf.candidates.filter((item) => item.id !== candidate?.id),
             oneOff: pf.oneOff + price,
+            ...(pf.leavers && { leavers: fillVacancies(pf.leavers, count) }),
           },
         },
         'success',
