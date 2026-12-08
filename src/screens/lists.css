@@ -218,6 +218,7 @@ button.client-row:active { transform: scale(.99); }
   .detail-metrics dt { font-size: 11px; }
   .detail-metrics dt svg { width: 13px; height: 13px; }
 }
+.sl-talk small { font-size: 14px; color: var(--text-muted); }
 .january-link { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; width: 100%; min-height: 44px; }
 
 .client-detail-actions { display: flex; justify-content: flex-end; margin-top: 10px; color: var(--text-muted); }

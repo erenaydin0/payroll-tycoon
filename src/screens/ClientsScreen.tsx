@@ -6,7 +6,7 @@ import { effect } from '../decisionImpact'
 import { activePrepayment, refundablePrepayment, serviceFee } from '../portfolio/prepayment'
 import { useState } from 'react'
 import { signableOffers } from './signable'
-import { canDecide, type GameAction, type GameState } from '../game'
+import { canDecide, type GameState } from '../game'
 import { countText, sbText, tl, tlShort } from '../format'
 import { SIZE_BANDS, sizeOf } from '../economy'
 import { CalendarIcon, ChevronIcon, FinanceIcon, HeartIcon, HistoryIcon, PayrollIcon, PlusIcon, WalletIcon } from '../icons'
@@ -20,19 +20,26 @@ import EmptyState from '../EmptyState'
 import Sheet from '../Sheet'
 import { clientDocTerms } from '../game/spendingView'
 import './spending.css'
-import { OffersView, RaiseView } from './ClientOffers'
+import { RaiseView } from './ClientOffers'
+import SalesFunnel from './sales/SalesFunnel'
+import { useSales } from './sales/useSales'
+import { clientTalks } from '../sales/view'
+import { SheetNote } from '../app/SheetNote'
+import type { Wallet } from '../account/wallet'
+import type { AccountDispatch } from '../account/accountReducer'
 import './lists.css'
 
-type Props = { state: GameState; dispatch: (action: GameAction) => void; openOffers?: boolean; onPickStarter?: () => void }
+type Props = { state: GameState; wallet: Wallet; dispatch: AccountDispatch; openOffers?: boolean; onPickStarter?: () => void; onTable: () => void; onKase: () => void }
 type View = 'main' | 'offers' | 'raises'
 type ClientFilter = 'all' | 'low' | 'risk'
 
-export default function ClientsScreen({ state, dispatch, openOffers = false, onPickStarter }: Props) {
+export default function ClientsScreen({ state, wallet, dispatch, openOffers = false, onPickStarter, onTable, onKase }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>(openOffers ? 'offers' : 'main')
   const [historyId, setHistoryId] = useState<string | null>(null)
   const [dropId, setDropId] = useState<string | null>(null)
   const [filter, setFilter] = useState<ClientFilter>('all')
+  const sales = useSales(state, wallet, dispatch)
 
   if (!pf && state.phase === 'offer') {
     // No client yet: the starter list is one tap away from here too (e.g. after closing it without choosing).
@@ -57,7 +64,7 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
     )
   }
 
-  if (view === 'offers') return <OffersView pf={pf} dispatch={dispatch} back={() => setView('main')} />
+  if (view === 'offers') return <SalesFunnel state={state} wallet={wallet} dispatch={dispatch} onTable={onTable} onKase={onKase} back={() => setView('main')} />
 
   const open = canDecide(state)
   const canDrop = open
@@ -92,7 +99,12 @@ export default function ClientsScreen({ state, dispatch, openOffers = false, onP
   const selectedEntry = selected && catalogEntry(selected.id)
   const refund = dropping ? refundablePrepayment(pf, dropping.id) : 0
   const canNegotiate = open && state.month % 12 === 1 && pf.clients.length > 0
-  if (view === 'raises' && canNegotiate) return <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} />
+  if (view === 'raises' && canNegotiate) {
+    return <>
+      <RaiseView pf={pf} dispatch={dispatch} back={() => setView('main')} talkIds={clientTalks(state).map((t) => t.id)} onTalk={(id) => { if (sales.run({ type: 'OPEN_TABLE', id })) onTable() }} />
+      <SheetNote note={sales.note} />
+    </>
+  }
   return (
     <div className="screen">
       <header className="screen-head client-list-head">
