@@ -11,6 +11,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { scanContrast } from './contrast.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
+import { checkCaptured, tagPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
 const now = new Date()
@@ -126,6 +127,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${sc.name}@${width}: page error ${e.message}`) })
+    tagPage(page, `${sc.name}@${width}`)
     await useTheme(context, THEME)
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
@@ -147,17 +149,18 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: SAVE_VERSION, current: state, restorePoints: [] }))
     }, { ...sc, theme: THEME })
     await page.reload()
-    await page.waitForTimeout(400)
+    await waitForGame(page, 'after reload')
+    await waitForScreen(page, 'after reload')
     await expectTheme(page, THEME)
 
-    const shot = async (name) => {
+    const shot = async (name, expect) => {
       // Coach cards would cover every screen; close them first.
       for (let i = 0; i < 3; i += 1) {
         const coach = page.locator('.coach-backdrop button').last()
         if (await coach.count()) await coach.click().catch(() => {})
         else break
       }
-      await page.waitForTimeout(150)
+      await waitForScreen(page, name, { expect })
       await audit(page, `${sc.name}@${width}`, name)
       if (process.env.CONTRAST) {
         for (const line of await page.evaluate(scanContrast)) {
@@ -166,24 +169,24 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
         }
       }
       await page.screenshot({ path: `${dir}/${name}.png` })
+      await checkCaptured(page, name)
     }
 
     // Leaves no sheet or backdrop standing: a sheet left open covers the bottom nav and every later click would wait for it.
     const closeSheets = async () => {
       for (let i = 0; i < 5 && (await page.locator('.sheet-backdrop').count()); i += 1) { await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
     }
-    const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     const tab = async (label) => {
       await closeSheets()
       await page.locator('.bottom-nav button', { hasText: label }).click()
       await page.locator('.bottom-nav button[aria-current="page"]', { hasText: label }).waitFor() // the screen has switched
-      await frames()
+      await waitForScreen(page, `tab ${label}`) // the lazy chunk, its CSS and the fonts are in
     }
 
     await shot('01-office')
     if (await page.locator('.sheet-full').count()) {
       await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight))
-      await shot('01-month-close-bottom')
+      await shot('01-month-close-bottom', '.sheet-full')
       await page.keyboard.press('Escape'); await page.waitForTimeout(200)
       // The month report can only be left by starting the next month; the other scenarios cover the screens behind it.
       if (await page.locator('.sheet-full').count()) continue
@@ -206,22 +209,22 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       await renew.first().click(); await page.waitForTimeout(150)
     }
     const capCut = page.locator('.cap-change')
-    if (await capCut.count()) { await capCut.click(); await page.waitForTimeout(200); await shot('01c-calendar'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
+    if (await capCut.count()) { await capCut.click(); await shot('01c-calendar', '.sheet-backdrop'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const person = page.locator('.scene-hotspot').nth(1)
-    if (await person.count()) { await person.click({ force: true }); await page.waitForTimeout(200); await shot('01b-person'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
+    if (await person.count()) { await person.click({ force: true }); await shot('01b-person', '.sheet-backdrop'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const cal = page.locator('.month-cal-open')
-    if (await cal.count()) { await cal.click(); await page.waitForTimeout(200); await shot('02-office-plan'); await page.keyboard.press('Escape') }
+    if (await cal.count()) { await cal.click(); await shot('02-office-plan', '.sheet-backdrop'); await page.keyboard.press('Escape') }
     await tab('Müşteriler'); await shot('03-clients')
     const exit = page.locator('.exit-button').first()
-    if (await exit.count()) { await exit.click(); await page.waitForTimeout(200); await shot('03b-drop'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
+    if (await exit.count()) { await exit.click(); await shot('03b-drop', '.sheet-backdrop'); await page.keyboard.press('Escape'); await page.waitForTimeout(150) }
     const add = page.locator('.head-action', { hasText: 'Yeni müşteri' })
     if (await add.count() && await add.isEnabled()) { await add.click(); await shot('04-offers'); await page.locator('.back-button').click() }
     await tab('Ekip'); await shot('05-team')
     const board = page.locator('.team-board-action')
     if (await board.count()) {
-      await board.click(); await page.waitForTimeout(200); await shot('05-board')
+      await board.click(); await shot('05-board', '.sheet-full')
       const auto = page.locator('.board-actions button', { hasText: 'Otomatik dağıt' })
-      if (await auto.isEnabled()) { await auto.click(); await page.waitForTimeout(200); await shot('05-board-auto') }
+      if (await auto.isEnabled()) { await auto.click(); await shot('05-board-auto') }
       await page.locator('.sheet-full .sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('05-board-bottom')
       await page.keyboard.press('Escape'); await page.waitForTimeout(200)
     }
@@ -231,9 +234,9 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
       if (await b.count()) { await b.click(); await shot(`0${7 + i}-invest-${t.toLowerCase()}`) }
     }
     await tab('İşletme'); await shot('09-finance')
-    await page.locator('.top-title.is-profile').click(); await page.waitForTimeout(200); await shot('10-profile')
+    await page.locator('.top-title.is-profile').click(); await shot('10-profile')
     const ach = page.locator('.achievement-card')
-    if (await ach.count()) { await ach.click(); await shot('11-achievements'); await page.keyboard.press('Escape') }
+    if (await ach.count()) { await ach.click(); await shot('11-achievements', '.sheet-backdrop'); await page.keyboard.press('Escape') }
     await context.close()
   }
 }
@@ -252,15 +255,18 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
+    tagPage(page, tag)
     page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${tag}: page error ${e.message}`) })
     await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
     page.__fakeClock = true
     await page.goto(sc.url)
+    await waitForGame(page, 'after goto')
+    await waitForScreen(page, 'after goto')
     await framesOf(page, 10)
     await expectTheme(page, THEME)
     await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
-    const shot = async (name) => { await framesOf(page, 10); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
+    const shot = async (name, expect) => { await framesOf(page, 10); await waitForScreen(page, name, { expect }); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }); await checkCaptured(page, name) }
     const visible = async (on) => {
       await page.evaluate((v) => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') })
@@ -275,34 +281,35 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     if (sc.loss) await page.evaluate(() => { const s = window.GAME.state; window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...s, portfolio: { ...s.portfolio, clients: [] } } }) })
     // the speed-up sheet
     await page.getByRole('button', { name: /Hızlandır/ }).click(); await nudge()
-    await shot('t01b-speedups')
+    await shot('t01b-speedups', '.sheet-backdrop')
     await page.keyboard.press('Escape'); await framesOf(page, 5)
     // the feed
     await page.getByRole('button', { name: /Gelişmeler/ }).click(); await nudge()
-    await shot('t02-feed')
+    await shot('t02-feed', '.sheet-backdrop')
     await page.keyboard.press('Escape'); await framesOf(page, 5)
     // the standing orders, from the profile
     await page.locator('.top-title.is-profile').click(); await nudge()
     await shot('t03-profile')
     await page.getByRole('button', { name: /Talimatlar/ }).first().click(); await nudge()
-    await shot('t04-orders')
+    await shot('t04-orders', '.sheet-backdrop')
     await page.locator('.sheet-head .sheet-close').click().catch(() => {}); await framesOf(page, 5)
     await page.keyboard.press('Escape'); await framesOf(page, 5)
     await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await framesOf(page, 5)
     // a month closing in front of the player: the card
-    for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.GAME)); i += 1) await nudge() // the debug hook arrives after a dynamic import
     const month0 = await page.evaluate(() => window.GAME.state.month)
     for (let i = 0; i < 800; i += 1) {
       const { month, left } = await page.evaluate(() => { const s = window.GAME.state; return { month: s.month, left: s.clock.weekStartedAt + s.clock.weekMs - Date.now() } })
       if (month !== month0) break
       await page.clock.runFor(left > 12000 ? Math.min(left - 8000, 10 * 60 * 1000) : 1000); await framesOf(page, 2)
     }
+    await waitForScreen(page, 'close card', { expect: '.close-banner', timeout: 5000 }).catch(() => {}) // absent is judged below
     if (await page.locator('.close-banner').count()) await shot('t05-close-card')
     else problems.push(`${tag}: the close card never appeared`)
     // a long absence, then the return summary
     await visible(false)
     await page.clock.fastForward(5 * 3600 * 1000)
     await visible(true); await nudge()
+    await waitForScreen(page, 'return summary', { expect: '.away-summary', timeout: 5000 }).catch(() => {}) // absent is judged below
     if (await page.locator('.away-summary').count()) {
       await shot('t06-return-summary')
       const ad = page.getByRole('button', { name: /2× al/ })
@@ -313,6 +320,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     } else problems.push(`${tag}: no return summary after 5 hours away`)
     // the office left open for 13 hours
     await page.clock.fastForward(13 * 3600 * 1000); await page.clock.runFor(2000); await framesOf(page, 10)
+    await waitForScreen(page, 'office closed', { expect: '.office-closed', timeout: 5000 }).catch(() => {}) // absent is judged below
     if (await page.locator('.office-closed').count()) { await shot('t07-office-closed'); await page.getByRole('button', { name: 'Ofisi aç' }).click(); await framesOf(page, 10) }
     else problems.push(`${tag}: the closed-office sign did not appear`)
     // the restructuring notice (a setback, not game over)
@@ -321,6 +329,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
       window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...state, restructureNotice: { month: state.month, debt: 180000, instalment: 15000, clientId: state.portfolio?.clients[0]?.id ?? null, employeeName: state.portfolio?.employees?.[0]?.name ?? null } } })
     })
     await nudge()
+    await waitForScreen(page, 'restructure', { timeout: 5000 }).catch(() => {})
     if (await page.getByRole('button', { name: 'Devam et' }).count()) await shot('t08-restructure')
     else problems.push(`${tag}: no restructuring dialog`)
     await context.close()
@@ -343,15 +352,18 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
+    tagPage(page, tag)
     page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${tag}: page error ${e.message}`) })
     await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
     page.__fakeClock = true
     await page.goto(sc.url)
+    await waitForGame(page, 'after goto')
+    await waitForScreen(page, 'after goto')
     await framesOf(page, 10)
     await expectTheme(page, THEME)
     await page.clock.pauseAt(new Date('2026-12-07T09:00:10Z'))
-    const shot = async (name) => { await framesOf(page, 10); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }) }
+    const shot = async (name, expect) => { await framesOf(page, 10); await waitForScreen(page, name, { expect }); await audit(page, tag, name); await page.screenshot({ path: `${dir}/${name}.png` }); await checkCaptured(page, name) }
     const nudge = async () => { await page.clock.runFor(500); await framesOf(page, 10) }
     const closeAll = async () => { for (let i = 0; i < 4 && (await page.locator('.sheet-backdrop').count()); i += 1) { await page.keyboard.press('Escape'); await framesOf(page, 5) } }
 
@@ -360,7 +372,6 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
     if (!(await chip.count())) problems.push(`${tag}: no Kaşe chip in the top bar`)
     const barH = await page.evaluate(() => document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0)
     if (barH > 64) problems.push(`${tag}: the top bar is ${Math.round(barH)} px tall (it wrapped)`)
-    for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.GAME)); i += 1) await nudge()
     await page.evaluate(() => window.GAME.dispatch({ type: 'SET_OVERTIME', level: 2 }))
     await nudge()
     await page.clock.runFor(9000); await framesOf(page, 5) // the first step of a debug wallet collects its achievements: let that toast pass
@@ -371,15 +382,15 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
     await page.evaluate(() => window.GAME.dispatch({ type: 'SET_OVERTIME', level: 0 }))
 
     await chip.click(); await nudge()
-    await shot('g02-kase-sheet')
+    await shot('g02-kase-sheet', '.sheet-backdrop')
     await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('g02b-kase-sheet-bottom')
     await closeAll()
 
     await page.getByRole('button', { name: /Hızlandır/ }).click(); await nudge()
-    await shot('g03-speedups')
+    await shot('g03-speedups', '.sheet-backdrop')
     if (sc.rich) {
       await page.getByRole('button', { name: /^60 Kaşe$/ }).click(); await nudge()
-      await shot('g03b-speedups-vacation')
+      await shot('g03b-speedups-vacation', '.sheet-backdrop')
       await page.getByRole('button', { name: 'Tatili bitir' }).click(); await nudge()
     }
     await closeAll()
@@ -391,7 +402,7 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
       if (await buy.count()) { await buy.click(); await nudge(); await shot('g04b-theme-bought') }
     }
     await page.locator('.achievement-card').scrollIntoViewIfNeeded(); await page.locator('.achievement-card').click(); await nudge()
-    await shot('g05-achievements')
+    await shot('g05-achievements', '.sheet-backdrop')
     await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, el.scrollHeight)); await shot('g05b-achievements-bottom')
     await closeAll()
 

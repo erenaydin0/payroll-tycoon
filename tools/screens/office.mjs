@@ -11,6 +11,7 @@
 // Problems are printed as ALIGN/TAG/OVERLAP/RES lines and the exit code is 1.
 import { spawn } from 'node:child_process'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage } from './ready.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -75,7 +76,7 @@ for (const floor of FLOORS.filter((f) => !ONLY || ONLY.includes(f.name))) {
   for (const { width, height, dpr } of DEVICES) {
     const tag = `${width}-dpr${dpr}`
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-    const page = await context.newPage()
+    const page = guardPage(await context.newPage(), tag)
     page.on('console', (m) => { if (m.text().startsWith('nudge')) console.log(m.text()) })
     page.on('pageerror', (e) => { console.log(`  PAGE ERROR ${e.message}`); failed = true })
     await useTheme(page, THEME)

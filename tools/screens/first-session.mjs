@@ -11,6 +11,7 @@
 // Exit code 1 on any failed check or page error.
 import { spawn } from 'node:child_process'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
@@ -43,7 +44,7 @@ rmSync(OUT, { recursive: true, force: true })
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }))
 const context = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: DPR, isMobile: true, hasTouch: true })
-const page = await context.newPage()
+const page = guardPage(await context.newPage(), `first-session@${WIDTH}`)
 const failures = []
 const fail = (message) => { failures.push(message); console.log(`FAIL  ${message}`) }
 const check = (condition, message) => { if (!condition) fail(message); else console.log(`ok    ${message}`) }
@@ -128,13 +129,14 @@ await beat('first-client')
 await page.locator('.task-footer .primary-button').click()
 const signedAt = Date.now()
 await page.waitForFunction(() => window.GAME?.state?.clock || document.querySelector('.coach-backdrop'))
+await waitForGame(page, 'after the first client')
 await settle(150)
 // The opening tips follow the player's own contract; skip them like a player in a hurry would.
 const skip = page.locator('.coach-skip')
 if (await skip.count()) { await beat('opening-tip'); await skip.click() }
 for (let i = 0; i < 8 && (await page.locator('.coach-backdrop').count()); i += 1) { await page.locator('.coach-card .primary-button').click(); await settle(100) }
 // From here the fake clock stands still until the script moves it: the run is the same on any machine.
-if (!REAL) await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 4 * SECOND)
+if (!REAL) { await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 4 * SECOND); page.__fakeClock = true }
 let g = await game()
 check(g.month === 2 && g.weekMs === 3 * MINUTE / 4, `month 2 starts with a 3-minute month (week ${g.weekMs} ms)`)
 await beat('month-1-start')

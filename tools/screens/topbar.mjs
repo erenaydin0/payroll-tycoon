@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
+import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5205)
 const THEME = process.env.THEME
@@ -28,14 +29,14 @@ for (const c of CASES) {
   for (const width of WIDTHS) {
     mkdirSync(`${OUT}/${c.name}`, { recursive: true })
     const context = await browser.newContext({ viewport: { width, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
-    const page = await context.newPage()
+    const page = guardPage(await context.newPage(), `${c.name}@${width}`)
     page.on('pageerror', (e) => problems.push(`${c.name}@${width}: page error ${e.message}`))
     await useTheme(context, THEME)
     await page.goto(`http://localhost:${PORT}/?scenario=20&stop=midMonth&tips=off&${c.q}`)
     await page.waitForSelector('.topbar .top-title')
     await expectTheme(page, THEME)
     await page.addStyleTag({ content: '.debug-badge { display: none !important; }' })
-    await page.waitForTimeout(500)
+    await waitForScreen(page, 'top bar')
     const m = await page.evaluate(() => {
       const bar = document.querySelector('.topbar')
       const fits = (el) => {
