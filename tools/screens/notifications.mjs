@@ -3,6 +3,7 @@
 // Usage: node tools/screens/notifications.mjs [out folder]   (default shots/notifications); needs no running server.
 // THEME=gece shoots under that palette theme. Devices: WIDTHS=360,390 (default). Problems print as lines and the exit code is 1.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
 import { guardPage, waitForGame, waitForScreen } from './ready.mjs'
 import { mkdirSync } from 'node:fs'
@@ -38,6 +39,8 @@ const hide = (page, hidden) => page.evaluate((value) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (value ? 'hidden' : 'visible') })
   document.dispatchEvent(new Event('visibilitychange'))
 }, hidden)
+
+await assertPortFree(PORT)
 
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())

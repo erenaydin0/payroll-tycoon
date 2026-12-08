@@ -2,6 +2,7 @@
 // follows the rank and the ladder title stays a secondary line. Usage: node tools/screens/ceremony.mjs  (THEME=gece)
 // Output: shots/ceremony/<rank>-<title>/<width>.png
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
@@ -13,6 +14,7 @@ const OUT = process.env.SCREENS_OUT ?? `shots/ceremony${THEME ? `-${THEME}` : ''
 const WIDTHS = [360, 390, 430]
 const PAIRS = [{ rank: 1, title: 4 }, { rank: 1, title: 0 }, { rank: 3, title: 3 }, { rank: 6, title: 4 }, { rank: 6, title: 1 }]
 const KASE = [15, 12, 10, 8, 6, 5]
+await assertPortFree(PORT)
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 process.on('exit', () => server.kill())
 await new Promise((resolve, reject) => {

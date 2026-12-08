@@ -8,6 +8,7 @@
 // Besides the pictures it checks horizontal overflow, touch targets under 44 px, text under 14 px in the sales UI and page errors
 // (printed, exit code 1). Every picture waits for the real screen (ready.mjs): a captured loader is a failed capture.
 import { spawn } from 'node:child_process'
+import { assertPortFree } from './server.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { expectTheme, useTheme } from './theme.mjs'
@@ -89,6 +90,7 @@ let server = null
 let base = process.env.SCREENS_URL
 if (!base) {
   base = `http://localhost:${PORT}`
+  await assertPortFree(PORT)
   server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
   process.on('exit', () => server.kill())
   await new Promise((resolve, reject) => {

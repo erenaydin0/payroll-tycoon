@@ -11,6 +11,8 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { scanContrast } from './contrast.mjs'
 import { expectTheme, useTheme } from './theme.mjs'
+import { assertPortFree } from './server.mjs'
+import { scenarioEntries, seedOnce } from './seed.mjs'
 import { checkCaptured, tagPage, waitForGame, waitForScreen } from './ready.mjs'
 
 const PORT = Number(process.env.SCREENS_PORT ?? 5199)
@@ -35,6 +37,7 @@ const SCENARIOS = [
 const filter = process.argv[2]
 
 // --bypass-lock: the capture server runs on its own port next to an open `npm run dev`.
+await assertPortFree(PORT)
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'pipe' })
 const stop = () => server.kill()
 process.on('exit', stop)
@@ -129,28 +132,11 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${sc.name}@${width}: page error ${e.message}`) })
     tagPage(page, `${sc.name}@${width}`)
     await useTheme(context, THEME)
+    // The scenario save is in storage before any app code runs (see seed.mjs): no app instance ever boots on an empty game.
+    await seedOnce(context, await scenarioEntries(context, BASE, sc))
     await page.goto(BASE)
-    await page.evaluate(async ({ months, stop, theme }) => {
-      const { scenario } = await import('/tools/screens/scenario.ts')
-      const state = scenario(months, stop)
-      localStorage.clear()
-      if (theme) localStorage.setItem('payroll-tycoon.theme', theme) // the theme key sits apart from the save
-      // Coach cards are covered by their own scenario below; here they would block every screen.
-      const coach = await import('/src/coach.ts')
-      const ids = new Set()
-      for (let m = 1; m <= 120; m += 1) for (const w of [1, 2, 3, 4]) {
-        const probe = { ...state, month: m, portfolio: state.portfolio && { ...state.portfolio, week: w } }
-        try { for (const id of coach.coachTipIds(probe)) ids.add(id) } catch { /* shape differences: ignore */ }
-      }
-      for (const id of ['coach-job', 'coach-work', 'coach-offers', 'coach-overtime', 'goals', 'load', 'invest', 'morale']) ids.add(id)
-      for (const level of [2, 3, 4, 5]) { ids.add(`level-${level}`); ids.add(`level-${level}-next`) } // move-in tips (week phase only)
-      localStorage.setItem('payroll-tycoon-tips-v1', JSON.stringify([...ids]))
-      const { SAVE_VERSION } = await import('/src/save.ts')
-      localStorage.setItem('payroll-tycoon.save', JSON.stringify({ version: SAVE_VERSION, current: state, restorePoints: [] }))
-    }, { ...sc, theme: THEME })
-    await page.reload()
-    await waitForGame(page, 'after reload')
-    await waitForScreen(page, 'after reload')
+    await waitForGame(page, 'after load')
+    await waitForScreen(page, 'after load')
     await expectTheme(page, THEME)
 
     const shot = async (name, expect) => {
