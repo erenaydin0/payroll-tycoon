@@ -257,8 +257,8 @@ describe('VIP from the wallet', () => {
     const vip = run(initAccount(begin(7, T0, 2), emptyWallet()), grant('vip', 't1'))
     const plain = initAccount(begin(7, T0, 2), emptyWallet())
     const at = T0 + 2 * HOUR_MS
-    const a = run(vip, { type: 'TICK', now: at }, { type: 'ACK_CEREMONY' }) // a player action: present, the office limit is set again
-    const b = run(plain, { type: 'TICK', now: at }, { type: 'ACK_CEREMONY' }) // a player action: present, the office limit is set again
+    const a = run(vip, { type: 'TICK', now: at }, { type: 'APP_RESUME', now: at }) // the player is back: the office limit is set again
+    const b = run(plain, { type: 'TICK', now: at }, { type: 'APP_RESUME', now: at }) // the player is back: the office limit is set again
     expect(a.game.clock!.weekMs).toBeLessThan(b.game.clock!.weekMs)
     expect(a.game.clock!.closesAt - b.game.clock!.closesAt).toBe(12 * HOUR_MS)
   })
