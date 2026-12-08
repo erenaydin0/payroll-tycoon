@@ -5,7 +5,7 @@ Tasarımın kaynağı `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md` bölüm 4
 ## Değişmezler
 - Para kuruş, tam sayı. Birim iş "standart bordro" (sb); liste ücreti `SB_FEE` 500 TL/sb.
 - Ölçek sabitleri `src/economy.ts` dosyasındadır: `MINIMUM_WAGE`, `LEVEL_PAY`, `LEVEL_CAPACITY`, `SIZE_BANDS`, `OFFICES`, `LICENCE`.
-- Taşınma şartındaki kasa (ilk yılın fiyatlarıyla, yıllık endeksle taşınır): 2. kat 638.000 TL, 3. kat 6,51 mn, 4. kat 59 mn, 5. kat **430 mn** TL (H1: 350 mn'de bot 5. kata 187. ayda varıyordu; 4. kattan sonra bağlayan tek şart kasa).
+- Taşınma şartındaki kasa (ilk yılın fiyatlarıyla, yıllık endeksle taşınır): 2. kat 638.000 TL, 3. kat 6,51 mn, 4. kat 59 mn, 5. kat **500 mn** TL (H1: 350 mn'de bot 5. kata 187. ayda varıyordu; 4. kattan sonra bağlayan tek şart kasa. Önce 430 mn'e çıktı (204. ay), yan hak, sertifika ve teşvik ayarlarından sonra varış 191'e indi, 500 mn ile yine 204).
 - **Müşteri sayısı hedef değildir.** Her katta her büyüklükte müşteri gelebilir; büyümeyi ekip kapasitesi sınırlar. Müşteri sayısına sınır, devir mekaniği ya da teklif süzgeci önerilmez. Botlar ekibin teslim edebileceği her teklifi alır ve kasa elverdiğinde bunun için işe alım yapar.
 - İtibar cezası ücret payına göredir (`reputationDelta`, `src/shop.ts`). 2. kata taşınma 35 itibar ister; bu şart kalkarsa "hep ilk seçenek" oyuncusu batar.
 - Kat hedef marjları (dolu ofis, vergi öncesi): %44 / %25 / %24 / %13 / %37.
