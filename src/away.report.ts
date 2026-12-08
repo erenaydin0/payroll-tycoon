@@ -4,6 +4,7 @@
  *    looks in every 10 hours (so the office never closes). Compared with the managed bot over the same months.
  * 2. One TICK that catches up 12 hours away on the fifth floor must stay well under 100 ms.
  */
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createInitialState, gameReducer, type GameState } from './game'
 import { startClock } from './game/clockActions'
@@ -13,6 +14,21 @@ import { median, play, playLong, policies, reportSeeds, say, withLate } from './
 
 const T0 = Date.UTC(2026, 0, 5, 9, 0, 0)
 const MONTHS = 60
+// The end state of the two-day catch-up: a balance change moves it (update it with the reason), a speed-up never does.
+const TICK_HASH = '401c2254f56bb69d'
+
+/** The managed bot's office just after it reaches the fifth floor (seed 7), with the clock running and the player away at T0. */
+let topFloor: GameState | undefined
+function fifthFloorAway(): GameState {
+  if (!topFloor) {
+    const found: { top?: GameState } = {}
+    playLong(withLate, 7, 230, (state) => { if (!found.top && state.portfolio!.level >= 5) found.top = state })
+    expect(found.top).toBeDefined()
+    const ready = gameReducer(found.top!, { type: 'NEXT_MONTH' })
+    topFloor = gameReducer(startClock(ready, T0), { type: 'APP_PAUSE', now: T0 })
+  }
+  return topFloor
+}
 
 function neverDecides(seed: number) {
   const signed = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })
@@ -45,12 +61,34 @@ describe('away report (informational)', () => {
     expect(idle.every((r) => r.months >= MONTHS)).toBe(true)
   }, 600_000)
 
+  it('a two-day catch-up on the fifth floor ends the same however the ticks are cut', () => {
+    // The catch-up keeps answers in caches keyed by immutable state (capacity, the forecast, the week plan): two
+    // absences of 12 hours in single TICKs, the same absences in hourly TICKs and a cold copy of the state (no warm
+    // cache entry) must give byte-identical states. `TICK_HASH` pins the result of the unoptimised code (H1): it changes
+    // only when a rule or number changes, never with a speed-up.
+    const twoAbsences = (start: GameState, stepMs: number) => {
+      let s = start
+      let now = T0
+      for (let absence = 0; absence < 2; absence += 1) {
+        const end = now + 12 * HOUR_MS
+        while (now < end) { now = Math.min(end, now + stepMs); s = gameReducer(s, { type: 'TICK', now }) }
+        s = gameReducer(gameReducer(s, { type: 'APP_RESUME', now }), { type: 'APP_PAUSE', now })
+      }
+      return s
+    }
+    const away = fifthFloorAway()
+    const once = JSON.stringify(twoAbsences(away, 12 * HOUR_MS))
+    const hourly = JSON.stringify(twoAbsences(away, HOUR_MS))
+    const cold = JSON.stringify(twoAbsences(structuredClone(away), 12 * HOUR_MS))
+    const hash = createHash('sha256').update(once).digest('hex').slice(0, 16)
+    say(`floor 5 two-day catch-up: ${JSON.parse(once).month - away.month} months, hash ${hash}`)
+    expect(hourly).toBe(once)
+    expect(cold).toBe(once)
+    expect(hash).toBe(TICK_HASH)
+  }, 600_000)
+
   it('one TICK over 12 hours away on the fifth floor stays under 100 ms', () => {
-    const found: { top?: GameState } = {}
-    playLong(withLate, 7, 230, (state) => { if (!found.top && state.portfolio!.level >= 5) found.top = state })
-    expect(found.top).toBeDefined()
-    const ready = gameReducer(found.top!, { type: 'NEXT_MONTH' })
-    const away = gameReducer(startClock(ready, T0), { type: 'APP_PAUSE', now: T0 })
+    const away = fifthFloorAway()
     const times: number[] = []
     let after = away
     for (let i = 0; i < 5; i += 1) {
@@ -58,8 +96,8 @@ describe('away report (informational)', () => {
       after = gameReducer(away, { type: 'TICK', now: T0 + 12 * HOUR_MS })
       times.push(performance.now() - t)
     }
-    say(`floor 5 TICK over 12 hours: ${after.month - ready.month} months caught up, ${times.map((t) => t.toFixed(1)).join(' / ')} ms (median ${median(times).toFixed(1)})`)
-    expect(after.month - ready.month).toBeGreaterThanOrEqual(12)
+    say(`floor 5 TICK over 12 hours: ${after.month - away.month} months caught up, ${times.map((t) => t.toFixed(1)).join(' / ')} ms (median ${median(times).toFixed(1)})`)
+    expect(after.month - away.month).toBeGreaterThanOrEqual(12)
     expect(median(times)).toBeLessThan(100)
   }, 600_000)
 })

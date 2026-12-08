@@ -38,7 +38,9 @@ const rich = (balance: number): Wallet => ({ ...emptyWallet(), balance, earned: 
 /** A free catalog client for the floor with a payday still ahead, put on the list as a lead. */
 function withLead(s: GameState, lead?: Lead, pick: (payrolls: number) => boolean = () => true): { s: GameState; id: string } {
   const pf = s.portfolio!
-  const id = CLIENT_CATALOG.find((e) => !pf.clients.some((c) => c.id === e.id) && !pf.offerIds.includes(e.id) && (e.minLevel ?? 1) <= pf.level && e.deadline >= pf.week && pick(e.payrolls))!.id
+  const free = CLIENT_CATALOG.filter((e) => !pf.clients.some((c) => c.id === e.id) && !pf.offerIds.includes(e.id) && (e.minLevel ?? 1) <= pf.level && e.deadline >= pf.week)
+  // `pick` varies the client between rounds; when the played fixture has no free client it likes, any free one does.
+  const id = (free.find((e) => pick(e.payrolls)) ?? free[0]).id
   return { id, s: withPf(s, { offerIds: [...pf.offerIds, id], sales: { ...pf.sales, ...(lead && { leads: { ...pf.sales?.leads, [id]: lead } }) } }) }
 }
 

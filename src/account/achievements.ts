@@ -38,6 +38,7 @@ export interface GoalFacts {
   haggles: number // deals at or above the list price (the negotiation table, F1)
   tenders: number // tenders won
   fairBest: number // most business cards collected at one fair stand
+  catPets: number // times Tekir's cat was petted in this company (E3)
 }
 
 export type GoalFact = keyof GoalFacts
@@ -163,7 +164,7 @@ export const ACHIEVEMENT_SERIES: readonly AchievementSeries[] = [
   ]),
   series('ashes', 'Küllerinden doğdu', 'recovered', [[1, 'Küllerinden doğdu', 'Yeniden yapılandırmanın borcunu bitir.', 3]], { hidden: true }),
   series('nightowl', 'Gece kuşu', 'nightOwl', [[1, 'Gece kuşu', 'Gece 3’te bir ay kapanışını izle.', 3]], { hidden: true }),
-  series('catfriend', 'Tekir’in dostu', null, [[100, 'Tekir’in dostu', 'Kediyi 100 kez sev.', 3]], { hidden: true, needs: 'Tekir’in kedisi ve sevme etkileşimi (arayüz; çizim ve dokunma sayacı yok)' }),
+  series('catfriend', 'Tekir’in dostu', 'catPets', [[100, 'Tekir’in dostu', 'Kediyi 100 kez sev.', 3]], { hidden: true }),
   series('rivals', 'Rakip satın alma', null, [
     [1, 'İlk satın alma', 'Bir rakip firmayı satın al.', 3],
     [3, 'Pazarı topluyoruz', '3 rakip firmayı satın al.', 5],

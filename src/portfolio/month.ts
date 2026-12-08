@@ -1,4 +1,5 @@
 import { taxPercentFor } from './staff'
+import { brewLift } from './castRules'
 import { deryaPool } from './recruiting'
 import { depositInterest } from '../bank'
 import { corporateTax, officeAt, type OfficeSpec, januarySalary, minimumWage, roundSb, salaryBand } from '../economy'
@@ -262,7 +263,7 @@ export function nextEmployees(portfolio: Portfolio, anyLate: boolean, load: numb
     const ease = e.morale >= EASE_CEILING ? 0 : (anyLate ? 0 : 2) + (load <= 70 ? 1 : 0)
     const bad = Math.round(strain * strainPercent(e) / 100) + ease + (e.trait === 'ambitious' ? -AMBITIOUS_DRIFT : 0)
     const card = traitEffect(e)
-    const tea = TEA_PLANS[portfolio.tea].morale * (card.teaTwice ? 2 : 1)
+    const tea = brewLift(portfolio, TEA_PLANS[portfolio.tea].morale) * (card.teaTwice ? 2 : 1)
     // The card's lift (a leader, team players, the person's own traits) carries morale up to CARD_LIFT_CEILING, not past it.
     const lift = card.morale + teamLift(e)
     const good = tea + perks + (portfolio.capBonus > 0 ? 3 : 0) + cheerfulLift(e.id) + (mentees.has(e.id) ? MENTEE_MORALE : 0) + gearEffect(e.gear, month).morale + (lift > 0 && e.morale >= CARD_LIFT_CEILING ? 0 : lift)
@@ -381,6 +382,9 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       // The intern whose İŞKUR programme ended this month start asks to stay: a fourth candidate.
       candidates: deryaPool(portfolio, month, candidatesFor(portfolio.seed, month, employees.map((e) => e.name), portfolio.level, portfolio.intern === 1, { reputation: portfolio.reputation }), employees.map((e) => e.name)),
       fair: undefined,
+      nightCare: undefined,
+      // Köksal Bey's advice runs out after its last month, or when he joins (castRules.ts).
+      advisor: portfolio.advisor !== undefined && month <= portfolio.advisor && !portfolio.koksal ? portfolio.advisor : undefined,
       ownPayroll: ownPayroll > 0 ? ownPayroll : undefined,
       informal: portfolio.informal !== undefined && month <= portfolio.informal ? portfolio.informal : undefined,
       incentiveBan: portfolio.incentiveBan !== undefined && month <= portfolio.incentiveBan ? portfolio.incentiveBan : undefined,

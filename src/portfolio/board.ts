@@ -9,7 +9,8 @@ import { roundSb } from '../economy'
  */
 import { capacityOf, effectiveCapacity, employeeCapacity, founderGearedCapacity } from './capacity'
 import { catalogEntry, clientWorkload } from './catalog'
-import { KOKSAL_HOLDING_ERROR, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { koksalShield } from './castRules'
+import { type Employee, type Portfolio, type PortfolioClient } from './model'
 import { fallbackSpecialty, sectorSpecialty, type SpecialtyId } from './specialty'
 import { hasTalent } from '../crew'
 
@@ -58,11 +59,11 @@ export function canShare(client: PortfolioClient): boolean {
 }
 
 export function manualAssignments(pf: BoardView): NonNullable<Portfolio['assign']> {
-  if (!boardOpen(pf)) return {}
+  if (!boardOpen(pf) || !pf.assign) return {}
   const valid = new Set([FOUNDER_ID, ...pf.employees.map((e) => e.id)])
   const kept: NonNullable<Portfolio['assign']> = {}
   for (const client of pf.clients) {
-    const raw = pf.assign?.[client.id]
+    const raw = pf.assign[client.id]
     const owners = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((id) => valid.has(id))
     if (owners.length === 2) kept[client.id] = [owners[0], owners[1]]
     else if (owners.length === 1) kept[client.id] = owners[0]
@@ -127,7 +128,7 @@ type ShareView = Parameters<typeof capacityOf>[0] & BoardView
  * cuts push the office total below it, so the slices never add up to more than the budget.
  */
 export function shareBase(pf: ShareView, people: readonly BoardPerson[] = boardPeople(pf)): number {
-  return Math.max(capacityOf({ ...pf, overtime: 0 }), people.reduce((sum, p) => sum + p.nominal, 0))
+  return Math.max(capacityOf(pf, 0), people.reduce((sum, p) => sum + p.nominal, 0))
 }
 
 /** Work delivered on a client and the capacity it costs, both in sb. */
@@ -172,10 +173,10 @@ export function boardLoads(pf: CapacityView): { person: BoardPerson; capacity: n
 }
 
 /** Error risk for one client: the team risk, moved a little by who is assigned to it. */
-export function clientRisk(pf: BoardView & { koksal?: boolean }, clientId: string, teamRisk: number, teams = assignmentTeams(pf)): number {
+export function clientRisk(pf: BoardView & { koksal?: boolean; advisor?: number }, clientId: string, teamRisk: number, teams = assignmentTeams(pf)): number {
   const owners = teams.get(clientId)
   const adjusted = owners ? (boardPeople(pf).some((p) => owners.includes(p.id) && isMatch(p, clientId)) ? -MATCH_ERROR : MISMATCH_ERROR) : 0
-  const shield = pf.koksal && catalogEntry(clientId)?.sector === 'Holding' ? KOKSAL_HOLDING_ERROR : 0
+  const shield = koksalShield({ koksal: !!pf.koksal, advisor: pf.advisor }, clientId)
   return Math.min(60, Math.max(0, teamRisk + adjusted - shield))
 }
 

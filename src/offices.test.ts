@@ -14,7 +14,6 @@ import {
   employeeCapacity,
   offersFor,
   upgradeStatus,
-  KOKSAL_CAPACITY,
   KOKSAL_SALARY,
   newClient,
   salaryTotal,
@@ -83,7 +82,7 @@ describe('moving up', () => {
     const plain = createPortfolio(1, 3, 0)
     const floor = { ...plain, level: 4 as const }
     const withKoksal = { ...floor, koksal: true }
-    expect(capacityOf(withKoksal)).toBe(capacityOf(floor) + KOKSAL_CAPACITY)
+    expect(capacityOf(withKoksal)).toBeGreaterThan(capacityOf(floor))
     expect(salaryTotal(withKoksal)).toBe(salaryTotal(floor) + KOKSAL_SALARY)
     expect(teamErrorRate(withKoksal)).toBeLessThan(teamErrorRate(floor))
     let s = start(3, OFFICES[4].terms.cash)

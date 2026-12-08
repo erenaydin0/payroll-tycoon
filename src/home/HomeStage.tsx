@@ -28,6 +28,8 @@ type Props = {
   pings: Ping[]
   closing: boolean
   onPerson: (id: string) => void
+  /** Tekir's cat is in the office (E3): a tap pets it. */
+  onPetCat?: () => void
   go: (tab: TabId) => void
   /** The chips over the scene (reputation, offers, notices, goals). */
   chips: ReactNode
@@ -38,7 +40,7 @@ type Props = {
 }
 
 /** The office picture with what sits on it: the headquarters' view arrows, the month-close coins, chips and the toast. */
-export default function HomeStage({ state, look, progress, moods, pings, closing, onPerson, go, chips, notice, overlay }: Props) {
+export default function HomeStage({ state, look, progress, moods, pings, closing, onPerson, onPetCat, go, chips, notice, overlay }: Props) {
   const pf = state.portfolio
   const [view, setView] = useState<View>('payroll')
   const [stage, size] = useElementSize<HTMLElement>()
@@ -71,6 +73,7 @@ export default function HomeStage({ state, look, progress, moods, pings, closing
         cast={[pf?.tekir && 'tekir', pf?.koksal && 'koksal', ...(pf?.staff ?? [])].filter((id): id is string => Boolean(id))}
         intern={(pf?.intern ?? 0) > 0}
         onPersonActivate={view !== 'payroll' ? undefined : (id) => { sfx('tap'); onPerson(id) }}
+        onPetCat={view === 'payroll' && pf?.cat !== undefined ? () => { sfx('tap'); onPetCat?.() } : undefined}
         caption={false}
         maxHeight={size ? size.height - CHIP_ROOM : undefined}
       />

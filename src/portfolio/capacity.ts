@@ -1,5 +1,6 @@
 /** Capacity, workload, utilisation, load and risk bands and error rates. */
-import { seatedStaff, staffSalary, type StaffId } from './staff'
+import { CEM, hasStaff, seatedStaff, staffSalary, type StaffId } from './staff'
+import { castCapacityPercent, koksalError } from './castRules'
 import { LEAVE_WORK_SHARE } from '../management'
 import { FOUNDER_CAPACITY, HOT_DESK, LICENCE, OFFICES, koksalSalary, headcountLimit, minimumWage, programMultiplier, roundSb, tekirSalary } from '../economy'
 import { INDEX_BASE, priced } from '../inflation'
@@ -7,8 +8,9 @@ import { SYSTEMS_CAPACITY, lawCourses } from '../management'
 import { INTERN_CAPACITY, MENTEE_CAPACITY, internPay, MENTEE_ERROR, MENTOR_CAPACITY, OVERTIME_PLANS, PROMOTION_ERROR, TEA_PLANS, TRAITS, hasTalent, mentorships, moraleErrorShift, moraleFactorPercent, promotionsOf } from '../crew'
 import { PROGRAM_ERROR, devSalaryTotal, moduleTotals, programDone, type DevOffice } from '../dev'
 import { clientWorkload } from './catalog'
-import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, KOKSAL_CAPACITY, KOKSAL_ERROR, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
+import { BUSY_LOAD_PERCENT, ERROR_PENALTY_PERCENT, FATIGUE_LOAD_PERCENT, FATIGUE_LOSS_PERCENT, WEEKS_PER_MONTH, portfolioMonth, type Employee, type Portfolio, type PortfolioClient } from './model'
 import { mulberry32 } from './random'
+import { keptById } from './kept'
 import { cardCapacityPercent, cardError, teamCardError, traitEffect } from './card'
 import { benefitSb, certError, certSb } from './spendingRules'
 import { COMPUTERS, SOFTWARE_ERROR, TRAINING_CAPACITY, TRAINING_ERROR_STEP, computerOutputPercent, computerState, gearEffect, perkCapacity, type PersonGear } from '../shop'
@@ -42,20 +44,28 @@ export function licenceTotal(portfolio: Pick<Portfolio, 'employees' | 'dev' | 'p
   return payrollHeadcount(portfolio) * licencePerSeat(portfolio.program, programDone(portfolio.dev), index)
 }
 
+const brokenKept = keptById<boolean>()
+
+/** Monthly breakdown chance (percent) of a second-hand laptop: Cem looks after them (staff.ts). */
+export const breakdownPercent = (pf: { staff?: readonly StaffId[] }): number => (hasStaff(pf, 'cem') ? CEM.breakdownPercent : COMPUTERS.used.breakdownPercent)
+
 /** Whether this person's used laptop is broken this month: a seeded roll, so a seed always breaks the same laptops in the same months. */
-export function laptopBroken(seed: number, month: number, employee: Pick<Employee, 'id' | 'gear'>): boolean {
-  if (computerState(employee.gear, month) !== 'used') return false
-  let hash = 0
-  for (const char of employee.id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
-  return mulberry32((seed * 6151 + month * 997 + hash * 31) >>> 0)() * 100 < COMPUTERS.used.breakdownPercent
+export function laptopBroken(seed: number, month: number, employee: Pick<Employee, 'id' | 'gear'>, chance: number = COMPUTERS.used.breakdownPercent): boolean {
+  return brokenKept(employee.id, [seed, month, employee.gear, chance], () => {
+    if (computerState(employee.gear, month) !== 'used') return false
+    let hash = 0
+    for (const char of employee.id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973
+    return mulberry32((seed * 6151 + month * 997 + hash * 31) >>> 0)() * 100 < chance
+  })
 }
 
 /** Employees whose used laptop is broken this month (the repair is a month-end expense). */
-export function brokenLaptops(portfolio: Pick<Portfolio, 'employees' | 'seed' | 'history'>, month = portfolioMonth(portfolio)): Employee[] {
-  return portfolio.employees.filter((e) => laptopBroken(portfolio.seed, month, e))
+export function brokenLaptops(portfolio: Pick<Portfolio, 'employees' | 'seed' | 'history' | 'staff'>, month = portfolioMonth(portfolio)): Employee[] {
+  const chance = breakdownPercent(portfolio)
+  return portfolio.employees.filter((e) => laptopBroken(portfolio.seed, month, e, chance))
 }
 
-type StaffCapacity = Pick<Portfolio, 'employees' | 'level' | 'seed' | 'history' | 'program' | 'dev' | 'benefits'>
+type StaffCapacity = Pick<Portfolio, 'employees' | 'level' | 'seed' | 'history' | 'program' | 'dev' | 'benefits' | 'staff'>
 
 /** What every person's capacity shares this month: worked out once when the whole team is summed. */
 interface StaffContext {
@@ -65,30 +75,39 @@ interface StaffContext {
   benefit: number // the benefits' flat sb per person
   office: number // hot desks and the payroll software
   program: boolean // a payroll program runs (the subscription or the own program): the program and Excel traits read it
+  breakdown: number // percent a month a second-hand laptop breaks (Cem lowers it)
 }
 
 function staffContext(portfolio: StaffCapacity): StaffContext {
   const month = portfolioMonth(portfolio)
   const pairs = mentorships(portfolio.employees)
-  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio), program: portfolio.program || programDone(portfolio.dev) }
+  return { month, pairs, mentors: new Set(pairs.values()), benefit: benefitSb(portfolio.benefits, month), office: hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio), program: portfolio.program || programDone(portfolio.dev), breakdown: breakdownPercent(portfolio) }
 }
+
+/**
+ * The part of a person's capacity that morale and leave do not touch. A month close or a tea break gives everybody a new
+ * object with a new morale but the same card, gear and certificates: only the cheap morale part is worked out again.
+ */
+const workKept = keptById<{ work: number; repair: number }>()
 
 function employeeExact(portfolio: StaffCapacity, employee: Employee, ctx = staffContext(portfolio)): number {
   // A salesperson (F1, sales.ts) brings leads instead of doing payroll.
   if (employee.sales) return 0
   const { month } = ctx
   const mentorBonus = ctx.pairs.has(employee.id) ? MENTEE_CAPACITY : ctx.mentors.has(employee.id) ? -MENTOR_CAPACITY : 0
-  // The card (E1): Hız and the capacity traits scale the person's own base; a common card at the pivot changes nothing.
-  const base = (employee.capacity + TRAITS[employee.trait].capacity + mentorBonus) * (100 + cardCapacityPercent(employee, ctx.program)) / 100
-  const ownLaptop = computerState(employee.gear, month) === 'missing' && traitEffect(employee).ownComputer
-  const computer = (ownLaptop ? COMPUTERS.used.capacityPercent : computerOutputPercent(employee.gear, month)) / 100
-  const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
-  // Certificates and the team's benefits add flat sb (E5): they do not grow with the person's grade or equipment.
-  const flat = certSb(employee) + ctx.benefit
+  const { work, repair } = workKept(employee.id, [month, portfolio.seed, mentorBonus, ctx.benefit, ctx.program, ctx.breakdown, employee.capacity, employee.trait, employee.card, employee.gear, employee.certs], () => {
+    // The card (E1): Hız and the capacity traits scale the person's own base; a common card at the pivot changes nothing.
+    const base = (employee.capacity + TRAITS[employee.trait].capacity + mentorBonus) * (100 + cardCapacityPercent(employee, ctx.program)) / 100
+    const ownLaptop = computerState(employee.gear, month) === 'missing' && traitEffect(employee).ownComputer
+    const computer = (ownLaptop ? COMPUTERS.used.capacityPercent : computerOutputPercent(employee.gear, month)) / 100
+    const gear = (100 + gearEffect(employee.gear, month).capacityPercent) / 100
+    // Certificates and the team's benefits add flat sb (E5): they do not grow with the person's grade or equipment.
+    const flat = certSb(employee) + ctx.benefit
+    return { work: base * computer * gear + flat, repair: laptopBroken(portfolio.seed, month, employee, ctx.breakdown) ? 7 / 8 : 1 }
+  })
   const morale = moraleFactorPercent(employee.morale) / 100
-  const repair = laptopBroken(portfolio.seed, month, employee) ? 7 / 8 : 1
   const leave = employee.leave?.active ? LEAVE_WORK_SHARE : 1
-  return (base * computer * gear + flat) * morale * repair * leave * ctx.office
+  return work * morale * repair * leave * ctx.office
 }
 
 export function employeeCapacity(portfolio: StaffCapacity, employee: Employee): number {
@@ -117,39 +136,44 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
   return Math.floor(founderExact(portfolio) + 1e-9)
 }
 
-type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'staff' | 'koksal' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
+type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'koksal' | 'advisor' | 'nightCare' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
-/** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
-const CAPACITY_INPUTS = ['staff', 'level', 'seed', 'history', 'program', 'dev', 'benefits', 'koksal', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
-const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
+/** Every input of capacityOf besides the team itself and the overtime plan; the check below fails to compile when one is missing. */
+const CAPACITY_INPUTS = ['staff', 'level', 'seed', 'history', 'program', 'dev', 'benefits', 'koksal', 'advisor', 'nightCare', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod'] as const
+const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees' | 'overtime'> extends never ? true : false = true
 void capacityInputsComplete
 const CAPACITY_CACHE_SIZE = 8
-const capacityCache = new WeakMap<readonly Employee[], { inputs: unknown[]; value: number }[]>()
+const capacityCache = new WeakMap<readonly Employee[], { inputs: unknown[]; overtime: number; value: number }[]>()
+
+const sameInputs = (inputs: readonly unknown[], portfolio: OfficeCapacity): boolean => {
+  for (let i = 0; i < CAPACITY_INPUTS.length; i += 1) if (inputs[i] !== portfolio[CAPACITY_INPUTS[i]]) return false
+  return true
+}
 
 /**
- * Monthly capacity of the office. The plan and the forecast ask for it many times with the same team (a clock catching
+ * Monthly capacity of the office, with the overtime plan in force or `overtime` (0: the nominal capacity load and
+ * error shares are judged by). The plan and the forecast ask for it many times with the same team (a clock catching
  * up many months runs them every week), so recent answers are kept per team array: the state is immutable, and an
  * answer is reused only when every input is the very same value.
  */
-export function capacityOf(portfolio: OfficeCapacity): number {
-  const inputs = CAPACITY_INPUTS.map((key) => portfolio[key])
+export function capacityOf(portfolio: OfficeCapacity, overtime: number = portfolio.overtime): number {
   const known = capacityCache.get(portfolio.employees) ?? []
-  const hit = known.find((entry) => entry.inputs.every((value, i) => value === inputs[i]))
-  if (hit) return hit.value
-  const value = computeCapacity(portfolio)
-  capacityCache.set(portfolio.employees, [{ inputs, value }, ...known].slice(0, CAPACITY_CACHE_SIZE))
+  for (const entry of known) if (entry.overtime === overtime && sameInputs(entry.inputs, portfolio)) return entry.value
+  const value = computeCapacity(portfolio, overtime)
+  capacityCache.set(portfolio.employees, [{ inputs: CAPACITY_INPUTS.map((key) => portfolio[key]), overtime, value }, ...known].slice(0, CAPACITY_CACHE_SIZE))
   return value
 }
 
-function computeCapacity(portfolio: OfficeCapacity): number {
+function computeCapacity(portfolio: OfficeCapacity, overtime: number): number {
   const ctx = staffContext(portfolio)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, ctx), founderExact(portfolio))
-  const extra = perkCapacity(portfolio.perks) + (portfolio.koksal ? KOKSAL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY * (portfolio.secondIntern ? 2 : 1) : 0)
+  const extra = perkCapacity(portfolio.perks) + (portfolio.intern > 0 ? INTERN_CAPACITY * (portfolio.secondIntern ? 2 : 1) : 0)
   const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
-  const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
+  // Köksal Bey (or his advice) and Cem's night maintenance lift the whole team (castRules.ts).
+  const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent + castCapacityPercent(portfolio)
   const base = Math.floor(1e-9 + nominal * (100 + modifier) / 100)
-  return base + Math.floor((base * OVERTIME_PLANS[portfolio.overtime].capacity) / 100)
+  return base + Math.floor((base * OVERTIME_PLANS[overtime].capacity) / 100)
 }
 
 /** This month's gross salary of one person: someone hired mid-month is paid from the week they joined. */
@@ -208,7 +232,7 @@ export function founderErrorRate(monthsPlayed: number, courses = 0, inspector = 
 
 /** Only the unprotected share of the team loses capacity during a crisis. */
 export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb: number): number {
-  const total = capacityOf({ ...pf, overtime: 0 })
+  const total = capacityOf(pf, 0)
   const protectedSb = pf.employees.filter((e) => hasTalent(e, 'crisis') || traitEffect(e).crisis).reduce((sum, e) => sum + employeeCapacity(pf, e), 0)
   return Math.round(lossSb * (1 - Math.min(1, protectedSb / Math.max(1, total))))
 }
@@ -217,7 +241,7 @@ export function protectedCrisisLoss(pf: Parameters<typeof capacityOf>[0], lossSb
 export function teamErrorRate(portfolio: OfficeLoad): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
-  const nominal = capacityOf({ ...portfolio, overtime: 0 })
+  const nominal = capacityOf(portfolio, 0)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   const fatigued = load > BUSY_LOAD_PERCENT
   const month = portfolioMonth(portfolio)
@@ -228,7 +252,7 @@ export function teamErrorRate(portfolio: OfficeLoad): number {
     weighted += employeeExact(portfolio, employee, ctx) * rate
   }
   const surcharge = load > 100 ? 4 : load >= BUSY_LOAD_PERCENT ? 2 : 0
-  return Math.max(1, Math.round(weighted / nominal) + surcharge + teamCardError(portfolio.employees) - (portfolio.koksal ? KOKSAL_ERROR : 0) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
+  return Math.max(1, Math.round(weighted / nominal) + surcharge + teamCardError(portfolio.employees) - koksalError(portfolio) - (programDone(portfolio.dev) ? PROGRAM_ERROR : portfolio.program ? SOFTWARE_ERROR : 0) - moduleTotals(portfolio.dev).error)
 }
 
 /** Error risk (percent) used at month close for each delivered client. */
@@ -264,21 +288,22 @@ export function efficiencyPercent(loadPercent: number): number {
 
 /** Team load measured against capacity without overtime: what fatigue and error shares are judged by. */
 export function nominalLoadPercent(portfolio: Parameters<typeof effectiveCapacity>[0]): number {
-  return utilizationPercent(workloadOf(portfolio.clients), capacityOf({ ...portfolio, overtime: 0 }))
+  return utilizationPercent(workloadOf(portfolio.clients), capacityOf(portfolio, 0))
 }
 
 /** Standard payrolls the team can really finish this month. */
 export function effectiveCapacity(portfolio: OfficeLoad): number {
   // Overtime adds output, not headcount: error shares and load are measured against the pre-overtime
   // capacity so the plan's own risk surcharge (see errorRisk) is not diluted by the extra capacity.
-  const nominal = capacityOf({ ...portfolio, overtime: 0 })
+  const nominal = capacityOf(portfolio, 0)
   const load = utilizationPercent(workloadOf(portfolio.clients), nominal)
   // "Hızlı ama yorulur" staff lose part of their capacity when the team is full.
-  const lost = load > FATIGUE_LOAD_PERCENT
-    ? portfolio.employees
-        .filter((e) => e.archetype === 'tired')
-        .reduce((sum, e) => sum + Math.floor((employeeCapacity(portfolio, e) * FATIGUE_LOSS_PERCENT) / 100), 0)
-    : 0
+  // (The shared context once for all of them: a catch-up asks for this hundreds of times.)
+  let lost = 0
+  if (load > FATIGUE_LOAD_PERCENT) {
+    const ctx = staffContext(portfolio)
+    for (const e of portfolio.employees) if (e.archetype === 'tired') lost += Math.floor((Math.floor(employeeExact(portfolio, e, ctx) + 1e-9) * FATIGUE_LOSS_PERCENT) / 100)
+  }
   const base = nominal - lost
   const eff = efficiencyPercent(utilizationPercent(workloadOf(portfolio.clients), base))
   const done = Math.floor((base * eff) / 100)

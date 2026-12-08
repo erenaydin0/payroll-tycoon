@@ -54,8 +54,12 @@ export function renew(s: GameState, raises: boolean): GameState {
   return s
 }
 
-function workMonth(s: GameState, answer: EventAnswer = 'bot'): GameState {
-  for (let w = 0; w < 4; w += 1) s = gameReducer(resolveAgenda(s, answer), { type: 'WORK_WEEK' })
+function workMonth(s: GameState, answer: EventAnswer = 'bot', onWeek?: (s: GameState) => void): GameState {
+  for (let w = 0; w < 4; w += 1) {
+    const answered = resolveAgenda(s, answer)
+    onWeek?.(answered)
+    s = gameReducer(answered, { type: 'WORK_WEEK' })
+  }
   const check = validateGameState(s)
   if (!check.ok) throw new Error(`Invalid state for seed ${s.portfolio!.seed} in month ${s.month}: ${check.reason}`)
   return s
@@ -517,9 +521,9 @@ export function playLong(policy: Policy, seed: number, months: number, observe?:
 /** A new game after the guided month, as every bot starts it. */
 export const startGame = start
 
-/** One played month from the start of a month: the policy, four weeks with the bots' answers, the close. */
-export function playMonth(s: GameState, policy: Policy): GameState {
-  return gameReducer(workMonth(applyPolicy(s, policy)), { type: 'NEXT_MONTH' })
+/** One played month from the start of a month: the policy, four weeks with the bots' answers, the close. `onWeek` sees each week's state before it is worked (this month's leavers live only until the close). */
+export function playMonth(s: GameState, policy: Policy, onWeek?: (s: GameState) => void): GameState {
+  return gameReducer(workMonth(applyPolicy(s, policy), 'bot', onWeek), { type: 'NEXT_MONTH' })
 }
 
 /** play() for the guard rails: several checks replay the same policy, seed and length, so each game is played once. */

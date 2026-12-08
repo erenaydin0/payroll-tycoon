@@ -51,7 +51,7 @@ export function shopActions(state: GameState, pf: Portfolio, action: ShopAction)
       const offerIds = offersFor(pf.seed, state.month, unavailable, pf.reputation, pf.perks, level, averageLoyalty(pf.clients), fairBonus(pf.late, state.month) + marketingOffers(pf), marketingOffers(pf))
       return withFeedback(
         // Moving takes the week in progress: the team works at MOVE_CAPACITY_PERCENT that week.
-        { ...state, cash, portfolio: { ...(sold?.portfolio ?? pf), level, offerIds, koksal: level >= 4 ? true : pf.koksal, oneOff: pf.oneOff + moveCost, moveWeek: pf.week } },
+        { ...state, cash, portfolio: { ...(sold?.portfolio ?? pf), level, offerIds, koksal: level >= 4 ? true : pf.koksal, advisor: level >= 4 ? undefined : pf.advisor, oneOff: pf.oneOff + moveCost, moveWeek: pf.week } },
         'success',
         'OFFICE_UPGRADED',
         `${OFFICE_NAMES_TO[level]} taşındınız! Taşınma bedeli ${tl(moveCost)}. Bu hafta taşınmayla geçiyor: kapasite %${MOVE_CAPACITY_PERCENT}.${level === 2 ? ' Tekir Abi Ekip sekmesinden işe alınabilir.' : level === 3 ? ` Yeni ofiste ${OFFICES[3].people} kişilik yer var.` : level === 4 ? ' Köksal Bey ayrı masasında işe başladı.' : ' Ekip sekmesinde departmanlar, üst katta yazılım ofisi açıldı.'}${sold ? ` ${sold.text}` : ''}`,

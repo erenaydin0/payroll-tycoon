@@ -488,7 +488,7 @@ describe('selector and forecast', () => {
     expect(building).toMatchObject({ level: 4, owned: false, value: buildingValue(SEED, MONTH, 4), available: true })
     expect(building.payback).toBeGreaterThan(12)
     expect(building.loan).toBe(building.value - building.downPayment)
-    expect(BUILDING_TERMS_TEXT).toBe('Peşinat %30, tapu masrafı %4; kalan 60 ay yatırım kredisiyle. Kira kalkar, bakım gideri kalır. Üst kata taşınırken bina satılır.')
+    expect(BUILDING_TERMS_TEXT).toBe('Peşinat %20, tapu masrafı %4; kalan 60 ay yatırım kredisiyle. Kira kalkar, bakım gideri kalır. Üst kata taşınırken bina satılır.')
     const low = creditStatus(office(2, { credit: credit({ score: 600 }) }).portfolio!, MONTH, 0)
     expect(low.products[0]).toMatchObject({ code: 'SCORE_TOO_LOW', why: 'Kredi notu en az 700 olmalı (şimdi 600).' })
   })

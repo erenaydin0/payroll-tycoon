@@ -1,7 +1,7 @@
 import { countText } from './format'
 import './OfficeScene.css'
 import './monthClose.css'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { DEFAULT_LOOK, employeeLook, lookFor, type Look } from './look'
 import type { OfficeLevel } from './portfolio'
@@ -9,6 +9,7 @@ import { LAYOUT, depthOf, type InternLevel } from './layout'
 import { CANVAS, sceneFit, type ArtLevel } from './sceneFit'
 import { CAST, type FloorCast } from './cast'
 import { placeTags } from './sceneTags'
+
 import { tagVars } from './NameTag'
 import { useElementSize } from './useElementSize'
 import { useDevicePixelRatio } from './useDevicePixelRatio'
@@ -18,6 +19,9 @@ import { noteSceneBox } from './preloadOffice'
 import { FloorFigure, Intern } from './scene/Figures'
 import { AtDesk, CastAtDesk, CastSeated, DeskCoffee, PersonGear, Seated, Tags } from './scene/People'
 import { DEFAULT_GEAR, type FounderLook, type Group, type SceneGear } from './scene/types'
+
+/** Tekir's cat (a Kaşe unlock, E3) is drawn by its own small chunk; it appears when that arrives. */
+const SceneCat = lazy(() => import('./scene/Cat'))
 
 export type { FounderLook, ScenePieceId, SceneGear } from './scene/types'
 
@@ -46,6 +50,7 @@ type OfficeSceneProps = {
   moods?: Record<string, 'low' | 'high'> // employee name -> mood bubble over their head
   pings?: { id: string; kind: 'ok' | 'late'; x: number; y: number }[] // week-result bubbles, x/y in % of the visible scene
   onPersonActivate?: (id: string) => void
+  onPetCat?: () => void // Tekir's cat (E3) roams near the door; a tap pets it
   deliveryCue?: { label: string; atRisk: boolean; onActivate: () => void }
   caption?: boolean
   maxHeight?: number // the tallest the stage may be, in CSS pixels (the width is measured)
@@ -76,6 +81,7 @@ export default function OfficeScene({
   moods = {},
   pings = [],
   onPersonActivate,
+  onPetCat,
   deliveryCue,
   caption = true,
   maxHeight,
@@ -196,6 +202,7 @@ export default function OfficeScene({
             </At>
           }))}
           {walkers.map((member) => <FloorFigure key={member.id} member={member} level={level} p={p} fit={fit} onActivate={onPersonActivate} />)}
+          {!teamView && onPetCat && level >= 2 && <Suspense fallback={null}><SceneCat level={level} onPet={onPetCat} /></Suspense>}
           {!teamView && intern && level >= 3 && <Intern level={level as InternLevel} p={p} fit={fit} onActivate={onPersonActivate} />}
         </div>
         </ArtResContext.Provider>

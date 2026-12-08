@@ -10,6 +10,7 @@ import { catalogEntry, newClient, weekPlan, type Portfolio, type PortfolioClient
 import { incentiveStatus } from './portfolio/incentives'
 import { renewalOffer, type RenewalChoice } from './portfolio/renewal'
 import { monthCosts } from './portfolio/costs'
+import { cardOf, rarityRank } from './portfolio/card'
 
 const onTime = (pf: Portfolio) => weekPlan(pf).every((row) => !row.risk)
 
@@ -40,9 +41,12 @@ export function defaultEventChoice(s: Pick<GameState, 'portfolio' | 'month'> & {
       return 'a'
     case 'collection':
       return 'b'
-    case 'headhunt':
-      // A rival's offer: the `counter` order (on by default) keeps the person with the counter raise.
-      return s.orders?.counter === false ? 'b' : 'a'
+    case 'headhunt': {
+      // A rival's offer: the `counter` order (on by default) keeps a card above Sıradan with the counter raise. A common
+      // card leaves with a reference: an agency hire (the `replace` order) costs less than the raise (H1).
+      const person = pf.employees.find((e) => e.id === ev.employeeId)
+      return s.orders?.counter !== false && person && rarityRank(cardOf(person).rarity) > 0 ? 'a' : 'b'
+    }
     case 'promotion':
       return pf.level >= 3 && pf.employees.find((e) => e.id === ev.employeeId)?.level === 3 ? 'b' : 'a'
     case 'sick':

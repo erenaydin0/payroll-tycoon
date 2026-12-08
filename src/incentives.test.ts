@@ -106,7 +106,7 @@ describe('incentives: women and youth (second floor)', () => {
     expect(row(office(2, [person('a', 'Ayşe Kaya', 40)]), 'women').active).toBe(false) // 100%, but one woman
   })
 
-  it('youth: three people aged 18–29; each young one in their first 12 months has the minimum-wage premium paid', () => {
+  it('youth: one person aged 18–29 is enough (H1, was three); each young one in their first 12 months has the minimum-wage premium paid', () => {
     const wage = minimumWage(priceIndex(7, MONTH))
     const team = [person('a', 'Mehmet Demir', 22, { tenure: 0 }), person('b', 'Can Yıldız', 29, { tenure: 11 }), person('c', 'Burak Çelik', 25, { tenure: 12 })]
     const youth = row(office(2, team), 'youth')
@@ -114,7 +114,7 @@ describe('incentives: women and youth (second floor)', () => {
     expect(youth.people).toBe(2)
     expect(youth.amount).toBe(2 * premium(wage, SGK_EMPLOYER_PERCENT))
     expect(youth.endsMonth).toBe(MONTH) // the one in their twelfth month ends now
-    expect(row(office(2, team.slice(0, 2)), 'youth').active).toBe(false)
+    expect(row(office(2, [person('d', 'Onur Güneş', 41)]), 'youth').active).toBe(false)
   })
 
   it('ages grow with the game years: the 29-year-old leaves the youth count a year later', () => {
@@ -167,7 +167,8 @@ describe('incentives: third floor', () => {
     const iskur = row(pf, 'iskur')
     expect(iskur.amount).toBe(pay + premium(pay, SGK_EMPLOYER_PERCENT))
     expect(iskur.endsMonth).toBe(MONTH + 1)
-    const graduate = person('g', 'Selin Koç', 23, { iskur: true, tenure: ISKUR_HIRE_MONTHS - 1, level: 1, salary: grossSalary(1, 0, wage) })
+    // Older than the youth age so the larger youth support does not take the person's line (supports do not stack).
+    const graduate = person('g', 'Selin Koç', 31, { iskur: true, tenure: ISKUR_HIRE_MONTHS - 1, level: 1, salary: grossSalary(1, 0, wage) })
     expect(row(office(3, [graduate]), 'iskur').amount).toBeGreaterThan(0)
     expect(row(office(3, [{ ...graduate, tenure: ISKUR_HIRE_MONTHS }]), 'iskur').amount).toBe(0)
   })

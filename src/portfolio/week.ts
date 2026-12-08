@@ -34,8 +34,7 @@ export function weekCapacityBudget(portfolio: Portfolio, total = effectiveCapaci
  * With nobody assigned the pool is the whole budget, exactly the old allocation. What is left goes to the office's
  * own payroll (stage E3): it is done only with capacity that no client needs this week.
  */
-function allocateWeek(portfolio: Portfolio): { taken: Map<string, number>; left: number } {
-  const weekTotal = weekCapacityBudget(portfolio)
+function allocateWeek(portfolio: Portfolio, weekTotal = weekCapacityBudget(portfolio)): { taken: Map<string, number>; left: number } {
   const order = portfolio.clients
     .map((client, index) => ({ client, index }))
     .sort((a, b) => {
@@ -78,10 +77,26 @@ function allocateWeek(portfolio: Portfolio): { taken: Map<string, number>; left:
   return { taken, left: budget }
 }
 
-/** Remaining weeks of the month, simulated with the same allocation as work. */
+const plans = new WeakMap<Portfolio, WeekPlanRow[]>()
+
+/**
+ * Remaining weeks of the month, simulated with the same allocation as work. Kept per portfolio object (the state is
+ * immutable; the standing orders and the default choices ask for the same office's plan several times a week): the
+ * rows are shared, so callers only read them.
+ */
 export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
+  let rows = plans.get(portfolio)
+  if (!rows) plans.set(portfolio, rows = simulateWeeks(portfolio))
+  return rows
+}
+
+function simulateWeeks(portfolio: Portfolio): WeekPlanRow[] {
   const rows: WeekPlanRow[] = []
   let forecast = portfolio
+  // The month's effective capacity reads the team, the clients' workload and the capacity inputs; a simulated week
+  // changes only the clients' progress and (Tekir Abi's tea break) the team, so it is worked out again only then.
+  let team: Portfolio['employees'] | undefined
+  let total = 0
   for (let week = portfolio.week; week <= WEEKS_PER_MONTH; week += 1) {
     const sim = {
       ...forecast,
@@ -89,11 +104,12 @@ export function weekPlan(portfolio: Portfolio): WeekPlanRow[] {
       weekMod: week === portfolio.week ? portfolio.weekMod : 0,
       crisisLoss: week === portfolio.week ? portfolio.crisisLoss : 0,
     }
-    const budget = weekCapacityBudget(sim)
+    if (sim.employees !== team) { team = sim.employees; total = effectiveCapacity(sim) }
+    const budget = weekCapacityBudget(sim, total)
     const due = sim.clients
       .filter((client) => !client.settled && !client.late && catalogEntry(client.id)!.deadline === week)
       .reduce((sum, client) => roundSb(sum + client.remaining), 0)
-    const result = applyWeek(sim)
+    const result = applyWeek(sim, budget)
     const completed = new Set(result.collectedNow.map((item) => item.id))
     const late = new Set(result.newlyLate)
     const allocations = new Map(result.done.map((item) => [item.id, item.points]))
@@ -128,13 +144,28 @@ export function payFor(fee: number, workload: number, done: number, late: boolea
   return done >= workload ? latePay(fee) : Math.floor(latePay(fee) * Math.round(done * 100) / Math.round(workload * 100))
 }
 
+const teaBreakSeen = new WeakMap<Portfolio['employees'], Portfolio['employees']>()
+
+/**
+ * The team after Tekir Abi's tea break. The week plan simulates the same break again and again for the same team; giving
+ * back the very same array lets the capacity cache (keyed by the team array) recognise it. The state is immutable.
+ */
+function afterTeaBreak(team: Portfolio['employees']): Portfolio['employees'] {
+  let after = teaBreakSeen.get(team)
+  if (!after) {
+    after = team.map((employee) => ({ ...employee, morale: clampMorale(employee.morale + TEA_BREAK_MORALE) }))
+    teaBreakSeen.set(team, after)
+  }
+  return after
+}
+
 /**
  * Spend one week of capacity (earliest pay day first,
  * then list order), collect finished invoices and flag missed deadlines.
  */
-export function applyWeek(portfolio: Portfolio): WeekResult {
+export function applyWeek(portfolio: Portfolio, weekTotal = weekCapacityBudget(portfolio)): WeekResult {
   const week = portfolio.week
-  const { taken, left } = allocateWeek(portfolio)
+  const { taken, left } = allocateWeek(portfolio, weekTotal)
   const ownPayroll = portfolio.ownPayroll ? roundSb(Math.max(0, portfolio.ownPayroll - left)) : undefined
 
   const collectedNow: WeekResult['collectedNow'] = []
@@ -156,9 +187,7 @@ export function applyWeek(portfolio: Portfolio): WeekResult {
     }
     return next
   })
-  const employees = portfolio.tekir && week === TEA_BREAK_WEEK
-    ? portfolio.employees.map((employee) => ({ ...employee, morale: clampMorale(employee.morale + TEA_BREAK_MORALE) }))
-    : portfolio.employees
+  const employees = portfolio.tekir && week === TEA_BREAK_WEEK ? afterTeaBreak(portfolio.employees) : portfolio.employees
   // Plans changed back mid-month still bill for the weeks they ran (see closeMonth).
   const used = portfolio.monthUse
   const benefits = BENEFIT_IDS.filter((id) => used?.benefits?.includes(id) || portfolio.benefits?.[id] !== undefined)

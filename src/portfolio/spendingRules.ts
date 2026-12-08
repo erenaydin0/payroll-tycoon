@@ -31,7 +31,7 @@ export const BENEFITS: Record<BenefitId, Benefit> = {
   shuttle: { label: 'Servis', price: 300_000, sb: 8, morale: 0, retention: 0, floor: 2 },
 }
 /** A benefit's output effect builds up as the team gets used to it: a sixth more every month, full from the sixth. */
-export const BENEFIT_RAMP_MONTHS = 6
+export const BENEFIT_RAMP_MONTHS = 4
 
 /** Benefits switched on now, with the month each started. */
 export type Benefits = Partial<Record<BenefitId, number>>
@@ -89,7 +89,7 @@ export interface Certificate {
 
 export const CERTIFICATES: Record<CertId, Certificate> = {
   sgk: { label: 'SGK mevzuatı sertifikası', price: 2_200_000, sb: 3, error: 2, floor: 2 },
-  payroll: { label: 'Bordro uzmanlığı sertifikası', price: 6_000_000, sb: 7, error: 0, floor: 2 },
+  payroll: { label: 'Bordro uzmanlığı sertifikası', price: 4_500_000, sb: 7, error: 0, floor: 2 },
   kvkk: { label: 'KVKK sertifikası', price: 2_400_000, sb: 3, error: 1, floor: 3 },
 }
 

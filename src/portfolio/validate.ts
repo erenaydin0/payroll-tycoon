@@ -1,4 +1,5 @@
 import { NERMIN, hasStaff, isValidStaff, type StaffId } from './staff'
+import { ADVISOR, CAT_PETS_MAX } from './castRules'
 import { depositInterest } from '../bank'
 import { PROGRAM_LEVEL, SGK_EMPLOYER_PERCENT, corporateTax, employerCost, grossSalary, minimumWage, roundSb, salaryBand } from '../economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, yearIndices } from '../inflation'
@@ -63,7 +64,7 @@ const validGoalReward = (goal: { id: GoalId; reward?: number }, indices: readonl
 export function validatePortfolio(value: unknown, gameMonth?: number): PortfolioValidation {
   if (
     !isPlainObject(value) ||
-    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekir', 'koksal', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern', 'staff', 'fair', 'credit', 'creditFlow', 'sales'])
+    !hasKeys(value, ['level', 'week', 'clients', 'offerIds', 'employees', 'candidates', 'seed', 'collected', 'oneOff', 'event', 'weekMod', 'riskBoost', 'eventNet', 'eventsThisMonth', 'goals', 'reputation', 'perks', 'founderGear', 'program', 'capBonus', 'founderTrainings', 'monthMod', 'decor', 'milestones', 'tekir', 'koksal', 'intern', 'dev', 'late', 'branch', 'tea', 'overtime', 'stories', 'history'], ['assign', 'founderSpecialty', 'crisisLoss', 'departments', 'rivalOfferMonth', 'rivalDepartures', 'otherDepartures', 'journey', 'founderArchetype', 'founderCourses', 'lastTransferMonth', 'insured', 'prepayments', 'prepaymentCash', 'interim', 'moveWeek', 'monthUse', 'windfall', 'restructuring', 'ownPayroll', 'informal', 'incentiveBan', 'benefits', 'marketing', 'documents', 'leavers', 'poolDraw', 'readvertised', 'pity', 'secondIntern', 'staff', 'fair', 'nightCare', 'advisor', 'brew', 'cat', 'credit', 'creditFlow', 'sales'])
   ) {
     return bad('Portföy bilgisi geçersiz.')
   }
@@ -95,6 +96,11 @@ export function validatePortfolio(value: unknown, gameMonth?: number): Portfolio
   if (value.secondIntern !== undefined && (value.secondIntern !== true || !isInt(value.intern) || value.intern <= 0)) return bad('İkinci stajyer kaydı geçersiz.')
   if (value.staff !== undefined && !isValidStaff(value.staff, level)) return bad('Adlı kadro kaydı geçersiz.')
   if (value.fair !== undefined && (value.fair !== true || !hasStaff(value as { staff?: StaffId[] }, 'derya'))) return bad('Kariyer fuarı kaydı geçersiz.')
+  // E3 cast services: Cem's night maintenance, Köksal Bey's advice, Tekir Abi's brew and cat (castRules.ts).
+  if (value.nightCare !== undefined && (value.nightCare !== true || !hasStaff(value as { staff?: StaffId[] }, 'cem'))) return bad('Gece bakımı kaydı geçersiz.')
+  if (value.advisor !== undefined && (!isInt(value.advisor) || value.koksal !== false || level < ADVISOR.floor || value.advisor < month - 1 || value.advisor > month + ADVISOR.months - 1)) return bad('Danışman kaydı geçersiz.')
+  if (value.brew !== undefined && (value.brew !== true || value.tekir !== true)) return bad('Özel demleme kaydı geçersiz.')
+  if (value.cat !== undefined && (!isInt(value.cat) || value.cat < 0 || value.cat > CAT_PETS_MAX || value.tekir !== true)) return bad('Kedi kaydı geçersiz.')
   if (value.leavers !== undefined && !isValidLeavers(value.leavers, month)) return bad('Ayrılanlar kaydı geçersiz.')
   if (value.windfall !== undefined && (!isInt(value.windfall) || value.windfall <= 0)) return bad('Ödül kaydı geçersiz.')
   if (value.restructuring !== undefined && !isValidRestructuring(value.restructuring, month)) return bad('Yeniden yapılandırma kaydı geçersiz.')

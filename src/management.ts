@@ -47,8 +47,8 @@ export function insurancePremium(clientCount: number, index = INDEX_BASE): numbe
   return clientCount * priced(INSURANCE_PREMIUM_PER_CLIENT, index)
 }
 
-export const TRANSFER_CHANCE = 4
-export const TRANSFER_COOLDOWN = 18
+export const TRANSFER_CHANCE = 25
+export const TRANSFER_COOLDOWN = 12
 export const TRANSFER_MIN_TENURE = 12
 
 /**

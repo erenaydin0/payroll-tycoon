@@ -2,18 +2,42 @@ import { canDecide, type GameState } from '../../game'
 import { tl } from '../../format'
 import Avatar from '../../Avatar'
 import type { Wallet } from '../../account/wallet'
-import { castView, type CastRow } from '../../portfolio/castRows'
+import { castView, type CastRow, type CastService } from '../../portfolio/castRows'
+import type { DepartmentHint } from '../../portfolio/deryaHints'
 import type { Portfolio } from '../../portfolio'
 import type { StaffId } from '../../portfolio/staff'
+import { NERMIN_HEAD, nerminWarnings } from '../../nerminNotes'
 import { KaseButton } from './parts'
 import { usePeopleBuy, type PeopleDispatch } from './usePeopleBuy'
 
 type Props = { state: GameState; pf: Portfolio; wallet: Wallet; dispatch: PeopleDispatch; onKase: () => void; onOpenPerson: (id: string) => void }
+type Buy = ReturnType<typeof usePeopleBuy>['buy']
 
-function CastCard({ row, state, wallet, dispatch, onKase, onOpen }: { row: CastRow; state: GameState; wallet: Wallet; dispatch: PeopleDispatch; onKase: () => void; onOpen?: () => void }) {
+/** One Kaşe service on a cast card: what it does, and a buy button, its state, or where it is bought. */
+function ServiceRow({ service, wallet, canEdit, buy, onKase }: { service: CastService; wallet: Wallet; canEdit: boolean; buy: Buy; onKase: () => void }) {
+  const owned = !!service.unlock && wallet.owned.includes(service.itemId)
+  const needs = service.needs ?? ''
+  const closed = needs.startsWith('satılmıyor') ? `S${needs.slice(1)}` : `Satılmıyor: ${needs}`
+  const side = !service.available ? <small className="pp-reason">{closed}</small>
+    : service.status ? <small className="pp-service-on">{service.status}</small>
+    : service.elsewhere ? <small>{service.elsewhere}</small>
+    : service.reason ? <small className="pp-reason">{service.reason}</small>
+    : service.request ? <KaseButton price={owned ? 0 : service.price} balance={wallet.balance} label={owned ? 'Getir (sende)' : 'Al'} solid={false} closed={!canEdit} onBuy={() => buy(service.request!)} onKase={onKase} />
+    : null
+  return (
+    <li className={service.available ? undefined : 'is-closed'}>
+      <div className="pp-service-head"><strong>{service.name}</strong><small>{service.price} Kaşe{service.unlock ? ', bir kez' : ''}</small></div>
+      {service.what && <small>{service.what}</small>}
+      {side}
+    </li>
+  )
+}
+
+function CastCard({ row, state, wallet, dispatch, onKase, onOpen, warnings, departments }: {
+  row: CastRow; state: GameState; wallet: Wallet; dispatch: PeopleDispatch; onKase: () => void; onOpen?: () => void; warnings: string[]; departments: DepartmentHint[]
+}) {
   const { note, buy, run } = usePeopleBuy(state, wallet, dispatch)
   const canEdit = canDecide(state)
-  const services = row.services.filter((service) => service.available)
   const money = row.how === 'kase' && !row.hired ? `${row.kase} Kaşe, bir kez` : `${tl(row.monthly)}/ay`
   return (
     <li className={`pp-cast${row.open ? '' : ' is-closed'}${row.hired ? ' is-hired' : ''}`} aria-label={row.name}>
@@ -26,7 +50,25 @@ function CastCard({ row, state, wallet, dispatch, onKase, onOpen }: { row: CastR
         </div>
       </div>
       <ul className="pp-list">{row.does.map((line) => <li key={line}>{line}</li>)}</ul>
-      {services.length > 0 && <ul className="pp-cast-services" aria-label="Kaşe hizmetleri">{services.map((service) => <li key={service.itemId}>{service.name} <small>{service.price} Kaşe</small></li>)}</ul>}
+      {row.hired && warnings.length > 0 && (
+        <div className="pp-atrisk" role="note"><strong>{NERMIN_HEAD}</strong><ul>{warnings.map((line) => <li key={line}>{line}</li>)}</ul></div>
+      )}
+      {row.hired && departments.length > 0 && (
+        <div className="pp-hints" role="note">
+          <strong>Derya Hanım’ın departman önerisi</strong>
+          <ul>{departments.map((hint) => (
+            <li key={hint.specialty}>
+              <span>{hint.label}: {hint.name} <small>(liderlik {hint.leadership})</small></span>
+              <button type="button" className="chip" disabled={!canEdit} onClick={() => run({ type: 'SET_DEPARTMENT', specialty: hint.specialty, managerId: hint.managerId })}>Uygula</button>
+            </li>
+          ))}</ul>
+        </div>
+      )}
+      {row.open && row.services.length > 0 && (
+        <ul className="pp-cast-services" aria-label={`${row.name}: Kaşe hizmetleri`}>
+          {row.services.map((service) => <ServiceRow key={service.itemId} service={service} wallet={wallet} canEdit={canEdit} buy={buy} onKase={onKase} />)}
+        </ul>
+      )}
       {row.open && <div className="pp-cast-actions">
         {row.how === 'kase' && !row.hired && (
           <KaseButton price={wallet.owned.includes('tekir') ? 0 : row.kase ?? 0} balance={wallet.balance} label="İşe al" onBuy={() => buy({ type: 'HIRE_TEKIR' })} onKase={onKase} />
@@ -45,6 +87,7 @@ function CastCard({ row, state, wallet, dispatch, onKase, onOpen }: { row: CastR
 export default function CastSection({ state, pf, wallet, dispatch, onKase, onOpenPerson }: Props) {
   const view = castView(state)
   if (pf.level < 2) return null
+  const warnings = nerminWarnings(state)
   const opened = (row: CastRow) => (row.how === 'kase' || row.how === 'floor' ? row.id : undefined)
   return (
     <section className="pp-cast-section" aria-label="Kadro">
@@ -62,7 +105,8 @@ export default function CastSection({ state, pf, wallet, dispatch, onKase, onOpe
       )}
       <ul className="pp-cast-list">
         {view.rows.map((row) => <CastCard key={row.id} row={row} state={state} wallet={wallet} dispatch={dispatch} onKase={onKase}
-          onOpen={opened(row) ? () => onOpenPerson(row.id) : undefined} />)}
+          onOpen={opened(row) ? () => onOpenPerson(row.id) : undefined}
+          warnings={row.id === 'nermin' ? warnings : []} departments={row.id === 'derya' ? view.departments : []} />)}
       </ul>
     </section>
   )

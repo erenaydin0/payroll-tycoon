@@ -81,7 +81,7 @@ export const SCORE_START = 1_100
 export const CLEAN_CAP = 1_499
 export const SCORE = {
   clean: 3, // a close with no overdraft used and nothing missed
-  paid: 6, // per instalment paid on time
+  paid: 2, // per instalment paid on time
   missed: -80, // per instalment missed
   late: -50, // the close ended beyond the overdraft limit: tax, SGK or bills paid late
   kmhLow: -4, // the overdraft was in use at the close
@@ -239,12 +239,12 @@ export const loanDebt = (pf: Pick<Portfolio, 'credit'>) => creditOf(pf).loans.re
 export const BUILDING_PRICE: Record<4 | 5, number> = { 4: 10_500_000_000, 5: 37_500_000_000 }
 export const BUILDING_FLOORS = [4, 5] as const
 /** Down payment with an investment loan; the loan pays the rest over 60 months. */
-export const DOWN_PAYMENT_PERCENT = 30
+export const DOWN_PAYMENT_PERCENT = 20
 /** Title deed fee and costs on a purchase (an expense of the month); the same share is lost when selling. */
 export const BUILDING_FEE_PERCENT = 4
 export const SALE_COST_PERCENT = 4
 /** Upkeep, insurance and property tax: per mille of the building's value every month. */
-export const UPKEEP_PERMILLE = 2
+export const UPKEEP_PERMILLE = 1.5
 
 export const isBuildingFloor = (level: number): level is 4 | 5 => level === 4 || level === 5
 /** The building's value in `month`: its price at that year's prices (it rises with inflation every January). */

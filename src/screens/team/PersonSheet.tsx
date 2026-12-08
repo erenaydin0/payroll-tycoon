@@ -6,7 +6,8 @@ import HelpButton from '../../HelpButton'
 import Sheet from '../../Sheet'
 import { lookOf } from '../../look'
 import { INTERN_CAPACITY, TEA_BREAK_CAPACITY_PERCENT, TEA_BREAK_MORALE, TEA_BREAK_WEEK, TEA_PLANS } from '../../crew'
-import { KOKSAL_CAPACITY, KOKSAL_ERROR, KOKSAL_HOLDING_ERROR, founderCapacity, founderErrorRate, founderSpecialty, SPECIALTIES, type Portfolio } from '../../portfolio'
+import { KOKSAL } from '../../portfolio/castRules'
+import { founderCapacity, founderErrorRate, founderSpecialty, SPECIALTIES, type Portfolio } from '../../portfolio'
 import { koksalPay, internMonthlyPay, teaPrice, tekirPay } from '../../prices'
 import { GearSection, isFullSet } from '../GearPanel'
 import EmployeeProfile from './EmployeeProfile'
@@ -57,13 +58,13 @@ export default function PersonSheet({ state, pf, open, canEdit, dispatch, onClos
         </StaffCard>
       )}
       {open === 'koksal' && (
-        <StaffCard role="Bordro analisti" detail="Kendi masasında" avatar={<Avatar person="koksal" scale={1.25} label="Köksal Bey" />}>
+        <StaffCard role="Genel müdür yardımcısı" detail="Kendi masasında" avatar={<Avatar person="koksal" scale={1.25} label="Köksal Bey" />}>
           <dl className="team-metrics">
-            <div><dt>Kapasite</dt><dd>+{sbText(KOKSAL_CAPACITY)}</dd></div>
-            <div><dt>Hata payı</dt><dd>−{KOKSAL_ERROR} puan</dd></div>
+            <div><dt>Ekip kapasitesi</dt><dd>+%{KOKSAL.capacityPercent}</dd></div>
+            <div><dt>Hata payı</dt><dd>−{KOKSAL.error} puan</dd></div>
             <div><dt>Aylık brüt maaş</dt><dd>{tl(koksalPay(pf, state.month))}</dd></div>
           </dl>
-          <small>Holding dosyalarında hata riskini {KOKSAL_HOLDING_ERROR} puan daha düşürür.</small>
+          <small>Holding ve kurumsal müşterilerde hata riskini {KOKSAL.shield} puan daha düşürür.</small>
         </StaffCard>
       )}
       {open === 'intern' && (
