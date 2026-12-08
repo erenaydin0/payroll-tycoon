@@ -548,3 +548,61 @@ Bina 108–147. aylarda (4. kat) alındı. Tutarlar reel (ilk yıl fiyatı), med
 | Şirket değeri farkı (mn TL) | +0,5 | +31,0 | +46,1 | +64,8 | +81,1 | +95,9 | +579,2 | +876,5 |
 
 5. kata varış farkı p10 / medyan / p90: −10 / −9 / −5 ay (12 ay sınırı içinde). İlk iki yıl kasada geride (tutuyor). **5. yılda kasada önde değil**: kasa farkı 60. ayda hâlâ −26,5 mn TL, 72. ayda 5. kat binası alındığı için yeniden açılıyor, 84. ayda öne geçiyor. Şirket değerinde (bina değeri dahil) ilk yıldan önde. 72. ay sonrası farklar 5. kata taşınma zamanı farkını da taşıyor.
+
+### E1 sonuçları · İnsanlar: kart, işe alım, kayıp, adlı kadro (8 Aralık 2026)
+
+Kurallar ve sabitler `docs/dev/EKONOMI_KURALLARI.md` ("İnsanlar (E1)"), alanlar ve seçiciler `docs/dev/MIMARI.md` ("İnsanlar (E1)"). Tasarım `MOBIL_GECIS.md` 6.2–6.6. Ekran yok; ekranlar E2'de seçicilerin üstüne kurulur.
+
+**Kararlar ve sapmalar**
+
+- **Eğitim ve sertifika beceri puanı vermez** (tasarım "nitelik puanı verir" diyor). Kendi etkileri zaten kapasite ve hata payına işliyor; iki kez sayılınca 5. kat 12 ay erkene kaydı.
+- **Gizli özellik %65 kusur.** Yarı yarıya iken kartlar 5. katı ~8 ay erkene çekiyordu; referans kontrolü (5 Kaşe) de böylece anlam kazanır.
+- **Moral tavanları**: kartın moral artışı 80'in, sakin ay kazancı 85'in üstüne taşımaz (120. ay morali 60–85 bandında kalsın diye).
+- **Köksal Bey vekil olarak yalnızca fırsat kartına** karar verir; diğer kartlar temkinli varsayılanda. Köksal Bey'in kapasite ve hata etkileri değişmedi.
+- **Tekir Abi artık 100 Kaşe** (hesaba bir kez); akıllı bot onu Kaşe ile alır. Bu, botun kullandığı tek Kaşe hizmeti; TL ekonomisine etkisi yok (maaşı eskisi gibi TL).
+- **Akıllı bot adayı kart değeriyle seçer** (`candidateValue`: kapasite, hata ve maaş birlikte) ve 3. kattan Nadir ve üstü havuz adayını önce alır. Adlı kadroyu (Nermin, Cem, Elif, Derya) almaz.
+
+**Ölçüm kapısı (40 tohum, 260 ay; mobil-v1 ile birleşmiş ağaç)**
+
+| Ölçüm | E1 öncesi (E4 sonrası) | E1 sonrası | Hedef |
+|---|---|---|---|
+| 2 / 3 / 4 / 5. kata varış (medyan ay) | 18 / 65 / 120 / 197 | 18 / 60 / 116 / 186 | 16 / 60 / 112 / 235 (±%20: 5. kat 188–282) |
+| 5. kata varış p10 / p90 | 180 / 211 | 175 / 201 | – |
+| 5. kata varan | 40/40 | 40/40 | ≥ 36 |
+| Dolu ofis marjı, 1 → 5. kat | %44,2 / 25,2 / 26,1 / 13,7 / 37,2 | %44,2 / 25,5 / 25,5 / 12,8 / 36,6 | 44 / 25 / 24 / 13 / 37 (±5) |
+| Canlı marj, 1 → 5. kat (medyan) | %36,1 / 29,2 / 35,6 / 37,6 / 63,7 | %36,1 / 31,0 / 35,8 / 39,1 / 64,5 | – |
+| Akıllı botta yeniden yapılandırma | 0/40 | 0/40 | 0/40 |
+| 120. ayda moral (medyan) | 80,4 | 80,2 | 60–85 |
+| Hiç karar vermeyen oyuncu, 60 ay | 0/40 | 0/40 | 0/40 |
+| 5. katta 12 saatlik tek `TICK` (medyan, tek başına) | 68,4 ms | 69,5–75,3 ms (iki tekrar); tam paralel koşuda 134 ms | < 100 ms |
+
+**Kaçan hedef: 5. kat 186. ayda, pencerenin (188) 2 ay altında.** 3. ve 4. kat pencerede. Neden: kart sistemi doğru seçen oyuncuyu hızlandırıyor. Akıllı bot havuzdan kart değeri en yüksek adayı alıyor (yüksek Hız, olumsuz özelliksiz Sıradan); 240. ayda ekibin ~%97'si Sıradan olsa da seçilmiş Sıradanlar ortalamanın üstünde. Denenen: Hız etkisi puan başına %2 yerine %1 → 187. ay (tek başına yetmiyor, geri alındı). Kalan seçenekler: becerisi yüksek Sıradan adayın maaş beklentisini yükseltmek ya da botun seçimini kapasiteye geri çekmek; karar orkestratörde.
+
+**İnsanlar (12 tohum, 600 ay, akıllı bot; her ay doğrulayıcıdan geçti)**
+
+| Ölçüm | Değer |
+|---|---|
+| 600 ay geçerli kalan | 12/12 akıllı bot, 12/12 yalnızca `TICK` alan oyuncu (6 saatte bir dönüş) |
+| 10 yılda emekli (p10 / medyan / p90) | 51,4 / 53,4 / 54,5 |
+| 10 yılda istifa | 2,2 / 2,6 / 3,7 |
+| 10 yılda rakibe giden | 0 / 0 / 0 (karşı teklif talimatı hepsini tutuyor) |
+| 240. ayda tipik 5. kat ekibi | 239 kişi; ~234 Sıradan, 4 Nadir, 0–3 Epik, 0–1 Efsanevi; derece 3,4; beceri toplamı 42,2; yaş 44; moral 80; Tekir Abi 12/12 |
+
+**Nadirlik dağılımı (40 tohum × 5 ay, itibar 60; Sıradan / Nadir / Epik / Efsanevi)**
+
+| Kat | Aylık havuz | Ücretli yenileme | Yetenek avcısı Nadir+ | Yetenek avcısı Epik+ | Kariyer fuarı |
+|---|---|---|---|---|---|
+| 2 | 80,2 / 19,8 / 0 / 0 | 80,0 / 20,0 / 0 / 0 | 0 / 100 / 0 / 0 | – | 80,3 / 19,7 / 0 / 0 |
+| 3 | 76,2 / 19,2 / 4,7 / 0 | 74,2 / 20,8 / 5,0 / 0 | 0 / 88,5 / 11,5 / 0 | 0 / 0 / 100 / 0 | 74,7 / 20,7 / 4,7 / 0 |
+| 4 | 74,3 / 19,2 / 5,7 / 0,8 | 72,2 / 22,0 / 5,3 / 0,5 | 0 / 88,5 / 10,5 / 1,0 | 0 / 0 / 87,5 / 12,5 | 71,5 / 22,7 / 5,5 / 0,3 |
+| 5 | 71,8 / 20,5 / 6,8 / 0,8 | 69,5 / 23,5 / 6,5 / 0,5 | 0 / 88,5 / 10,5 / 1,0 | 0 / 0 / 87,5 / 12,5 | 69,5 / 24,3 / 5,8 / 0,3 |
+
+**Şans garantisi (40 tohum; ilk karta kadar ücretli yenileme, p10 / medyan / p90 / en çok; garanti 10 / 40 / 150)**
+
+| Kat | Nadir | Epik | Efsanevi |
+|---|---|---|---|
+| 3 | 1 / 1 / 3 / 6 | 1 / 6 / 14 / 18 | katta yok |
+| 4 | 1 / 1 / 2 / 6 | 1 / 4 / 14 / 18 | 9 / 35,5 / 150 / 150 |
+| 5 | 1 / 1 / 2 / 3 | 1 / 3,5 / 14 / 18 | 8 / 26 / 146 / 150 |
+
+Efsanevide tohumların ~%10'u garantiye kadar bekliyor: garanti çalışıyor, sayaç hiç aşılmıyor. Ölçüm `src/people.report.ts`.
