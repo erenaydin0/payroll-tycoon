@@ -221,6 +221,55 @@ await beat('feed')
 await page.keyboard.press('Escape')
 await settle(200)
 
+const clientCount = () => page.evaluate(() => window.GAME.state.portfolio.clients.length)
+// --- the sales funnel: one tap signs a client, a table on the next one plays to its end ---
+await page.locator('.bottom-nav button', { hasText: 'Müşteriler' }).click()
+await reveal()
+await page.locator('.head-action', { hasText: 'Yeni müşteri' }).click()
+await reveal()
+await page.waitForSelector('.sl-funnel')
+await waitForScreen(page, 'funnel', { expect: '.sl-lead, .empty-state' })
+await beat('funnel')
+const leadCount = await page.locator('.sl-lead').count()
+check(leadCount >= 1, `the funnel lists the leads (${leadCount})`)
+if (leadCount >= 1) {
+  const clientsBefore = (await clientCount())
+  await page.locator('.sl-lead').first().getByRole('button', { name: /Hızlı kabul/ }).click()
+  await settle(200)
+  check((await clientCount()) === clientsBefore + 1, 'quick accept signs the client with one tap')
+  await beat('quick-accepted')
+}
+// The garage offers one client at a time: put one more lead on the list (a test setup) so a table can follow the quick signing.
+await page.evaluate(async () => {
+  const { CLIENT_CATALOG } = await import('/src/portfolio/catalog.ts')
+  const s = window.GAME.state
+  const pf = s.portfolio
+  const next = CLIENT_CATALOG.find((e) => !pf.clients.some((c) => c.id === e.id) && !pf.offerIds.includes(e.id) && (e.minLevel ?? 1) <= pf.level && e.deadline >= pf.week)
+  if (next) window.GAME.dispatch({ type: 'LOAD_STATE', state: { ...s, portfolio: { ...pf, offerIds: [...pf.offerIds, next.id] } } })
+})
+await settle(200)
+const seatable = page.locator('.sl-lead').filter({ has: page.getByRole('button', { name: 'Masaya otur' }) })
+if (await seatable.count()) {
+  await seatable.first().getByRole('button', { name: 'Masaya otur' }).click()
+  await reveal()
+  await page.waitForSelector('.sl-table')
+  await waitForScreen(page, 'table')
+  await beat('table')
+  for (let turn = 0; turn < 9 && !(await page.locator('.sl-result').count()); turn += 1) {
+    await page.locator('.sl-card').first().click()
+    await settle(100)
+    await page.locator('.sl-play').click()
+    await settle(150)
+  }
+  check((await page.locator('.sl-result').count()) === 1, 'a table on a later client plays to its end')
+  await beat('table-result')
+  await page.getByRole('button', { name: 'Tamam' }).click()
+  await settle(200)
+  check(!(await page.evaluate(() => window.GAME.state.portfolio?.sales?.table)), 'the table is gone after the result')
+} else console.log('skip  no second lead to sit down with')
+await page.locator('.bottom-nav button', { hasText: 'Ofis' }).click()
+await settle(200)
+
 // --- an absence of five hours, through the real lifecycle events ---
 const before = await game()
 await setVisible(false)

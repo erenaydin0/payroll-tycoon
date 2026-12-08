@@ -24,7 +24,8 @@ import { BENEFIT_RAMP_MONTHS, type BenefitId, type DocId } from './portfolio/spe
 import { candidateValue, cardOf, rarityRank } from './portfolio/card'
 import { PEOPLE_KASE } from './portfolio/recruiting'
 import { botTable, signLead } from './sales/policy'
-import { standVisitors, VISITOR_CARDS } from './portfolio/sales'
+import { VISITOR_CARDS } from './portfolio/salesTable'
+import { standVisitors } from './portfolio/salesTable'
 
 function start(seed: number): GameState {
   const s = gameReducer(createInitialState(), { type: 'ACCEPT_CLIENT' })

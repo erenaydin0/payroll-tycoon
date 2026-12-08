@@ -12,7 +12,7 @@ Kaynak tasarımlar: `docs/EKONOMI_PLANI.md` ve `docs/MOBIL_GECIS.md`. Bu dosya i
 | C | Ekonominin kalanı: E3 teşvikler, E5 harcama yerleri, E4 kredi ve bina | Bitti (C1, C2, C3, C3b ve arayüzleri C4a, C4b, C4c birleşti; ince ayar H1'de) |
 | D | Uçsuz hedefler, Kaşe cüzdanı, başarım dizileri | Bitti (D1, D2, D2b birleşti; lig dengesi H1'de) |
 | E | Çalışan kartları, karakterler, işe alım yolları | Bitti (E1, E2 birleşti; adlı kadronun kalan etkileri H'de) |
-| F | Fırsatlar ve pazarlık masası | Sürüyor (F1 birleşti; F2 arayüz sürüyor) |
+| F | Fırsatlar ve pazarlık masası | Bitti (F1, F2 birleşti; ince ayar H1'de) |
 | G | Mağaza katmanı: reklam, satın alma, bildirim, palet temaları | Bitti (G1a, G1b, G2 birleşti; gerçek mağaza ve reklam ağı bağlantısı sahibin işi, `docs/MAGAZA_HAZIRLIK.md`) |
 | H | Son denge, mobil doğrulama, temizlik, belgeler | Bekliyor |
 
@@ -354,4 +354,9 @@ Bir araştırma ajanı mağaza kurallarını, sektör yazılarını ve geliştir
   - Doğrulama (orkestratör): `tsc` temiz, 902 test, derleme, `npm run size` 449,8 / 450.
 - 8 Aralık 2026: **F2** (Sonnet, `mv1/f2-sales-ui`) başladı; **T1b** sürüyor.
 - 8 Aralık 2026: **T1b birleşti** (Sonnet, yalnızca `tools/screens/**`). Kat 4 senaryoları düşüyordu çünkü `scenario=115` artık 3. katta (4. kata varış 116–117. ay; uygulama hatası değil): betikler katı zorlayıp taşınma bildirimini kapatıyor. E2'nin sınıf adı değişiklikleri `incentives` ve `spending` betiklerine işlendi; `people.mjs` ortak yardımcıda. On bir betiğin hepsi geçti, 935 görüntüde 0 yükleyici, yeni uygulama bulgusu yok. **H1** (Opus, son denge ve `TICK` hızı) başladı.
+- 8 Aralık 2026: **F2 birleşti** (Sonnet, 3 commit; imza satırı "Claude Sonnet 5.5"). Müşteriler sekmesinde huni (Fırsat → Toplantı → Pazarlık → İmza sayaçları, kartta kaynak, kalan süre, hızlı kabul ve liste fiyatı, doluluk önce → sonra; "Hızlı kabul" her kartta tek dokunuş), pazarlık masası (tam boy sayfa, altta beş kart, üstte kişilik, sabır, ikna çubuğu ve son söz işareti; kapatıp dönünce sürer), ihale zarfı (canlı puan), fuar standı (zamanlı ziyaretçi, "Kartvizit ver"), rakip müşteri kartı, satış ekibi, Kaşe hizmetleri, Talimatlar satırları, Ocak zammı ve yenilemede "Masada pazarlık et". `tools/screens/sales.mjs`; ilk oturum betiği huni ve masa adımlarıyla uzadı. Bütçe 460 kB (`tools/size.mjs`). Masaya özgü kurallar `src/portfolio/negotiate.ts` ve `salesTable.ts` dosyalarına taşındı (kural değişmedi).
+  - Bulunan çekirdek hatası (düzeltildi): `second-chance` reklam yeri dönüş özeti dalına düşüyordu, ikinci şans hiç alınamazdı.
+  - Doğrulama (orkestratör): `tsc` temiz, 906 test, derleme, `npm run size` 451,8 / 460. 360 px huni, masa ve fuar görüntülerine bakıldı.
+  - Açık (H3): **oyunda gerçek marka adları** ("İK Zirvesi (Kariyer.net)", "LinkedIn", "Mikro", "SAP"): mağaza incelemesi ve marka hakkı riski, uydurma adlarla değişecek; fuar ziyaretçisi harfli yer tutucu ("P") ile çiziliyor, piksel simge yok; masada "Liste fiyatı" iki kez yazıyor. Açık (H1/H2): masa açıkken saat durmuyor, konuşma sürerken fırsat kapanabiliyor (arayüz söylüyor); ikinci şans reklamı ve yenileme masası tarayıcıda uçtan uca denenmedi.
+- 8 Aralık 2026: **H3a** (Sonnet, arayüz temizliği: marka adları, Profil anahtarları, yer tutucu simgeler, küçük metin ve tekrarlar) başladı; H1 sürüyor.
 

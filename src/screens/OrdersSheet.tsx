@@ -6,6 +6,7 @@ import { COUNTER_OFF_TEXT, COUNTER_ON_TEXT, REPLACE_OFF_TEXT, REPLACE_ON_TEXT } 
 import { OFFICE_LIMIT_TEXT } from '../game/timeView'
 import { recentDecisions, type FeedState } from '../app/feed'
 import Sheet from '../Sheet'
+import { salesOrderRows } from '../sales/view'
 import { Stepper, Switch } from './OrderControls'
 import './orders.css'
 
@@ -39,6 +40,12 @@ export default function OrdersSheet({ state, feed, dispatch, onClose }: { state:
 
       <Row title="Teklifleri imzala" text={`Ekip yetişirse gelen teklifleri senin yerine imzalar; iş yükü kapasitenin %${orders.maxLoad}’ini geçmez.`} on={orders.offers} onToggle={(offers) => set({ offers })}>
         <Stepper label="En çok iş yükü" value={orders.maxLoad} min={MAX_LOAD_RANGE.min} max={MAX_LOAD_RANGE.max} step={LOAD_STEP} text={`Kapasitenin %${orders.maxLoad}’i`} disabled={!orders.offers} onChange={(maxLoad) => set({ maxLoad })} />
+        <ul className="order-sales" aria-label="Satış talimatları">
+          {salesOrderRows(state).map((row) => {
+            const on = row.id === 'rival' ? null : orders.offers
+            return <li key={row.id} className={on === false ? 'is-off' : ''}><span><b>{row.label}</b>{row.detail}</span><i>{on === null ? 'Sende' : on ? 'AÇIK' : 'KAPALI'}</i></li>
+          })}
+        </ul>
       </Row>
 
       <Row title="Mesai" text="Gecikme riski varsa yoğun mesaiye geçer, risk kalmayınca normal tempoya döner." on={orders.overtime} onToggle={(overtime) => set({ overtime })} />

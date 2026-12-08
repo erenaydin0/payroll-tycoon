@@ -8,23 +8,24 @@ import { tableTalk } from '../game/salesActions'
 // The Kaşe sales services install their buyer into the account reducer on import (accountReducer.ts).
 import '../account/paidSales'
 import { tl } from '../game/shared'
+import { leadClosed } from '../game/salesCore'
 import { SECOND_CHANCES_PER_DAY } from '../game/clock'
 import { lateItem } from '../lateGame'
 import { latePrice } from '../prices'
 import { priceIndex } from '../inflation'
 import { RIVAL_PROFILES } from '../rivals'
 import { SIZE_BANDS, sizeOf } from '../economy'
-import { catalogEntry, clientFee, newClient } from '../portfolio/catalog'
-import { coolingOff, type Portfolio } from '../portfolio/model'
-import { BAR_FULL, QUICK_PERCENT, cardPoints, counters, dealRaise, negotiate, personalityHint, type CardId } from '../portfolio/negotiation'
+import { catalogEntry, clientFee, newClient, raisedClient } from '../portfolio/catalog'
+import { MAX_RAISE, coolingOff, type Portfolio } from '../portfolio/model'
+import { QUICK_PERCENT, dealRaise, type CardId } from '../portfolio/negotiation'
+import { BAR_FULL, LAST_WORD_BAR, LAST_WORD_CUT } from '../portfolio/negotiate'
+import { cardPoints, counters, negotiate, personalityHint } from '../portfolio/negotiate'
 import { hasStaff } from '../portfolio/staff'
 import { pendingRenewals, renewalOffer } from '../portfolio/renewal'
-import {
-  CARDS_PER_LEAD, DEFAULT_BID, MAX_OPEN_LEADS, SALES_KASE, STAND_COST_PERCENT, STAND_LEADS_MAX, TENDER_COST, TENDER_EXTRAS_MAX, TENDER_PRICES,
-  VISITOR_CARDS, bidPercent, deckFor, leadOf, leadPool, quickBonus, salesLeadsOf, salesSeats, salesTeam, shuffleTable, standVisitors,
-  tableClient, tableSeed, tenderParts, weekIndex, type LeadKind, type LeadSource, type Visitor,
-} from '../portfolio/sales'
-import { CARD_TEXT, KIND_LABEL, OBJECTION_TEXT, ORDER_TEXT, PERSONALITY_TEXT, SOURCE_LABEL, STAGE_LABEL, TENDER_REASON_TEXT, VISITOR_TEXT } from './texts'
+import { DEFAULT_BID, MAX_OPEN_LEADS, SALES_KASE, TENDER_COST, TENDER_EXTRAS_MAX, TENDER_PRICES, bidPercent, leadOf, leadPool, quickBonus, salesLeadsOf, salesSeats, salesTeam, tenderParts, weekIndex, type LeadKind, type LeadSource } from '../portfolio/sales'
+import { CARDS_PER_LEAD, STAND_COST_PERCENT, STAND_LEADS_MAX, VISITOR_CARDS, type Visitor } from '../portfolio/salesTable'
+import { deckFor, shuffleTable, standVisitors, tableClient, tableSeed } from '../portfolio/salesTable'
+import { CARD_SHORT, CARD_TEXT, KIND_LABEL, OBJECTION_TEXT, ORDER_TEXT, PERSONALITY_TEXT, SALES_CLEARS_TEXT, SALES_TEAM_NOTE, SOURCE_LABEL, STAGE_LABEL, STAND_LABEL, TABLE_RESULT_TEXT, TENDER_REASON_TEXT, VISITOR_TEXT } from './texts'
 
 const fee = (pf: Portfolio, month: number, id: string, raise: number) =>
   clientFee({ ...newClient(catalogEntry(id)!, month, pf.founderArchetype === 'sales', priceIndex(pf.seed, month)), raise })
@@ -123,6 +124,7 @@ export interface HandCard {
   card: CardId
   name: string
   text: string
+  short: string // a few words for the card face
   points: number | null // what it adds with this client, when the personality is known
   fan: boolean | null // it suits the client (null: not known yet)
   counters: boolean // it answers the open objection
@@ -149,6 +151,17 @@ export interface TableView {
   log: { name: string; points: number; fan: boolean; reaction: string }[]
   status: 'open' | 'deal' | 'walked'
   koksalAgain: { available: boolean; kase: number }
+  fees: { now: number; list: number } // kuruş a month at the price on the table and at the list price (a raise or renewal: this year's price)
+  lastWord: { bar: number; cut: number } // with this much persuasion when the rounds run out the client makes a last offer, this many percent lower
+  closed: string // why the talk cannot go on ('' while it can): the lead's payday passed or it was closed
+}
+
+/** The monthly fee of a talk at a price on the table (percent): a new client at list-relative price, or a client's raised fee. */
+function talkFee(pf: Portfolio, month: number, table: { id: string; kind: string }, percent: number): number {
+  if (table.kind === 'new' || table.kind === 'rival') return fee(pf, month, table.id, dealRaise(percent))
+  const client = pf.clients.find((c) => c.id === table.id)
+  if (!client) return 0
+  return clientFee(raisedClient(client, Math.max(0, Math.min(MAX_RAISE - client.raise, percent - 100)), priceIndex(pf.seed, month)))
 }
 
 const priceText = (kind: string, price: number) => kind === 'raise' || kind === 'renewal'
@@ -176,7 +189,7 @@ export function tableView(state: GameState): TableView | null {
     hand: talk.hand.map((card) => {
       const effect = cardPoints(card, client.personality, client.corporate)
       return {
-        card, ...CARD_TEXT[card],
+        card, ...CARD_TEXT[card], short: CARD_SHORT[card],
         points: known ? effect.points : null, fan: known ? effect.fan : null,
         counters: !!talk.objection && counters(card, talk.objection),
         discount: card === 'discount5' || card === 'discount10' || card === 'freeMonth',
@@ -188,7 +201,47 @@ export function tableView(state: GameState): TableView | null {
     })),
     status: talk.status,
     koksalAgain: { available: pf.koksal && table.moves.includes('koksal') && table.deck.filter((c) => c === 'koksal').length < 2, kase: SALES_KASE.koksal },
+    fees: { now: talkFee(pf, state.month, table, talk.price), list: talkFee(pf, state.month, table, 100) },
+    lastWord: { bar: LAST_WORD_BAR, cut: LAST_WORD_CUT },
+    closed: table.kind === 'new' || table.kind === 'rival' ? leadClosed(pf, state.month, table.id) : '',
   }
+}
+
+export interface TableOutcome {
+  status: 'deal' | 'walked'
+  id: string
+  name: string
+  kind: keyof typeof KIND_LABEL
+  title: string
+  lines: string[]
+  fee: number // kuruş a month after the talk (a walk-away: what stays)
+  list: number
+  percent: number
+}
+
+/** What playing `card` at the open table ends in, if it ends the talk (read before the action is sent). Null while the talk goes on. */
+export function tableOutcome(state: GameState, card: CardId): TableOutcome | null {
+  const pf = state.portfolio
+  const table = pf?.sales?.table
+  if (!pf || !table) return null
+  const talk = tableTalk(pf, { ...table, moves: [...table.moves, card] })
+  if (talk.status === 'open') return null
+  const name = catalogEntry(table.id)?.name ?? table.id
+  const month = state.month
+  const text = TABLE_RESULT_TEXT
+  const list = talkFee(pf, month, table, 100)
+  const newbie = table.kind === 'new' || table.kind === 'rival'
+  if (talk.status === 'walked') {
+    const lines = [text.walkedBar(talk.persuasion, LAST_WORD_BAR), text.walkedRule(LAST_WORD_BAR, LAST_WORD_CUT)]
+    if (!newbie) lines.unshift(table.kind === 'renewal' ? text.walkedRenewal : text.walkedRaise)
+    return { status: 'walked', id: table.id, name, kind: table.kind, title: text.walkedTitle(name), lines, fee: newbie ? 0 : list, list, percent: 0 }
+  }
+  const now = talkFee(pf, month, table, talk.percent)
+  const lines = [newbie ? text.dealFee(tl(now), tl(list), talk.percent) : text.dealRaise(tl(now), tl(list))]
+  if (newbie) lines.push(text.dealVsQuick(now - fee(pf, month, table.id, dealRaise(QUICK_PERCENT + quickBonus(pf)))))
+  if (talk.lastWord) lines.push(text.lastWord(LAST_WORD_CUT))
+  if (talk.freeMonth) lines.push(text.freeMonth)
+  return { status: 'deal', id: table.id, name, kind: table.kind, title: text.dealTitle(name), lines, fee: now, list, percent: talk.percent }
 }
 
 /** Before the table: what the player knows of a lead's client (with the preparation file: the personality and the budget band). */
@@ -275,7 +328,7 @@ export interface FairView {
   label: string
   played: boolean
   elif: boolean
-  sizes: { size: number; visitors: number; cost: number; costText: string }[]
+  sizes: { size: number; label: string; visitors: number; cost: number; costText: string }[]
   visitors: (size: number) => { kind: Visitor; label: string; text: string; cards: number }[]
   cardsPerLead: number
   maxLeads: number
@@ -294,7 +347,7 @@ export function fairView(state: GameState): FairView | null {
     fairId, label: item.label, played: pf.sales?.stand === fairId, elif: hasStaff(pf, 'elif'),
     sizes: STAND_COST_PERCENT.map((percent, size) => {
       const cost = Math.round(price * percent / 100)
-      return { size, visitors: standVisitors(pf.seed, month, fairId, size).length, cost, costText: cost === 0 ? 'Standart stand' : `+${tl(cost)}` }
+      return { size, label: STAND_LABEL[size], visitors: standVisitors(pf.seed, month, fairId, size).length, cost, costText: cost === 0 ? 'Ek ücret yok' : `+${tl(cost)}` }
     }),
     visitors: (size) => standVisitors(pf.seed, month, fairId, size).map((kind) => ({ kind, ...VISITOR_TEXT[kind], cards: VISITOR_CARDS[kind] })),
     cardsPerLead: CARDS_PER_LEAD, maxLeads: STAND_LEADS_MAX,
@@ -310,7 +363,17 @@ export interface SalesTeamView {
   used: number
   leadsPerMonth: number
   quickBonus: number
-  rows: { id: string; name: string; communication: number; leads: number; on: boolean; canToggle: boolean }[]
+  /** What putting a person in the sales department does to the payroll team (the same for everyone). */
+  note: string
+  rows: { id: string; name: string; communication: number; leads: number; on: boolean; canToggle: boolean; clears: string | null }[]
+}
+
+/** What moving this person to sales clears now: their client assignments and a department they head ("" when nothing). */
+function salesClears(pf: Portfolio, id: string): string | null {
+  const owned = Object.values(pf.assign ?? {}).filter((who) => (Array.isArray(who) ? who.includes(id) : who === id)).length
+  const heads = Object.values(pf.departments ?? {}).filter((who) => who === id).length
+  if (owned === 0 && heads === 0) return null
+  return SALES_CLEARS_TEXT(owned, heads)
 }
 
 export function salesTeamView(state: GameState): SalesTeamView | null {
@@ -324,9 +387,10 @@ export function salesTeamView(state: GameState): SalesTeamView | null {
     seats, used: team.length,
     leadsPerMonth: Math.min(4, team.reduce((n, e) => n + salesLeadsOf(e), 0)),
     quickBonus: quickBonus(pf),
+    note: SALES_TEAM_NOTE,
     rows: pf.employees.map((e) => ({
       id: e.id, name: e.name, communication: e.card?.skills.communication ?? 0, leads: salesLeadsOf(e), on: !!e.sales,
-      canToggle: seats > 0 && (!!e.sales || team.length < seats),
+      canToggle: seats > 0 && (!!e.sales || team.length < seats), clears: e.sales ? null : salesClears(pf, e.id),
     })),
   }
 }

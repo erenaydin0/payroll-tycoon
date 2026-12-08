@@ -8,8 +8,11 @@ import { gameReducer, type CoreAction, type GameState } from '../game'
 // The table half of the sales actions installs itself into the reducer on import (salesCore.ts).
 import '../game/salesActions'
 import type { Portfolio } from '../portfolio/model'
-import { DEFAULT_BID, TENDER_EXTRAS_MAX, TENDER_PRICES, bidPercent, deckFor, leadOf, shuffleTable, tableClient, tableSeed, tenderParts, type Bid } from '../portfolio/sales'
-import { BAR_FULL, CARD_RULES, LAST_WORD_BAR, QUICK_PERCENT, cardPoints, counters, negotiate, personalityHint, type CardId, type Personality, type TableClient, type Talk } from '../portfolio/negotiation'
+import { DEFAULT_BID, TENDER_EXTRAS_MAX, TENDER_PRICES, bidPercent, leadOf, tenderParts, type Bid } from '../portfolio/sales'
+import { deckFor, shuffleTable, tableClient, tableSeed } from '../portfolio/salesTable'
+import { QUICK_PERCENT, type CardId, type Personality, type TableClient, type Talk } from '../portfolio/negotiation'
+import { BAR_FULL, LAST_WORD_BAR } from '../portfolio/negotiate'
+import { CARD_RULES, cardPoints, counters, negotiate, personalityHint } from '../portfolio/negotiate'
 
 /** What a card is expected to add, as far as the player can tell. */
 function expected(card: CardId, talk: Talk, known: readonly Personality[], corporate: boolean): number {
