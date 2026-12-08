@@ -113,11 +113,11 @@ export function founderGearedCapacity(portfolio: Pick<Portfolio, 'founderTrainin
   return Math.floor(founderExact(portfolio) + 1e-9)
 }
 
-type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
+type OfficeCapacity = StaffCapacity & Pick<Portfolio, 'goksel' | 'intern' | 'secondIntern' | 'perks' | 'founderGear' | 'tea' | 'capBonus' | 'founderTrainings' | 'founderCourses' | 'founderArchetype' | 'monthMod' | 'overtime'>
 type OfficeLoad = OfficeCapacity & Pick<Portfolio, 'clients'>
 
 /** Every input of capacityOf besides the team itself; the check below fails to compile when one is missing. */
-const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'benefits', 'goksel', 'intern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
+const CAPACITY_INPUTS = ['level', 'seed', 'history', 'program', 'dev', 'benefits', 'goksel', 'intern', 'secondIntern', 'perks', 'founderGear', 'tea', 'capBonus', 'founderTrainings', 'founderCourses', 'founderArchetype', 'monthMod', 'overtime'] as const
 const capacityInputsComplete: Exclude<keyof OfficeCapacity, (typeof CAPACITY_INPUTS)[number] | 'employees'> extends never ? true : false = true
 void capacityInputsComplete
 const CAPACITY_CACHE_SIZE = 8
@@ -141,7 +141,7 @@ export function capacityOf(portfolio: OfficeCapacity): number {
 function computeCapacity(portfolio: OfficeCapacity): number {
   const ctx = staffContext(portfolio)
   const team = portfolio.employees.reduce((sum, e) => sum + employeeExact(portfolio, e, ctx), founderExact(portfolio))
-  const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY : 0)
+  const extra = perkCapacity(portfolio.perks) + (portfolio.goksel ? GOKSEL_CAPACITY : 0) + (portfolio.intern > 0 ? INTERN_CAPACITY * (portfolio.secondIntern ? 2 : 1) : 0)
   const nominal = team + extra * hotDeskMultiplier(portfolio) * softwareMultiplier(portfolio)
   const modifier = portfolio.capBonus + portfolio.monthMod - TEA_PLANS[portfolio.tea].capacityPercent
   const base = Math.floor(1e-9 + nominal * (100 + modifier) / 100)
@@ -155,9 +155,9 @@ export function monthSalary(employee: Pick<Employee, 'salary' | 'joinedWeek'>): 
 }
 
 /** Gross wages of a month: the team's own salaries plus the support staff and programmers paid at the price level. */
-export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; dev?: DevOffice }, index = INDEX_BASE): number {
+export function salaryTotal(portfolio: Pick<Portfolio, 'employees'> & { goksel?: boolean; tekin?: boolean; intern?: number; secondIntern?: true; dev?: DevOffice }, index = INDEX_BASE): number {
   const wage = minimumWage(index)
-  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) : 0)
+  return portfolio.employees.reduce((sum, e) => sum + monthSalary(e), 0) + (portfolio.tekin ? tekinSalary(index) : 0) + (portfolio.dev ? devSalaryTotal(portfolio.dev, wage) : 0) + (portfolio.goksel ? gokselSalary(index) : 0) + ((portfolio.intern ?? 0) > 0 ? internPay(wage) * (portfolio.secondIntern ? 2 : 1) : 0)
 }
 
 export function workloadOf(clients: readonly Pick<PortfolioClient, 'id' | 'payrolls'>[]): number {

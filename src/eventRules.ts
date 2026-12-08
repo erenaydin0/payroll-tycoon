@@ -1,4 +1,6 @@
 import { countText, sbText, tl as money } from './format'
+import { poachScore } from './portfolio/peopleRisk'
+import { leaverOf } from './portfolio/leavers'
 import { wagePercentOf } from './portfolio/card'
 import { LEVEL_CAPACITY, SGK_EMPLOYER_PERCENT, grossSalary, interimSalary, minimumWage, salaryBand, severancePay } from './economy'
 import { interimRaiseDue, interimRaisePercent, priceIndex, priced, yearOf } from './inflation'
@@ -178,7 +180,12 @@ export function rollEvent(pf: Portfolio, month: number, week: number): PendingEv
     if (transfer() * 100 < TRANSFER_CHANCE) {
       const eligible = pf.employees.filter((employee) => employee.tenure >= TRANSFER_MIN_TENURE && employee.level >= 2 &&
         Math.round(employee.salary * 1.2) <= grossSalary(employee.level, wagePercentOf(employee), wageOf(pf)) * 2)
-      const person = eligible[Math.floor(transfer() * eligible.length)]
+      // The rival courts the best cards: each eligible person weighs their poach score (grade, rarity, traits); a loyal
+      // (created) person is never courted.
+      const weights = eligible.map(poachScore)
+      const total = weights.reduce((sum, w) => sum + w, 0)
+      let pick = transfer() * total
+      const person = total > 0 ? eligible.find((_, i) => (pick -= weights[i]) < 0) : undefined
       if (person) {
         const rivalId = transfer() < 0.5 ? 'kartal' as const : undefined
         return { id: 'headhunt', clientId: null, employeeId: person.id, amount: Math.round(person.salary * 1.2), ...(rivalId && { rivalId }) }
@@ -585,7 +592,9 @@ export function resolveEvent(pf: Portfolio, choice: EventChoice, month: number):
       return choice === 'a'
         ? finish({ lastTransferMonth: month, employees: pf.employees.map((employee) => employee.id === person.id
           ? { ...employee, salary: ev.amount, morale: clampMorale(employee.morale + 5) } : employee) }, 0, `${person.name} zamla ekipte kaldı.`, 'success')
-        : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id) }, -severancePay(person.salary, person.tenure), `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
+        : finish({ lastTransferMonth: month, employees: pf.employees.filter((employee) => employee.id !== person.id),
+          leavers: [...(pf.leavers ?? []), leaverOf(person, 'poached', severancePay(person.salary, person.tenure), month, `${person.name} rakibin teklifini kabul etti; referansla uğurlandı.`)] },
+          -severancePay(person.salary, person.tenure), `${person.name} referansla ayrıldı. Tazminat ay sonunda ödenecek.`, 'warning')
     case 'urgent':
       return choice === 'a'
         ? finish({ ...crisis(URGENT_CAPACITY_PERCENT), riskBoost: boost(URGENT_RISK), clients: moodClient(ev.clientId, URGENT_ACCEPT_SATISFACTION) }, ev.amount, `${client?.name} acil işi teslim aldı: +${money(ev.amount)}. Bu hafta kapasite azaldı, hata riski arttı; müşteri memnun.`, 'success')

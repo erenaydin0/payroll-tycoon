@@ -19,6 +19,7 @@ import { COMPUTERS, DECOR, PERKS, PIECES, missingGear } from './shop'
 import { atPrices } from './testing/atPrices'
 import { CERT_IDS, DOC_IDS, certPrice, docPrice } from './portfolio/spendingRules'
 import { opportunityCard } from './opportunity'
+import { readvertisePrice } from './portfolio/recruiting'
 
 const SEED = 7
 const MONTH = 51 // March of year 5
@@ -76,6 +77,7 @@ describe('price list', () => {
     add(office(3), { type: 'TRAIN', target: 'e1', course: 'law' }, employeeCoursePrice(office(3).portfolio!.employees[0]))
     for (const level of [1, 2]) add(office(3), { type: 'SET_TEA', level }, teaPrice(pf, MONTH, level))
     add(office(3), { type: 'HAPPY_HOUR' }, happyHourPrice(pf, MONTH))
+    add(office(3), { type: 'READVERTISE' }, readvertisePrice(office(3).portfolio!, MONTH))
 
     const dev = devCandidatesFor(SEED, MONTH, [])[0]
     const devTeam = { team: [{ id: dev.id, name: dev.name, level: dev.level, tenure: 3 }] }

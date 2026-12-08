@@ -12,6 +12,7 @@ import type { Look } from '../look'
 import type { IncentiveLines } from './incentives'
 import type { PersonCard } from './card'
 import type { Leaver } from './leavers'
+import type { Pity } from './recruiting'
 import type { Restructuring } from './restructuring'
 import type { SpecialtyId } from './specialty'
 import type { BenefitId, Benefits, CertId, Documents } from './spendingRules'
@@ -242,6 +243,10 @@ export interface Portfolio {
   benefits?: Benefits // team benefits switched on, with the month each started (E5, spendingRules.ts)
   marketing?: number // the marketing budget step (1..MAX_MARKETING); absent means none
   documents?: Documents // KVKK and ISO 27001: the last month each is valid in
+  poolDraw?: number // times this month's pool was drawn again (re-advertised or refreshed): the next draw's salt
+  readvertised?: number // TL re-advertisements this month (recruiting.ts, READVERTISE.perMonth)
+  pity?: Pity // paid refreshes since the last card of at least each rarity (recruiting.ts, PITY)
+  secondIntern?: true // the second intern bought with Kaşe works while the yearly internship runs
   leavers?: Leaver[] // people who left this month (retired, resigned, poached), each with its reason line (leavers.ts)
 }
 

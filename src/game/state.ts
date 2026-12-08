@@ -13,6 +13,7 @@ import type { ComputerId, DecorId, PerkId, PieceId } from '../shop'
 import type { RestructureNotice } from '../portfolio/restructuring'
 import type { BenefitId, CertId, DocId } from '../portfolio/spendingRules'
 import type { Career } from '../goals/career'
+import type { CreateRequest } from '../portfolio/recruiting'
 import type { Clock } from './clock'
 import { DEFAULT_ORDERS, type Orders } from './orders'
 import type { AwaySummary } from './summary'
@@ -180,10 +181,21 @@ export type PaidClockAction =
   | { type: 'FINISH_MONTH'; now: number; kase: number } // kase: finishCost at that moment
   | { type: 'START_VACATION'; now: number; days: number; kase: number } // kase: VACATION_KASE
 
+/**
+ * People services paid with Kaşe (E1, src/game/peopleActions.ts). Like PaidClockAction only the account reducer sends
+ * them (src/account/paidPeople.ts); `kase` is the amount it took.
+ */
+export type PaidPeopleAction =
+  | { type: 'REFRESH_CANDIDATES'; kase: number }
+  | { type: 'REFERENCE_CHECK'; candidateId: string; kase: number }
+  | { type: 'HEADHUNT'; specialty: SpecialtyId; minRarity: 'rare' | 'epic'; kase: number }
+  | { type: 'CREATE_EMPLOYEE'; request: CreateRequest; kase: number }
+  | { type: 'SECOND_INTERN'; kase: number }
+
 /** What screens, bots and tests may send. */
 export type GameAction = StepAction | ClockAction
 /** Everything the game reducer accepts. */
-export type CoreAction = GameAction | PaidClockAction
+export type CoreAction = GameAction | PaidClockAction | PaidPeopleAction
 
 export type StepAction =
   | {
@@ -213,6 +225,7 @@ export type StepAction =
   | { type: 'HIRE_BULK'; level: number; count: number; computer?: ComputerId }
   | { type: 'HIRE_EMPLOYEE'; candidateId: string; computer?: ComputerId } // computer omitted: 'none'
   | { type: 'FIRE_EMPLOYEE'; employeeId: string }
+  | { type: 'READVERTISE' } // the pool drawn again for TL (recruiting.ts, READVERTISE)
   | { type: 'UPGRADE_OFFICE' }
   | { type: 'BUY_PERK'; perkId: PerkId }
   | { type: 'BUY_PIECE'; person: string; piece: PieceId } // person: 'founder' or an employee id

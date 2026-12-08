@@ -15,6 +15,7 @@ import { activePrepayment } from '../portfolio/prepayment'
 import { pendingRenewals } from '../portfolio/renewal'
 import { afterDebtPayment, restructure, restructuringDue } from '../portfolio/restructuring'
 import { retireStaff } from '../portfolio/leavers'
+import { resignStaff } from '../portfolio/peopleRisk'
 import { applyWeek } from '../portfolio/week'
 import { clampReputation } from '../shop'
 import { nameOf, tl } from './shared'
@@ -99,8 +100,10 @@ export function nextMonth(state: GameState): GameState {
   const opening = crisis ? crisis.cash : state.cash
   // Retirements at the month start: severance is a one-off of the new month (cash = opening cash − one-offs).
   const retired = retireStaff(crisis ? crisis.portfolio : started.portfolio, upcoming)
+  const resigned = resignStaff(retired.portfolio, upcoming)
+  const leavers = [...retired.leavers, ...resigned.leavers]
   const cash = safeAdd(opening, -retired.severance) ?? opening
-  const portfolio = retired.portfolio
+  const portfolio = resigned.portfolio
   // Month-start agenda card (month 4 is the scripted document-delay card, handled inside rollEvent).
   const monthPortfolio = { ...portfolio, event: rollEvent(portfolio, upcoming, 1) }
   const calendar = calendarNote(upcoming)
@@ -123,6 +126,6 @@ export function nextMonth(state: GameState): GameState {
       : calendar
       ? `${monthName(upcoming)}: ${calendar.title} · bu ay kapasite −%${Math.abs(calendar.capacityPercent)}, hata riski +${calendar.risk}.${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`
       : `${upcoming}. ay başladı (${monthName(upcoming)}).${monthPortfolio.event ? ' Ay başında bir olay kartı var.' : ''}`)
-      + (retired.leavers.length > 0 ? ` ${retired.leavers.map((l) => l.text).join(' ')}` : ''),
+      + (leavers.length > 0 ? ` ${leavers.map((l) => l.text).join(' ')}` : ''),
   )
 }

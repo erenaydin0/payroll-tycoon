@@ -7,10 +7,14 @@
  *   by itself (`PASSIVE_ACTIONS`).
  */
 import { arrive, clockReducer, startClock } from './clockActions'
-import { rejected, type ClockAction, type CoreAction, type GameState, type PaidClockAction } from './state'
+import { rejected, type ClockAction, type CoreAction, type GameState, type PaidClockAction, type PaidPeopleAction } from './state'
 import { stepReducer } from './stepReducer'
+import { portfolioReducer } from './portfolioActions'
 
 const CLOCK_ACTIONS: ReadonlySet<CoreAction['type']> = new Set<(ClockAction | PaidClockAction)['type']>(['TICK', 'APP_PAUSE', 'APP_RESUME', 'COFFEE_BREAK', 'AD_SKIP', 'FINISH_MONTH', 'START_VACATION', 'END_VACATION', 'CLAIM_AWAY_BONUS', 'ACK_AWAY_SUMMARY', 'SET_ORDERS', 'SET_VIP'])
+
+const PAID_PEOPLE: ReadonlySet<CoreAction['type']> = new Set<PaidPeopleAction['type']>(['REFRESH_CANDIDATES', 'REFERENCE_CHECK', 'HEADHUNT', 'CREATE_EMPLOYEE', 'SECOND_INTERN'])
+const isPaidPeopleAction = (action: CoreAction): action is PaidPeopleAction => PAID_PEOPLE.has(action.type)
 
 const isClockAction = (action: CoreAction): action is ClockAction | PaidClockAction => CLOCK_ACTIONS.has(action.type)
 
@@ -27,6 +31,7 @@ export function gameReducer(state: GameState, action: CoreAction): GameState {
     return rejected(state, 'CLOCK_RUNNING', 'Haftalar saatle kendiliğinden geçiyor.')
   }
   const present = state.clock && !PASSIVE_ACTIONS.has(action.type)
+  if (isPaidPeopleAction(action)) return portfolioReducer(present ? arrive(state, state.clock!.lastTickAt) : state, action)
   const next = stepReducer(present ? arrive(state, state.clock!.lastTickAt) : state, action)
   return action.type === 'ACCEPT_CLIENT' && action.now !== undefined ? startClock(next, action.now) : next
 }

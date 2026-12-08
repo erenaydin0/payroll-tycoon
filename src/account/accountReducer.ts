@@ -21,6 +21,7 @@ import { achievementById, newAchievements } from './achievements'
 import { goalFacts } from './facts'
 import { AD_PLACEMENTS, isAdPlacementId, type AdPlacementId } from './placements'
 import { kaseItem } from './prices'
+import { buyPeople, type BuyPeopleAction } from './paidPeople'
 import { walletReducer, type Wallet, type WalletAction } from './wallet'
 
 export interface AccountNotice {
@@ -44,6 +45,7 @@ export type AccountAction =
   | { type: 'BUY_VACATION'; now: number; utcOffset?: number }
   | { type: 'AD_REWARD'; placement: AdPlacementId; now: number; utcOffset?: number }
   | { type: 'BUY_ITEM'; itemId: string } // an unlock (a theme today)
+  | BuyPeopleAction // a Kaşe-paid people service (paidPeople.ts)
 
 /** The dispatch the app shell hands to screens: every game action plus the account's own (paid time, ads, unlocks). */
 export type AccountDispatch = (action: AccountAction) => void
@@ -173,6 +175,11 @@ export function accountReducer(account: Account, action: AccountAction): Account
     case 'BUY_VACATION': return buyVacation(account, action)
     case 'AD_REWARD': return adReward(account, action)
     case 'BUY_ITEM': return buyItem(account, action.itemId)
+    case 'BUY_PEOPLE': {
+      const out = buyPeople(account.game, account.wallet, action)
+      if (!out.ok) return out.game ? { ...collect(account, out.game, account.wallet, action, null), notice: { kind: 'warning', code: out.code, message: out.message } } : refuse(account, out.code, out.message)
+      return collect(account, out.game, out.wallet, action, { kind: 'success', code: 'KASE_SPENT', message: `${out.game.feedback?.message ?? ''} · ${out.price} Kaşe ödendi.` })
+    }
     case 'LOAD_STATE': return collect(account, action.state, account.wallet, action, null)
     default: {
       const game = gameReducer(account.game, action)

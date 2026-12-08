@@ -387,6 +387,9 @@ export function startMonth(portfolio: Portfolio, month: number, cash: number): {
       monthUse: undefined,
       windfall: undefined,
       leavers: undefined,
+      poolDraw: undefined,
+      readvertised: undefined,
+      secondIntern: intern > 0 ? portfolio.secondIntern : undefined,
       goals: goalsFor(portfolio.seed, month, clients.length, cash, portfolio.level),
     },
   }
