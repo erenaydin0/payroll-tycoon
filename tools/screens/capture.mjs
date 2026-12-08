@@ -86,6 +86,11 @@ async function audit(page, tag, name) {
       return out
     })
     for (const o of over) problems.push(`${tag} ${name}: overflow ${o}`)
+    if (over.some((o) => o.includes('home-stage__box'))) {
+      // The stage box is the one flagged intermittently: record its surroundings so the cause can be read from the log.
+      const info = await page.evaluate(() => { const r = (el) => { const b = el?.getBoundingClientRect(); return b ? `${Math.round(b.left)}..${Math.round(b.right)} w${Math.round(b.width)}` : '-' }; const box = document.querySelector('.home-stage__box'); return { stage: r(box?.parentElement), box: r(box), scene: r(box?.querySelector('.office-scene')), chips: r(box?.querySelector('.scene-chips')), home: r(document.querySelector('main.home')), transform: box ? getComputedStyle(box).transform : '', boxStyle: box?.getAttribute('style') } })
+      console.error('stage box overflow', tag, name, JSON.stringify(info))
+    }
     // Touch targets: every visible control's hit area (its box, grown by an absolutely placed ::before/::after) is at least 44x44.
     const small = await page.evaluate((min) => {
       const out = []
@@ -120,7 +125,7 @@ for (const sc of SCENARIOS.filter((s) => !filter || s.name.includes(filter))) {
     mkdirSync(dir, { recursive: true })
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
-    page.on('pageerror', (e) => problems.push(`${sc.name}@${width}: page error ${e.message}`))
+    page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${sc.name}@${width}: page error ${e.message}`) })
     await useTheme(context, THEME)
     await page.goto(BASE)
     await page.evaluate(async ({ months, stop, theme }) => {
@@ -247,7 +252,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
-    page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
+    page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${tag}: page error ${e.message}`) })
     await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
     page.__fakeClock = true
@@ -285,6 +290,7 @@ for (const sc of TIME_SCENARIOS.filter((t) => !filter || t.name.includes(filter)
     await page.keyboard.press('Escape'); await framesOf(page, 5)
     await page.locator('.bottom-nav button', { hasText: 'Ofis' }).first().click(); await framesOf(page, 5)
     // a month closing in front of the player: the card
+    for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.GAME)); i += 1) await nudge() // the debug hook arrives after a dynamic import
     const month0 = await page.evaluate(() => window.GAME.state.month)
     for (let i = 0; i < 800; i += 1) {
       const { month, left } = await page.evaluate(() => { const s = window.GAME.state; return { month: s.month, left: s.clock.weekStartedAt + s.clock.weekMs - Date.now() } })
@@ -337,7 +343,7 @@ for (const sc of GOALS_SCENARIOS.filter((t) => !filter || t.name.includes(filter
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: Number(process.env.SCREENS_DPR ?? 2), isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const tag = `${sc.name}@${width}`
-    page.on('pageerror', (e) => problems.push(`${tag}: page error ${e.message}`))
+    page.on('pageerror', (e) => { console.error('page error:', e.message); problems.push(`${tag}: page error ${e.message}`) })
     await useTheme(context, THEME)
     await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') })
     page.__fakeClock = true
