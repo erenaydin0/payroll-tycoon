@@ -194,7 +194,8 @@ export function mentorships(employees: readonly { id: string; level: number }[])
 function pairPeople(employees: readonly { id: string; level: number }[]): Map<string, string> {
   const pairs = new Map<string, string>()
   const mentors = employees.filter((e) => e.level >= MENTOR_LEVEL || (e.level >= MENTOR_SOUL_LEVEL && mentorSoul(e)))
-  const pool = employees.filter((e) => !mentors.includes(e)).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
+  const mentoring = new Set(mentors)
+  const pool = employees.filter((e) => !mentoring.has(e)).map((e, index) => ({ e, index })).sort((a, b) => a.e.level - b.e.level || a.index - b.index)
   for (const mentor of mentors) {
     const next = pool.shift()
     if (!next) break

@@ -58,11 +58,11 @@ export function canShare(client: PortfolioClient): boolean {
 }
 
 export function manualAssignments(pf: BoardView): NonNullable<Portfolio['assign']> {
-  if (!boardOpen(pf)) return {}
+  if (!boardOpen(pf) || !pf.assign) return {}
   const valid = new Set([FOUNDER_ID, ...pf.employees.map((e) => e.id)])
   const kept: NonNullable<Portfolio['assign']> = {}
   for (const client of pf.clients) {
-    const raw = pf.assign?.[client.id]
+    const raw = pf.assign[client.id]
     const owners = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((id) => valid.has(id))
     if (owners.length === 2) kept[client.id] = [owners[0], owners[1]]
     else if (owners.length === 1) kept[client.id] = owners[0]
@@ -127,7 +127,7 @@ type ShareView = Parameters<typeof capacityOf>[0] & BoardView
  * cuts push the office total below it, so the slices never add up to more than the budget.
  */
 export function shareBase(pf: ShareView, people: readonly BoardPerson[] = boardPeople(pf)): number {
-  return Math.max(capacityOf({ ...pf, overtime: 0 }), people.reduce((sum, p) => sum + p.nominal, 0))
+  return Math.max(capacityOf(pf, 0), people.reduce((sum, p) => sum + p.nominal, 0))
 }
 
 /** Work delivered on a client and the capacity it costs, both in sb. */
